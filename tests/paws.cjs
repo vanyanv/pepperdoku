@@ -45,6 +45,7 @@ run('paws', async open => {
   };
   const music = async () => {
     const p = await open({ lvl: 20, set: { music: true } }, { pre: p => p.addInitScript(() => { // hear what the game sends to the speakers, and note every sound it starts
+      Math.random = () => .5; // the tune varies by chance (brushes may rest for four bars), so hold it still to compare parts
       const T = window.T = { ev: [], peak: 0, ctx: null }, start = AudioBufferSourceNode.prototype.start, con = AudioNode.prototype.connect;
       const kind = b => { const d = b.getChannelData(0), s = b.duration; if (s < .01) return ''; if (Math.abs(s - .3) < .001) return 'brush'; if (Math.abs(s - .07) < .001) return 'shake'; if (Math.abs(s - 2.4) < .001) return 'finale'; let z = 0; for (let i = 1; i < b.sampleRate * .2; i++) if (d[i] > 0 !== d[i - 1] > 0) z++; return Math.abs(s - 1.5) < .001 && z < 60 ? 'bass' : s > 1.05 && s < 1.51 ? 'tine' : ''; };
       AudioBufferSourceNode.prototype.start = function (t = 0) { T.ctx = this.context; T.ev.push([kind(this.buffer), t, this.context.currentTime]); return start.apply(this, arguments); };
