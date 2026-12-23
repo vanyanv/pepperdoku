@@ -2,6 +2,7 @@
 // game and the link to the player's leaderboard entry. Only the nickname is ever shown to others.
 import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, handler, hash, limiter, nickname, readBody, tally } from './shared.js';
+import { troubleKey } from './mail.js';
 
 const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 1_500_000;
 const cookie = (v, age) => `${COOKIE}=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
@@ -29,6 +30,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       await limit(req, 'code', 10 * MINUTE, 6); await limit(null, 'code:' + email, 60 * MINUTE, 5); await limit(null, 'codes', DAY, daily, 'Pepper’s mailbag is full for today. Please try again tomorrow.');
       const r = await auth('/email-otp/send-verification-otp', { email, type: 'sign-in' });
       if (!r.ok) { console.error('account code', r.status, r.code); throw new Refuse('The code could not be sent. Please try again in a minute.', 502); }
+      const [bad] = await sql`delete from hits where k = ${troubleKey(email)} returning k`; if (bad) throw new Refuse('The code could not be sent. Please try again in a minute.', 502); // left by mail.js
       return { ok: true };
     },
     async enter(req, b) {
