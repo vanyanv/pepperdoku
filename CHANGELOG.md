@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.2.2 (2026-12-23)
+- The sign-in email has its own design: Pepper carrying the letter, and a big code that is easy to copy.
+- If a code can't be emailed, the sign-in screen says so.
+
 ## 1.2.1 (2026-12-23)
 - Fixed: deleting an account now also removes the email address from the sign-in records.
 

@@ -77,6 +77,7 @@ if (stale()) {
 const placeholders = Object.entries(JSON.parse(readFileSync(join(OWN, 'icons/made-from.json'), 'utf8'))).filter(([k, v]) => k !== 'maskable' && v === 'placeholder').map(([k]) => k);
 const icons = {};
 for (const n of readdirSync(join(OWN, 'icons'))) if (/\.(png|jpg)$/.test(n)) icons[n] = addHashed(n, readFileSync(join(OWN, 'icons', n)));
+add('mail/pepper.gif', readFileSync(join(OWN, 'mail/pepper.gif'))); // the sign-in email's banner, at an address that never changes
 add('manifest.webmanifest', JSON.stringify(JSON.parse(readFileSync(join(OWN, 'manifest.webmanifest'), 'utf8').replace(/\{\{(.+?)\}\}/g, (_, n) => icons[n] ?? fail('No icon ' + n)))));
 
 /* ---------- the page ---------- */

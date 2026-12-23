@@ -4,6 +4,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
 import { accounts } from './account.js';
 import { board, answer } from './board.js';
+import { mailer } from './mail.js';
+import { generateKeyPairSync, sign } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
 const db = new PGlite(); await db.exec('create schema neon_auth; create table neon_auth."user" (id uuid primary key)'); await db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
 const sql = async (s, ...v) => (await db.query(s.reduce((a, t, i) => a + '$' + i + t), v)).rows;
@@ -53,6 +55,18 @@ ok('other sites are refused', (await as({ do: 'me' }, one, { origin: 'https://ev
 await as({ do: 'out' }, two); ok('sign out', (await as({ do: 'me' }, two)).s === 401 && (await as({ do: 'me' }, one)).ok);
 down = true; ok('mail trouble is explained', (await as({ do: 'code', email: 'a@example.com' })).s === 502); down = false;
 await as({ do: 'delete' }, one); ok('deleting removes everything', (await sql`select 1 from accounts union all select 1 from sessions union all select 1 from neon_auth."user" union all select 1 from players where name = 'Mia Q'`).length === 0 && (await as({ do: 'me' }, one)).s === 401);
+// the sign-in email, handed over by Neon Auth with a signature
+{
+  const pair = generateKeyPairSync('ed25519'), other = generateKeyPairSync('ed25519'), jwk = { ...pair.publicKey.export({ format: 'jwk' }), kid: 'k1' }, out = []; let broken = false; const b64 = t => Buffer.from(t).toString('base64url');
+  const m = mailer({ sql, now: () => T, daily: 3, site: 'https://x.test', keys: async k => k === 'k1' ? jwk : undefined, send: async (to, l, id) => { if (broken) throw new Error('mail 500'); out.push({ to, id, ...l }); } });
+  const hand = async (data = {}, { key = pair.privateKey, at = T, kid = 'k1', swap, attempt = '1' } = {}) => { const raw = JSON.stringify({ event_id: 'e1', event_type: 'send.otp', user: { email: 'Cy@example.com' }, event_data: { otp_code: '042917', otp_type: 'sign-in', expires_at: new Date(T + 6e5).toISOString() }, ...data }), h = b64('{"alg":"EdDSA"}'); return (await m.POST(new Request('http://x/api/mail', { method: 'POST', body: swap ? raw.replace('042917', '111111') : raw, headers: { 'neon-better-auth-signature': `${h}..${sign(null, Buffer.from(`${h}.${b64(`${at}.${b64(raw)}`)}`), key).toString('base64url')}`, 'neon-better-auth-signature-kid': kid, 'neon-better-auth-timestamp': String(at), 'neon-better-auth-delivery-attempt': attempt } }))).status; };
+  ok('unsigned, forged, changed and old hand-overs refused', (await m.POST(new Request('http://x', { method: 'POST', body: '{}' }))).status === 401 && await hand({}, { key: other.privateKey }) === 401 && await hand({}, { swap: true }) === 401 && await hand({}, { at: T - 4e5 }) === 401 && await hand({}, { kid: 'k2' }) === 401 && !out.length);
+  ok('a signed code goes out', await hand() === 200 && out[0]?.to === 'cy@example.com' && out[0].subject.startsWith('042917') && out[0].html.includes('>042917<') && out[0].text.includes('042917') && /works for 10 minutes/.test(out[0].text), out);
+  ok('other kinds are never sent', await hand({ event_data: { otp_code: '042917', otp_type: 'forget-password' } }) === 200 && out.length === 1);
+  broken = true; const s = await hand(); ip = '7.7.7.7'; const a = await as({ do: 'code', email: 'cy@example.com' }), c = await as({ do: 'code', email: 'cy@example.com' }); ok('the sign-in screen hears that a code did not go out, once', s === 500 && a.s === 502 && /could not be sent/.test(a.error) && c.s === 200, [s, a, c]);
+  broken = false; ok('a retry after trouble clears it', await hand({}, { attempt: '2' }) === 200 && out.length === 2 && (await as({ do: 'code', email: 'cy@example.com' })).s === 200);
+  await hand(); ok('a daily cap covers codes asked for elsewhere', await hand() === 400 && out.length === 3, out.length);
+}
 ip = '5.5.5.5'; for (let i = 0; i < 6; i++) await as({ do: 'code', email: 'bo@example.com' }); ok('one address gets 5 codes an hour', sent.filter(x => x.startsWith('bo')).length === 5);
 for (let i = 0; i < 12; i++) { ip = '6.6.6.' + i; r = await as({ do: 'code', email: `p${i}@example.com` }); } ok('a daily cap protects the mail account', r.s === 429 && /tomorrow/.test(r.error), r);
 ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: 'start', key: K('c'), day: d2 }); ok('flood is slowed', last.s === 429);
