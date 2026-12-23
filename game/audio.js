@@ -256,6 +256,20 @@ const SFX = {
     }
     return o;
   }],
+  purring: [0.07, () => { // the same flutters as `purr`, but 2.4 s that join up end to end, for as long as she is stroked
+    const o = secs(2.7), n = Math.round(2.4 * sr);
+    for (let t = 0; t < 2.37;) {
+      const out = t > 1.15, a = (0.45 + 0.55 * (out ? bump((t - 1.1) / 1.3) : bump((t + 0.05) / 1.2))) * (0.8 + rnd() * 0.35);
+      ring(o, t, out ? 92 : 104, a * 0.4, 0.06, 0.004);
+      ring(o, t, (out ? 265 : 300) * (0.97 + rnd() * 0.06), a * 0.4, 0.045, 0.003);
+      ring(o, t, (out ? 480 : 545) * (0.96 + rnd() * 0.08), a * 0.22, 0.032, 0.002);
+      air(o, t, 0.034, out ? 780 : 950, 520, 1.2, a * 0.42, snap);
+      t += (out ? 0.0415 : 0.037) * (0.96 + rnd() * 0.08);
+    }
+    for (let i = n; i < o.length; i++) o[i - n] += o[i]; // what rings past the end belongs to the start
+    o.copyWithin(n, 0, o.length - n);
+    return o;
+  }],
   meow: [0.105, () => { // "prrt-ip!"
     const o = secs(0.46);
     throat(o, 0, 0.43,
@@ -372,7 +386,7 @@ const buffer = (name, v = '') => bank.get(name + v) || store(name + v, compute(n
 const JOBS = [
   ['untap', ''], ...PENTA.map((_, i) => ['place', i]), ['ripple', ''], ['wrong', ''], ['treat', ''],
   ...Object.keys(MUSIC).map((n) => [n, '']),
-  ['purr', ''], ['meow', ''], ['zoom', ''], ['hint', ''], ['win', ''], ['star', 0], ['star', 1], ['star', 2],
+  ['purr', ''], ['purring', ''], ['meow', ''], ['zoom', ''], ['hint', ''], ['win', ''], ['star', 0], ['star', 1], ['star', 2],
   ['lose', ''], ['unlock', ''], ['ball', 'y'], ['ball', 'n'], ['ball', '?'],
 ];
 const WORKER = 'pepper-audio';
@@ -487,6 +501,7 @@ function build() {
 
 let sleepTimer = 0;
 function sleep() {
+  purr(0, 0.02);
   music.stop(0.05);
   clearTimeout(sleepTimer);
   sleepTimer = setTimeout(() => { try { ctx.suspend().catch(() => {}); } catch { /* fine */ } }, 250);
@@ -501,7 +516,39 @@ function onVisibility() {
 function release(v) {
   const i = voices.indexOf(v);
   if (i >= 0) voices.splice(i, 1);
+  if (hum === v) hum = null;
   v.src.disconnect(); v.amp.disconnect();
+}
+
+function makeRoom() {
+  while (voices.length >= MAX_VOICES) { // the oldest bows out over a few ms, without a click
+    const old = voices.shift(), t = ctx.currentTime;
+    old.amp.gain.setTargetAtTime(0, t, 0.004);
+    old.src.stop(t + 0.03);
+  }
+}
+
+// A purr that lasts: call it with a loudness as often as you like while she is stroked, and with 0 when that ends.
+let hum = null;
+function purr(vol, tc = 0.12) {
+  if (!vol) {
+    if (!hum) return;
+    const h = hum; hum = null;
+    glide(h.amp.gain, 0, tc); h.src.stop(ctx.currentTime + tc * 6);
+    return;
+  }
+  if (!ctx || !soundOn || document.hidden) return;
+  if (ctx.state !== 'running') { resume(); return; } // the next call finds it awake
+  if (!hum) {
+    const buf = buffer('purring'), src = ctx.createBufferSource(), amp = gain(0, sfxBus), voice = { src, amp, vol: 0 };
+    makeRoom();
+    src.buffer = buf; src.loop = true; src.loopStart = 0.15; src.loopEnd = 2.55;
+    src.connect(amp);
+    voices.push(voice); hum = voice;
+    src.onended = () => release(voice);
+    src.start();
+  }
+  if (hum.vol !== vol) { hum.vol = vol; glide(hum.amp.gain, vol, 0.09); }
 }
 
 function play(name, opts) {
@@ -529,11 +576,7 @@ function play(name, opts) {
     resume();
     if (voices.length > 1) return; // do not pile up a burst for when the context wakes
   }
-  while (voices.length >= MAX_VOICES) { // the oldest bows out over a few ms, without a click
-    const old = voices.shift(), t = ctx.currentTime;
-    old.amp.gain.setTargetAtTime(0, t, 0.004);
-    old.src.stop(t + 0.03);
-  }
+  makeRoom();
   const src = ctx.createBufferSource();
   src.buffer = buffer(name, v);
   if (rate !== 1) src.playbackRate.value = rate;
@@ -708,4 +751,5 @@ export const audio = {
     if (nudged) { if (musicOn) music.start(); else music.stop(); }
   }),
   play: safe(play),
+  purr: safe(purr),
 };
