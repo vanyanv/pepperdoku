@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "PepperDoku",
+  "short_name": "PepperDoku",
+  "description": "A cat logic puzzle. Find where Pepper is napping on every quilt.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#35a3b5",
+  "background_color": "#35a3b5",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    { "src": "{{icon-192.png}}", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "{{icon-512.png}}", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "{{maskable-192.png}}", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "{{maskable-512.png}}", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

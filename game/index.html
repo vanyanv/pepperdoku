@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PepperDoku</title>
+<meta name="claude:search" content="PepperDoku is a mobile-friendly cat logic puzzle game. Find the one square in every quilt patch where Pepper the black cat naps, with one per row and column and none touching. It has 200 levels, a daily puzzle, endless mode, a small supply of hints that explain themselves and an animated cat on a colourful patch board. Same genre as Star Battle and Queens.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#35a3b5">
+<link rel="modulepreload" href="game.js"><link rel="modulepreload" href="pepper.js"><link rel="modulepreload" href="quilt.js"><link rel="modulepreload" href="logic.js"><link rel="modulepreload" href="audio.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--teal:#35a3b5;--deep:#14566a;--ink:#24121f;--cream:#fff6e0;--berry:#dc2f45;--treat:#f7912f;--lime:#dcea52;--pt:env(safe-area-inset-top,0px);--pb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--teal);color:var(--ink);font:500 17px/1.35 Gabarito,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(var(--pt) + 8px) 10px calc(var(--pb) + 10px)}
+.on{display:flex;animation:in .2s cubic-bezier(.2,.9,.3,1)}
+@keyframes in{from{opacity:0;transform:scale(.97)}}
+
+/* Home */
+#home{justify-content:flex-end;padding:var(--pt) 0 0}
+#logo{margin:auto 0;display:grid;gap:7px;justify-items:center;cursor:default}
+#logo div{display:flex;gap:5px}
+#logo span{display:grid;place-items:center;width:min(15vw,72px,10vh);aspect-ratio:1;font:400 min(10.6vw,52px,7.4vh)/1 "Bagel Fat One",sans-serif;border-radius:24%;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-6px;box-shadow:0 3px 0 rgba(36,18,31,.35);transform:rotate(var(--r));animation:drop .5s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(var(--i)*35ms)}
+@keyframes drop{from{transform:translateY(-60vh) rotate(40deg)}}
+#hero1{--w:min(100vw,540px,66vh);width:var(--w);margin-bottom:calc(var(--w)*-.107);position:relative;z-index:2;flex:none}#hero1 img{width:100%;display:block;pointer-events:none;transform-origin:50% 80%}
+#menu{width:100%;background:#3d2433;padding:5px 5px calc(var(--pb) + 5px);display:grid;grid-template-columns:repeat(6,1fr);gap:4px;justify-content:center;border-top:12px solid var(--cream)}
+.patch{border-radius:15px;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-8px;min-height:min(84px,11vh);padding:12px 16px;text-align:left;display:flex;flex-direction:column;justify-content:center;transition:transform .09s;position:relative;grid-column:span 3}
+.patch:active,.btn:active,.tool:active{transform:scale(.95)}
+.patch b{font:400 23px/1.05 "Bagel Fat One",sans-serif}
+.patch.go{grid-column:span 6;min-height:min(112px,14.5vh);align-items:center;text-align:center}
+.patch.go b{font-size:38px}
+.patch.sm{grid-column:span 2;align-items:center;text-align:center;min-height:min(66px,9vh);padding:10px 6px}.patch.sm b{font-size:18px}
+
+/* Game */
+#top{width:100%;max-width:560px;display:grid;grid-template-columns:96px 1fr 96px;align-items:center;flex:none}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--cream)}
+.round svg{width:22px}
+#title{text-align:center;color:#fff}#title .big{font-size:23px;color:var(--ink)}
+#clock{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}
+#treats{display:flex;gap:4px;justify-content:flex-end}
+.treat{width:27px;height:27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc777,var(--treat) 60%,#d86e12);box-shadow:inset -2px -3px 0 rgba(120,40,0,.18);transition:transform .35s cubic-bezier(.5,-1,.7,.5),opacity .35s}
+.treat.gone{transform:scale(.45);opacity:.28;filter:grayscale(1)}
+#play{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:0}
+#hero2{width:var(--b);height:var(--h);position:relative;flex:none}
+#hero2::before{content:"";position:absolute;left:0;right:0;bottom:-22px;height:calc(var(--shelf) + 22px);background:var(--cream);border-radius:16px 16px 0 0}
+#cat2{position:absolute;left:50%;margin-left:calc(var(--cat)*-.5);bottom:var(--drop);width:var(--cat);z-index:2;transform-origin:50% 76%}#lean2{transform-origin:50% 76%;transition:transform .14s ease-out}#cat2 img{width:100%;display:block;pointer-events:none}#lean2 img+img{position:absolute;inset:0}
+#board{position:relative;z-index:1;width:var(--b);height:var(--b);touch-action:none;flex:none;border-radius:20px;cursor:pointer}
+#msg{width:max(var(--b),min(100%,390px));min-height:66px;margin-top:8px;padding:9px 14px;border-radius:16px;display:flex;align-items:center;gap:12px;flex:none;font-size:16px;line-height:1.25;color:var(--ink)}
+#msg.card{background:var(--cream);animation:in .16s}
+#msg p{margin:0;flex:1}#msg:not(.card) p{text-align:center;font-weight:700}
+.btn{background:var(--ink);color:var(--cream);border-radius:14px;min-height:46px;padding:0 18px;font-weight:700;transition:transform .09s;flex:none}
+.btn.go{background:var(--berry);color:#fff;font:400 23px/1 "Bagel Fat One",sans-serif;min-height:58px;width:100%}
+.btn.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);width:100%}
+#tools{width:100%;max-width:440px;display:grid;grid-template-columns:repeat(5,1fr);flex:none;margin-top:6px}
+.tool{display:grid;justify-items:center;gap:2px;padding:4px 0;font-size:14px;font-weight:700;min-height:62px;transition:transform .09s;border-radius:14px}
+.tool svg{width:36px;height:36px}.tool:disabled{opacity:.38}.tool{position:relative}.tool.out svg{opacity:.4}
+.n{position:absolute;top:0;left:calc(50% + 9px);min-width:21px;height:21px;border-radius:11px;background:var(--berry);color:#fff;font:700 14px/21px Gabarito,sans-serif;text-align:center}.out .n{background:var(--deep)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;display:none}
+@media(orientation:landscape) and (max-height:560px){
+ #game{padding:6px calc(env(safe-area-inset-right,0px) + 8px) 6px calc(env(safe-area-inset-left,0px) + 92px);flex-direction:row}
+ #top{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);top:8px;width:82px;display:flex;flex-direction:column;gap:10px}#title .big{font-size:18px}#treats{justify-content:center;gap:2px}#treats .treat{width:24px;height:24px}
+ #play{position:relative;height:100%;justify-content:flex-end;align-items:flex-end}
+ #board{position:absolute;left:0;top:50%;transform:translateY(-50%);border-radius:14px}#hero2{width:var(--p);margin-bottom:6px}#hero2::before{bottom:0;height:var(--shelf);border-radius:10px}#msg{width:var(--p);min-height:84px;margin-top:0;padding:8px 10px;font-size:15px;gap:8px}.tight #msg{display:grid;gap:6px;justify-items:start;align-content:center}.tight #msg:not(.card){justify-items:center}
+ #tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:6px;width:var(--p);margin:0;z-index:3;grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.tool{min-height:54px;font-size:13px}.tool svg{width:28px;height:28px}
+ #hero1{--w:min(250px,58vh)}#logo span{width:min(8vw,56px,17vh);font-size:min(5.6vw,40px,12vh)}.patch{min-height:44px;padding:5px 8px;grid-column:span 1!important;align-items:center}.patch b,.patch.go b,.patch.sm b{font-size:16px}.patch span{display:none}
+}
+
+/* Lists */
+.list{align-items:stretch}.list header{display:flex;gap:14px;align-items:center;max-width:720px;width:100%;margin:0 auto 10px}.list h2{font-size:30px}
+.scroll{overflow-y:auto;flex:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+#lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:4px;max-width:720px;margin:0 auto;padding:4px}
+#lv button{aspect-ratio:1;border-radius:13px;background:var(--f);outline:2px dashed rgba(255,250,232,.9);outline-offset:-5px;font:400 20px/1 "Bagel Fat One",sans-serif;display:grid;place-content:center;justify-items:center;gap:4px}
+#lv button:disabled{background:#1d6f82;outline-color:rgba(255,250,232,.25);color:#d5ecec;cursor:default}
+#lv i{display:flex;gap:2px;height:8px}#lv i u{width:8px;height:8px;border-radius:50%;background:rgba(36,18,31,.25)}#lv i u.y{background:var(--ink)}
+#lv .now{box-shadow:0 0 0 4px var(--ink)}
+#album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;max-width:720px;margin:0 auto;padding:10px 8px}
+.pol{background:var(--cream);padding:8px 8px 10px;transform:rotate(var(--r));text-align:center;font-size:15px;font-weight:700;border-radius:3px;box-shadow:0 3px 0 rgba(36,18,31,.25)}
+.pol img,.pol div{width:100%;aspect-ratio:1;display:block;background:#2a8597;margin-bottom:7px}
+.pol div{display:grid;place-items:center;color:var(--cream);padding:12px}
+
+dialog{border:0;padding:0;background:none;color:inherit;max-width:none;max-height:none;width:100%;height:100%;overflow:hidden}
+dialog[open]{display:grid;place-items:end center}
+dialog::backdrop{background:rgba(20,60,76,.6)}
+.sheet{background:var(--cream);width:min(100%,460px);max-height:94dvh;overflow-y:auto;border-radius:26px 26px 0 0;padding:24px 22px calc(var(--pb) + 22px);display:grid;gap:14px;animation:up .28s cubic-bezier(.2,1.2,.4,1)}
+@media(min-width:600px){dialog[open]{place-items:center}.sheet{border-radius:26px}}
+@keyframes up{from{transform:translateY(70%)}}
+.sheet h2{font-size:34px;text-align:center}.sheet .btn.go{position:sticky;bottom:0;z-index:1}.sheet p{margin:0}
+@media(max-height:680px){.sheet{padding-top:16px;gap:10px}.sheet h2{font-size:28px}.sheet .cat{width:min(160px,24vh)}}
+.mid{text-align:center}#earn{font-weight:700}
+.cat{width:min(230px,28vh);aspect-ratio:1;margin:-14px auto -10px;display:block;object-fit:contain;-webkit-mask:linear-gradient(90deg,transparent,#000 16%);mask:linear-gradient(90deg,transparent,#000 16%)}
+.stars{display:flex;justify-content:center;gap:12px}.stars .treat{width:50px;height:50px;animation:pop .4s cubic-bezier(.2,1.8,.4,1) backwards;animation-delay:calc(var(--i)*.14s + .15s)}.stars .no{background:#e4d5b5;box-shadow:none}
+@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
+.facts{display:flex;justify-content:center;gap:26px;text-align:center}.facts b{display:block;font:400 25px/1.1 "Bagel Fat One",sans-serif;font-variant-numeric:tabular-nums}
+#newPic{display:flex;gap:14px;align-items:center;font-weight:700}#newPic img{width:88px;height:88px;border:5px solid #fff;transform:rotate(-4deg)}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:14px}
+.row small{display:block;font-size:14px;color:#6a4f5c}
+.sw{appearance:none;width:58px;height:34px;border-radius:17px;background:#cdbb98;position:relative;flex:none;margin:0;transition:background .15s;cursor:pointer}
+.sw::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}.sw:checked{background:var(--berry)}.sw:checked::after{transform:translateX(24px)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.seg button{min-height:48px;border-radius:13px;background:#eedfbe;font-weight:700}.seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.rules{display:grid;gap:12px;margin:0;padding:0;list-style:none}.rules li{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}.rules canvas{width:84px;height:84px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--pt) + 14px);z-index:9;width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:var(--cream);border-radius:14px;padding:12px 18px;font-weight:700;text-align:center}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="home" class="screen on">
+  <h1 class="sr">PepperDoku</h1><div id="logo" aria-hidden="true"></div>
+  <button id="hero1" aria-label="Pet Pepper"><img id="titleCat" src="art/title.webp" alt="Pepper, a fluffy black cat, lounging on the edge of the quilt" draggable="false" fetchpriority="high"></button>
+  <nav id="menu">
+    <button class="patch go" id="bPlay" style="--f:#f7b32f"><b>Play</b><span id="tPlay">Level 1</span></button>
+    <button class="patch" id="bDaily" style="--f:#f57c6e"><b>Daily nap</b><span id="tDaily">New today</span></button>
+    <button class="patch" id="bEndless" style="--f:#7fcbed"><b>Endless</b><span>Pick a size</span></button>
+    <button class="patch sm" id="bLevels" style="--f:#bfda4b"><b>Levels</b></button>
+    <button class="patch sm" id="bAlbum" style="--f:#f7aecb"><b>Album</b></button>
+    <button class="patch sm" id="bSet" style="--f:#ab9df0"><b>Settings</b></button>
+  </nav>
+</main>
+
+<main id="game" class="screen">
+  <div id="top">
+    <button class="round" id="bBack" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button>
+    <div id="title"><div class="big" id="name">Level 1</div><div id="clock">0:00</div></div>
+    <div id="treats" role="img" aria-label="3 treats left"><i class="treat"></i><i class="treat"></i><i class="treat"></i></div>
+  </div>
+  <div id="play">
+    <div id="hero2" aria-hidden="true"><div id="cat2"><div id="lean2"><img id="rest2" src="art/title.webp" alt="" draggable="false"></div></div></div>
+    <canvas id="board" tabindex="0" role="application" aria-label="Quilt board. Arrow keys move, X crosses a square off, Enter places Pepper, H for a hint, Z to undo."></canvas>
+    <div id="msg"><p id="msgT"></p><button class="btn" id="msgB" hidden>Do it</button></div>
+  </div>
+  <div id="tools">
+    <button class="tool" id="bUndo"><svg viewBox="0 0 36 36" fill="none" stroke="#24121f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 6 14l7 7M7 14h14a8 8 0 0 1 0 16h-6"/></svg>Undo</button>
+    <button class="tool" id="bRestart"><svg viewBox="0 0 36 36" fill="none" stroke="#24121f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M29 18a11 11 0 1 1-3.6-8.1M27 3v8h-8"/></svg>Restart</button>
+    <button class="tool" id="bHint"><svg viewBox="0 0 36 36"><path d="M20 20 32 33" stroke="#8a5a32" stroke-width="4" stroke-linecap="round"/><g fill="#dc2f45" stroke="#fff6e0" stroke-width="1.2"><circle cx="9" cy="9" r="5"/><circle cx="17" cy="7" r="5"/><circle cx="7" cy="17" r="5"/><circle cx="22" cy="14" r="5"/><circle cx="14" cy="22" r="5"/><circle cx="15" cy="14" r="5.6"/></g></svg>Hint<i class="n" id="nHint">5</i></button>
+    <button class="tool" id="bBall"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#24121f"/><circle cx="16" cy="15" r="8" fill="#fff6e0"/><text x="16" y="19.6" font-size="13" text-anchor="middle" font-family="Bagel Fat One,sans-serif" fill="#24121f">8</text></svg>Find one<i class="n" id="nBall">5</i></button>
+    <button class="tool" id="bRules"><svg viewBox="0 0 36 36"><path d="M8 5h17l4 4v22H8z" fill="#fff6e0"/><path d="M13 13h11M13 19h11M13 25h7" stroke="#24121f" stroke-width="3" stroke-linecap="round"/></svg>Rules</button>
+  </div>
+</main>
+
+<main id="levels" class="screen list"><header><button class="round back" aria-label="Back to home"></button><h2>Levels</h2></header><div class="scroll"><div id="lv"></div></div></main>
+<main id="photos" class="screen list"><header><button class="round back" aria-label="Back to home"></button><h2>Pepper’s album</h2></header><div class="scroll"><div id="album"></div></div></main>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="sr" aria-live="polite" id="say"></div><div id="toast" hidden></div>
+
+<dialog id="dWin"><div class="sheet"><img id="winCat" class="cat" alt=""><h2 id="winH">Found her!</h2><div class="stars" id="winS"></div><div class="facts" id="winF"></div><p id="earn" class="mid" hidden></p><div id="newPic" hidden></div><button class="btn go" id="winNext">Next level</button><button class="btn alt" id="winShare" hidden>Copy result</button><button class="btn alt" id="winHome">Home</button></div></dialog>
+<dialog id="dLose"><div class="sheet"><img class="cat" id="loseCat" alt=""><h2>The treats are gone</h2><p class="mid">Pepper will still help if you refill the bowl. A refilled level earns one treat at most.</p><button class="btn go" id="loseMore">Refill and keep going</button><button class="btn alt" id="loseAgain">Start this level over</button></div></dialog>
+<dialog id="dRules"><div class="sheet"><h2>Where is Pepper napping?</h2><ul class="rules" id="rl"></ul><p>Tap a square to cross it off, or drag across several. Double-tap or press and hold when you’re sure Pepper is there. A wrong guess costs a treat. Crossing off never does.</p><button class="btn go" data-close>Got it</button></div></dialog>
+<dialog id="dEnd"><div class="sheet"><h2>Endless quilts</h2><p class="mid">A new puzzle every time, always solvable without guessing.</p><div class="seg" id="segN"></div><div class="seg" id="segT"></div><button class="btn alt" id="endOn" hidden></button><button class="btn go" id="endGo">Make a quilt</button><button class="btn alt" data-close>Not now</button></div></dialog>
+<dialog id="dSet"><div class="sheet"><h2>Settings</h2><div id="sets"></div><button class="btn alt" id="wipe">Erase my progress</button><button class="btn go" data-close>Done</button></div></dialog>
+<script type="module" src="game.js"></script>
+</body>
+</html>

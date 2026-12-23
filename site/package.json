@@ -1,0 +1,11 @@
+{
+  "name": "pepperdoku-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "node icons.mjs",
+    "build": "node build.mjs",
+    "check": "node check.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

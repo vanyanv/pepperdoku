@@ -1,0 +1,8 @@
+node_modules/
+dist/
+fn/
+*.tar
+.env*
+.tmp*
+# Pepper's real photos stay private
+game/photos/
