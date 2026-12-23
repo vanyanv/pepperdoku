@@ -1,12 +1,8 @@
 // The daily leaderboard. Players are a random key kept in their browser; only its hash is stored.
 // A time counts when the run was started here, the moves replay to the right answer, and the clock adds up.
-import { createHash } from 'node:crypto';
+import { DAY, MINUTE, Refuse, handler, hash, levelPoints, limiter, readBody, tally } from './shared.js';
 
-const PENALTY = 20000, DAY = 864e5, MAX_BODY = 24000;
-const hash = t => createHash('sha256').update(t).digest('hex');
-const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-class Refuse extends Error { constructor(why, status = 400) { super(why); this.status = status; } }
-
+const PENALTY = 20000, MAX_BODY = 90000, BATCH = 40, A_DAY = 400;
 export const dayNo = k => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(k || ''); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).toISOString().slice(0, 10) === k ? t / DAY : NaN; };
 const dayKey = n => new Date(n * DAY).toISOString().slice(0, 10);
 const FIRST = dayNo('2026-01-05'); // a Monday
@@ -27,22 +23,19 @@ export function judge(sol, ms, log, wall) {
   return { misses, hints, finds, total: ms + PENALTY * (misses + hints + finds) };
 }
 
-export function nickname(t, rude) {
-  const s = String(t ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
-  if ([...s].length < 2 || [...s].length > 14 || !/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(s)) throw new Refuse('Use 2 to 14 letters or numbers.');
-  if (rude(s)) throw new Refuse('Please pick a different name.'); return s;
-}
-
-export function board({ sql, days, rude = () => false, salt = '', now = () => Date.now() }) {
+export function board({ sql, days, levels = async () => [], salt = '', now = () => Date.now(), session = async () => null }) {
+  const limit = limiter({ sql, salt, now });
   const who = key => { if (typeof key !== 'string' || !/^[0-9a-f]{32}$/.test(key)) throw new Refuse('bad key'); return hash('player:' + key); };
   const near = k => { const d = dayNo(k) - Math.floor(now() / DAY); if (!(Math.abs(d) <= 1)) throw new Refuse('not today'); return k; }; // it is "today" somewhere
-  async function limit(req, most) {
-    const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim(), slot = Math.floor(now() / 60000), k = hash(`${salt}:${Math.floor(now() / DAY)}:${ip}`).slice(0, 24) + ':' + most;
-    const [r] = await sql`insert into hits (k, slot, c) values (${k}, ${slot}, 1) on conflict (k) do update set c = case when hits.slot = ${slot} then hits.c + 1 else 1 end, slot = ${slot} returning c`;
-    if (r.c > most) throw new Refuse('slow down', 429);
-    if (Math.random() < .01) await sql`delete from hits where slot < ${slot - 1440}`;
+  async function overall(pid) {
+    const rows = await sql`
+      with r as (select p.pid, p.name, p.points, p.levels, row_number() over (order by p.points desc, p.levels desc, p.at)::int as rank, count(*) over ()::int as of from players p join accounts a on a.pid = p.pid where p.points > 0 and (p.name is not null or p.pid = ${pid}))
+      select rank, of, name, points, levels, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
+    const me = rows.find(r => r.me);
+    return { rows: rows.filter(r => r.name).map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name } : null, of: rows[0]?.of || 0 };
   }
   async function table(day, span, pid) {
+    if (span === 'all') return overall(pid);
     const d = dayNo(day); if (!Number.isFinite(d)) throw new Refuse('bad day');
     const from = span === 'week' ? dayKey(d - (((d - FIRST) % 7) + 7) % 7) : day, to = span === 'week' ? dayKey(dayNo(from) + 6) : day;
     const rows = await sql`
@@ -64,18 +57,28 @@ export function board({ sql, days, rude = () => false, salt = '', now = () => Da
       if (!run) throw new Refuse('not started');
       const r = judge(answer(await days(), day), ms, log, now() - run.at);
       await sql`insert into scores (pid, day, ms, misses, hints, finds, total) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}) on conflict do nothing`;
-      return { ok: true, ...await table(day, 'day', pid) };
+      await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
     },
-    async name({ pid, name }) { const s = nickname(name, rude); await sql`insert into players (pid, name) values (${pid}, ${s}) on conflict (pid) do update set name = ${s}`; return { ok: true, name: s }; },
+    async solve({ pid, account, list }) { // finished levels: [{ i, ms, log }]
+      if (!account) throw new Refuse('signed out', 401); if (!Array.isArray(list) || !list.length || list.length > BATCH) throw new Refuse('bad run');
+      const answers = await levels(), good = new Map(), [{ c }] = await sql`select count(*)::int as c from solves where pid = ${pid} and at > ${new Date(now() - DAY).toISOString()}::timestamptz`;
+      if (c + list.length > A_DAY) throw new Refuse('That is a lot of levels for one day. The rest will count tomorrow.', 429);
+      for (const v of list) try { // one bad entry doesn't hold up the others
+        if (!Number.isInteger(v?.i) || !answers[v.i]) continue; const r = judge(answers[v.i], v.ms, v.log, Infinity), points = levelPoints(v.i, r.misses + r.hints + r.finds);
+        if (points > (good.get(v.i)?.points || 0)) good.set(v.i, { lvl: v.i, points, ms: v.ms });
+      } catch (e) { if (!(e instanceof Refuse)) throw e; }
+      await sql`insert into solves (pid, lvl, points, ms, at) select ${pid}, x.lvl, x.points, x.ms, ${new Date(now()).toISOString()}::timestamptz from jsonb_to_recordset(${JSON.stringify([...good.values()])}::jsonb) as x(lvl int, points int, ms int)
+                on conflict (pid, lvl) do update set points = excluded.points, ms = excluded.ms where excluded.points > solves.points`;
+      await tally(sql, pid); const [p] = await sql`select points, levels from players where pid = ${pid}`; return { ok: true, counted: good.size, points: p.points, levels: p.levels };
+    },
     async leave({ pid }) { await sql`delete from players where pid = ${pid}`; return { ok: true }; }, // runs and scores go with it
   };
-  const safe = fn => async req => { try { return json(await fn(req)); } catch (e) { if (e instanceof Refuse) return json({ error: e.message }, e.status); console.error('board', e.message); return json({ error: 'The leaderboard is napping. Try again soon.' }, 503); } };
+  const span = q => ['week', 'all'].includes(q) ? q : 'day';
   return {
-    GET: safe(async req => { await limit(req, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'); return table(q.get('day'), q.get('span') === 'week' ? 'week' : 'day', key ? who(key) : ''); }),
-    POST: safe(async req => {
-      await limit(req, 40); const text = await req.text(); if (text.length > MAX_BODY) throw new Refuse('too big', 413);
-      let b; try { b = JSON.parse(text); } catch { throw new Refuse('bad request'); }
-      if (!b || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); return doing[b.do]({ ...b, pid: who(b.key) });
+    GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = await session(req); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }),
+    POST: handler(async req => {
+      await limit(req, 'write', MINUTE, 40); const b = await readBody(req, MAX_BODY); if (!Object.hasOwn(doing, b.do)) throw new Refuse('bad request');
+      const a = await session(req); return doing[b.do]({ ...b, account: !!a, pid: a ? a.pid : who(b.key) });
     }),
   };
 }

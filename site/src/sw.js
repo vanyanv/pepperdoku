@@ -2,7 +2,7 @@
 const VERSION = '{{VERSION}}';
 const ASSETS = {{ASSETS}};
 const PHOTOS = {{PHOTOS}};
-const PACKS = {{PACKS}}; // later levels, kept as they are reached
+const PACKS = {{PACKS}}; // later levels and the bigger animations, kept once they are used
 const CORE = `pepperdoku-core-${VERSION}`, ALBUM = 'pepperdoku-album-{{PHOTOS_ID}}', LEVELS = 'pepperdoku-levels-{{PACKS_ID}}';
 const HTML_TIMEOUT = 1200;
 

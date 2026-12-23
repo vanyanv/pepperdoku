@@ -1,0 +1,186 @@
+// Everything that needs the website's server: the leaderboard, signing in, and keeping progress on an account.
+// The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const num = n => (n || 0).toLocaleString('en-US');
+export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? .5 : .75 : 1)); // same sum as the server's
+
+export function createAccount(g) {
+  const { $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap } = g;
+  const API = document.querySelector('meta[name="pd-api"]')?.content || '', ACCOUNT = API.replace(/board$/, 'account');
+  const S = () => g.state, on = () => !!API && S().acct.on, ONLINE = 'That did not go through. Check your connection and try again.';
+
+  /* ---------- talking to the server ---------- */
+  const myKey = () => S().me.key ||= [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  async function talk(url, body) { // refusals carry .no, anything else is worth trying again later
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 14000), key = S().me.key;
+    try {
+      const r = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body), signal: stop.signal } : { headers: key ? { 'x-pepper-key': key } : {}, signal: stop.signal }), j = await r.json();
+      if (!r.ok) { if (r.status === 401 && on()) lapsed(); throw Object.assign(new Error(j.error || ''), { no: r.status >= 400 && r.status < 500 && r.status !== 429, told: r.status < 503 && !!j.error, status: r.status }); } return j;
+    } finally { clearTimeout(t); }
+  }
+  const board = body => talk(API, { ...body, key: myKey() }), account = body => talk(ACCOUNT, body);
+  const why = e => e.told ? e.message : ONLINE;
+  function lapsed() { S().acct.on = false; saveNow(); show(); toast('You are signed out on this device. Your progress is still here.', 4500); }
+
+  /* ---------- the daily time ---------- */
+  let begun = Promise.resolve(), posting = null;
+  const begin = day => { if (API) begun = board({ do: 'start', day }).then(save, () => { }); };
+  const post = () => posting ??= (async () => { // hands in the finished daily; kept until the server has answered
+    const { id, ms, log } = S().post; if (!API || !id) return; await begun;
+    try { await board({ do: 'finish', day: id, ms, log }); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
+    if (S().post.id === id) S().post = {}; save();
+  })().finally(() => { posting = null; });
+
+  /* ---------- levels for the overall score ---------- */
+  // Each solve waits here with its moves until the server has checked it, also while signed out or offline.
+  const slips = w => w.log.filter(e => e[1] !== 'p').length + (w.miss || 0);
+  function solved(i, ms, log, miss) {
+    if (!API || !log) return; const w = { ms, log, miss }, W = S().wins; if (W[i] && slips(W[i]) <= slips(w)) return;
+    W[i] = w; const all = Object.keys(W); if (all.length > 3000) delete W[all[0]];
+  }
+  let counting = null;
+  const count = () => counting ??= (async () => {
+    while (on()) {
+      const W = S().wins, ids = Object.keys(W).slice(0, 40); if (!ids.length) break; const sent = ids.map(i => W[i]);
+      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log })) }).catch(e => { if (e.no && e.status !== 401) return null; throw e; });
+      ids.forEach((i, k) => { if (S().wins[i] === sent[k]) delete S().wins[i]; }); if (j) Object.assign(S().acct, { points: j.points, levels: j.levels }); saveNow();
+    }
+  })().catch(() => { }).finally(() => { counting = null; show(); });
+
+  /* ---------- progress ---------- */
+  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds });
+  const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
+  const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
+    const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
+    s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (_, b) => b); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
+    s.hints = Math.min(99, whole(k.hints, s.hints)); s.finds = Math.min(99, whole(k.finds, s.finds)); // the account's supply counts, so a new phone is not a refill
+  }
+  let syncing = null, soon = 0;
+  const sync = () => syncing ??= (async () => {
+    for (let tries = 0; tries < 4 && on() && S().acct.dirty; tries++) {
+      const A = S().acct; A.dirty = false; let j;
+      try { j = await account({ do: 'sync', rev: A.rev, save: packed(S()) }); } catch (e) { A.dirty = true; throw e; }
+      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } saveNow();
+    }
+  })().catch(() => { }).finally(() => { syncing = null; });
+  const changed = (wait = 1200) => { if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
+  function take(j) { const A = S().acct; Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  async function refresh() { if (!on()) return; try { await post(); await count(); take(await account({ do: 'me', rev: S().acct.rev })); await sync(); saveNow(); show(); g.labels(); } catch { } }
+  const all = () => { post(); if (on()) { count(); sync(); } };
+
+  /* ---------- home ---------- */
+  function show() {
+    if (!API) return; const A = S().acct; $('meT').textContent = on() ? S().me.name || 'My account' : 'Sign in'; $('bMe').setAttribute('aria-label', on() ? 'My account' : 'Sign in');
+    $('tLead').textContent = on() && A.rank && A.points ? `You’re number ${num(A.rank)}` : 'Who’s on top';
+  }
+
+  /* ---------- the leaderboard ---------- */
+  let tab = 'all', asks = 0;
+  const TABS = [['all', 'Overall'], ['day', 'Today'], ['week', 'This week']];
+  function leaders(t = 'all') { g.quit(); tab = t; g.show('leaders'); tabs(); }
+  function tabs() { $('rankTabs').innerHTML = TABS.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === tab}">${t}</button>`).join(''); standings(); }
+  const wide = (art, text) => { const li = el('li', null, 'wide'), i = el('img'); i.alt = ''; li.append(i, el('span', text)); pose(i, art); return li; };
+  function mine(j) {
+    const A = S().acct, b = $('rankMe'), btn = $('rankGo'), wait = Object.keys(S().wins).length; let head, line; btn.hidden = on();
+    if (!on()) { head = tab === 'all' ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + levelPoints(+i, slips(w)), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign in to join the leaderboard and keep your progress.'; }
+    else if (tab === 'all') { head = j?.me ? `Number ${num(j.me.rank)}` : 'No points yet'; line = j?.me ? `${num(j.me.points)} points, ${num(j.me.levels)} ${j.me.levels === 1 ? 'level' : 'levels'} solved` : 'Solve a level to get on the board.'; if (wait) line += `, ${num(wait)} more to count`; }
+    else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
+    $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
+  }
+  async function standings() {
+    const my = ++asks, k = dayKey(), box = $('rows'), live = () => my === asks && g.screen === 'leaders', slow = setTimeout(() => { if (live()) box.replaceChildren(wide('sleep', 'Waking Pepper up…')); }, 250); $('boardT').textContent = ''; mine();
+    try {
+      if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count(); if (!live()) return;
+      const j = await talk(`${API}?day=${k}&span=${tab}`); clearTimeout(slow); if (!live()) return; mine(j); if (on() && !j.me) refresh(); if (on() && tab === 'all') { Object.assign(S().acct, { rank: j.me?.rank || 0 }); show(); }
+      box.replaceChildren(...j.rows.map(r => {
+        const li = el('li', null, r.me ? 'me' : ''), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, el('span', r.name, 'who'));
+        if (tab === 'all') li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', tab === 'week' ? r.days === 1 ? '1 day' : `${r.days} days` : r.helps ? `+${r.helps * 20} s` : ''), el('span', clock(r.total))); return li;
+      }));
+      if (!j.rows.length) box.replaceChildren(wide('yarn', tab === 'all' ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
+      $('boardT').textContent = tab === 'all' ? 'Every level counts once. Harder levels are worth more, and a clean solve is worth the most: one slip or hint takes off a quarter, more take off half. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (tab === 'week' ? 'Most days finished comes first, then the lowest total time. ' : '') + 'Each wrong guess, hint or find adds 20 seconds.';
+    } catch { clearTimeout(slow); if (live()) box.replaceChildren(wide('box', 'The leaderboard needs a connection. Everything else works without one.')); }
+  }
+
+  /* ---------- signing in ---------- */
+  // One patch of quilt per step, and Pepper reacts to what is being typed.
+  let step = '', email = '', isNew = false, busy = false, resend = 0, after = null, sure = 0;
+  const STEPS = {
+    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign in and your levels, points and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New here? This makes your account too. No password, and other players only ever see your nickname.' },
+    code: { f: '#7fcbed', cat: 'mail', h: 'You’ve got mail', p: () => `Pepper carried 6 digits to ${email}`, label: 'The 6 digits', go: 'Let me in', note: 'Nothing there? Check the junk folder.' },
+    name: { f: '#f7aecb', cat: 'hat', h: 'What should we call you?', p: 'This is the name on the leaderboard.', label: 'Your nickname', go: 'That’s me' },
+    party: { f: '#bfda4b', cat: 'party', h: () => `Hi, ${S().me.name}!`, p: () => isNew ? 'Your progress is safe with Pepper now.' : 'Welcome back. Everything you’ve done is here.', go: 'Let’s play' },
+    me: { f: '#ab9df0', cat: 'trophy', h: () => S().me.name || 'My account', p: () => S().acct.email, go: 'See the leaderboard' },
+  };
+  const cat = $('meCat'), input = $('meIn'), stage = $('stage'), val = v => typeof v === 'function' ? v() : v;
+  const hop = (k = 1) => { if (!calm.matches) cat.animate([{ transform: 'none' }, { transform: `scale(${1 + .05 * k},${1 - .07 * k})` }, { transform: `translateY(${-7 * k}%) scale(${1 - .03 * k},${1 + .05 * k})` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); };
+  const face = (name, k) => { if (cat.dataset.pose === name) return; pose(cat, name); hop(k); };
+  function confetti() {
+    if (calm.matches) return; const cols = ['#f7b32f', '#f57c6e', '#7fcbed', '#fff6e0', '#ab9df0', '#dc2f45'];
+    for (let i = 0; i < 26; i++) { const b = el('i', null, 'bit'), a = Math.random() * 6.28, r = 90 + Math.random() * 130; b.style.background = cols[i % 6]; stage.append(b); b.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r * .7 - 50}px) rotate(${r * 3}deg)`, opacity: 1, offset: .55 }, { transform: `translate(${Math.cos(a) * r * 1.2}px,${Math.sin(a) * r * .7 + 130}px) rotate(${r * 6}deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.4,1)' }).finished.then(() => b.remove(), () => b.remove()); }
+  }
+  function go(to) {
+    step = to; const T = STEPS[to], asks = !!T.label, order = ['email', 'code', 'name'], at = to === 'party' ? 3 : order.indexOf(to); $('dMe').dataset.step = to; stage.style.setProperty('--f', T.f); cat.style.setProperty('--x', '0%');
+    $('meH').textContent = val(T.h); $('meP').textContent = val(T.p); $('meGo').textContent = T.go; $('meNote').textContent = T.note || ''; $('meNote').hidden = !T.note; $('meErr').textContent = '';
+    $('steps').hidden = to === 'me' || (at > 1 && !isNew); $('steps').innerHTML = order.map((_, i) => `<i class="${i < at ? 'y' : i === at ? 'at' : ''}"></i>`).join('');
+    $('meAsk').hidden = !asks; $('meL').textContent = T.label || ''; $('digits').hidden = to !== 'code'; input.value = to === 'email' ? email : to === 'name' ? S().me.name : '';
+    Object.assign(input, { type: to === 'email' ? 'email' : 'text', inputMode: to === 'email' ? 'email' : to === 'code' ? 'numeric' : 'text', autocomplete: to === 'email' ? 'email' : to === 'code' ? 'one-time-code' : 'nickname', maxLength: to === 'email' ? 200 : to === 'code' ? 7 : 14, autocapitalize: to === 'name' ? 'words' : 'off', placeholder: to === 'email' ? 'you@example.com' : '' });
+    $('meFacts').hidden = to !== 'me'; $('meMore').hidden = !['code', 'me'].includes(to); $('meA').hidden = false; $('meC').hidden = to !== 'me'; sure = 0;
+    if (to === 'code') { $('meA').textContent = 'Use another email'; $('meB').textContent = 'Send a new code'; }
+    if (to === 'me') { $('meA').textContent = 'Change nickname'; $('meB').textContent = 'Sign out'; $('meC').textContent = 'Delete my account'; facts(); }
+    digits(); pose(cat, T.cat); if (!calm.matches) stage.animate([{ transform: 'rotateX(80deg) scale(.94)' }, { transform: 'rotateX(-10deg) scale(1.02)', offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
+    if (asks) input.focus({ preventScroll: true }); else $('meGo').focus({ preventScroll: true });
+    if (to === 'party') { audio.play('win'); g.buzz([20, 50, 40]); confetti(); setTimeout(() => step === 'party' && hop(1.4), 350); }
+  }
+  function facts() {
+    const A = S().acct, days = Object.keys(S().daily).map(k => Date.parse(k) / 864e5).sort((a, b) => a - b); let run = 0, long = 0; days.forEach((d, i) => { run = d === days[i - 1] + 1 ? run + 1 : 1; long = Math.max(long, run); });
+    const F = [[num(A.points), 'Points'], [A.points && S().me.name ? num(A.rank) : 'None', 'Place'], [num(S().lvl), 'Levels done'], [A.best ? clock(A.best) : 'None', 'Best daily'], [num(long), 'Longest streak'], [num(S().naps), 'Naps found']];
+    $('meFacts').replaceChildren(...F.map(([a, b]) => { const d = el('div'); d.append(el('b', a), b); return d; }));
+  }
+  function digits() { const v = input.value.replace(/\D/g, '').slice(0, 6); $('digits').replaceChildren(...Array.from({ length: 6 }, (_, i) => el('i', v[i] || '', i === v.length ? 'at' : v[i] ? 'y' : ''))); }
+  function wrong(t) { $('meErr').textContent = t; if (step === 'code') { input.value = ''; digits(); } face('puzzled'); audio.play('wrong'); g.buzz([30, 40, 30]); if (!calm.matches) $('meAsk').animate([{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-5px)' }, { transform: 'none' }], { duration: 300 }); input.focus({ preventScroll: true }); }
+  input.addEventListener('input', () => {
+    $('meErr').textContent = ''; const n = input.value.length;
+    if (step === 'email') { face(n ? 'peek' : 'wave'); cat.style.setProperty('--x', Math.min(9, n * .75 - 9) * !!n + '%'); }
+    if (step === 'code') { digits(); const d = input.value.replace(/\D/g, '').length; face(d ? 'shy' : 'mail'); if (d) audio.play('tap', { step: d - 1 }); if (d === 6) submit(); }
+    if (step === 'name' && n) hop(.5);
+  });
+  async function submit() {
+    if (busy) return; const v = input.value.trim(), to = step; if (to === 'party') { close(); return after ? after() : g.home(); } if (to === 'me') { close(); return leaders('all'); }
+    if (!v) return wrong(to === 'email' ? 'Type your email first.' : to === 'code' ? 'Type the 6 digits from the email.' : 'Type a nickname first.');
+    busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
+    try {
+      if (to === 'email') { await account({ do: 'code', email: v }); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
+      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
+      else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
+    } catch (e) { wrong(why(e)); }
+    busy = false; b.disabled = false; b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
+  }
+  $('meForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
+  const close = () => { if ($('dMe').open) $('dMe').close(); };
+  function open(then) { if (!API) return; after = then || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh().then(() => { if (step === 'me' && $('dMe').open) facts(); }); } }
+  $('dMe').addEventListener('close', () => { step = ''; input.blur(); show(); if (g.screen === 'leaders') standings(); });
+  tap('meA', () => { if (step === 'code') go('email'); else { isNew = false; go('name'); } });
+  tap('meB', async () => {
+    if (busy) return; busy = true;
+    try {
+      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await account({ do: 'code', email }); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
+      else { await post(); await count(); S().acct.dirty = true; await sync(); if (S().acct.dirty) throw new Error(); await account({ do: 'out' }); leave('Signed out. Your progress is waiting on your account.'); }
+    } catch (e) { $('meErr').textContent = why(e); } busy = false;
+  });
+  tap('meC', async () => {
+    if (busy) return; if (!sure) { sure = 1; $('meC').textContent = 'Tap again to delete everything for good'; face('puzzled'); return; } busy = true;
+    try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.'); } catch (e) { $('meErr').textContent = why(e); } busy = false;
+  });
+  function leave(t) { clearTimeout(soon); S().acct.on = false; close(); g.reset(); show(); toast(t, 4500); }
+  // Phones draw the keyboard over the page, so the sheet follows the part that is still visible.
+  const vv = window.visualViewport; function fit() { if (!vv || !$('dMe').open) return; const s = $('dMe').style; s.height = vv.height + 'px'; s.top = vv.offsetTop + 'px'; $('dMe').classList.toggle('small', vv.height < 560); }
+  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
+
+  if (API) {
+    $('bMe').hidden = $('bLead').hidden = false; $('menu').classList.add('api'); tap('bMe', () => open()); tap('bLead', () => leaders('all')); tap('rankGo', () => open(() => leaders(tab)));
+    $('rankTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tab = v; tabs(); } };
+    addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500);
+  }
+  return { api: !!API, on, begin, post, solved, changed, leaders, open, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+}

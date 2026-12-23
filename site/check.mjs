@@ -24,7 +24,7 @@ const start = () => new Promise(done => {
     const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), file = join(dir, normalize(path.endsWith('/') ? path + 'index.html' : path));
     for (const [re, hs] of rules) if (re.test(path)) for (const { key, value } of hs) r.setHeader(key, value);
     if (path === '/' && stall) await wait(stall);
-    if (path === '/api/board') { r.setHeader('Content-Type', 'application/json'); return r.end(q.method === 'POST' ? '{"ok":true,"rows":[],"me":null,"of":0}' : '{"rows":[{"rank":1,"name":"Mochi","days":1,"total":61000,"helps":0,"me":false}],"me":null,"of":1}'); } // the real one has its own test
+    if (path === '/api/board') { r.setHeader('Content-Type', 'application/json'); return r.end(q.method === 'POST' ? '{"ok":true,"rows":[],"me":null,"of":0}' : '{"rows":[{"rank":1,"name":"Mochi","days":1,"total":61000,"helps":0,"levels":3,"points":90,"me":false}],"me":null,"of":1}'); } // the real one has its own test
     if (!existsSync(file) || !statSync(file).isFile()) { missing.push(path); r.writeHead(404); return r.end('Not found'); }
     const x = extname(file), data = readFileSync(file), tag = `"${createHash('md5').update(data).digest('hex')}"`;
     r.setHeader('Content-Type', TYPES[x] || 'application/octet-stream'); r.setHeader('ETag', tag);
@@ -103,10 +103,10 @@ try {
   const ready = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; for (let i = 0; i < 80 && r.active.state !== 'activated'; i++) await new Promise(f => setTimeout(f, 50)); return !!navigator.serviceWorker.controller; });
   ok(ready, 'service worker is in control without a reload');
   const v1 = await p.getAttribute('script[data-v]', 'data-v');
-  ok(await p.waitForFunction(async () => { for (const k of await caches.keys()) if (k.includes('album') && (await (await caches.open(k)).keys()).length >= 11) return true; }, null, { timeout: 8000, polling: 200 }).then(() => true, () => false), 'the rest of the album is stored after the first photo');
+  ok(await p.waitForFunction(async () => { for (const k of await caches.keys()) if (k.includes('album') && (await (await caches.open(k)).keys()).length >= 23) return true; }, null, { timeout: 8000, polling: 200 }).then(() => true, () => false), 'the rest of the album is stored after the first photo');
   console.log(`        everything, for full offline play: ${kb(sent() - from)}`);
 
-  await p.click('#bBack'); await p.click('#bDaily'); ok(await p.waitForFunction(() => /Mochi/.test(document.querySelector('#rows').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the leaderboard shows'); await shot(p, 'daily'); await p.click('#daily .back');
+  await p.click('#bBack'); await p.click('#bLead'); ok(await p.waitForFunction(() => /Mochi/.test(document.querySelector('#rows').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the leaderboard shows'); await shot(p, 'daily'); await p.click('#leaders .back');
   { // levels past 200 come in packs
     const c2 = await browser.newContext(phone), q = await tab(c2, 'later levels'); await q.addInitScript(() => { if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = '{"lvl":4321}'; });
     await q.goto(URL_); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForFunction(() => navigator.serviceWorker.controller); await q.click('#bPlay'); ok(await inGame(q) && await q.textContent('#name') === 'Level 4322', 'level 4,322 starts'); await wait(500);

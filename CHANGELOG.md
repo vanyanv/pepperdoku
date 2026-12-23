@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.2.0 (2026-12-23)
+- Accounts: sign in with an emailed code. Levels, points, streak and hints follow you to any phone.
+- Overall leaderboard for every level you solve, next to today's and this week's, with its own button on the home screen.
+- Ten new Pepper animations and twelve new album pictures.
+- Smoother play: the game lowers its own detail when a phone falls behind, and an idle board does no work.
+- The version number is shown in Settings.
+
 ## 1.1.0 (2026-12-22)
 - 15,200 levels that keep getting harder, up from 200.
 - Daily leaderboard for today and this week, with times checked on the server.

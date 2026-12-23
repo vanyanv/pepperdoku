@@ -2,16 +2,25 @@ import { nextStep, generate } from './logic.js';
 import { drawPose, drawRun, POSES } from './pepper.js';
 import { FABRIC, paintQuilt } from './quilt.js';
 import { audio } from './audio.js';
+import { createAccount, levelPoints } from './account.js';
+
+const VERSION = '1.2.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const dpr = () => Math.min(2.5, devicePixelRatio || 1);
+// Smoothness first: when frames run late the board is drawn with fewer pixels and particles, and big loops become stills.
+let slow = navigator.deviceMemory <= 2 ? 1 : 0, late = 0, frames = 0;
+const dpr = () => Math.min([2.5, 1.75, 1.25][slow], devicePixelRatio || 1);
+function pace(ms) { // called for every moving frame
+  late += ms; if (++frames < 45) return; const mean = late / frames; late = frames = 0;
+  if (mean > 19 && slow < 2) { slow++; setTimeout(function calmDown() { if (drag || raf) return setTimeout(calmDown, 200); layout(); }, 200); }
+}
 const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, me: { key: '', name: '' }, post: {} });
+const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, me: { key: '', name: '' }, post: {}, wins: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0 } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -154,10 +163,10 @@ function paint(t) {
   }
   if (parts.length) { live = true; const dt = Math.min(.04, (t - (paint.t > t - 100 ? paint.t : t - 16)) / 1000); parts = parts.filter(p => (p.a += dt) < p.l); for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= .97; c.globalAlpha = Math.min(1, (p.l - p.a) * 5); c.fillStyle = p.c; c.beginPath(); c.ellipse(p.x, p.y, p.r, p.r * p.q, p.a * p.s, 0, TAU); c.fill(); } c.globalAlpha = 1; }
   if (floats.length) { live = true; floats = floats.filter(f => t - f.t < 900); for (const f of floats) { const q = (t - f.t) / 900; c.globalAlpha = q > .6 ? (1 - q) * 2.5 : 1; c.font = `${u * f.z}px "Bagel Fat One",sans-serif`; c.textAlign = 'center'; const w = c.measureText(f.s).width / 2 + pad, x = Math.max(w, Math.min(size - w, f.x)), y = Math.max(u * .8, f.y - u * (.55 + .5 * back(Math.min(1, q * 3)))); c.lineWidth = u * .16; c.lineJoin = 'round'; c.strokeStyle = '#24121f'; c.strokeText(f.s, x, y); c.fillStyle = f.c || '#dcea52'; c.fillText(f.s, x, y); } c.globalAlpha = 1; }
-  paint.t = t; if (live) raf = requestAnimationFrame(paint);
+  if (live && paint.t > t - 100) pace(t - paint.t); paint.t = live ? t : 0; if (live) raf = requestAnimationFrame(paint);
 }
 function puff(i, n = 9, cols = ['#fff6e0', '#ffffff', '#2a1d28'], k = 1) {
-  if (calm.matches) return; const [x, y] = mid(i);
+  if (calm.matches) return; const [x, y] = mid(i); n = Math.ceil(n / (slow + 1));
   for (let j = 0; j < n; j++) { const a = Math.random() * TAU, v = u * (1.6 + Math.random() * 2.6) * k; parts.push({ x, y: y + u * .3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - u, g: u * 7, a: 0, l: .35 + Math.random() * .3, r: u * (.04 + Math.random() * .06), q: .35 + Math.random() * .6, s: Math.random() * 12 - 6, c: cols[j % cols.length] }); }
 }
 const shout = (i, s, z = .5, c) => { const [x, y] = mid(i); floats.push({ x, y, s, z, c, t: now() }); wake(); };
@@ -186,7 +195,7 @@ const pepper = (() => {
 let clockOn = false, clockFrom = 0;
 const elapsed = () => G ? G.ms + (clockOn ? now() - clockFrom : 0) : 0;
 function runClock(on) { if (on === clockOn || !G) return; if (on) clockFrom = now(); else G.ms += now() - clockFrom; clockOn = on; }
-const note = (...e) => { if (G.mode === 'd' && G.log && G.log.length < 590) G.log.push([Math.floor(elapsed()), ...e]); }; // the leaderboard replays these to check a time
+const note = (...e) => { if ('djr'.includes(G.mode) && G.log && G.log.length < 590) G.log.push([Math.floor(elapsed()), ...e]); }; // the leaderboard replays these to check a time
 const over = () => !G || G.won || G.lost;
 
 const slotOf = (mode, id) => mode === 'j' && id < S.lvl ? 'r' : mode; // replays never touch the level in progress
@@ -210,13 +219,13 @@ function stash() {
   if (G.won) return drop();
   let st = ''; for (let i = 0; i < G.st.length; i++) st += G.bad[i] ? 3 : G.st[i];
   if (!/[1-4]/.test(st) && !(key === 'd' && (G.hints || G.finds || G.refill || G.treats < 3 || G.carried))) return drop();
-  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.s), refill: G.refill, ms: Math.round(elapsed()), log: G.mode === 'd' && G.log ? G.log : undefined, lv: key === 'e' ? { n: G.n, r: G.r, s: G.s, t: G.t } : undefined };
+  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.s), refill: G.refill, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? { n: G.n, r: G.r, s: G.s, t: G.t } : undefined };
 }
 async function play(i = S.lvl) {
   if (i > S.lvl) i = S.lvl;
   const lv = await fetched(() => level(i)); if (lv) start('j', i, lv, saved(slotOf('j', i), i, lv));
 }
-async function playDaily() { const k = dayKey(), lv = await fetched(() => dailyLevel(k)); if (!lv) return; start('d', k, lv, saved('d', k, lv)); if (!S.daily[k]) begin(k); }
+async function playDaily() { const k = dayKey(), lv = await fetched(() => dailyLevel(k)); if (!lv) return; start('d', k, lv, saved('d', k, lv)); if (!S.daily[k]) people.begin(k); }
 async function playLate(k) { const lv = await fetched(() => dailyLevel(k)); if (lv) start('l', k, lv, saved('l', k, lv)); }
 async function playEndless(again) {
   const c = S.cur.e; if (!again && c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); }
@@ -265,7 +274,7 @@ function spot(st) { G.hint = { ...st, on: new Set([...st.why, ...st.cells]) }; w
 function hint() {
   if (over()) return; if (G.hint && !G.hint.coach) return doHint(); const st = step(); if (!st) return;
   const key = G.st.join('').replaceAll(MAYBE, 0); // asking again about the same position is free
-  if (!G.hint && G.asked !== key) { if (!S.hints) return none('hints'); S.hints--; G.hints++; note('h'); G.asked = key; tools(); }
+  if (!G.hint && G.asked !== key) { if (!S.hints) return none('hints'); S.hints--; G.hints++; note('h'); G.asked = key; tools(); people.changed(); }
   spot(st); audio.play('hint'); card(st.text, 'Do it', doHint); save();
 }
 const none = what => { audio.play('untap'); message(what === 'hints' ? 'No hints left. A daily nap or three new levels earns one.' : 'No finds left. A daily nap earns one.'); };
@@ -282,7 +291,7 @@ function coach() { // the very first level teaches itself
 let rolling = false;
 function find() {
   if (over() || rolling) return; if (!S.finds) return none('finds'); clearHint(); rolling = true; audio.play('ball', { yes: true }); pepper.feel('shock', .9); message('The 8-ball is looking for her…'); const g = G;
-  setTimeout(() => { rolling = false; if (G !== g || over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + +G.s[y]] !== 2); const y = rows[Math.random() * rows.length | 0]; S.finds--; G.finds++; note('f'); tools(); place(y * G.n + +G.s[y]); }, 640);
+  setTimeout(() => { rolling = false; if (G !== g || over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + +G.s[y]] !== 2); const y = rows[Math.random() * rows.length | 0]; S.finds--; G.finds++; note('f'); tools(); people.changed(); place(y * G.n + +G.s[y]); }, 640);
 }
 
 /* touch, mouse and keyboard */
@@ -319,34 +328,41 @@ addEventListener('keydown', e => {
   if (e.key === 'x' || e.key === 'X' || e.key === ' ') { e.preventDefault(); const ev = []; const w = pen ? MAYBE : 1; mark(cur, G.st[cur] === w ? 0 : w, ev, 0); commit(ev); } else if (e.key === 'Enter') { e.preventDefault(); place(cur); }
 });
 addEventListener('pointerdown', e => { audio.unlock(); pepper.look(e.clientX); }, { capture: true, passive: true });
+addEventListener('touchend', () => audio.unlock(), { passive: true }); // some iPhones only wake sound here
 $('hero2').addEventListener('pointerdown', () => { if (over()) return; pepper.feel('happy', .9); audio.play(Math.random() < .5 ? 'meow' : 'purr'); buzz(20); });
 $('hero1').addEventListener('pointerdown', () => { if (!calm.matches) $('titleCat').animate([{ transform: 'none' }, { transform: 'scale(1.05,.93)' }, { transform: 'translateY(-14px) scale(.97,1.05)' }, { transform: 'scale(1.03,.97)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); audio.play(Math.random() < .5 ? 'meow' : 'purr'); buzz(20); });
 
 /* ---------- winning and losing ---------- */
 // Painted Pepper loops. Each has a still for people who prefer less motion.
-const art = n => `art/${n}${calm.matches ? '' : '-loop'}.webp`;
+const STILL = new Set(['hat', 'yarn']);
+const art = n => `art/${n}${calm.matches || slow > 1 || STILL.has(n) ? '' : '-loop'}.webp`;
+function pose(img, n) { // the still shows at once; the loop takes over when it has arrived
+  if (img.dataset.pose === n) return; img.dataset.pose = n; img.style.visibility = ''; img.src = `art/${n}.webp`; const a = art(n);
+  if (!a.endsWith(`/${n}.webp`)) warm(a).then(s => { if (s && img.dataset.pose === n) img.src = s; });
+}
 const warm = src => { const i = new Image(); i.src = src; return i.decode().then(() => src, () => null); };
 let warmed = false;
 const warmArt = () => { if (!warmed) { warmed = true; ['joy', 'blep', 'huff'].forEach((n, i) => setTimeout(() => warm(art(n)), 600 + i * 500)); } };
-const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [10, 'The berry'], [15, 'The blep'], [20, 'One pat, please'], [30, 'Bird report'], [40, 'Snack inspection'], [55, 'Four treats'], [75, 'Heard a noise'], [100, 'Private suite']];
+const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [10, 'The berry'], [15, 'The blep'], [20, 'One pat, please'], [30, 'Bird report'], [40, 'Snack inspection'], [55, 'Four treats'], [75, 'Heard a noise'], [100, 'Private suite'], [150, 'Puddle patrol'], [200, 'Quilt inspector'], [300, 'A visitor'], [400, 'Paw cookies'], [500, 'First snow'], [750, 'Captain Pepper'], [1000, 'One more chapter'], [1500, 'Up, up and a nap'], [2500, 'Berry farmer'], [5000, 'Evening concert'], [10000, 'Space cat'], [15000, 'Queen Pepper']];
 let winT = 0;
 function win() {
-  G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = G.refill ? 1 : Math.max(1, G.treats), g = G; let pic = null, best = false, earn = '';
+  G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = G.refill ? 1 : Math.max(1, G.treats), g = G; let pic = null, best = false, earn = '', fresh7 = false, pts = 0;
+  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && +G.s[e[2] / G.n | 0] !== e[2] % G.n).length, help = G.hints + G.finds; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, miss + help); }
   if (G.mode === 'j') { best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0); if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; } }
   if (G.mode === 'd' && !S.daily[G.id]) {
     earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak();
-    if (k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
-    if (API) { if (G.log) { S.post = { id: G.id, ms, log: G.log }; post(); } else S.daily[G.id].off = true; }
+    if (k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); fresh7 = true; earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
+    if (people.api) { if (G.log) { S.post = { id: G.id, ms, log: G.log }; people.post(); } else S.daily[G.id].off = true; }
   }
   if (G.mode === 'l') S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) };
   if (G.mode === 'e') S.endless.won++;
-  saveNow(); message('Every Pepper found!'); pepper.feel('happy', 3); setTimeout(() => audio.play('win'), 140); buzz([20, 50, 20, 50, 60]); wake(1600);
+  people.changed(); saveNow(); message('Every Pepper found!'); pepper.feel('happy', 3); setTimeout(() => audio.play('win'), 140); buzz([20, 50, 20, 50, 60]); wake(1600);
   for (let i = 0; i < G.n * G.n; i++) if (G.st[i] === 2) setTimeout(() => { if (G === g) { puff(i, 8, FABRIC, 1.5); wake(); } }, (i / G.n | 0) * 55);
-  const fin = () => { clearTimeout(winT); removeEventListener('pointerdown', fin, true); if (G === g) winSheet(ms, stars, pic, best, earn); };
+  const fin = () => { clearTimeout(winT); removeEventListener('pointerdown', fin, true); if (G === g) winSheet(ms, stars, pic, best, earn, fresh7, pts); };
   setTimeout(() => { if (G !== g) return; zoomies(); addEventListener('pointerdown', fin, true); }, calm.matches ? 0 : 330); winT = setTimeout(fin, calm.matches ? 500 : 1450);
 }
 function zoomies() { // Pepper tears across the screen
-  if (calm.matches) return; const f = $('fx'), d = Math.min(2, dpr()), c = f.getContext('2d'), W = innerWidth, H = innerHeight, k = Math.min(1.5, Math.max(.95, W / 420)); f.width = W * d; f.height = H * d; f.style.display = 'block'; audio.play('zoom'); const r = cv.getBoundingClientRect(), y = r.top + r.height * .62, t0 = now(), bits = []; let last = t0;
+  if (calm.matches) return; const f = $('fx'), d = Math.min(slow ? 1 : 1.5, dpr()), c = f.getContext('2d'), W = innerWidth, H = innerHeight, k = Math.min(1.5, Math.max(.95, W / 420)); f.width = W * d; f.height = H * d; f.style.display = 'block'; audio.play('zoom'); const r = cv.getBoundingClientRect(), y = r.top + r.height * .62, t0 = now(), bits = []; let last = t0;
   (function go() {
     const t = now(), q = (t - t0) / 820, dt = Math.min(.04, (t - last) / 1000); last = t; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); const x = -170 * k + (W + 380 * k) * q;
     if (q < 1) for (let j = 0; j < 3; j++) bits.push({ x: x - 50 * k, y: y + 36 * k, vx: -60 - Math.random() * 200, vy: -80 - Math.random() * 320, a: 0, c: FABRIC[Math.random() * 10 | 0], r: 3 + Math.random() * 5 });
@@ -356,18 +372,19 @@ function zoomies() { // Pepper tears across the screen
   })();
 }
 const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a find'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
-function winSheet(ms, stars, pic, best, earn) {
+function winSheet(ms, stars, pic, best, earn, fresh7, pts) {
   $('earn').textContent = earn; $('earn').hidden = !earn;
-  if ($('dWin').open) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('winCat').src = art(stars > 2 ? 'joy' : stars > 1 ? 'blep' : 'huff');
-  $('winH').textContent = G.mode === 'd' || G.mode === 'l' ? 'Daily nap found' : stars > 2 ? 'Purrfect' : stars > 1 ? 'Nap located' : 'Found, eventually';
+  if ($('dWin').open) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); const big = G.mode === 'j' && G.slot === 'j' && S.lvl % 50 === 0; pose($('winCat'), fresh7 ? 'berries' : big ? 'hat' : stars > 2 ? 'joy' : stars > 1 ? 'blep' : 'huff');
+  $('winH').textContent = big ? `${S.lvl.toLocaleString('en-US')} levels!` : G.mode === 'd' || G.mode === 'l' ? 'Daily nap found' : stars > 2 ? 'Purrfect' : stars > 1 ? 'Nap located' : 'Found, eventually';
   $('winS').innerHTML = [0, 1, 2].map(i => `<i class="treat ${i < stars ? '' : 'no'}" style="--i:${i}"></i>`).join(''); for (let i = 0; i < stars; i++) setTimeout(() => audio.play('star', { step: i }), 170 + i * 140);
-  const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
+  const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (pts) f.push([`+${pts}`, 'Points']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
   $('winF').innerHTML = f.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   const np = $('newPic'); np.hidden = pic == null; if (pic != null) { np.innerHTML = `<img src="photos/${pic + 1}.jpg" alt="Pepper"><span>New picture in the album: ${PICS[pic][1]}</span>`; setTimeout(() => audio.play('unlock'), 700); }
-  $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : API ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; ask('dWin');
+  $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; $('winSign').hidden = !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0)); ask('dWin');
 }
-function lose() { if (!G || $('dLose').open) return; G.lost = true; runClock(false); audio.play('lose'); $('loseCat').src = art('huff'); ask('dLose'); }
-$('winNext').onclick = () => { $('dWin').close('ok'); if (G.mode === 'l' || G.mode === 'd' && API) return daily(G.mode === 'l' ? 'cal' : 'day'); G.mode === 'e' ? playEndless(true) : play(G.mode === 'j' ? G.id + 1 : S.lvl); };
+function lose() { if (!G || $('dLose').open) return; G.lost = true; runClock(false); audio.play('lose'); pose($('loseCat'), 'huff'); ask('dLose'); }
+$('winNext').onclick = () => { $('dWin').close('ok'); if (G.mode === 'l') return daily(); if (G.mode === 'd' && people.api) return people.leaders('day'); G.mode === 'e' ? playEndless(true) : play(G.mode === 'j' ? G.id + 1 : S.lvl); };
+$('winSign').onclick = () => { audio.play('button'); $('dWin').close('ok'); home(); people.open(); };
 $('winHome').onclick = () => { $('dWin').close('ok'); home(); };
 $('winShare').onclick = async () => { const r = S.daily[G.id], t = `PepperDoku daily nap, ${G.id}: ${clock(r.ms)}, ${r.stars} of 3 treats, ${r.hints ? r.hints + (r.hints > 1 ? ' hints' : ' hint') : 'no hints'}${r.finds ? `, ${r.finds} ${r.finds > 1 ? 'finds' : 'find'}` : ''}`; try { await navigator.clipboard.writeText(t); $('winShare').textContent = 'Copied'; } catch { $('winShare').textContent = t; } };
 $('loseMore').onclick = () => { $('dLose').close('ok'); G.lost = false; G.refill = true; G.treats = 3; treats(); message(); runClock(true); pepper.feel('happy'); audio.play('purr'); save(); };
@@ -398,7 +415,7 @@ let page = 0; const PAGE = 100;
 function levelPage(p) {
   const last = Math.ceil(Math.max(total() || 200, S.lvl + 1) / PAGE) - 1; page = Math.max(0, Math.min(last, p)); const a = page * PAGE, end = Math.min(a + PAGE, Math.max(total() || 200, S.lvl + 1));
   $('lvAt').textContent = `${(a + 1).toLocaleString('en-US')} to ${end.toLocaleString('en-US')}`; $('lvPrev').disabled = !page; $('lvNext').disabled = page === last; $('lvNow').hidden = page === Math.floor(S.lvl / PAGE);
-  $('lv').innerHTML = Array.from({ length: end - a }, (_, k) => { const i = a + k; return `<button data-i="${i}" ${i > S.lvl ? 'disabled' : ''} class="${i === S.lvl ? 'now' : ''} ${i > 998 ? 'long' : ''}" style="--f:${FABRIC[(i / 10 | 0) % 10]}" aria-label="Level ${i + 1}${S.stars[i] ? `, ${S.stars[i]} treats` : ''}">${i + 1}${i <= S.lvl ? `<i>${[1, 2, 3].map(k => `<u class="${k <= (S.stars[i] || 0) ? 'y' : ''}"></u>`).join('')}</i>` : ''}</button>`; }).join('');
+  $('lv').innerHTML = Array.from({ length: end - a }, (_, k) => { const i = a + k; return `<button data-i="${i}" ${i > S.lvl ? 'disabled' : ''} class="${i === S.lvl ? 'now' : ''} ${i > 998 ? 'long' : ''}" style="--f:${FABRIC[(i / 10 | 0) % 10]}" aria-label="Level ${i + 1}${S.stars[i] ? `, ${S.stars[i]} treats` : ''}">${i + 1}${i <= S.lvl ? `<i class="s${Math.min(3, S.stars[i] || 0)}"></i>` : ''}</button>`; }).join('');
   const n = $('lv').querySelector('.now'); if (n) n.scrollIntoView({ block: 'center' }); else $('lv').parentNode.scrollTop = 0;
 }
 tap('bLevels', async () => { show('levels'); levelPage(Math.floor(S.lvl / PAGE)); if (!L && await ready() && screen === 'levels') levelPage(page); });
@@ -407,19 +424,19 @@ $('lv').onclick = e => { const b = e.target.closest('button'); if (b && !b.disab
 tap('bAlbum', () => { $('album').innerHTML = PICS.map(([at, name], i) => `<div class="pol" style="--r:${(i * 37 % 7 - 3) * .8}deg">${S.lvl >= at ? `<img loading="lazy" src="photos/${i + 1}.jpg" alt="Pepper: ${name}">${name}` : `<div>Finish level ${at} to see this one</div>Not yet`}</div>`).join(''); show('photos'); });
 const seg = (id, opts, k) => { $(id).innerHTML = opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${S.endless[k] === v}">${t}</button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.endless[k] = +b.dataset.v; audio.play('tap'); seg(id, opts, k); save(); }; };
 const sizes = [6, 7, 8, 9, 10].map(n => [n, `${n}×${n}`]), tiers = [[2, 'Gentle'], [3, 'Tricky'], [4, 'Fiendish']];
-tap('bEndless', () => { leave(); $('dEnd').returnValue = ''; const c = S.cur.e; $('endOn').hidden = !c?.lv; if (c?.lv) $('endOn').textContent = `Continue my ${c.lv.n}×${c.lv.n} quilt`; $('endGo').textContent = c?.lv ? 'Make a new quilt' : 'Make a quilt'; seg('segN', sizes, 'n'); seg('segT', tiers, 'tier'); $('dEnd').showModal(); });
+tap('bEndless', () => { leave(); pose($('endCat'), 'yarn'); $('dEnd').returnValue = ''; const c = S.cur.e; $('endOn').hidden = !c?.lv; if (c?.lv) $('endOn').textContent = `Continue my ${c.lv.n}×${c.lv.n} quilt`; $('endGo').textContent = c?.lv ? 'Make a new quilt' : 'Make a quilt'; seg('segN', sizes, 'n'); seg('segT', tiers, 'tier'); $('dEnd').showModal(); });
 $('endGo').onclick = async () => { const b = $('endGo'); b.textContent = 'Stitching…'; const had = G; await playEndless(true); b.textContent = 'Make a quilt'; if ($('dEnd').open && (G !== had || !$('toast').hidden)) $('dEnd').close('ok'); };
 $('endOn').onclick = () => { audio.play('button'); $('dEnd').close('ok'); playEndless(); };
 $('dEnd').addEventListener('close', () => { if (screen === 'home' && $('dEnd').returnValue !== 'ok') leave(); });
 const SETS = [['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', 'On phones that support it'], ['fill', 'Easier: cross off for me', 'When you find Pepper, cross off every square she rules out'], ['prints', 'Quilt prints', 'Fabric patterns and stitching on the board'], ['bold', 'Extra bold prints', 'Easier to tell patches apart without colour'], ['clock', 'Show the timer']];
-tap('bSet', () => { leave(); $('sets').innerHTML = SETS.map(([k, t, d]) => `<label class="row"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input class="sw" type="checkbox" id="s-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); $('wipe').textContent = 'Erase my progress'; $('dSet').showModal(); });
+tap('bSet', () => { leave(); $('sets').innerHTML = SETS.map(([k, t, d]) => `<label class="row"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input class="sw" type="checkbox" id="s-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); $('wipe').textContent = 'Erase my progress'; $('wipe').hidden = people.on(); $('ver').textContent = `PepperDoku ${VERSION}`; $('dSet').showModal(); });
 $('sets').onchange = e => { S.set[e.target.id.slice(2)] = e.target.checked; sound(); audio.play('tap'); save(); };
-$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const set = S.set; if (S.me.key && API) send({ do: 'leave' }).catch(() => { }); S = fresh(); S.set = set; saveNow(); $('dSet').close(); home(); };
+$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const set = S.set; people.forget(); S = fresh(); S.set = set; saveNow(); $('dSet').close(); home(); };
 const sound = () => { audio.setSound(S.set.sound); audio.setMusic(S.set.music); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { audio.play('button'); b.closest('dialog').close(); });
 document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over()) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose'].includes(d.id)) d.close(); }); });
 function rules() {
-  runClock(false);
+  runClock(false); pose($('ruleCat'), 'wave');
   const R = [['aabaabccb', [0, 8], 'One Pepper in every fabric patch.'], ['aaabbbccc', [1], 'One Pepper in every row and every column.'], ['aabcabccb', [4], 'Peppers never touch, not even at the corners.']];
   $('rl').innerHTML = R.map(r => `<li><canvas></canvas><span>${r[2]}</span></li>`).join(''); $('dRules').showModal();
   R.forEach(([r, cats], k) => {
@@ -428,66 +445,24 @@ function rules() {
   });
 }
 
-/* ---------- the daily screen: today, leaderboard, calendar ---------- */
-// The leaderboard only exists on the website, where the page names its address.
-const API = document.querySelector('meta[name="pd-api"]')?.content || '';
-const myKey = () => S.me.key ||= [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-async function talk(q, body) { // refusals carry .no, anything else is worth trying again later
-  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 9000);
-  try {
-    const r = await fetch(API + q, body ? { method: 'POST', body: JSON.stringify({ ...body, key: myKey() }), signal: stop.signal } : { headers: S.me.key ? { 'x-pepper-key': S.me.key } : {}, signal: stop.signal }), j = await r.json();
-    if (!r.ok) throw Object.assign(new Error(j.error || ''), { no: r.status >= 400 && r.status < 500 && r.status !== 429 }); return j;
-  } finally { clearTimeout(t); }
-}
-const send = body => talk('', body);
-let begun = Promise.resolve();
-const begin = day => { if (API) begun = send({ do: 'start', day }).then(save, () => { }); };
-let posting = null;
-const post = () => posting ??= (async () => { // hands in the finished daily; kept until the server has answered
-  const { id, ms, log } = S.post; if (!API || !id) return; await begun;
-  try { await send({ do: 'finish', day: id, ms, log }); } catch (e) { if (!e.no) return; if (S.daily[id]) S.daily[id].off = true; }
-  if (S.post.id === id) S.post = {}; save();
-})().finally(() => { posting = null; });
-addEventListener('online', () => post());
+/* ---------- the website's extras ---------- */
+const people = createAccount({
+  $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
+  get state() { return S; }, get screen() { return screen; },
+  reset() { const set = S.set; quit(); S = fresh(); S.set = set; saveNow(); home(); },
+});
 
+/* ---------- the daily screen: today and the calendar ---------- */
 const dayName = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-let tabAt = 'day', month = '', asks = 0;
-function daily(tab = API ? 'day' : 'cal') {
-  quit(); const k = dayKey(), d = S.daily[k], run = streak(), on = run % 7 || (run && d ? 7 : 0); tabAt = tab; month = k.slice(0, 7); show('daily');
+let month = '';
+function daily() {
+  quit(); const k = dayKey(), d = S.daily[k], run = streak(), on = run % 7 || (run && d ? 7 : 0); month = k.slice(0, 7); show('daily');
   $('dayGo').innerHTML = `<b>${d ? 'Play it again' : S.cur.d?.id === k ? 'Keep playing' : 'Play today'}</b><span>${d ? `Done in ${clock(d.ms)}` : dayName(k)}</span>`;
   $('week').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= on ? 'y' : ''}">${i === 7 ? '<svg viewBox="0 0 36 36" width="24"><g fill="#dc2f45" stroke="#fff6e0" stroke-width="1.5"><circle cx="11" cy="14" r="7"/><circle cx="24" cy="12" r="7"/><circle cx="18" cy="24" r="8"/></g></svg>' : i}</i>`).join('');
   $('weekT').textContent = `${run ? `${run} ${run === 1 ? 'day' : 'days'} in a row. ` : ''}Every 7th day in a row brings extra hints and a find.`;
-  tabs();
+  $('dayLead').hidden = !people.api; calendar();
 }
-function tabs() {
-  $('dayTabs').hidden = !API; $('dayTabs').innerHTML = [['day', 'Today'], ['week', 'This week'], ['cal', 'Calendar']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === tabAt}">${t}</button>`).join('');
-  $('cal').hidden = tabAt !== 'cal'; $('board2').hidden = tabAt === 'cal'; tabAt === 'cal' ? calendar() : standings();
-}
-$('dayTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tabAt = v; tabs(); } };
-tap('dayGo', playDaily);
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-async function standings() {
-  const my = ++asks, k = dayKey(), box = $('rows'), live = () => my === asks && screen === 'daily'; $('nick').hidden = true; $('boardT').textContent = ''; box.replaceChildren(el('li', 'Fetching times…', 'wide'));
-  try {
-    if (S.post.id) await post(); if (!live()) return;
-    const j = await talk(`?day=${k}&span=${tabAt}`); if (!live()) return;
-    box.replaceChildren(...j.rows.map(r => { const li = el('li', null, r.me ? 'me' : ''), t = el('span', clock(r.total)); if (tabAt === 'week') li.append(el('b', r.rank), el('span', r.name, 'who'), el('small', r.days === 1 ? '1 day' : `${r.days} days`), t); else li.append(el('b', r.rank), el('span', r.name, 'who'), el('small', r.helps ? `+${r.helps * 20} s` : ''), t); return li; }));
-    if (!j.rows.length) box.replaceChildren(el('li', S.daily[k] ? 'Nobody has put their name up yet.' : 'Nobody yet. Finish today’s nap and be the first.', 'wide'));
-    const d = S.daily[k]; $('nick').hidden = !j.me && !S.me.name; $('nickIn').value = S.me.name; $('nickGo').textContent = S.me.name ? 'Change name' : 'Show my time';
-    $('nickT').textContent = j.me && !j.me.named ? `Your time would be number ${j.me.rank}. Pick a nickname to show it.` : 'Your nickname'; $('nickNo').hidden = false;
-    $('boardT').textContent = (d?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : S.post.id ? 'Your time will be sent when you are back online. ' : '') + (tabAt === 'week' ? 'Most days finished comes first, then the lowest total time. ' : '') + 'Each wrong guess, hint or find adds 20 seconds.';
-  } catch { if (live()) box.replaceChildren(el('li', 'The leaderboard needs a connection. Everything else works without one.', 'wide')); }
-}
-async function rename() {
-  const b = $('nickGo'), t = $('nickIn').value; if (b.disabled) return; b.disabled = true;
-  try { S.me.name = (await send({ do: 'name', name: t })).name; saveNow(); toast(''); $('nickIn').blur(); audio.play('star', { step: 2 }); await standings(); } catch (e) { toast(e.no ? e.message : 'That did not go through. Check your connection and try again.', 4000); } b.disabled = false;
-}
-tap('nickGo', rename); $('nickIn').onkeydown = e => { if (e.key === 'Enter') rename(); };
-tap('nickNo', async () => {
-  const b = $('nickNo'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to remove your name and times'; return; }
-  try { await send({ do: 'leave' }); S.me = { key: '', name: '' }; S.post = {}; if (S.daily[dayKey()]) S.daily[dayKey()].off = false; saveNow(); toast('Your name and times are gone from the leaderboard.'); } catch { toast('That did not go through. Check your connection and try again.', 4000); }
-  delete b.dataset.sure; b.textContent = 'Leave the leaderboard'; standings();
-});
+tap('dayGo', playDaily); tap('dayLead', () => people.leaders('day'));
 function calendar() {
   const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), len = new Date(y, m, 0).getDate(), today = dayKey(); $('calT').textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); $('calNext').disabled = month >= today.slice(0, 7); $('calPrev').disabled = month <= '2026-01';
   $('days').innerHTML = [...'SMTWTFS'].map(c => `<span aria-hidden="true">${c}</span>`).join('') + '<span></span>'.repeat(first.getDay()) + Array.from({ length: len }, (_, i) => { const k = `${month}-${String(i + 1).padStart(2, '0')}`, on = S.daily[k], late = S.late[k]; return `<button data-k="${k}" class="${on ? 'y' : late ? 'late' : ''} ${k === today ? 'now' : ''}" ${k > today || k < '2026-01-05' ? 'disabled' : ''} aria-label="${dayName(k)}${on ? ', done' : late ? ', done late' : ''}">${i + 1}</button>`; }).join('');
@@ -498,17 +473,15 @@ $('days').onclick = e => { const b = e.target.closest('button'); if (!b || b.dis
 
 /* ---------- heartbeat: Pepper, blinking cats, clock ---------- */
 let lastSec = -1, blinkAt = 0;
-function beat(t) {
-  requestAnimationFrame(beat);
-  if (G && screen === 'game' && !G.won) {
-    const s = elapsed() / 1000 | 0; if (s !== lastSec) { lastSec = s; $('clock').textContent = clock(elapsed()); if (s % 5 === 0) save(); }
-    if (t > blinkAt && !calm.matches) { if (G.blink >= 0) { G.blink = -1; blinkAt = t + 700 + Math.random() * 1800; } else { const c = []; for (let i = 0; i < G.st.length; i++) if (G.st[i] === 2) c.push(i); G.blink = c.length ? c[Math.random() * c.length | 0] : -1; blinkAt = t + 130; } if (G.found) wake(); }
-  }
-}
+setInterval(() => { // a slow timer, so an untouched board costs no frames
+  if (!G || screen !== 'game' || G.won || document.hidden) return; const t = now(), s = elapsed() / 1000 | 0;
+  if (s !== lastSec) { lastSec = s; $('clock').textContent = clock(elapsed()); if (s % 5 === 0) save(); }
+  if (t > blinkAt && !calm.matches) { if (G.blink >= 0) { G.blink = -1; blinkAt = t + 700 + Math.random() * 1800; } else { const c = []; for (let i = 0; i < G.st.length; i++) if (G.st[i] === 2) c.push(i); G.blink = c.length ? c[Math.random() * c.length | 0] : -1; blinkAt = t + 60; } if (G.found) wake(); }
+}, 120);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { runClock(false); saveNow(); } else if (screen === 'home') labels(); else if (screen === 'game' && !over() && !document.querySelector('dialog[open]')) runClock(true); });
 let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layout); }).observe(document.body);
 
 $('logo').innerHTML = ['Pepper', 'Doku'].map((w, r) => `<div>${[...w].map((ch, i) => `<span style="--i:${r * 6 + i};--f:${FABRIC[[0, 2, 1, 7, 3, 4, 5, 6, 0, 2][r * 6 + i]]};--r:${[-5, 3, -2, 4, -3, 5, 3, -4, 5, -3][r * 6 + i]}deg">${ch}</span>`).join('')}</div>`).join('');
-sound(); layout(); home(); requestAnimationFrame(beat);
+sound(); layout(); home();
 document.fonts?.ready.then(() => wake());
 if (!calm.matches) warm(art('title')).then(s => { if (s) $('titleCat').src = $('rest2').src = s; });

@@ -1,0 +1,20 @@
+// Frame times while playing. Usage: node fps.cjs [cpu slowdown] [url]. Headless Chrome has no real GPU, so this
+// mostly measures the game's own work on the main thread.
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'), { LV } = require('./lib.cjs');
+const rate = +process.argv[2] || 4, url = process.argv[3] || 'http://localhost:8123/';
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }), c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = '{"lvl":150}'; const R = requestAnimationFrame.bind(window); window.W = []; window.requestAnimationFrame = f => R(t => { const a = performance.now(); f(t); W.push(performance.now() - a); }); window.D = []; let l = 0; R(function go(t) { if (l) D.push(t - l); l = t; R(go); }); new PerformanceObserver(e => e.getEntries().forEach(x => (window.LT ??= []).push(x.duration))).observe({ type: 'longtask' }); });
+  await p.goto(url); await p.waitForTimeout(2500); const cd = await c.newCDPSession(p); await cd.send('Emulation.setCPUThrottlingRate', { rate });
+  const m = async (name, fn) => { await p.evaluate(() => { D.length = W.length = 0; window.LT = []; }); await fn(); const r = await p.evaluate(() => ({ D: D.slice(1), W: W.slice(), L: LT })), s = a => [...a].sort((x, y) => x - y), q = (a, k) => a.length ? s(a)[Math.min(a.length - 1, a.length * k | 0)].toFixed(1) : '-'; console.log(name.padEnd(26), `fps ${(1000 / (r.D.reduce((x, y) => x + y, 0) / r.D.length)).toFixed(0)}`.padEnd(8), `late frames ${(100 * r.D.filter(x => x > 20).length / r.D.length).toFixed(0)}%`.padEnd(18), `own work median ${q(r.W, .5)} p95 ${q(r.W, .95)} max ${q(r.W, 1)} ms`.padEnd(48), `long tasks ${r.L.map(Math.round).join(',') || 'none'}`); };
+  const lv = LV.journey[150], n = lv.n, at = async i => { const r = await p.locator('#board').boundingBox(), q = r.width * .032, u = (r.width - 2 * q) / n; return [r.x + q + (i % n + .5) * u, r.y + q + ((i / n | 0) + .5) * u]; };
+  console.log(`CPU ${rate}x slower`);
+  await m('home, idle', () => p.waitForTimeout(1500)); await m('open a level', async () => { await p.click('#bPlay'); await p.waitForTimeout(900); });
+  await m('crossing off, dragging', async () => { await p.mouse.move(...await at(0)); await p.mouse.down(); for (const y of [0, 1, 2, 3]) await p.mouse.move(...await at(y * n + (y % 2 ? 0 : n - 1)), { steps: 25 }); await p.mouse.up(); await p.waitForTimeout(300); });
+  await m('undo and pencil', async () => { await p.click("#bUndo"); await p.waitForTimeout(400); }); await m('hint glow', async () => { await p.click('#bHint'); await p.waitForTimeout(900); await p.click('#bUndo').catch(() => { }); });
+  await m('finding Peppers', async () => { for (let y = 0; y < n - 1; y++) { const [x, Y] = await at(y * n + +lv.s[y]); await p.mouse.click(x, Y); await p.mouse.click(x, Y); await p.waitForTimeout(350); } }); await m('idle board', () => p.waitForTimeout(1200));
+  await m('win and zoomies', async () => { const y = n - 1, [x, Y] = await at(y * n + +lv.s[y]); await p.mouse.click(x, Y); await p.mouse.click(x, Y); await p.waitForSelector('#dWin[open]'); await p.waitForTimeout(1200); });
+  await m('home again', async () => { await p.click('#winHome'); await p.waitForTimeout(700); }); await m('level list', async () => { await p.click('#bLevels'); await p.waitForTimeout(500); for (let i = 0; i < 8; i++) { await p.mouse.wheel(0, 200); await p.waitForTimeout(40); } await p.click('#levels .back'); });
+  if (await p.isVisible('#bMe')) { await m('leaderboard', async () => { await p.click('#bLead'); await p.waitForTimeout(1200); await p.click('#leaders .back'); }); await m('sign-in sheet, typing', async () => { await p.click('#bMe'); await p.waitForTimeout(600); await p.type('#meIn', 'someone@example.com', { delay: 50 }); await p.waitForTimeout(500); }); }
+  console.log('errors', errs.join() || 'none'); await b.close();
+})();

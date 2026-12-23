@@ -1,0 +1,81 @@
+// Player accounts. Neon Auth emails a one-time code and checks it; this keeps the session, the saved
+// game and the link to the player's leaderboard entry. Only the nickname is ever shown to others.
+import { randomBytes } from 'node:crypto';
+import { DAY, MINUTE, Refuse, handler, hash, limiter, nickname, readBody, tally } from './shared.js';
+
+const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 1_500_000;
+const cookie = (v, age) => `${COOKIE}=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
+
+export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = 60 }) {
+  const limit = limiter({ sql, salt, now });
+  const token = req => { const m = /(?:^|;\s*)pd=([0-9a-f]{64})(?:;|$)/.exec(req.headers.get('cookie') || ''); return m ? hash('session:' + m[1]) : ''; };
+  /** Who is signed in on this request, or null. */
+  async function session(req) {
+    const t = token(req); if (!t) return null;
+    const [a] = await sql`select a.uid, a.pid, a.email, a.rev, p.name from sessions s join accounts a on a.uid = s.uid join players p on p.pid = a.pid where s.token = ${t} and s.at > ${new Date(now() - YEAR).toISOString()}::timestamptz`;
+    return a || null;
+  }
+  const need = async req => { const a = await session(req); if (!a) throw new Refuse('signed out', 401); return a; };
+  const mail = e => { const s = String(e ?? '').trim().toLowerCase(); if (s.length > 200 || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(s)) throw new Refuse('That email doesn’t look right.'); return s; };
+  async function profile(a, rev) {
+    const [t] = await sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`;
+    const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
+    const [k] = rev === a.rev ? [] : await sql`select save from accounts where uid = ${a.uid}`;
+    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(k ? { save: k.save } : {}) };
+  }
+  const doing = {
+    async code(req, b) {
+      const email = mail(b.email);
+      await limit(req, 'code', 10 * MINUTE, 6); await limit(null, 'code:' + email, 60 * MINUTE, 5); await limit(null, 'codes', DAY, daily, 'Pepper’s mailbag is full for today. Please try again tomorrow.');
+      const r = await auth('/email-otp/send-verification-otp', { email, type: 'sign-in' });
+      if (!r.ok) { console.error('account code', r.status, r.code); throw new Refuse('The code could not be sent. Please try again in a minute.', 502); }
+      return { ok: true };
+    },
+    async enter(req, b) {
+      const email = mail(b.email), otp = String(b.otp ?? '').replace(/\D/g, ''); if (otp.length !== 6) throw new Refuse('The code has 6 digits.');
+      await limit(req, 'enter', 10 * MINUTE, 20); await limit(null, 'enter:' + email, 10 * MINUTE, 10);
+      const r = await auth('/sign-in/email-otp', { email, otp });
+      if (!r.ok || !r.data?.user?.id) { if (r.status >= 500) { console.error('account enter', r.status, r.code); throw new Refuse('The sign-in is napping. Please try again in a minute.', 502); } throw new Refuse(/EXPIRED|TOO_MANY/.test(r.code) ? 'That code has run out. Ask for a new one.' : 'That’s not the code. Check the newest email.'); }
+      const uid = String(r.data.user.id), fresh = hash('account:' + randomBytes(24).toString('hex'));
+      let [a] = await sql`select uid, pid, email, rev from accounts where uid = ${uid}`; const isNew = !a;
+      if (!a) {
+        await sql`insert into players (pid) values (${fresh})`;
+        await sql`insert into accounts (uid, pid, email) values (${uid}, ${fresh}, ${email}) on conflict do nothing`;
+        [a] = await sql`select uid, pid, email, rev from accounts where uid = ${uid}`; if (a.pid !== fresh) await sql`delete from players where pid = ${fresh}`;
+      } else if (a.email !== email) await sql`update accounts set email = ${email} where uid = ${uid}`;
+      if (typeof b.key === 'string' && /^[0-9a-f]{32}$/.test(b.key)) { // times from before signing in move to the account; its own times win
+        const dev = hash('player:' + b.key);
+        await sql`insert into runs (pid, day, at) select ${a.pid}, day, at from runs where pid = ${dev} on conflict do nothing`;
+        await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) select ${a.pid}, day, ms, misses, hints, finds, total, at from scores where pid = ${dev} on conflict do nothing`;
+        await sql`update players set name = coalesce(name, (select name from players where pid = ${dev})) where pid = ${a.pid}`;
+        await sql`delete from players where pid = ${dev}`; await tally(sql, a.pid);
+      }
+      const t = randomBytes(32).toString('hex'); await sql`insert into sessions (token, uid, at) values (${hash('session:' + t)}, ${uid}, ${new Date(now()).toISOString()}::timestamptz)`;
+      const [p] = await sql`select name from players where pid = ${a.pid}`;
+      return { ...await profile({ ...a, email, name: p.name }, -1), isNew, cookie: cookie(t, YEAR / 1000) };
+    },
+    async me(req, b) { return profile(await need(req), b.rev); },
+    async name(req, b) { const a = await need(req), s = nickname(b.name, rude); await sql`update players set name = ${s} where pid = ${a.pid}`; return { ok: true, name: s }; },
+    async sync(req, b) { // saves only on top of the version this device last saw, so two phones never overwrite each other
+      const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev)) throw new Refuse('bad save');
+      const [r] = await sql`update accounts set save = ${JSON.stringify(b.save)}::jsonb, rev = rev + 1 where uid = ${a.uid} and rev = ${b.rev} returning rev`;
+      if (r) return { ok: true, rev: r.rev };
+      const [k] = await sql`select save, rev from accounts where uid = ${a.uid}`; return { ok: false, rev: k.rev, save: k.save };
+    },
+    async out(req) { const t = token(req); if (t) await sql`delete from sessions where token = ${t}`; return { ok: true, cookie: cookie('', 0) }; },
+    async delete(req) { // the account, its saved game, times, nickname and email
+      const a = await need(req); await sql`delete from players where pid = ${a.pid}`; await sql`delete from neon_auth."user" where id = ${a.uid}::uuid`; return { ok: true, cookie: cookie('', 0) };
+    },
+  };
+  const POST = handler(async req => {
+    await limit(req, 'account', MINUTE, 60);
+    const b = await readBody(req, MAX_SAVE); if (!Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); return doing[b.do](req, b);
+  });
+  return { POST, session };
+}
+
+/** Talks to Neon Auth's own address, server to server. */
+export const neonAuth = (base, origin) => async (path, body) => {
+  const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+  const data = await r.json().catch(() => null); return { ok: r.ok, status: r.status, code: String(data?.code || data?.message || ''), data };
+};

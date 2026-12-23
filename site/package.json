@@ -6,7 +6,7 @@
     "icons": "node icons.mjs",
     "build": "node build.mjs",
     "check": "node check.mjs",
-    "test:board": "node server/board.test.mjs"
+    "test:server": "node server/server.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

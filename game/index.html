@@ -6,7 +6,7 @@
 <meta name="claude:search" content="PepperDoku is a mobile-friendly cat logic puzzle game. Find the one square in every quilt patch where Pepper the black cat naps, with one per row and column and none touching. It has more than 15,000 levels that keep getting harder, a daily puzzle with a calendar, endless mode, a small supply of hints that explain themselves and an animated cat on a colourful patch board. Same genre as Star Battle and Queens.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#35a3b5">
-<link rel="modulepreload" href="game.js"><link rel="modulepreload" href="pepper.js"><link rel="modulepreload" href="quilt.js"><link rel="modulepreload" href="logic.js"><link rel="modulepreload" href="audio.js">
+<link rel="modulepreload" href="game.js"><link rel="modulepreload" href="pepper.js"><link rel="modulepreload" href="quilt.js"><link rel="modulepreload" href="logic.js"><link rel="modulepreload" href="audio.js"><link rel="modulepreload" href="account.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@500;700&display=swap">
 <style>
@@ -28,13 +28,15 @@ h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-
 #logo span{display:grid;place-items:center;width:min(15vw,72px,10vh);aspect-ratio:1;font:400 min(10.6vw,52px,7.4vh)/1 "Bagel Fat One",sans-serif;border-radius:24%;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-6px;box-shadow:0 3px 0 rgba(36,18,31,.35);transform:rotate(var(--r));animation:drop .5s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(var(--i)*35ms)}
 @keyframes drop{from{transform:translateY(-60vh) rotate(40deg)}}
 #hero1{--w:min(100vw,540px,66vh);width:var(--w);margin-bottom:calc(var(--w)*-.107);position:relative;z-index:2;flex:none}#hero1 img{width:100%;display:block;pointer-events:none;transform-origin:50% 80%}
-#menu{width:100%;background:#3d2433;padding:5px 5px calc(var(--pb) + 5px);display:grid;grid-template-columns:repeat(6,1fr);gap:4px;justify-content:center;border-top:12px solid var(--cream)}
-.patch{border-radius:15px;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-8px;min-height:min(84px,11vh);padding:12px 16px;text-align:left;display:flex;flex-direction:column;justify-content:center;transition:transform .09s;position:relative;grid-column:span 3}
+#bMe{align-self:flex-end;margin:8px 10px 0;height:46px;border-radius:23px;background:var(--cream);display:flex;align-items:center;gap:7px;padding:0 15px 0 7px;font-weight:700;max-width:60vw;flex:none;position:relative;z-index:3}#bMe img{width:36px;height:36px}#bMe span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu{width:100%;background:#3d2433;padding:5px 5px calc(var(--pb) + 5px);display:grid;grid-template-columns:repeat(12,1fr);gap:4px;justify-content:center;border-top:12px solid var(--cream)}
+.patch{border-radius:15px;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-8px;min-height:min(84px,11vh);padding:12px 16px;text-align:left;display:flex;flex-direction:column;justify-content:center;transition:transform .09s;position:relative;grid-column:span 6}
 .patch:active,.btn:active,.tool:active{transform:scale(.95)}
 .patch b{font:400 23px/1.05 "Bagel Fat One",sans-serif}
-.patch.go{grid-column:span 6;min-height:min(112px,14.5vh);align-items:center;text-align:center}
+.patch.go{grid-column:span 12;min-height:min(112px,14.5vh);align-items:center;text-align:center}
 .patch.go b{font-size:38px}
-.patch.sm{grid-column:span 2;align-items:center;text-align:center;min-height:min(66px,9vh);padding:10px 6px}.patch.sm b{font-size:18px}
+.patch.sm{grid-column:span 4;align-items:center;text-align:center;min-height:min(66px,9vh);padding:10px 6px}.patch.sm b{font-size:18px}
+.api .patch.sm,.api #bEndless{grid-column:span 3;padding:8px 2px;align-items:center;text-align:center;min-height:min(62px,8.5vh)}.api .patch.sm b,.api #bEndless b{font-size:min(17px,4.4vw)}.api #bEndless span{display:none}.api #bLead b{font-size:min(23px,5.6vw)}.api .patch:not(.go):not(.sm):not(#bEndless){padding:12px 13px}
 
 /* Game */
 #top{width:100%;max-width:560px;display:grid;grid-template-columns:96px 1fr 96px;align-items:center;flex:none}
@@ -68,16 +70,28 @@ h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-
  #play{position:relative;height:100%;justify-content:flex-end;align-items:flex-end}
  #board{position:absolute;left:0;top:50%;transform:translateY(-50%);border-radius:14px}#hero2{width:var(--p);margin-bottom:6px}#hero2::before{bottom:0;height:var(--shelf);border-radius:10px}#msg{width:var(--p);min-height:84px;margin-top:0;padding:8px 10px;font-size:15px;gap:8px}.tight #msg{display:grid;gap:6px;justify-items:start;align-content:center}.tight #msg:not(.card){justify-items:center}
  #tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:6px;width:var(--p);margin:0;z-index:3;grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.tool{min-height:54px;font-size:13px}.tool svg{width:28px;height:28px}
- #hero1{--w:min(250px,58vh)}#logo span{width:min(8vw,56px,17vh);font-size:min(5.6vw,40px,12vh)}.patch{min-height:44px;padding:5px 8px;grid-column:span 1!important;align-items:center}.patch b,.patch.go b,.patch.sm b{font-size:16px}.patch span{display:none}
+ #hero1{--w:min(250px,58vh)}#logo span{width:min(8vw,56px,17vh);font-size:min(5.6vw,40px,12vh)}.patch{min-height:44px;padding:5px 8px;grid-column:auto!important;align-items:center}#menu .patch b,#menu.api .patch b{font-size:min(16px,1.75vw)}#menu{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}#bMe{position:absolute;top:calc(var(--pt) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);margin:0}.patch b,.patch.go b,.patch.sm b{font-size:16px}.patch span{display:none}
 }
 
 /* Daily */
 #day{grid-template-columns:minmax(0,1fr);max-width:460px;margin:0 auto;padding:4px;display:grid;gap:12px}#day .patch.go{grid-column:auto;width:100%;min-height:92px}#day .patch.go b{font-size:32px}
 #week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}#week i{height:42px;border-radius:12px;background:#1d6f82;color:#d5ecec;display:grid;place-items:center;font:400 18px/1 "Bagel Fat One",sans-serif}#week i.y{background:var(--treat);color:var(--ink)}
-#day p{margin:0;font-size:15px}#weekT{text-align:center;font-weight:700}#dayTabs button{background:#1d6f82;color:#fff}#dayTabs button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+#day p{margin:0;font-size:15px}#weekT{text-align:center;font-weight:700}#dayLead{padding:10px 18px;min-height:58px;align-items:center;text-align:center;grid-column:auto}
 .paper{background:var(--cream);border-radius:18px;padding:14px;display:grid;gap:12px}
-#rows{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}#rows li{display:grid;grid-template-columns:36px 1fr auto 62px;gap:8px;align-items:center;min-height:42px;padding:0 8px;border-radius:11px}#rows li.wide{display:block;text-align:center;padding:14px 8px}#rows li>span:last-child{text-align:right;font-weight:700}#rows b{font:400 19px/1 "Bagel Fat One",sans-serif}#rows .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows small{font-size:14px;color:#6a4f5c}#rows .me{background:#f9d58a}
-#nick{display:grid;gap:8px;font-weight:700}.pair{display:grid;grid-template-columns:1fr auto;gap:8px}#nickIn{font:inherit;color:inherit;height:48px;border:2px solid var(--ink);border-radius:13px;background:#fff;padding:0 12px;-webkit-user-select:text;user-select:text}.link{justify-self:start;min-height:44px;text-decoration:underline;font-weight:500;font-size:15px}
+#rows{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}#rows li{display:grid;grid-template-columns:36px 1fr auto 62px;gap:8px;align-items:center;min-height:42px;padding:0 8px;border-radius:11px}#rows li.wide{display:block;text-align:center;padding:14px 8px}#rows li>span:last-child{text-align:right;font-weight:700}#rows b{font:400 19px/1 "Bagel Fat One",sans-serif}#rows .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows small{font-size:14px;color:#6a4f5c}#rows .me{background:#f9d58a}#rows .wide img{width:150px;height:150px;display:block;margin:0 auto 6px}#rows .medal{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#f7b32f}#rows .m2{background:#c9d3da}#rows .m3{background:#e59a63}
+#ranks{max-width:460px;margin:0 auto;padding:4px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}#rankMe{background:var(--f);border-radius:18px;outline:2px dashed rgba(255,250,232,.95);outline-offset:-7px;display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;padding:12px 18px 12px 12px;min-height:128px}#rankMe img{width:104px;height:104px}#rankMe b{font:400 25px/1.05 "Bagel Fat One",sans-serif;display:block}#rankMe p{margin-top:4px!important}#rankMe p,#boardT{margin:0;font-size:15px}#rankMe .btn{margin-top:8px}#rankTabs button{background:#1d6f82;color:#fff}#rankTabs button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+/* Account */
+#dMe{position:fixed;inset:0 0 auto}#dMe .sheet{position:relative;gap:12px;max-height:100%;padding-top:14px}#dMe h2{font-size:30px}#meForm{display:grid;gap:12px}
+#stage{height:min(206px,29vh);background:var(--f);border-radius:20px;outline:2px dashed rgba(255,250,232,.95);outline-offset:-8px;position:relative;transition:background .25s;perspective:600px}#meCat{position:absolute;bottom:8px;left:0;right:0;margin:0 auto;height:calc(100% - 13px);aspect-ratio:1;translate:var(--x,0%) 0;transition:translate .16s ease-out;transform-origin:50% 90%}#meCat,#rankCat{-webkit-mask:linear-gradient(90deg,#000 86%,transparent);mask:linear-gradient(90deg,#000 86%,transparent)}
+.bit{position:absolute;left:50%;top:45%;width:11px;height:7px;border-radius:2px;pointer-events:none}
+#meX{position:absolute;right:26px;top:22px;z-index:2;width:44px;height:44px}#steps{position:absolute;left:36px;top:34px;display:flex;gap:4px;z-index:2}#steps i{width:15px;height:15px;border-radius:5px;background:rgba(36,18,31,.2)}#steps .y{background:var(--ink)}#steps .at{background:var(--cream);box-shadow:0 0 0 2.5px var(--ink)}
+#meAsk{display:grid;gap:6px;font-weight:700;position:relative}#meIn{font:500 19px/1 Gabarito,sans-serif;color:inherit;height:54px;width:100%;border:2.5px solid var(--ink);border-radius:15px;background:#fff;padding:0 14px;-webkit-user-select:text;user-select:text}#meIn:focus{outline:4px solid #7fcbed;outline-offset:0}
+#dMe[data-step=code] #meIn{position:absolute;left:0;bottom:0;opacity:.01;font-size:19px}#digits{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}#digits i{height:58px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2.5px #cdbb98;display:grid;place-items:center;font:400 29px/1 "Bagel Fat One",sans-serif}#digits .y{box-shadow:inset 0 0 0 2.5px var(--ink);animation:pop2 .18s}#digits .at{box-shadow:inset 0 0 0 3px var(--berry)}@keyframes pop2{from{transform:scale(.7)}}
+#meErr{color:#a81229;font-weight:700;text-align:center;font-size:16px}#meErr:empty{display:none}#meNote{font-size:14px;color:#6a4f5c;text-align:center}#meP{overflow-wrap:anywhere}
+#meMore{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}.link{min-height:44px;text-decoration:underline;font-size:15px}#meC{color:#a81229}
+#meFacts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 6px;text-align:center;font-size:14px}#meFacts b{display:block;font:400 23px/1.15 "Bagel Fat One",sans-serif}
+.small #stage{height:min(130px,26vh)}.small .sheet{gap:8px!important;padding-bottom:12px}.small #meNote{display:none}#dMe.small h2{font-size:24px}
+.pic{width:120px;height:120px;display:block;margin:-6px auto -8px}#ver{text-align:center;font-size:14px;color:#6a4f5c}
 #days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}#days span{font-size:14px;font-weight:700}#days button{aspect-ratio:1;max-height:56px;width:100%;border-radius:11px;background:#eedfbe;font-weight:700}#days button:disabled{background:none;color:#a08d86;cursor:default}#days .y{background:var(--treat)}#days .late{background:#7fcbed}#days .now{box-shadow:0 0 0 3px var(--ink)}
 .pager{display:flex;align-items:center;gap:10px;width:100%;max-width:720px;margin:0 auto 8px}.pager b{flex:1;text-align:center;font:400 20px/1.1 "Bagel Fat One",sans-serif}.pager .round:disabled{opacity:.35}#cal .pager{margin:0}#cal .round{background:#eedfbe}#lvNext svg,#calNext svg{transform:scaleX(-1)}#lv .long{font-size:16px}
 
@@ -87,7 +101,7 @@ h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-
 #lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:4px;max-width:720px;margin:0 auto;padding:4px}
 #lv button{aspect-ratio:1;border-radius:13px;background:var(--f);outline:2px dashed rgba(255,250,232,.9);outline-offset:-5px;font:400 20px/1 "Bagel Fat One",sans-serif;display:grid;place-content:center;justify-items:center;gap:4px}
 #lv button:disabled{background:#1d6f82;outline-color:rgba(255,250,232,.25);color:#d5ecec;cursor:default}
-#lv i{display:flex;gap:2px;height:8px}#lv i u{width:8px;height:8px;border-radius:50%;background:rgba(36,18,31,.25)}#lv i u.y{background:var(--ink)}
+#lv i{width:28px;height:8px;background:radial-gradient(circle at 4px 4px,var(--x) 3.6px,transparent 4.1px),radial-gradient(circle at 14px 4px,var(--y) 3.6px,transparent 4.1px),radial-gradient(circle at 24px 4px,var(--z) 3.6px,transparent 4.1px);--x:rgba(36,18,31,.25);--y:rgba(36,18,31,.25);--z:rgba(36,18,31,.25)}#lv .s1,#lv .s2,#lv .s3{--x:var(--ink)}#lv .s2,#lv .s3{--y:var(--ink)}#lv .s3{--z:var(--ink)}
 #lv .now{box-shadow:0 0 0 4px var(--ink)}
 #album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;max-width:720px;margin:0 auto;padding:10px 8px}
 .pol{background:var(--cream);padding:8px 8px 10px;transform:rotate(var(--r));text-align:center;font-size:15px;font-weight:700;border-radius:3px;box-shadow:0 3px 0 rgba(36,18,31,.25)}
@@ -122,11 +136,12 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
 </head>
 <body>
 <main id="home" class="screen on">
-  <h1 class="sr">PepperDoku</h1><div id="logo" aria-hidden="true"></div>
+  <h1 class="sr">PepperDoku</h1><button id="bMe" hidden><img src="art/peek.webp" alt="" width="36" height="36"><span id="meT">Sign in</span></button><div id="logo" aria-hidden="true"></div>
   <button id="hero1" aria-label="Pet Pepper"><img id="titleCat" src="art/title.webp" alt="Pepper, a fluffy black cat, lounging on the edge of the quilt" draggable="false" fetchpriority="high"></button>
   <nav id="menu">
     <button class="patch go" id="bPlay" style="--f:#f7b32f"><b>Play</b><span id="tPlay">Level 1</span></button>
     <button class="patch" id="bDaily" style="--f:#f57c6e"><b>Daily nap</b><span id="tDaily">New today</span></button>
+    <button class="patch" id="bLead" style="--f:#f9d44c" hidden><b>Leaderboard</b><span id="tLead">Who’s on top</span></button>
     <button class="patch" id="bEndless" style="--f:#7fcbed"><b>Endless</b><span>Pick a size</span></button>
     <button class="patch sm" id="bLevels" style="--f:#bfda4b"><b>Levels</b></button>
     <button class="patch sm" id="bAlbum" style="--f:#f7aecb"><b>Album</b></button>
@@ -160,18 +175,26 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
 <main id="daily" class="screen list"><header><button class="round back" aria-label="Back to home"></button><h2>Daily nap</h2></header><div class="scroll"><div id="day">
   <button class="patch go" id="dayGo" style="--f:#f57c6e"></button>
   <div id="week" aria-hidden="true"></div><p id="weekT"></p>
-  <div class="seg" id="dayTabs"></div>
-  <section id="board2" class="paper"><ol id="rows"></ol><div id="nick" hidden><label for="nickIn" id="nickT"></label><div class="pair"><input id="nickIn" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Nickname"><button class="btn" id="nickGo">Show my time</button></div><button class="link" id="nickNo">Leave the leaderboard</button></div><p id="boardT"></p></section>
-  <section id="cal" class="paper" hidden><div class="pager"><button class="round" id="calPrev" aria-label="Month before"></button><b id="calT"></b><button class="round" id="calNext" aria-label="Month after"></button></div><div id="days"></div><p>Missed a day? Play it any time. Late days don’t count for your streak or the leaderboard.</p></section>
+  <button class="patch" id="dayLead" style="--f:#f9d44c" hidden><b>Today’s leaderboard</b></button>
+  <section id="cal" class="paper"><div class="pager"><button class="round" id="calPrev" aria-label="Month before"></button><b id="calT"></b><button class="round" id="calNext" aria-label="Month after"></button></div><div id="days"></div><p>Missed a day? Play it any time. Late days don’t count for your streak or the leaderboard.</p></section>
+</div></div></main>
+<main id="leaders" class="screen list"><header><button class="round back" aria-label="Back to home"></button><h2>Leaderboard</h2></header><div class="scroll"><div id="ranks">
+  <section id="rankMe"><img id="rankCat" alt=""><div><b id="rankH"></b><p id="rankP"></p><button class="btn" id="rankGo" hidden>Sign in</button></div></section>
+  <div class="seg" id="rankTabs"></div>
+  <section class="paper"><ol id="rows"></ol><p id="boardT"></p></section>
 </div></div></main>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="sr" aria-live="polite" id="say"></div><div id="toast" hidden></div>
 
-<dialog id="dWin"><div class="sheet"><img id="winCat" class="cat" alt=""><h2 id="winH">Found her!</h2><div class="stars" id="winS"></div><div class="facts" id="winF"></div><p id="earn" class="mid" hidden></p><div id="newPic" hidden></div><button class="btn go" id="winNext">Next level</button><button class="btn alt" id="winShare" hidden>Copy result</button><button class="btn alt" id="winHome">Home</button></div></dialog>
+<dialog id="dWin"><div class="sheet"><img id="winCat" class="cat" alt=""><h2 id="winH">Found her!</h2><div class="stars" id="winS"></div><div class="facts" id="winF"></div><p id="earn" class="mid" hidden></p><div id="newPic" hidden></div><button class="btn go" id="winNext">Next level</button><button class="btn alt" id="winShare" hidden>Copy result</button><button class="btn alt" id="winSign" hidden>Save my score</button><button class="btn alt" id="winHome">Home</button></div></dialog>
 <dialog id="dLose"><div class="sheet"><img class="cat" id="loseCat" alt=""><h2>The treats are gone</h2><p class="mid">Pepper will still help if you refill the bowl. A refilled level earns one treat at most.</p><button class="btn go" id="loseMore">Refill and keep going</button><button class="btn alt" id="loseAgain">Start this level over</button></div></dialog>
-<dialog id="dRules"><div class="sheet"><h2>Where is Pepper napping?</h2><ul class="rules" id="rl"></ul><p>Tap a square to cross it off, or drag across several. Double-tap or press and hold when you’re sure Pepper is there. A wrong guess costs a treat. Crossing off never does.</p><button class="btn go" data-close>Got it</button></div></dialog>
-<dialog id="dEnd"><div class="sheet"><h2>Endless quilts</h2><p class="mid">A new puzzle every time, always solvable without guessing.</p><div class="seg" id="segN"></div><div class="seg" id="segT"></div><button class="btn alt" id="endOn" hidden></button><button class="btn go" id="endGo">Make a quilt</button><button class="btn alt" data-close>Not now</button></div></dialog>
-<dialog id="dSet"><div class="sheet"><h2>Settings</h2><div id="sets"></div><button class="btn alt" id="wipe">Erase my progress</button><button class="btn go" data-close>Done</button></div></dialog>
+<dialog id="dRules"><div class="sheet"><img class="pic" id="ruleCat" alt=""><h2>Where is Pepper napping?</h2><ul class="rules" id="rl"></ul><p>Tap a square to cross it off, or drag across several. Double-tap or press and hold when you’re sure Pepper is there. A wrong guess costs a treat. Crossing off never does.</p><button class="btn go" data-close>Got it</button></div></dialog>
+<dialog id="dEnd"><div class="sheet"><img class="pic" id="endCat" alt=""><h2>Endless quilts</h2><p class="mid">A new puzzle every time, always solvable without guessing.</p><div class="seg" id="segN"></div><div class="seg" id="segT"></div><button class="btn alt" id="endOn" hidden></button><button class="btn go" id="endGo">Make a quilt</button><button class="btn alt" data-close>Not now</button></div></dialog>
+<dialog id="dSet"><div class="sheet"><h2>Settings</h2><div id="sets"></div><p id="ver"></p><button class="btn alt" id="wipe">Erase my progress</button><button class="btn go" data-close>Done</button></div></dialog>
+<dialog id="dMe" aria-labelledby="meH"><div class="sheet"><div id="stage" aria-hidden="true"><img id="meCat" alt=""></div><div id="steps" aria-hidden="true"></div><button class="round" id="meX" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <h2 id="meH"></h2><p id="meP" class="mid"></p><div id="meFacts" hidden></div>
+  <form id="meForm" novalidate><div id="meAsk"><label for="meIn" id="meL"></label><div id="digits" aria-hidden="true"></div><input id="meIn" spellcheck="false" autocorrect="off" enterkeyhint="go"></div><p id="meErr" role="alert"></p><button class="btn go" id="meGo"></button></form>
+  <div id="meMore"><button class="link" id="meA"></button><button class="link" id="meB"></button><button class="link" id="meC"></button></div><p id="meNote"></p></div></dialog>
 <script type="module" src="game.js"></script>
 </body>
 </html>

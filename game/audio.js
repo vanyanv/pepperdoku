@@ -451,6 +451,18 @@ if (typeof document !== 'undefined') {
   }, 0);
 }
 
+// Opening the sound engine takes a noticeable moment, so it happens in a quiet spell after loading and the
+// first touch only has to wake it. A touch that comes sooner does the whole job itself.
+let nudged = false;
+function setup() {
+  if (!build()) return false;
+  for (const k of ['tap', 'button']) { // ready for the very first touch
+    if (early[k]) store(k, early[k], 48000); else buffer(k);
+  }
+  warm(); return true;
+}
+if (typeof document !== 'undefined') setTimeout(() => { try { if (!ctx && !document.hidden) setup(); } catch { /* the first touch tries again */ } }, 1400);
+
 function build() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return false;
@@ -465,12 +477,6 @@ function build() {
   const limiter = gain(0.5, shaper);
   sfxBus = gain(soundOn ? 1 : 0, limiter);
   music = makeMusic(limiter);
-
-  const s = ctx.createBufferSource(); // iOS wants a source started inside the gesture
-  s.buffer = ctx.createBuffer(1, 1, sr);
-  s.connect(ctx.destination);
-  s.start(0);
-  s.onended = () => s.disconnect();
 
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('pagehide', sleep);
@@ -683,13 +689,14 @@ const safe = (f) => (...a) => { try { f(...a); } catch { /* sound must never bre
 
 export const audio = {
   unlock: safe(() => {
-    if (ctx) { if (!document.hidden) resume(); return; }
-    if (!build()) return;
-    resume();
-    for (const k of ['tap', 'button']) { // ready for this very touch
-      if (early[k]) store(k, early[k], 48000); else buffer(k);
-    }
-    warm();
+    if (!ctx && !setup()) return;
+    if (!document.hidden) resume();
+    if (nudged) return; nudged = true;
+    const s = ctx.createBufferSource(); // iOS wants a source started inside the gesture
+    s.buffer = ctx.createBuffer(1, 1, sr);
+    s.connect(ctx.destination);
+    s.start(0);
+    s.onended = () => s.disconnect();
     if (musicOn) music.start();
   }),
   setSound: safe((on) => {
@@ -698,7 +705,7 @@ export const audio = {
   }),
   setMusic: safe((on) => {
     musicOn = !!on;
-    if (ctx) { if (musicOn) music.start(); else music.stop(); }
+    if (nudged) { if (musicOn) music.start(); else music.stop(); }
   }),
   play: safe(play),
 };

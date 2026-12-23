@@ -1,1 +1,2 @@
-export { GET, POST } from '../fn/board.mjs';
+import { scores } from '../fn/server.mjs';
+export const { GET, POST } = scores;

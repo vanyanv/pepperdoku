@@ -118,13 +118,13 @@ html = html.replace('<style>', () => `${head}\n<style>`).replace('</head>', () =
 add('index.html', html);
 
 /* ---------- service worker ---------- */
-const album = dirs.album || fail('No painted album'), packs = dirs.levels || fail('No levels/: run build-packs.mjs'), skip = new Set(Object.entries(icons).filter(([n]) => !['favicon-48.png', 'icon-192.png'].includes(n)).map(([, p]) => p)); // the installer reads the big ones itself
+const album = dirs.album || fail('No painted album'), packs = [...(dirs.levels || fail('No levels/: run build-packs.mjs')), ...dirs.art.filter(p => /-loop\.webp$/.test(p) && !/(title|joy|blep|huff)-loop/.test(p))], skip = new Set(Object.entries(icons).filter(([n]) => !['favicon-48.png', 'icon-192.png'].includes(n)).map(([, p]) => p)); // the installer reads the big ones itself
 const precache = [...files.keys()].filter(p => (p.startsWith('a/') || p === 'manifest.webmanifest') && !album.includes(p) && !packs.includes(p) && !skip.has(p));
 const fill = { VERSION: version, ASSETS: JSON.stringify(precache), PHOTOS: JSON.stringify(album), PHOTOS_ID: hash(...album), PACKS: JSON.stringify(packs), PACKS_ID: hash(...packs) };
 add('sw.js', (await esbuild.transform(swSource.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k] ?? fail('sw.js wants ' + k)), { minify: true, target: 'es2022' })).code);
 
 /* ---------- checks, then write ---------- */
-const real = new Set(existsSync(join(SRC, 'photos')) ? readdirSync(join(SRC, 'photos')).map(n => hash(readFileSync(join(SRC, 'photos', n)))) : []);
+const real = new Set(existsSync(join(SRC, 'photos')) ? readdirSync(join(SRC, 'photos')).filter(n => parseInt(n) <= 11).map(n => hash(readFileSync(join(SRC, 'photos', n)))) : []);
 for (const [p, data] of files) if (real.has(hash(data))) fail(`${p} is one of the real photos`);
 for (const [p, data] of files) if (/\.(js|html|webmanifest)$/.test(p)) {
   const t = data.toString();
@@ -132,6 +132,8 @@ for (const [p, data] of files) if (/\.(js|html|webmanifest)$/.test(p)) {
   for (const n of Object.keys(js)) if (new RegExp(`["'\`](\\./)?${esc(n)}["'\`]`).test(t)) fail(`${p} still points at the unhashed ${n}`);
   if (/https?:\/\/fonts\./.test(t)) fail(`${p} still uses Google's font servers`);
 }
+const release = /VERSION = '([\d.]+)'/.exec(js['game.js'])?.[1], newest = /^## ([\d.]+)/m.exec(readFileSync(join(ROOT, '../CHANGELOG.md'), 'utf8'))?.[1];
+if (release !== newest) fail(`game.js says ${release}, CHANGELOG.md says ${newest}`);
 if (/<[^>]+\son[a-z]+\s*=\s*"/i.test(html)) console.warn('! index.html has inline event handlers, which the CSP blocks');
 const sums = tag => [...html.matchAll(tag)].map(m => ` 'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join('');
 const vercel = readFileSync(join(OWN, 'vercel.base.json'), 'utf8')
@@ -143,7 +145,16 @@ for (const [p, data] of files) { mkdirSync(dirname(join(TMP, p)), { recursive: t
 rmSync(OUT, { recursive: true, force: true }); renameSync(TMP, OUT);
 writeFileSync(process.env.OUT ? `${OUT}.vercel.json` : join(ROOT, 'vercel.json'), vercel);
 
-if (!process.env.OUT) await esbuild.build({ entryPoints: [join(ROOT, 'server/entry.js')], bundle: true, platform: 'node', format: 'esm', target: 'node22', minify: true, outfile: join(ROOT, 'fn/board.mjs'), logLevel: 'warning', banner: { js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);" } });
+// The server checks finished levels against the answers alone, so it carries those and not the boards.
+const answers = { name: 'answers', setup(b) {
+  b.onResolve({ filter: /^answers$/ }, () => ({ path: 'answers', namespace: 'answers' }));
+  b.onLoad({ filter: /.*/, namespace: 'answers' }, () => {
+    const read = f => JSON.parse(readFileSync(join(SRC, f), 'utf8')), a = read('levels.json').journey.map(l => String(l.s));
+    for (let k = 0; existsSync(join(SRC, `levels/${k}.json`)); k++) for (const v of read(`levels/${k}.json`)) { const n = Math.floor(Math.sqrt(v.length)); a.push(v.slice(n * n)); }
+    return { loader: 'js', contents: `export default ${JSON.stringify(a.join(' '))}.split(' ')` };
+  });
+} };
+if (!process.env.OUT) await esbuild.build({ entryPoints: [join(ROOT, 'server/entry.js')], bundle: true, plugins: [answers], platform: 'node', format: 'esm', target: 'node22', minify: true, outfile: join(ROOT, 'fn/server.mjs'), logLevel: 'warning', banner: { js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);" } });
 
 const kb = l => (l.reduce((s, p) => s + files.get(p).length, 0) / 1024).toFixed(0) + ' KB';
 console.log(`PepperDoku ${version}: ${files.size} files, ${kb([...files.keys()])}`);

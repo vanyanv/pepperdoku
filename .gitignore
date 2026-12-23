@@ -6,3 +6,4 @@ fn/
 .tmp*
 # Pepper's real photos stay private
 game/photos/
+tests/*.png
