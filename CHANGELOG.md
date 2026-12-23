@@ -2,6 +2,9 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.4.1 (2026-12-23)
+- Fairer dailies: guesses made while signed in can't be replaced by signing out, starting again as a guest and signing back in.
+
 ## 1.4.0 (2026-12-23)
 - From December 26 the daily puzzle comes from Pepper's server when you open it. It is new every day and can't be looked up ahead of time.
 - The server hears each guess as you make it and keeps the time, so a daily leaderboard time is one it has watched. The board still answers at once.
