@@ -2,9 +2,10 @@ import { nextStep, generate } from './logic.js';
 import { drawPose, drawRun, POSES } from './pepper.js';
 import { FABRIC, paintQuilt } from './quilt.js';
 import { audio } from './audio.js';
+import { cellOf, nextTurn, turned } from './turn.js';
 import { createAccount, levelPoints } from './account.js';
 
-const VERSION = '1.2.2'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.3.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -20,14 +21,22 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, me: { key: '', name: '' }, post: {}, wins: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0 } });
+const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
-try { S = merge(S, JSON.parse(localStorage.getItem(KEY))); } catch { }
+let disk = null; // what this tab last read or wrote; anything else there came from another tab
+function load() { S = fresh(); try { disk = localStorage.getItem(KEY); S = merge(S, JSON.parse(disk)); } catch { } }
+load();
 let saveT = 0;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); };
-function saveNow() { stash(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
+function saveNow() {
+  clearTimeout(saveT); stash();
+  try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = JSON.stringify(S); localStorage.setItem(KEY, s); disk = s; } catch { }
+}
+// Two tabs must not overwrite each other, or treats and hints spent in one would come back in the other. The last one used wins.
+function adopt() { const had = G; clearTimeout(saveT); letGo(); clockOn = false; G = null; load(); document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); if (had) toast('PepperDoku was used in another tab, so this one caught up.', 4500); }
+addEventListener('storage', e => { if (e.key === KEY && e.newValue !== null && e.newValue !== disk) adopt(); });
 addEventListener('pagehide', saveNow);
 
 const buzz = p => { if (S.set.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch { } };
@@ -196,17 +205,19 @@ let clockOn = false, clockFrom = 0;
 const elapsed = () => G ? G.ms + (clockOn ? now() - clockFrom : 0) : 0;
 function runClock(on) { if (on === clockOn || !G) return; if (on) clockFrom = now(); else G.ms += now() - clockFrom; clockOn = on; }
 const note = (...e) => { if ('djr'.includes(G.mode) && G.log && G.log.length < 590) G.log.push([Math.floor(elapsed()), ...e]); }; // the leaderboard replays these to check a time
+const HELP = { hints: 3, finds: 1 }; // the most help one try can use, so stored hints and finds can't finish a level alone
+const left = k => Math.max(0, Math.min(S[k], HELP[k] - G.used[k]));
 const over = () => !G || G.won || G.lost;
 
-const slotOf = (mode, id) => mode === 'j' && id < S.lvl ? 'r' : mode; // replays never touch the level in progress
+const slotOf = (mode, id) => mode === 'j' && id < S.lvl ? 'r' + id : mode === 'l' ? 'l' + id : mode; // replays and missed days keep their own place, and never touch the level in progress
 const saved = (slot, id, lv) => { const c = S.cur[slot]; return c && c.id === id && typeof c.st === 'string' && c.st.length === lv.n * lv.n && (!c.s || c.s === String(lv.s)) ? c : null; };
 const letGo = () => { clearTimeout(hold); drag = null; lastTap = { i: -1, t: 0 }; };
-function start(mode, id, lv, resume) {
+function start(mode, id, own, resume) {
   letGo(); pepper.rest(); if (G) saveNow();
-  const n = lv.n, m = n * n;
-  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, st: new Uint8Array(m), bad: new Uint8Array(m), at: new Float64Array(m), fade: new Float64Array(m), hist: [], treats: 3, hints: 0, finds: 0, asked: '', refill: false, ms: 0, found: 0, combo: 0, last: -1e9, hint: null, won: 0, lost: false, blink: -1, log: [], pose: [], shake: 0 };
+  const turn = resume?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
+  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), at: new Float64Array(m), fade: new Float64Array(m), hist: [], treats: 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, combo: 0, last: -1e9, hint: null, won: 0, lost: false, blink: -1, log: [], pose: [], shake: 0 };
   const o = Math.floor(Math.random() * 10); for (let i = 0; i < n; i++) G.pose.push(POSES[(o + i * 3) % 10]);
-  if (resume) { resume.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = 1; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = [...G.st].filter(x => x === 2).length; for (const k of ['treats', 'hints', 'finds', 'asked', 'refill', 'ms']) G[k] = resume[k] ?? G[k]; G.log = Array.isArray(resume.log) ? resume.log : null; }
+  if (resume) { resume.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = 1; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = [...G.st].filter(x => x === 2).length; for (const k of ['treats', 'hints', 'finds', 'asked', 'ms']) G[k] = resume[k] ?? G[k]; G.losses = resume.losses ?? (resume.refill ? 1 : 0); G.used = { ...(resume.used || { hints: G.hints, finds: G.finds }) }; G.log = Array.isArray(resume.log) ? resume.log : null; }
   pen = false; $('bPen').setAttribute('aria-pressed', false); clockOn = false; parts = []; floats = []; cur = -1; showCur = false;
   $('name').textContent = mode === 'j' ? `Level ${id + 1}` : mode === 'd' ? 'Daily nap' : mode === 'l' ? dayName(id) : `Endless ${n} by ${n}`;
   $('clock').hidden = !S.set.clock; $('clock').textContent = clock(G.ms);
@@ -218,14 +229,18 @@ function stash() {
   if (!G) return; const key = G.slot, drop = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };
   if (G.won) return drop();
   let st = ''; for (let i = 0; i < G.st.length; i++) st += G.bad[i] ? 3 : G.st[i];
-  if (!/[1-4]/.test(st) && !(key === 'd' && (G.hints || G.finds || G.refill || G.treats < 3 || G.carried))) return drop();
-  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.s), refill: G.refill, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? { n: G.n, r: G.r, s: G.s, t: G.t } : undefined };
+  if (!/[1-4]/.test(st) && key !== 'd' && !(G.hints || G.finds || G.losses || G.treats < 3 || G.log?.length || elapsed() > 2000)) return drop(); // anything spent stays spent, also on an empty board
+  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, losses: G.losses, used: G.used, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
+  const old = Object.keys(S.cur).filter(k => /^[rl]./.test(k)); if (old.length > 30) delete S.cur[old.find(k => k !== key)];
 }
 async function play(i = S.lvl) {
   if (i > S.lvl) i = S.lvl;
   const lv = await fetched(() => level(i)); if (lv) start('j', i, lv, saved(slotOf('j', i), i, lv));
 }
-async function playDaily() { const k = dayKey(), lv = await fetched(() => dailyLevel(k)); if (!lv) return; start('d', k, lv, saved('d', k, lv)); if (!S.daily[k]) people.begin(k); }
+async function playDaily() {
+  const k = dayKey(), lv = await fetched(() => dailyLevel(k)); if (!lv) return; const c = S.cur.d;
+  if (c && c.id !== k) { S.cur['l' + c.id] = c; delete S.cur.d; } // an unfinished day keeps its board, also when the phone's date moves back and forth
+  const v = saved('d', k, lv) || saved('l' + k, k, lv); delete S.cur['l' + k]; start('d', k, lv, v); if (!S.daily[k]) people.begin(k); }
 async function playLate(k) { const lv = await fetched(() => dailyLevel(k)); if (lv) start('l', k, lv, saved('l', k, lv)); }
 async function playEndless(again) {
   const c = S.cur.e; if (!again && c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); }
@@ -239,12 +254,13 @@ function put(i, v, ev, delay = 0, bad = 0) {
 function commit(ev) { if (ev.length) { G.hist.push(ev); if (G.hist.length > 300) G.hist.shift(); } $('bUndo').disabled = !G.hist.length; save(); }
 function mark(i, v, ev, step) { if (G.st[i] === 2 || G.bad[i] || G.st[i] === v) return false; put(i, v, ev); audio.play(v ? 'tap' : 'untap', { step }); wake(200); return true; }
 
-function place(i, ev = []) {
+function place(i, ev = [], sure) {
   if (over() || G.st[i] === 2 || G.bad[i]) return commit(ev);
-  G.hint = null; const n = G.n, y = i / n | 0, x = i % n, t = now(); note('p', i);
+  if (!sure && now() < G.hush) { for (const [j, v, b] of ev.reverse()) { G.st[j] = v; G.bad[j] = b; } wake(200); return commit([]); } // a burst of taps can't cost more than one treat
+  G.hint = null; const n = G.n, y = i / n | 0, x = i % n, t = now(); note('p', cellOf(G.turn, n, i));
   if (+G.s[y] !== x) {
-    put(i, 1, ev, 480, 1); G.treats--; G.combo = 0; G.oops = { i, t }; G.shake = t + 300; audio.play('wrong'); setTimeout(() => audio.play('treat'), 160); buzz([30, 40, 50]);
-    pepper.feel('grump', 1.6); treats(); commit(ev); message(G.treats ? 'Not there. That cost a treat.' : ''); say(`Wrong square. ${G.treats} treats left.`); wake(700);
+    put(i, 1, [], 480, 1); G.hush = t + 600; G.treats--; G.combo = 0; G.oops = { i, t }; G.shake = t + 300; audio.play('wrong'); setTimeout(() => audio.play('treat'), 160); buzz([30, 40, 50]);
+    pepper.feel('grump', 1.6); treats(); $('bUndo').disabled = !G.hist.length; saveNow(); if (!G) return; message(G.treats ? 'Not there. That cost a treat.' : ''); say(`Wrong square. ${G.treats} treats left.`); wake(700);
     if (G.treats) setTimeout(coach, 900); else { const g = G; G.lost = true; runClock(false); setTimeout(() => { if (G === g) lose(); }, 750); } return;
   }
   put(i, 2, ev); G.found++; S.naps++; audio.play('place', { step: G.found - 1, of: n }); buzz(14); puff(i);
@@ -257,41 +273,45 @@ function place(i, ev = []) {
   pepper.feel('happy', G.combo > 2 ? 1.1 : .8); commit(ev); say(`Pepper is at row ${y + 1}, column ${x + 1}. ${n - G.found} to find.`); wake(900);
   if (G.found === n) win(); else { message(); coach(); }
 }
-function undo() { if (over() || !G.hist.length) return; clearHint(); const ev = G.hist.pop(); for (const [i, v, b] of ev.reverse()) { if (G.st[i] === 2) G.found--; if (G.st[i] === 1 && v !== 1) G.fade[i] = now() + 90; G.st[i] = v; G.bad[i] = b; G.at[i] = 0; } G.combo = 0; audio.play('untap'); $('bUndo').disabled = !G.hist.length; message(); coach(); wake(200); save(); }
+function undo() { if (over() || !G.hist.length) return; clearHint(); const ev = G.hist.pop(); for (const [i, v, b] of ev.reverse()) { if (G.bad[i]) continue; if (G.st[i] === 2) G.found--; if (G.st[i] === 1 && v !== 1) G.fade[i] = now() + 90; G.st[i] = v; G.bad[i] = b; G.at[i] = 0; } G.combo = 0; audio.play('untap'); $('bUndo').disabled = !G.hist.length; message(); coach(); wake(200); save(); }
 function treats() { [...$('treats').children].forEach((e, i) => e.classList.toggle('gone', i >= G.treats)); $('treats').setAttribute('aria-label', `${G.treats} treats left`); }
-function tools() { $('bUndo').disabled = !G.hist.length; for (const [id, k, t] of [['Hint', 'hints', 'Hint'], ['Ball', 'finds', 'Find one']]) { $('n' + id).textContent = S[k]; $('b' + id).classList.toggle('out', !S[k]); $('b' + id).setAttribute('aria-label', `${t}, ${S[k]} left`); } }
+function tools() { $('bUndo').disabled = !G.hist.length; for (const [id, k, t] of [['Hint', 'hints', 'Hint'], ['Ball', 'finds', 'Find one']]) { const c = left(k); $('n' + id).textContent = c; $('b' + id).classList.toggle('out', !c); $('b' + id).setAttribute('aria-label', `${t}, ${c} left`); } }
 function message(t) { $('msg').classList.remove('card'); $('msgB').hidden = true; const k = G.n - G.found; $('msgT').textContent = t ?? (k === G.n ? 'One Pepper in every patch, row and column.' : k === 1 ? 'One more nap spot.' : `${k} nap spots left.`); }
 const where = c => c.length > 4 ? ` ${c.length} squares.` : c.map(i => ` Row ${(i / G.n | 0) + 1}, column ${i % G.n + 1}.`).join('');
 function card(t, b, fn) { $('msg').classList.remove('card'); void $('msg').offsetWidth; $('msg').classList.add('card'); $('msgT').textContent = t; $('msgB').hidden = !b; $('msgB').textContent = b || ''; $('msgB').onclick = fn; say(t + (G.hint ? where(G.hint.cells) : '')); }
 
 /* hints */
 function clearHint() { if (G && G.hint) { G.hint = null; message(); wake(); } }
-function step() {
+function step(teach) {
   const st = nextStep({ n: G.n, r: G.r, s: G.s, state: G.st.map(v => v === MAYBE ? 0 : v) }); if (!st) return null;
-  if (st.kind === 'fix') { st.cells = st.cells.slice(0, 1); st.text = 'This cross is in the wrong place. Clear it.'; } return st;
+  if (st.kind === 'fix') {
+    if (teach) { st.cells = st.cells.slice(0, 1); st.text = 'This cross is in the wrong place. Clear it.'; }
+    else { const y = st.cells[0] / G.n | 0; st.cells = [...Array(G.n).keys()].map(x => y * G.n + x).filter(i => G.st[i] === 1 && !G.bad[i]); st.text = 'One of the crosses in this row is wrong. Clear them and look again.'; } // the row only: naming the square would give Pepper away
+  }
+  return st;
 }
 function spot(st) { G.hint = { ...st, on: new Set([...st.why, ...st.cells]) }; wake(); }
 function hint() {
   if (over()) return; if (G.hint && !G.hint.coach) return doHint(); const st = step(); if (!st) return;
   const key = G.st.join('').replaceAll(MAYBE, 0); // asking again about the same position is free
-  if (!G.hint && G.asked !== key) { if (!S.hints) return none('hints'); S.hints--; G.hints++; note('h'); G.asked = key; tools(); people.changed(); }
+  if (!G.hint && G.asked !== key) { if (!left('hints')) return none('hints'); S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = key; tools(); people.changed(); }
   spot(st); audio.play('hint'); card(st.text, 'Do it', doHint); save();
 }
-const none = what => { audio.play('untap'); message(what === 'hints' ? 'No hints left. A daily nap or three new levels earns one.' : 'No finds left. A daily nap earns one.'); };
+const none = what => { audio.play('untap'); message(S[what] ? what === 'hints' ? 'That’s every hint for this try. You can do it.' : 'The 8-ball only helps once per try.' : what === 'hints' ? 'No hints left. A daily nap or three new levels earns one.' : 'No finds left. A daily nap earns one.'); };
 function doHint() {
   const h = G.hint; if (!h || over()) return; G.hint = null; message();
-  if (h.kind === 'place') return place(h.cells[0]);
+  if (h.kind === 'place') return place(h.cells[0], [], true);
   const ev = []; h.cells.forEach((i, k) => put(i, h.kind === 'mark' ? 1 : 0, ev, k * 30)); audio.play('ripple'); commit(ev); wake(400 + h.cells.length * 30); coach();
 }
 function coach() { // the very first level teaches itself
-  if (over() || G.mode !== 'j' || G.id !== 0 || S.stars[0] != null) return; const st = step(); if (!st) return; spot(st); G.hint.coach = true;
+  if (over() || G.mode !== 'j' || G.id !== 0 || S.stars[0] != null) return; const st = step(true); if (!st) return; spot(st); G.hint.coach = true;
   card(st.text + (st.kind === 'place' ? ' Double-tap the glowing square.' : st.kind === 'fix' ? ' Tap the glowing square.' : ' Tap the glowing squares to cross them off.'));
 }
 /* the 8-ball finds one Pepper for you */
 let rolling = false;
 function find() {
-  if (over() || rolling) return; if (!S.finds) return none('finds'); clearHint(); rolling = true; audio.play('ball', { yes: true }); pepper.feel('shock', .9); message('The 8-ball is looking for her…'); const g = G;
-  setTimeout(() => { rolling = false; if (G !== g || over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + +G.s[y]] !== 2); const y = rows[Math.random() * rows.length | 0]; S.finds--; G.finds++; note('f'); tools(); people.changed(); place(y * G.n + +G.s[y]); }, 640);
+  if (over() || rolling) return; if (!left('finds')) return none('finds'); clearHint(); rolling = true; audio.play('ball', { yes: true }); pepper.feel('shock', .9); message('The 8-ball is looking for her…'); const g = G;
+  setTimeout(() => { rolling = false; if (G !== g || over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + +G.s[y]] !== 2); const y = rows[Math.random() * rows.length | 0]; S.finds--; G.finds++; G.used.finds++; note('f'); tools(); people.changed(); place(y * G.n + +G.s[y], [], true); }, 640);
 }
 
 /* touch, mouse and keyboard */
@@ -300,16 +320,17 @@ const cellAt = e => { const r = cv.getBoundingClientRect(), k = size / r.width, 
 cv.addEventListener('pointerdown', e => {
   if (over() || drag || (e.button && e.button !== 2)) return; e.preventDefault(); const i = cellAt(e); showCur = false; if (i < 0) return;
   const coaching = G.hint && G.hint.coach; if (G.hint && !coaching) clearHint();
-  if (e.button === 2) return place(i);
+  if (e.button === 2) { if (!pen) place(i); return; }
   const t = now();
-  if (lastTap.i === i && t - lastTap.t < 330) { lastTap.i = -1; let ev = []; if (G.hist.length && G.hist.at(-1) === lastTap.ev) ev = G.hist.pop(); return place(i, ev); }
+  if (!pen && lastTap.i === i && t - lastTap.t < 330) { lastTap.i = -1; let ev = []; if (G.hist.length && G.hist.at(-1) === lastTap.ev) ev = G.hist.pop(); return place(i, ev); }
   try { cv.setPointerCapture(e.pointerId); } catch { }
-  const what = pen ? MAYBE : 1; drag = { id: e.pointerId, i, what, v: G.st[i] === what ? 0 : what, ev: [], k: 0, x: e.clientX, y: e.clientY };
+  const what = pen ? MAYBE : 1; drag = { id: e.pointerId, i, what, v: G.st[i] === what ? 0 : what, ev: [], k: 0, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
   mark(i, drag.v, drag.ev, 0); lastTap = { i, t, ev: drag.ev };
-  hold = setTimeout(() => { if (drag && !drag.k) { const d = drag; drag = null; lastTap.i = -1; place(d.i, d.ev); } }, 430);
+  if (!pen) hold = setTimeout(() => { if (drag && !drag.k) { const d = drag; drag = null; lastTap.i = -1; place(d.i, d.ev); } }, 430);
 });
 cv.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [], r = cv.getBoundingClientRect(), s = r.width / G.n / 2.5;
+  if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) clearTimeout(hold); // on the way to a drag, not a guess
   for (const p of all.length ? all : [e]) {
     const d = Math.max(1, Math.ceil(Math.hypot(p.clientX - drag.x, p.clientY - drag.y) / s)), ox = drag.x, oy = drag.y;
     for (let k = 1; k <= d; k++) { const i = cellAt({ clientX: ox + (p.clientX - ox) * k / d, clientY: oy + (p.clientY - oy) * k / d }); if (i >= 0 && i !== drag.i) { drag.i = i; clearTimeout(hold); drag.k++; if (drag.v ? drag.v === 1 || !G.st[i] : G.st[i] === drag.what) mark(i, drag.v, drag.ev, Math.min(20, drag.k)); } }
@@ -325,7 +346,7 @@ addEventListener('keydown', e => {
   if (e.key === 'z' || e.key === 'Z') return undo(); if (e.key === 'h' || e.key === 'H') return hint();
   if (e.key === 'p' || e.key === 'P') return pencil(!pen);
   if (document.activeElement !== cv && document.activeElement !== document.body || cur < 0) return;
-  if (e.key === 'x' || e.key === 'X' || e.key === ' ') { e.preventDefault(); const ev = []; const w = pen ? MAYBE : 1; mark(cur, G.st[cur] === w ? 0 : w, ev, 0); commit(ev); } else if (e.key === 'Enter') { e.preventDefault(); place(cur); }
+  if (e.key === 'x' || e.key === 'X' || e.key === ' ') { e.preventDefault(); const ev = []; const w = pen ? MAYBE : 1; mark(cur, G.st[cur] === w ? 0 : w, ev, 0); commit(ev); } else if (e.key === 'Enter') { e.preventDefault(); if (!pen) place(cur); }
 });
 addEventListener('pointerdown', e => { audio.unlock(); pepper.look(e.clientX); }, { capture: true, passive: true });
 addEventListener('touchend', () => audio.unlock(), { passive: true }); // some iPhones only wake sound here
@@ -346,17 +367,17 @@ const warmArt = () => { if (!warmed) { warmed = true; ['joy', 'blep', 'huff'].fo
 const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [10, 'The berry'], [15, 'The blep'], [20, 'One pat, please'], [30, 'Bird report'], [40, 'Snack inspection'], [55, 'Four treats'], [75, 'Heard a noise'], [100, 'Private suite'], [150, 'Puddle patrol'], [200, 'Quilt inspector'], [300, 'A visitor'], [400, 'Paw cookies'], [500, 'First snow'], [750, 'Captain Pepper'], [1000, 'One more chapter'], [1500, 'Up, up and a nap'], [2500, 'Berry farmer'], [5000, 'Evening concert'], [10000, 'Space cat'], [15000, 'Queen Pepper']];
 let winT = 0;
 function win() {
-  G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = G.refill ? 1 : Math.max(1, G.treats), g = G; let pic = null, best = false, earn = '', fresh7 = false, pts = 0;
-  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && +G.s[e[2] / G.n | 0] !== e[2] % G.n).length, help = G.hints + G.finds; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, miss + help); }
+  G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)), g = G; let pic = null, best = false, earn = '', fresh7 = false, pts = 0;
+  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && +G.own.s[e[2] / G.n | 0] !== e[2] % G.n).length, help = G.hints + G.finds; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, miss + help); }
   if (G.mode === 'j') { best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0); if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; } }
   if (G.mode === 'd' && !S.daily[G.id]) {
     earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak();
     if (k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); fresh7 = true; earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
-    if (people.api) { if (G.log) { S.post = { id: G.id, ms, log: G.log }; people.post(); } else S.daily[G.id].off = true; }
+    if (people.api) { if (G.log) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
   }
   if (G.mode === 'l') S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) };
   if (G.mode === 'e') S.endless.won++;
-  people.changed(); saveNow(); message('Every Pepper found!'); pepper.feel('happy', 3); setTimeout(() => audio.play('win'), 140); buzz([20, 50, 20, 50, 60]); wake(1600);
+  people.changed(); saveNow(); if (!G) return; message('Every Pepper found!'); pepper.feel('happy', 3); setTimeout(() => audio.play('win'), 140); buzz([20, 50, 20, 50, 60]); wake(1600);
   for (let i = 0; i < G.n * G.n; i++) if (G.st[i] === 2) setTimeout(() => { if (G === g) { puff(i, 8, FABRIC, 1.5); wake(); } }, (i / G.n | 0) * 55);
   const fin = () => { clearTimeout(winT); removeEventListener('pointerdown', fin, true); if (G === g) winSheet(ms, stars, pic, best, earn, fresh7, pts); };
   setTimeout(() => { if (G !== g) return; zoomies(); addEventListener('pointerdown', fin, true); }, calm.matches ? 0 : 330); winT = setTimeout(fin, calm.matches ? 500 : 1450);
@@ -382,17 +403,20 @@ function winSheet(ms, stars, pic, best, earn, fresh7, pts) {
   const np = $('newPic'); np.hidden = pic == null; if (pic != null) { np.innerHTML = `<img src="photos/${pic + 1}.jpg" alt="Pepper"><span>New picture in the album: ${PICS[pic][1]}</span>`; setTimeout(() => audio.play('unlock'), 700); }
   $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; $('winSign').hidden = !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0)); ask('dWin');
 }
-function lose() { if (!G || $('dLose').open) return; G.lost = true; runClock(false); audio.play('lose'); pose($('loseCat'), 'huff'); ask('dLose'); }
+function lose() { if (!G || $('dLose').open) return; G.lost = true; runClock(false); audio.play('lose'); pose($('loseCat'), 'huff'); $('loseP').textContent = G.mode === 'e' ? 'Pepper has moved to a new quilt. Use the clues: tapping around won’t find her.' : 'Next time the board is turned around. Use the clues: tapping around won’t find her.'; ask('dLose'); }
 $('winNext').onclick = () => { $('dWin').close('ok'); if (G.mode === 'l') return daily(); if (G.mode === 'd' && people.api) return people.leaders('day'); G.mode === 'e' ? playEndless(true) : play(G.mode === 'j' ? G.id + 1 : S.lvl); };
 $('winSign').onclick = () => { audio.play('button'); $('dWin').close('ok'); home(); people.open(); };
 $('winHome').onclick = () => { $('dWin').close('ok'); home(); };
 $('winShare').onclick = async () => { const r = S.daily[G.id], t = `PepperDoku daily nap, ${G.id}: ${clock(r.ms)}, ${r.stars} of 3 treats, ${r.hints ? r.hints + (r.hints > 1 ? ' hints' : ' hint') : 'no hints'}${r.finds ? `, ${r.finds} ${r.finds > 1 ? 'finds' : 'find'}` : ''}`; try { await navigator.clipboard.writeText(t); $('winShare').textContent = 'Copied'; } catch { $('winShare').textContent = t; } };
-$('loseMore').onclick = () => { $('dLose').close('ok'); G.lost = false; G.refill = true; G.treats = 3; treats(); message(); runClock(true); pepper.feel('happy'); audio.play('purr'); save(); };
-const restart = () => { // the daily keeps its clock, hints and treats, so the shared result stays honest
-  const { mode, id, n, r, s, t, hints, finds, log } = G, keep = mode === 'd' && { st: '0'.repeat(n * n), hints, finds, treats: G.treats || 3, refill: G.refill || !G.treats, ms: elapsed(), log };
-  delete S.cur[G.slot]; G = null; start(mode, id, { n, r, s, t }, keep || null); if (keep) { G.carried = true; save(); }
-};
-$('loseAgain').onclick = () => { $('dLose').close('ok'); restart(); };
+// Starting over clears the board and nothing else: treats, help, time and mistakes stay with the level.
+// Only losing brings new treats, and then the board comes back turned.
+function restart() {
+  const { mode, id, n, own, hints, finds, log, losses, treats, used, turn } = G, lost = treats <= 0;
+  const keep = { st: '0'.repeat(n * n), hints, finds, log, ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn }) };
+  delete S.cur[G.slot]; clockOn = false; G = null; start(mode, id, own, keep); save();
+}
+$('loseAgain').onclick = () => { $('dLose').close('ok'); if (G.mode !== 'e') return restart(); delete S.cur.e; clockOn = false; G = null; playEndless(true); };
+$('loseHome').onclick = () => { $('dLose').close('ok'); home(); };
 function ask(id) { $(id).returnValue = ''; $(id).showModal(); }
 for (const id of ['dWin', 'dLose']) $(id).addEventListener('close', () => { if ($(id).returnValue !== 'ok') home(); }); // Escape or the phone's back gesture
 
@@ -431,7 +455,8 @@ $('dEnd').addEventListener('close', () => { if (screen === 'home' && $('dEnd').r
 const SETS = [['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', 'On phones that support it'], ['fill', 'Easier: cross off for me', 'When you find Pepper, cross off every square she rules out'], ['prints', 'Quilt prints', 'Fabric patterns and stitching on the board'], ['bold', 'Extra bold prints', 'Easier to tell patches apart without colour'], ['clock', 'Show the timer']];
 tap('bSet', () => { leave(); $('sets').innerHTML = SETS.map(([k, t, d]) => `<label class="row"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input class="sw" type="checkbox" id="s-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); $('wipe').textContent = 'Erase my progress'; $('wipe').hidden = people.on(); $('ver').textContent = `PepperDoku ${VERSION}`; $('dSet').showModal(); });
 $('sets').onchange = e => { S.set[e.target.id.slice(2)] = e.target.checked; sound(); audio.play('tap'); save(); };
-$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const set = S.set; people.forget(); S = fresh(); S.set = set; saveNow(); $('dSet').close(); home(); };
+$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const { set, hints, finds, daily, cur, me, post } = S, k = dayKey(); people.forget(); S = fresh(); Object.assign(S, { set, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) }); // erasing is not a second go at today's puzzle, or a refill
+  if (daily[k]) S.daily[k] = daily[k]; if (cur.d?.id === k) S.cur.d = cur.d; saveNow(); $('dSet').close(); home(); };
 const sound = () => { audio.setSound(S.set.sound); audio.setMusic(S.set.music); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { audio.play('button'); b.closest('dialog').close(); });
 document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over()) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose'].includes(d.id)) d.close(); }); });
@@ -449,7 +474,8 @@ function rules() {
 const people = createAccount({
   $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
-  reset() { const set = S.set; quit(); S = fresh(); S.set = set; saveNow(); home(); },
+  reset(who) { quit(); const { set, cur, parked } = S; S = fresh(); Object.assign(S, { set, parked: { ...parked, [who]: cur } }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
+  unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } },
 });
 
 /* ---------- the daily screen: today and the calendar ---------- */

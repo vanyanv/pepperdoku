@@ -2,6 +2,15 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.3.0 (2026-12-23)
+- Levels have to be solved: three wrong guesses end the try, there is no refill, and the board comes back turned and recoloured. A lost endless quilt is replaced by a new one.
+- Treats, help, time and mistakes stay with a level when you start over, undo, leave or come back.
+- Each try can use one find and three hints. A hint about a wrong cross names the row, not the square.
+- Fairer leaderboards: the first solve of a level is the one that counts, guessing earns very little, and time away from the daily counts for up to 5 minutes. The server checks more of each result.
+- Nicknames are unique.
+- Kinder taps: a quick burst costs one treat at most, the pencil never guesses, and pausing before a drag is not a guess.
+- Two open tabs no longer overwrite each other's progress.
+
 ## 1.2.2 (2026-12-23)
 - The sign-in email has its own design: Pepper carrying the letter, and a big code that is easy to copy.
 - If a code can't be emailed, the sign-in screen says so.

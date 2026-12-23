@@ -2,7 +2,7 @@
 // The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = n => (n || 0).toLocaleString('en-US');
-export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? .5 : .75 : 1)); // same sum as the server's
+export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? slips > 5 ? .1 : .5 : .75 : 1)); // same sum as the server's
 
 export function createAccount(g) {
   const { $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap } = g;
@@ -26,8 +26,8 @@ export function createAccount(g) {
   let begun = Promise.resolve(), posting = null;
   const begin = day => { if (API) begun = board({ do: 'start', day }).then(save, () => { }); };
   const post = () => posting ??= (async () => { // hands in the finished daily; kept until the server has answered
-    const { id, ms, log } = S().post; if (!API || !id) return; await begun;
-    try { await board({ do: 'finish', day: id, ms, log }); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
+    const { id, ms, log, at } = S().post; if (!API || !id) return; await begun;
+    try { await board({ do: 'finish', day: id, ms, log, ago: at ? Math.max(0, Date.now() - at) : 0 }); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
     if (S().post.id === id) S().post = {}; save();
   })().finally(() => { posting = null; });
 
@@ -35,7 +35,7 @@ export function createAccount(g) {
   // Each solve waits here with its moves until the server has checked it, also while signed out or offline.
   const slips = w => w.log.filter(e => e[1] !== 'p').length + (w.miss || 0);
   function solved(i, ms, log, miss) {
-    if (!API || !log) return; const w = { ms, log, miss }, W = S().wins; if (W[i] && slips(W[i]) <= slips(w)) return;
+    if (!API || !log) return; const w = { ms, log, miss }, W = S().wins; if (W[i]) return; // the first solve is the one that counts
     W[i] = w; const all = Object.keys(W); if (all.length > 3000) delete W[all[0]];
   }
   let counting = null;
@@ -43,7 +43,7 @@ export function createAccount(g) {
     while (on()) {
       const W = S().wins, ids = Object.keys(W).slice(0, 40); if (!ids.length) break; const sent = ids.map(i => W[i]);
       const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log })) }).catch(e => { if (e.no && e.status !== 401) return null; throw e; });
-      ids.forEach((i, k) => { if (S().wins[i] === sent[k]) delete S().wins[i]; }); if (j) Object.assign(S().acct, { points: j.points, levels: j.levels }); saveNow();
+      const later = new Set(j?.later); ids.forEach((i, k) => { if (S().wins[i] === sent[k] && !later.has(+i)) delete S().wins[i]; }); if (j) Object.assign(S().acct, { points: j.points, levels: j.levels }); saveNow(); if (later.size) break; // the server takes the rest another day
     }
   })().catch(() => { }).finally(() => { counting = null; show(); });
 
@@ -54,18 +54,20 @@ export function createAccount(g) {
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
     s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (_, b) => b); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
-    s.hints = Math.min(99, whole(k.hints, s.hints)); s.finds = Math.min(99, whole(k.finds, s.finds)); // the account's supply counts, so a new phone is not a refill
+    const A = s.acct; if (k.tag && k.tag === A.sent.tag) { A.had = A.sent.hints; A.hadF = A.sent.finds; } // our own save, whose answer never arrived
+    for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
   }
   let syncing = null, soon = 0;
   const sync = () => syncing ??= (async () => {
     for (let tries = 0; tries < 4 && on() && S().acct.dirty; tries++) {
-      const A = S().acct; A.dirty = false; let j;
-      try { j = await account({ do: 'sync', rev: A.rev, save: packed(S()) }); } catch (e) { A.dirty = true; throw e; }
-      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } saveNow();
+      const A = S().acct, sent = { ...packed(S()), tag: Math.random().toString(36).slice(2) }; A.dirty = false; A.sent = { tag: sent.tag, hints: sent.hints, finds: sent.finds }; saveNow(); let j;
+      try { j = await account({ do: 'sync', rev: A.rev, save: sent }); } catch (e) { A.dirty = true; throw e; }
+      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; } saveNow();
     }
   })().catch(() => { }).finally(() => { syncing = null; });
   const changed = (wait = 1200) => { if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
-  function take(j) { const A = S().acct; Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  const tagOf = email => { let h = 7; for (const c of email) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'p' + h; };
+  function take(j) { const A = S().acct; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   async function refresh() { if (!on()) return; try { await post(); await count(); take(await account({ do: 'me', rev: S().acct.rev })); await sync(); saveNow(); show(); g.labels(); } catch { } }
   const all = () => { post(); if (on()) { count(); sync(); } };
 
@@ -98,7 +100,7 @@ export function createAccount(g) {
         if (tab === 'all') li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', tab === 'week' ? r.days === 1 ? '1 day' : `${r.days} days` : r.helps ? `+${r.helps * 20} s` : ''), el('span', clock(r.total))); return li;
       }));
       if (!j.rows.length) box.replaceChildren(wide('yarn', tab === 'all' ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
-      $('boardT').textContent = tab === 'all' ? 'Every level counts once. Harder levels are worth more, and a clean solve is worth the most: one slip or hint takes off a quarter, more take off half. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (tab === 'week' ? 'Most days finished comes first, then the lowest total time. ' : '') + 'Each wrong guess, hint or find adds 20 seconds.';
+      $('boardT').textContent = tab === 'all' ? 'Every level counts once. Harder levels are worth more, and a clean solve is worth the most: one slip or hint takes off a quarter, more take off half, and guessing your way through leaves almost nothing. Your first solve is the one that counts. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (tab === 'week' ? 'Most days finished comes first, then the lowest total time. ' : '') + 'Each wrong guess, hint or find adds 20 seconds. Time away from the puzzle counts too, up to 5 minutes.';
     } catch { clearTimeout(slow); if (live()) box.replaceChildren(wide('box', 'The leaderboard needs a connection. Everything else works without one.')); }
   }
 
@@ -172,7 +174,7 @@ export function createAccount(g) {
     if (busy) return; if (!sure) { sure = 1; $('meC').textContent = 'Tap again to delete everything for good'; face('puzzled'); return; } busy = true;
     try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.'); } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });
-  function leave(t) { clearTimeout(soon); S().acct.on = false; close(); g.reset(); show(); toast(t, 4500); }
+  function leave(t) { clearTimeout(soon); S().acct.on = false; close(); g.reset(tagOf(S().acct.email)); show(); toast(t, 4500); }
   // Phones draw the keyboard over the page, so the sheet follows the part that is still visible.
   const vv = window.visualViewport; function fit() { if (!vv || !$('dMe').open) return; const s = $('dMe').style; s.height = vv.height + 'px'; s.top = vv.offsetTop + 'px'; $('dMe').classList.toggle('small', vv.height < 560); }
   vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
