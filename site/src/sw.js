@@ -28,8 +28,12 @@ self.addEventListener('install', e => e.waitUntil(install()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
   // Later levels and pictures already kept for offline play move along; only what changed is fetched again.
-  for (const [name, list] of [[LEVELS, packs], [ALBUM, photos]]) try { const to = await caches.open(name); for (const url of list) if (!await to.match(url)) { const r = await caches.match(url); if (r) await to.put(url, r); } } catch { /* no room: they load again when needed */ }
-  for (const k of await caches.keys()) if (k.startsWith('pepperdoku-') && k !== CORE && k !== ALBUM && k !== LEVELS) await caches.delete(k);
+  let missed = false;
+  for (const [name, list] of [[LEVELS, packs], [ALBUM, photos]]) for (const url of list) try {
+    const to = await caches.open(name); if (await to.match(url)) continue;
+    const r = await caches.match(url); if (r) await to.put(url, r);
+  } catch { missed = true; } // no room: the old copy stays where it is, and cacheFirst still finds it
+  for (const k of await caches.keys()) if (k.startsWith('pepperdoku-') && k !== CORE && k !== ALBUM && k !== LEVELS && !(missed && !k.startsWith('pepperdoku-core-'))) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -59,7 +63,7 @@ async function page(e) {
   } finally { clearTimeout(timer); }
 }
 async function cacheFirst(e, name, url) {
-  const cache = await caches.open(name), hit = await cache.match(url);
+  const cache = await caches.open(name), hit = await cache.match(url) || name !== CORE && await caches.match(url);
   if (hit) return hit;
   const r = await fetch(e.request);
   if (r.ok) e.waitUntil(cache.put(url, r.clone()));

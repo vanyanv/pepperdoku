@@ -5,7 +5,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 ## 1.5.0 (2026-12-23)
 - Pepper Rush: three minutes, small boards that keep getting harder, five extra seconds for each one you clear. One wrong guess ends the run. Your best stays on this device.
 - Pet Pepper: stroke her on the home screen. She purrs for her cheeks, chin and back, and has opinions about her belly and tail.
-- Perfect Paws: every Pepper found without a miss, a hint or the 8-ball lights a paw print, and each one brings more of the music in. It replaces the Zoomies combo, so it rewards care instead of speed.
+- Perfect Paws: every Pepper found without a miss, a hint or the 8-ball lights a paw print. With music on, each Pepper you find brings more of the tune in. It replaces the Zoomies combo, so it rewards care instead of speed.
 - The game offers music once, after an early win.
 - Levels kept for playing offline now survive an update.
 - Fixed: the clock no longer runs while the app is hidden during loading.
