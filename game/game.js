@@ -58,7 +58,7 @@ async function level(i) {
 }
 // Every change of screen moves this on, so a slow puzzle never drags the player back.
 let nav = 0;
-const leave = () => { nav++; toast(''); };
+const leave = () => { nav++; toast(''); petting.stop(); };
 let toastT = 0;
 function toast(t, ms = 2600) { clearTimeout(toastT); const e = $('toast'); e.textContent = t || ''; e.hidden = !t; if (t) { say(t); if (ms) toastT = setTimeout(() => { e.hidden = true; }, ms); } }
 async function fetched(make) { // resolves to the level, or null if it failed or the player moved on
@@ -365,7 +365,66 @@ addEventListener('keydown', e => {
 addEventListener('pointerdown', e => { audio.unlock(); pepper.look(e.clientX); }, { capture: true, passive: true });
 addEventListener('touchend', () => audio.unlock(), { passive: true }); // some iPhones only wake sound here
 $('hero2').addEventListener('pointerdown', () => { if (over()) return; pepper.feel('happy', .9); audio.play(Math.random() < .5 ? 'meow' : 'purr'); buzz(20); });
-$('hero1').addEventListener('pointerdown', () => { if (!calm.matches) $('titleCat').animate([{ transform: 'none' }, { transform: 'scale(1.05,.93)' }, { transform: 'translateY(-14px) scale(.97,1.05)' }, { transform: 'scale(1.03,.97)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); audio.play(Math.random() < .5 ? 'meow' : 'purr'); buzz(20); });
+/* petting Pepper on the home screen */
+const petting = (() => {
+  // Where she is in the picture: head, back, underside (belly), and all the places her tail swings through.
+  const MAP = ['......hh................tttt....', '......hhh.............ttttttt...', '.hh..hhhhh............tttttttt..', '.hhhhhhhhhh..........ttttttttt..', '.hhhhhhhhhhbbb.......tttttttttt.', '.hhhhhhhhhhbbbbbbb..tttttttttttt', '.hhhhhhhhhhbbbbbbbbb...ttttttttt', '.hhhhhhhhhhbbbbbbbbbb.tttttttttt', '.hhhhhhhhhhuuuuuuuuuuutttttttttt', '..hhhhhhhhhuuuuuuuuuuutttttttttt', '..bbbbbbbbuuuuuuuuuuuutttttttttt', '..bbbbbbbbuuuuuuuuuuuutttttttttt', '..bbbbb.........................', '..bbbb..........................', '...bbb..........................'];
+  const BEAT = 80, LINGER = 500, box = $('hero1'), lean = $('lean1'), cat = $('titleCat'), tail = $('tail1'), faces = {}, hearts = new Set();
+  let p = null, rect = null, timer = 0, hold = 0, off = 0, last = 0, seen = 0, ended = -1e9, at = '', odd = 0, worn = '', belly = 0, happy = 0, sulk = 0, sang = false, heartAt = 0, flickAt = 0, chirpAt = 0, popAt = 0, flicking = null, met = false;
+  for (const [m, f] of [...Object.entries(MOODS), ['blink', 'blink']]) { const i = faces[m] = new Image(); i.decoding = 'sync'; i.src = `art/${f}.webp`; i.alt = ''; i.draggable = false; lean.append(i); i.decode?.().then(() => { i.ok = true; }, () => { }); }
+  const zone = (x, y) => MAP[Math.floor((y - rect.top) / rect.height * 15)]?.[Math.floor((x - rect.left) / rect.width * 32)] || '.';
+  // Only her head changes, so the loop goes on breathing and swinging its tail behind the join.
+  const cut = () => { const l = worn ? '40%' : '0'; cat.style.clipPath = flicking ? `polygon(${l} 0,67% 0,67% 58%,70.5% 58%,70.5% 100%,${l} 100%)` : worn ? `inset(0 0 0 ${l})` : ''; tail.style.visibility = flicking ? 'visible' : ''; };
+  const wear = m => { if (m && !faces[m].ok) m = ''; if (m === worn) return; worn = m; for (const f in faces) faces[f].style.visibility = f === m ? 'visible' : ''; cut(); };
+  const move = (frames, duration) => { if (!calm.matches) lean.animate(frames.map(transform => ({ transform })), { duration, easing: 'ease-out' }); };
+  const tilt = t => { if (!calm.matches || !t) lean.style.transform = t; };
+  function flick(t) {
+    flickAt = t + 1100; if (calm.matches || flicking || !tail.complete || !tail.naturalWidth) return;
+    const a = flicking = tail.animate(['none', 'rotate(7deg)', 'rotate(-6deg)', 'rotate(3deg)', 'none'].map(transform => ({ transform })), { duration: 520, easing: 'ease-in-out' }); a.onfinish = a.oncancel = () => { if (flicking === a) { flicking = null; cut(); } }; cut();
+  }
+  function heart(x, y) {
+    if (calm.matches || hearts.size >= (slow ? 3 : 7)) return; const h = document.createElement('i'), dx = Math.random() * 44 - 22, r = Math.random() * 40 - 20, z = .7 + Math.random() * .5, w = rect.width; h.className = 'heart'; hearts.add(h); box.parentNode.append(h);
+    const go = (k, s) => `translate(${x + dx * k}px,${y - w * .26 * k}px) rotate(${r * k}deg) scale(${z * s})`; h.animate([{ transform: go(0, .3), opacity: 0 }, { transform: go(.2, 1.1), opacity: 1, offset: .18 }, { transform: go(.7, 1), opacity: 1, offset: .65 }, { transform: go(1, .8), opacity: 0 }], { duration: 1300 + Math.random() * 400, easing: 'ease-out' }).onfinish = () => { hearts.delete(h); h.remove(); };
+  }
+  function begin() {
+    clearTimeout(hold); clearTimeout(off); const t = now(); p.on = true; p.moved = t; last = seen = t; if (!timer) { at = ''; timer = setInterval(beat, BEAT); } beat();
+  }
+  function beat() { // everything she does happens here, a dozen times a second, so moving a finger costs nothing
+    if (screen !== 'home' || document.hidden || document.querySelector('dialog[open]')) return stop();
+    const t = now(), dt = Math.min(200, t - last); last = t; if (sulk) { if (t < sulk) return; sulk = belly = 0; happy = Math.max(happy, 2500); wear(''); } // forgiven
+    let z = p?.on ? zone(p.x, p.y) : '.', fresh = false; if (z !== '.') seen = t; else if (t - seen < LINGER) z = at || z; else if (!p?.on) return settle();
+    if (z === at) odd = 0; else if (at && ++odd < 2) z = at; else { odd = 0; at = z; fresh = true; }
+    const near = p?.on && t - p.moved < 300, body = z === 'h' || z === 'b';
+    if (body) happy += dt; belly = z === 'u' && p?.on ? belly + dt : Math.max(0, belly - dt);
+    if (belly > 2000) { sulk = t + 1500; audio.purr(0); audio.play('wrong'); buzz([20, 40, 20]); wear('grump'); tilt(''); return move(['none', 'translateX(-2%) scale(1.01,.96)', 'translateX(2%) scale(1.01,.96)', 'translateX(-1%)', 'none'], 380); }
+    audio.purr({ h: 1, b: .85, u: .65 }[z] || 0); wear(z === 'h' ? 'happy' : z === 't' ? 'shock' : '');
+    if (fresh) tilt({ h: 'rotate(1.5deg)', b: 'translateY(1.2%) scale(1.012,.97)', u: 'rotate(-.6deg)' }[z] || '');
+    if (z === 't' && (fresh || near && t > flickAt)) { flick(t); if (t > chirpAt) { chirpAt = t + 5000; audio.play('meow'); } }
+    if (z === 'h' && near && t > heartAt) { heartAt = t + (slow ? 900 : 380); heart(p.x - rect.left, p.y - rect.top - 14); buzz(7); }
+    if (happy > 7000 && !sang) { sang = true; audio.play('meow'); }
+  }
+  const rest = () => { clearInterval(timer); timer = 0; audio.purr(0); tilt(''); at = ''; odd = belly = happy = sulk = 0; sang = false; };
+  function settle() { const good = happy > 2000; rest(); wear(good ? 'blink' : ''); if (good) off = setTimeout(wear, 950, ''); } // a slow blink says thank you
+  function stop() { clearTimeout(hold); clearTimeout(off); if (p?.on) ended = now(); p = null; rest(); for (const h of hearts) h.remove(); hearts.clear(); flicking?.cancel(); wear(''); }
+  function pop(kind) { // one tap: a hop and a word. From the keyboard, a happy face and hearts come with it.
+    const t = now(); if (kind && t - popAt < 250) return; popAt = t; met = true;
+    move(['none', 'scale(1.05,.93)', 'translateY(-14px) scale(.97,1.05)', 'scale(1.03,.97)', 'none'], 420); audio.play(Math.random() < .5 ? 'meow' : 'purr'); buzz(20);
+    if (kind && !timer) { clearTimeout(off); wear('happy'); off = setTimeout(wear, 1200, ''); for (const x of [.1, .2, .3]) heart(rect.width * x, rect.height * .3); }
+  }
+  box.addEventListener('pointerdown', e => {
+    if (e.button || p) return; met = true; ended = -1e9; rect = box.getBoundingClientRect(); if (zone(e.clientX, e.clientY) === '.') return;
+    p = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: 0, on: false }; if (tail.src !== cat.src) tail.src = cat.src; try { box.setPointerCapture(e.pointerId); } catch { } hold = setTimeout(begin, 260);
+  });
+  box.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; p.x = e.clientX; p.y = e.clientY; p.moved = now(); if (!p.on && Math.hypot(p.x - p.x0, p.y - p.y0) > 8) begin(); });
+  const lift = e => { if (!p || e.pointerId !== p.id) return; clearTimeout(hold); if (p.on) ended = now(); p = null; };
+  box.addEventListener('pointerup', lift); box.addEventListener('lostpointercapture', lift); box.addEventListener('pointercancel', e => { if (p && e.pointerId === p.id) stop(); }); box.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('click', e => { // a stroke ends in a click too, and that one is not a tap
+    rect = box.getBoundingClientRect(); if (!e.detail) return pop(true); if (!p && now() - ended > 300 && zone(e.clientX, e.clientY) !== '.') pop();
+  });
+  for (const k of ['blur', 'resize', 'pagehide']) addEventListener(k, stop); document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  setTimeout(() => { if (!met && screen === 'home' && !document.querySelector('dialog[open]')) move(['none', 'rotate(1.6deg)', 'rotate(1.6deg)', 'none'], 1700); }, 3200); // she leans over once, as if asking
+  return { stop };
+})();
 
 /* ---------- winning and losing ---------- */
 // Painted Pepper loops. Each has a still for people who prefer less motion.
