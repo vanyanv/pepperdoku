@@ -587,7 +587,7 @@ $('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase ev
   if (daily[k]) S.daily[k] = daily[k]; if (cur.d?.id === k) S.cur.d = cur.d; saveNow(); $('dSet').close(); home(); };
 const sound = () => { audio.setSound(S.set.sound); audio.setMusic(S.set.music); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { audio.play('button'); b.closest('dialog').close(); });
-document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over()) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose', 'dRushEnd'].includes(d.id)) d.close(); }); });
+document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over() && !document.hidden) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose', 'dRushEnd'].includes(d.id)) d.close(); }); });
 function rules() {
   runClock(false); pose($('ruleCat'), 'wave');
   const R = [['aabaabccb', [0, 8], 'One Pepper in every fabric patch.'], ['aaabbbccc', [1], 'One Pepper in every row and every column.'], ['aabcabccb', [4], 'Peppers never touch, not even at the corners.']];
