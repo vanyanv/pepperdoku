@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.3.2 (2026-12-23)
+- Fixed: a missed day from the calendar keeps its board, time and treats when you leave it.
+- Fixed: after a dropped connection, a hint or find is charged once, not twice.
+- Sending the same finished levels again no longer uses up the daily limit.
+- Deleting an account also clears its open boards from the phone.
+
 ## 1.3.1 (2026-12-23)
 - Every Pepper on the board, in How to play and in the win run is now painted, to match the rest of the game.
 - She closes her eyes happily when you find her.

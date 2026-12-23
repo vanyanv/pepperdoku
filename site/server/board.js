@@ -61,7 +61,7 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
       if (!run) throw new Refuse('not started'); if (await closed(account, day)) throw new Refuse('already played');
       const wall = now() - run.at, r = judge(answer(await days(), day), ms, log, wall, 800);
       const away = Number.isFinite(ago) ? wall - ms - GRACE - Math.max(0, ago) : 0; r.total += Math.round(Math.max(0, Math.min(AWAY, away))); // "ago": how long the finished run waited for a connection; older copies of the game don't say
-      await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${new Date(now()).toISOString()}::timestamptz) on conflict do nothing`;
+      await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${new Date(now() - Math.min(Math.max(0, wall - ms), Math.max(0, Number(ago) || 0))).toISOString()}::timestamptz) on conflict do nothing`; // stamped when it was finished, not when it arrived
       await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
     },
     async solve({ pid, account, list }) { // finished levels: [{ i, ms, log }]
@@ -72,13 +72,15 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
         const r = judge(answers[v.i], v.ms, v.log, Infinity), points = levelPoints(v.i, r.misses + r.hints + r.finds);
         good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9) });
       } catch (e) { if (!(e instanceof Refuse)) throw e; }
-      if (good.size) { // counted before saving, so many requests at once can't slip past
-        const over = await limit(null, 'solves:' + account.email, DAY, Infinity, '', good.size) - A_DAY; if (over >= good.size) throw new Refuse('That is a lot of levels for one day. The rest will count tomorrow.', 429);
+      if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
+      const asked = good.size; if (good.size) { // counted before saving, so many requests at once can't slip past
+        const over = await limit(null, 'solves:' + account.email, DAY, Infinity, '', good.size) - A_DAY; if (over >= good.size) { await limit(null, 'solves:' + account.email, DAY, Infinity, '', -good.size); throw new Refuse('That is a lot of levels for one day. The rest will count tomorrow.', 429); }
         if (over > 0) for (const i of [...good.keys()].slice(-over)) { good.delete(i); later.push(i); }
       }
-      await sql`insert into solves (pid, lvl, points, ms, at) select ${pid}, x.lvl, x.points, x.ms, ${new Date(now()).toISOString()}::timestamptz from jsonb_to_recordset(${JSON.stringify([...good.values()])}::jsonb) as x(lvl int, points int, ms int)
-                on conflict (pid, lvl) do nothing`; // the first solve counts: by the second, the answer is known
-      await tally(sql, pid); const [p] = await sql`select points, levels from players where pid = ${pid}`; return { ok: true, counted: good.size, later, points: p.points, levels: p.levels };
+      const added = await sql`insert into solves (pid, lvl, points, ms, at) select ${pid}, x.lvl, x.points, x.ms, ${new Date(now()).toISOString()}::timestamptz from jsonb_to_recordset(${JSON.stringify([...good.values()])}::jsonb) as x(lvl int, points int, ms int)
+                on conflict (pid, lvl) do nothing returning lvl`; // the first solve counts: by the second, the answer is known
+      if (asked > added.length) await limit(null, 'solves:' + account.email, DAY, Infinity, '', added.length - asked); // give back what another request had already saved, or didn't fit
+      await tally(sql, pid); const [p] = await sql`select points, levels from players where pid = ${pid}`; return { ok: true, counted: added.length, later, points: p.points, levels: p.levels };
     },
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
       const keep = dayKey(Math.floor(now() / DAY) - 1);

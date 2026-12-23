@@ -63,7 +63,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     async me(req, b) { return profile(await need(req), b.rev); },
     async name(req, b) { const a = await need(req), s = nickname(b.name, rude), look = lookOf(s), taken = async () => (await sql`select p.name from players p join accounts c on c.pid = p.pid where p.name is not null and p.pid <> ${a.pid}`).some(p => lookOf(p.name) === look);
       const no = () => { throw new Refuse('Somebody already has that name.'); }; if (await taken()) no();
-      await sql`update players set name = ${s} where pid = ${a.pid}`; if (await taken()) { await sql`update players set name = ${a.name} where pid = ${a.pid}`; no(); } // two people asking at once
+      await sql`update players set name = ${s} where pid = ${a.pid}`; if (await taken()) { await sql`update players set name = ${a.name} where pid = ${a.pid}`; if (a.name && (await sql`select p.name from players p join accounts c on c.pid = p.pid where p.name is not null and p.pid <> ${a.pid}`).some(p => lookOf(p.name) === lookOf(a.name))) await sql`update players set name = null where pid = ${a.pid}`; no(); } // two people asking at once. Every name written is checked again, also the old one put back
       return { ok: true, name: s }; },
     async sync(req, b) { // saves only on top of the version this device last saw, so two phones never overwrite each other
       const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev)) throw new Refuse('bad save');
@@ -74,8 +74,9 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     async out(req) { const t = token(req); if (t) await sql`delete from sessions where token = ${t}`; return { ok: true, cookie: cookie('', 0) }; },
     async delete(req) { // the account, its saved game, times, nickname and email
       const a = await need(req);
-      for (const { day } of await sql`select day::text as day from runs where pid = ${a.pid} and day > ${new Date(now() - 3 * DAY).toISOString()}::timestamptz`) await sql`insert into hits (k, slot, c, at) values (${goneKey(salt, a.email, day)}, 0, 1, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do nothing`;
-      await sql`select forget_user(${a.uid}::uuid)`; await sql`delete from players where pid = ${a.pid}`; // email first: if it fails, the player is still signed in and can try again
+      const marks = []; for (const { day } of await sql`select day::text as day from runs where pid = ${a.pid} and day > ${new Date(now() - 3 * DAY).toISOString()}::timestamptz`) marks.push(...await sql`insert into hits (k, slot, c, at) values (${goneKey(salt, a.email, day)}, 0, 1, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do nothing returning k`);
+      try { await sql`select forget_user(${a.uid}::uuid)`; } catch (e) { for (const { k } of marks) await sql`delete from hits where k = ${k}`; throw e; } // still here, so today still counts
+      await sql`delete from players where pid = ${a.pid}`; // email first: if it fails, the player is still signed in and can try again
       return { ok: true, cookie: cookie('', 0) };
     },
   };

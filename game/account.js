@@ -54,19 +54,19 @@ export function createAccount(g) {
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
     s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (_, b) => b); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
-    const A = s.acct; if (k.tag && k.tag === A.sent.tag) { A.had = A.sent.hints; A.hadF = A.sent.finds; } // our own save, whose answer never arrived
+    const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
     for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
   }
   let syncing = null, soon = 0;
   const sync = () => syncing ??= (async () => {
     for (let tries = 0; tries < 4 && on() && S().acct.dirty; tries++) {
-      const A = S().acct, sent = { ...packed(S()), tag: Math.random().toString(36).slice(2) }; A.dirty = false; A.sent = { tag: sent.tag, hints: sent.hints, finds: sent.finds }; saveNow(); let j;
+      const A = S().acct, sent = { ...packed(S()), tag: 't' + Math.random().toString(36).slice(2) }; A.dirty = false; const T = Object.keys(A.sent); if (T.length > 20) delete A.sent[T[0]]; A.sent[sent.tag] = [sent.hints, sent.finds]; saveNow(); let j; // every try is remembered until one is answered, since any of them may have arrived
       try { j = await account({ do: 'sync', rev: A.rev, save: sent }); } catch (e) { A.dirty = true; throw e; }
-      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; } saveNow();
+      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; A.sent = {}; } saveNow();
     }
   })().catch(() => { }).finally(() => { syncing = null; });
   const changed = (wait = 1200) => { if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
-  const tagOf = email => { let h = 7; for (const c of email) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'p' + h; };
+  const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   function take(j) { const A = S().acct; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   async function refresh() { if (!on()) return; try { await post(); await count(); take(await account({ do: 'me', rev: S().acct.rev })); await sync(); saveNow(); show(); g.labels(); } catch { } }
   const all = () => { post(); if (on()) { count(); sync(); } };
@@ -172,9 +172,9 @@ export function createAccount(g) {
   });
   tap('meC', async () => {
     if (busy) return; if (!sure) { sure = 1; $('meC').textContent = 'Tap again to delete everything for good'; face('puzzled'); return; } busy = true;
-    try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.'); } catch (e) { $('meErr').textContent = why(e); } busy = false;
+    try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.', true); } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });
-  function leave(t) { clearTimeout(soon); S().acct.on = false; close(); g.reset(tagOf(S().acct.email)); show(); toast(t, 4500); }
+  function leave(t, gone) { clearTimeout(soon); S().acct.on = false; close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
   // Phones draw the keyboard over the page, so the sheet follows the part that is still visible.
   const vv = window.visualViewport; function fit() { if (!vv || !$('dMe').open) return; const s = $('dMe').style; s.height = vv.height + 'px'; s.top = vv.offsetTop + 'px'; $('dMe').classList.toggle('small', vv.height < 560); }
   vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);

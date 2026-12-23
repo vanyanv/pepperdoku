@@ -5,7 +5,7 @@ import { audio } from './audio.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { createAccount, levelPoints } from './account.js';
 
-const VERSION = '1.3.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.3.2'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -212,6 +212,7 @@ const over = () => !G || G.won || G.lost;
 
 const slotOf = (mode, id) => mode === 'j' && id < S.lvl ? 'r' + id : mode === 'l' ? 'l' + id : mode; // replays and missed days keep their own place, and never touch the level in progress
 const saved = (slot, id, lv) => { const c = S.cur[slot]; return c && c.id === id && typeof c.st === 'string' && c.st.length === lv.n * lv.n && (!c.s || c.s === String(lv.s)) ? c : null; };
+const kept = (slot, old, id, lv) => { const c = saved(slot, id, lv) || saved(old, id, lv); if (S.cur[old]?.id === id) delete S.cur[old]; return c; }; // 1.2 kept one replay and one missed day under a bare letter
 const letGo = () => { clearTimeout(hold); drag = null; lastTap = { i: -1, t: 0 }; };
 function start(mode, id, own, resume) {
   letGo(); pepper.rest(); if (G) saveNow();
@@ -236,13 +237,13 @@ function stash() {
 }
 async function play(i = S.lvl) {
   if (i > S.lvl) i = S.lvl;
-  const lv = await fetched(() => level(i)); if (lv) start('j', i, lv, saved(slotOf('j', i), i, lv));
+  const lv = await fetched(() => level(i)); if (lv) start('j', i, lv, kept(slotOf('j', i), 'r', i, lv));
 }
 async function playDaily() {
   const k = dayKey(), lv = await fetched(() => dailyLevel(k)); if (!lv) return; const c = S.cur.d;
   if (c && c.id !== k) { S.cur['l' + c.id] = c; delete S.cur.d; } // an unfinished day keeps its board, also when the phone's date moves back and forth
   const v = saved('d', k, lv) || saved('l' + k, k, lv); delete S.cur['l' + k]; start('d', k, lv, v); if (!S.daily[k]) people.begin(k); }
-async function playLate(k) { const lv = await fetched(() => dailyLevel(k)); if (lv) start('l', k, lv, saved('l', k, lv)); }
+async function playLate(k) { const lv = await fetched(() => dailyLevel(k)); if (lv) start('l', k, lv, kept(slotOf('l', k), 'l', k, lv)); }
 async function playEndless(again) {
   const c = S.cur.e; if (!again && c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); }
   const seed = (Math.random() * 1e9 | 0) + 1, lv = await fetched(() => makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); if (lv) start('e', seed, lv);
@@ -475,7 +476,7 @@ function rules() {
 const people = createAccount({
   $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
-  reset(who) { quit(); const { set, cur, parked } = S; S = fresh(); Object.assign(S, { set, parked: { ...parked, [who]: cur } }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
+  reset(who) { quit(); const { set, cur, parked } = S; S = fresh(); Object.assign(S, { set, parked: who ? { ...parked, [who]: cur } : parked }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
   unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } },
 });
 
