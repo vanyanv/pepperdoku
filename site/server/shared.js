@@ -32,7 +32,9 @@ export const limiter = ({ sql, salt, now }) => async (req, what, span, most, why
 export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? slips > 5 ? .1 : .5 : .75 : 1)); // six slips is two lost tries: guessing, not solving
 export const tally = (sql, pid) => sql`
   update players p set points = coalesce(v.points, 0) + coalesce(d.points, 0), levels = coalesce(v.n, 0)
-  from (select sum(points)::int as points, count(*)::int as n from solves where pid = ${pid}) v, (select sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where pid = ${pid}) d where p.pid = ${pid}`;
+  from (select sum(points)::int as points, count(*)::int as n from solves where pid = ${pid}) v, (select sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where pid = ${pid} and odd is null) d where p.pid = ${pid}`;
+/** From this day on the daily puzzle comes from the server, and every guess is sent as it is made. build.mjs tells the game. */
+export const DEALT = '2026-12-26';
 /** A mark that an address already had its go at a day's puzzle, kept three days so deleting an account isn't a second go. */
 export const goneKey = (salt, email, day) => hash(`${salt}:gone:${email}:${day}`).slice(0, 32);
 const RESERVED = /^(admin|administrator|moderator|mod|official|staff|support|pepperdoku)$/;

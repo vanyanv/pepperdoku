@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
 import { accounts } from './account.js';
-import { board, answer } from './board.js';
+import { board, answer, oddity } from './board.js';
+import { solve } from '../../game/logic.js';
 import { mailer } from './mail.js';
 import { generateKeyPairSync, sign } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
@@ -44,16 +45,16 @@ ok('wrong code refused', /not the code/.test((await as({ do: 'enter', email: mia
 r = await as({ do: 'enter', email: mia, otp: '123 456', key: K('e') }, one); ok('sign up carries the earlier time over', r.isNew && r.days === 1 && r.best === 8000 && r.points === 99, r); ok('cookie is locked down', /HttpOnly; Secure; SameSite=Strict/.test(one.full) && !('cookie' in r));
 for (const [t, why] of [['x', 'short'], ['a'.repeat(15), 'long'], ['<b>hi</b>', 'markup'], ['sh1t', 'rude']]) ok('name refused: ' + why, (await as({ do: 'name', name: t }, one)).s === 400);
 ok('name', (await as({ do: 'name', name: '  Mia  Q ' }, one)).name === 'Mia Q'); r = await get('day=' + d3 + '&span=all'); ok('overall ranks by points, no email shown', r.rows.some(x => x.name === 'Mia Q' && x.points === 99) && !JSON.stringify(r).includes('example'), r);
-const solve = async (list, jar = {}) => { const r = await b.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': ip, cookie: jar.c || '' }, body: JSON.stringify({ do: 'solve', key: K('f'), list }) })); return { s: r.status, ...await r.json() }; }, run = (s, extra = []) => lg(s, 4000, extra);
-ok('levels need an account', (await solve([{ i: 0, ms: 5000, log: run('1302') }])).s === 401);
-r = await solve([{ i: 0, ms: 5000, log: run('1302', [[10, 'h'], [20, 'p', 0]]) }, { i: 99, ms: 5000, log: run('1302') }, { i: 1, ms: 5000, log: run('1302') }, { i: 5000, ms: 5000, log: run('1302') }], one); ok('good levels count, wrong ones do not', r.counted === 2 && r.levels === 2 && r.points === 99 + 15 + 31, r);
-for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await solve([{ i: 0, ms: 4000, log: x }], one); ok('only the first solve counts', r.levels === 2 && r.points === 99 + 15 + 31, r);
-ok('too many at once refused', (await solve(Array(41).fill({ i: 0, ms: 4000, log: run('1302') }), one)).s === 400);
+const hand = async (list, jar = {}) => { const r = await b.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': ip, cookie: jar.c || '' }, body: JSON.stringify({ do: 'solve', key: K('f'), list }) })); return { s: r.status, ...await r.json() }; }, run = (s, extra = []) => lg(s, 4000, extra);
+ok('levels need an account', (await hand([{ i: 0, ms: 5000, log: run('1302') }])).s === 401);
+r = await hand([{ i: 0, ms: 5000, log: run('1302', [[10, 'h'], [20, 'p', 0]]) }, { i: 99, ms: 5000, log: run('1302') }, { i: 1, ms: 5000, log: run('1302') }, { i: 5000, ms: 5000, log: run('1302') }], one); ok('good levels count, wrong ones do not', r.counted === 2 && r.levels === 2 && r.points === 99 + 15 + 31, r);
+for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await hand([{ i: 0, ms: 4000, log: x }], one); ok('only the first solve counts', r.levels === 2 && r.points === 99 + 15 + 31, r);
+ok('too many at once refused', (await hand(Array(41).fill({ i: 0, ms: 4000, log: run('1302') }), one)).s === 400);
 // cheats found on 2026-12-23
-const many = async (jar, from, n) => solve(Array.from({ length: n }, (_, k) => ({ i: from + k, ms: 4000, log: run('1302') })), jar), cheat = {}; await as({ do: 'enter', email: 'cheat@example.com', otp: '123456' }, cheat);
-r = await solve([{ i: 900, ms: 4000, log: run('1302') }], cheat); ok('far levels cannot come first, and wait', r.counted === 0 && r.points === 0 && r.later[0] === 900, r);
-r = await solve([{ i: 0, ms: 4000, log: run('1302', Array.from({ length: 12 }, (_, i) => [i, 'p', 0])) }], cheat); ok('guessing through is worth almost nothing', r.points === 3, r);
-r = await solve([{ i: 1, ms: 4000, log: run('1302').map(e => [4000, 'p', e[2]]) }, { i: 2, ms: 60000, log: run('1302') }, { i: 3, ms: 1e15, log: run('1302').map(e => [e[0] + 1e15 - 4000, 'p', e[2]]) }], cheat); ok('made-up timing refused, a huge clock harms nobody', r.s === 200 && r.counted === 1, r);
+const many = async (jar, from, n) => hand(Array.from({ length: n }, (_, k) => ({ i: from + k, ms: 4000, log: run('1302') })), jar), cheat = {}; await as({ do: 'enter', email: 'cheat@example.com', otp: '123456' }, cheat);
+r = await hand([{ i: 900, ms: 4000, log: run('1302') }], cheat); ok('far levels cannot come first, and wait', r.counted === 0 && r.points === 0 && r.later[0] === 900, r);
+r = await hand([{ i: 0, ms: 4000, log: run('1302', Array.from({ length: 12 }, (_, i) => [i, 'p', 0])) }], cheat); ok('guessing through is worth almost nothing', r.points === 3, r);
+r = await hand([{ i: 1, ms: 4000, log: run('1302').map(e => [4000, 'p', e[2]]) }, { i: 2, ms: 60000, log: run('1302') }, { i: 3, ms: 1e15, log: run('1302').map(e => [e[0] + 1e15 - 4000, 'p', e[2]]) }], cheat); ok('made-up timing refused, a huge clock harms nobody', r.s === 200 && r.counted === 1, r);
 const was = ip; r = await Promise.all(Array.from({ length: 12 }, (_, i) => { ip = '7.7.7.' + i; return many(cheat, 10 + i * 20, 20); })); ip = '7.7.8.1'; const more = await many(cheat, 250, 40), had = (await sql`select levels from players p join accounts a using (pid) where a.email = 'cheat@example.com'`)[0].levels; ok('the daily limit holds against many requests at once', more.s === 200 && more.later.length === 32 && had === 250, [more, had]);
 await as({ do: 'delete' }, cheat); await as({ do: 'enter', email: 'cheat@example.com', otp: '123456' }, cheat); ok('and against a new account', (await many(cheat, 0, 40)).s === 429); ip = was;
 const api = async (o, jar) => { const r = await b.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': '7.7.9.1', cookie: jar?.c || '' }, body: JSON.stringify(o) })); return { s: r.status, ...await r.json() }; }, fast = lg(s3, 6000);
@@ -93,4 +94,27 @@ await as({ do: 'delete' }, one); ok('deleting removes everything', (await sql`se
 ip = '5.5.5.5'; for (let i = 0; i < 6; i++) await as({ do: 'code', email: 'bo@example.com' }); ok('one address gets 5 codes an hour', sent.filter(x => x.startsWith('bo')).length === 5);
 for (let i = 0; i < 12; i++) { ip = '6.6.6.' + i; r = await as({ do: 'code', email: `p${i}@example.com` }); } ok('a daily cap protects the mail account', r.s === 429 && /tomorrow/.test(r.error), r);
 ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: 'start', key: K('c'), day: d2 }); ok('flood is slowed', last.s === 429);
+// dailies dealt by the server
+{ const D = '2027-01-10'; T = Date.parse(D + 'T10:00:00Z'); const L = board({ sql, days: async () => list, now: () => T, session: acc.session, since: '2027-01-01' }), P = K('9'), hour = 36e5;
+  const say = async (o, key = P) => { const r = await L.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': '9.9.9.' + (T / 1000 % 250 | 0) }, body: JSON.stringify({ key, day: D, ...o }) })); return { s: r.status, ...await r.json() }; };
+  ok('tomorrow stays secret', (await say({ do: 'deal', day: '2027-01-12' })).error === 'not today' && !(await sql`select 1 from dailies`).length); ok('older days come with the game', (await say({ do: 'deal', day: '2026-12-31' })).s === 400);
+  const p = await say({ do: 'deal' }), s = solve(p.n, p.r), N = p.n; ok('dealt without its answer', p.ok && s.length === N && !JSON.stringify(p).includes(s), p); ok('the same board every time', (await say({ do: 'deal' })).r === p.r); ok('another player gets it turned', (await Promise.all([...'78'].map(c => say({ do: 'deal' }, K(c))))).some(q => q.r !== p.r));
+  const spots = [...s].map((c, y) => y * N + +c), miss = +s[0] ? 0 : 1, path = [[900, 'p', miss], ...spots.map((c, i) => [2000 + 1500 * i + i * i * 90, 'p', c])], end = path.at(-1)[0];
+  ok('a guess cannot be ahead of the clock', (await say({ do: 'move', from: 0, moves: [[60000, 'h']] })).error === 'clock'); T += 1000; let r = await say({ do: 'move', from: 0, moves: path.slice(0, 1) }); ok('a guess is heard', r.have === 1, r);
+  ok('and cannot be changed', (await say({ do: 'move', from: 0, moves: [[900, 'p', spots[0]]] })).error === 'changed'); ok('a gap asks for the rest', (await say({ do: 'move', from: 5, moves: [[950, 'h']] })).have === 1); ok('another phone goes on from it', JSON.stringify((await say({ do: 'deal' })).trail) === JSON.stringify(path.slice(0, 1)));
+  for (let i = 1; i < path.length - 1; i++) { T += path[i][0] - path[i - 1][0]; await say({ do: 'move', from: i, moves: [path[i]] }); } T += end - path.at(-2)[0] + 300;
+  ok('leaving out a wrong guess is refused', (await say({ do: 'finish', ms: end, log: path.slice(1) })).error === 'changed'); r = await say({ do: 'finish', ms: end, log: path }); ok('a fair run counts', r.me?.total === end + 20000 && !r.me.held, r);
+  T += 1000; r = await say({ do: 'finish', ms: end, log: path }); ok('sending it twice is fine', r.me.total === end + 20000, r);
+  const other = async (key, wait, make, tell = true) => { const q = await say({ do: 'deal' }, key), a = solve(q.n, q.r), log = make([...a].map((c, y) => y * N + +c)); T += wait; if (tell) await say({ do: 'move', from: 0, moves: log.slice(0, -1) }, key); return say({ do: 'finish', ms: log.at(-1)[0], ago: 1e9, log }, key); };
+  const human = c => c.map((x, i) => [2000 + 1500 * i + i * i * 90, 'p', x]);
+  r = await other(K('6'), 100000, human); ok('time spent solving elsewhere counts, whatever the phone says', r.me.total === 100000 - 5000, r);
+  r = await other(K('5'), 30000, human, false); ok('a run nobody saw is held back', r.me.held, r); if (N > 5) { r = await other(K('4'), 40000, c => c.map((x, i) => [3000 * (i + 1), 'p', x])); ok('a ticking script is held back', r.me.held, r); }
+  await sql`update players set name = 'Held' where pid in (select pid from scores where odd is not null)`; await sql`update players set name = 'Fair' where pid in (select pid from scores where odd is null and day = ${D}::date)`; const see = async q => (await L.GET(new Request('http://x/api/board?day=' + D + q))).json(); r = await see(''); ok('held times are hidden from the others', r.rows.length === 2 && r.rows.every(x => x.name === 'Fair'), r); ok('and earn nothing', !(await sql`select 1 from players where name = 'Held' and points > 0`).length);
+  { const jar = {}, email = 'swap@example.com', key = K('2'), ask = async o => { const r = await L.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': '9.9.8.1', cookie: jar.c }, body: JSON.stringify({ day: D, ...o }) })); return r.json(); };
+    const was = ip; ip = '9.9.8.2'; await as({ do: 'enter', email, otp: '123456' }, jar); const q = await ask({ do: 'deal' }), a = solve(q.n, q.r); T += 1000; await ask({ do: 'move', from: 0, moves: [[900, 'p', +a[0] ? 0 : 1]] });
+    r = await other(key, 40000, human); ok('a guest run on its own counts', !!r.me && !r.me.held, r); await as({ do: 'enter', email, otp: '123456', key }, jar); ok('but cannot replace guesses the account already made', !(await sql`select 1 from scores s join accounts a using (pid) where a.email = ${email}`).length);
+    const fresh = K('1'), jar2 = {}; await other(fresh, 40000, human); await as({ do: 'enter', email: 'new@example.com', otp: '123456', key: fresh }, jar2); ok('a guest who signs up keeps the time', (await sql`select 1 from scores s join accounts a using (pid) where a.email = 'new@example.com'`).length === 1); ip = was; }
+  T += 3 * 24 * hour; const old = await say({ do: 'deal' }, K('3')); ok('a missed day can still be played, off the board', old.ok && (await say({ do: 'finish', ms: 1e4, log: [] }, K('3'))).s === 400);
+}
+ok('odd: fast', oddity({ sol: '13024', ms: 4500, log: [[4500, 'p', 1]], total: 4500, seen: 1 }) === 'fast'); ok('odd: far ahead of everyone', oddity({ sol: '1302', ms: 9000, log: [[1000, 'p', 1], [5000, 'p', 7], [6000, 'p', 8], [9000, 'p', 14]], total: 9000, seen: 4, others: Array(10).fill(60000) }) === 'ahead');
 console.log(bad ? 'FAILED ' + bad : 'server: all passed'); process.exit(bad ? 1 : 0);

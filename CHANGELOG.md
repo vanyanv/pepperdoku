@@ -2,6 +2,16 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.4.1 (2026-12-23)
+- Fairer dailies: guesses made while signed in can't be replaced by signing out, starting again as a guest and signing back in.
+
+## 1.4.0 (2026-12-23)
+- From December 26 the daily puzzle comes from Pepper's server when you open it. It is new every day and can't be looked up ahead of time.
+- The server hears each guess as you make it and keeps the time, so a daily leaderboard time is one it has watched. The board still answers at once.
+- Everyone gets the same daily turned and coloured their own way.
+- Times that look made by a script are held back until they have been checked.
+- A new daily needs a connection to open. Once open, it carries on without one, and levels still play offline.
+
 ## 1.3.2 (2026-12-23)
 - Fixed: a missed day from the calendar keeps its board, time and treats when you leave it.
 - Fixed: after a dropped connection, a hint or find is charged once, not twice.

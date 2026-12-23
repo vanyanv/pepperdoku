@@ -1,9 +1,13 @@
 // The daily leaderboard. Players are a random key kept in their browser; only its hash is stored.
 // A time counts when the run was started here, the moves replay to the right answer, and the clock adds up.
+import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, goneKey, handler, hash, levelPoints, limiter, readBody, tally } from './shared.js';
 
+import { generate } from '../../game/logic.js';
+import { nextTurn, turned } from '../../game/turn.js';
+
 const PENALTY = 20000, MAX_BODY = 90000, BATCH = 40, A_DAY = 250, AHEAD = 300;
-const AWAY = 5 * MINUTE, GRACE = 10000; // time away from a daily counts, up to AWAY
+const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
 export const dayNo = k => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(k || ''); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).toISOString().slice(0, 10) === k ? t / DAY : NaN; };
 const dayKey = n => new Date(n * DAY).toISOString().slice(0, 10);
 const FIRST = dayNo('2026-01-05'); // a Monday
@@ -25,8 +29,41 @@ export function judge(sol, ms, log, wall, floor = 500) {
   return { misses, hints, finds, total: ms + PENALTY * (misses + hints + finds) };
 }
 
-export function board({ sql, days, levels = async () => [], salt = '', now = () => Date.now(), session = async () => null }) {
-  const limit = limiter({ sql, salt, now });
+/** The week's rhythm: size and kind of clue, with a tiny or a jumbo quilt now and then. */
+const plan = d => { const i = d - FIRST; return i % 28 === 13 ? [10, 2] : i % 28 === 0 ? [6, 1] : [[7, 2], [7, 2], [8, 2], [7, 3], [8, 3], [9, 2], [9, 3]][i % 7]; };
+const isMove = e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && (e.length === 2 && (e[1] === 'h' || e[1] === 'f') || e.length === 3 && e[1] === 'p' && Number.isInteger(e[2]) && e[2] >= 0 && e[2] < 100);
+const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+/** Does a run look like a person's? Returns why not, or null. Odd runs are kept, but only their player sees them. `seen`: how many moves came in before the finish. */
+export function oddity({ sol, ms, log, total, seen, others = [] }) {
+  const n = sol.length, at = new Map(); for (const [t, k, c] of log) if (k === 'p' && +sol[Math.floor(c / n)] === c % n && !at.has(c)) at.set(c, t);
+  if (seen < log.length / 2) return 'unseen';
+  if (ms < 1000 * n) return 'fast';
+  const T = [...at.values()], gaps = T.slice(1).map((t, i) => t - T[i]), mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  if (n > 5 && Math.sqrt(gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length) < mean * .1) return 'even'; // people speed up and slow down, scripts tick
+  if (others.length > 9 && total < .35 * [...others].sort((a, b) => a - b)[others.length >> 1]) return 'ahead';
+  return null;
+}
+
+export function board({ sql, days, levels = async () => [], salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31' }) {
+  const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
+  async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
+    const have = async () => (await sql`select n, r, s, t from dailies where day = ${day}::date`)[0]; let p = await have(); if (p) return p;
+    const [n, tier] = plan(dayNo(day)); for (let i = 0; i < 40 && p?.t !== tier; i++) p = generate({ n, tier, seed: randomBytes(16).toString('hex') });
+    await sql`insert into dailies (day, n, r, s, t) values (${day}::date, ${p.n}, ${p.r}, ${String(p.s)}, ${p.t}) on conflict do nothing`; return have(); // two first requests: one of them won
+  }
+  const runOf = async (pid, day) => (await sql`select extract(epoch from at)::float8 * 1000 as at, turn, trail from runs where pid = ${pid} and day = ${day}::date`)[0];
+  /** Adds moves to a run's trail. What has arrived can't be changed or taken back. */
+  async function follow(pid, day, from, moves) {
+    for (let tries = 0; tries < 4; tries++) {
+      const run = await runOf(pid, day); if (!run) throw new Refuse('not started'); const { trail } = run; if (from > trail.length) return run;
+      const old = moves.slice(0, trail.length - from), more = moves.slice(trail.length - from); if (!old.every((e, i) => same(e, trail[from + i]))) throw new Refuse('changed');
+      if (!more.length) return run; if (trail.length + more.length > 600) throw new Refuse('bad run');
+      let last = trail.at(-1)?.[0] ?? 0; for (const e of more) { if (e[0] < last || e[0] > now() - run.at + 4000) throw new Refuse('clock'); last = e[0]; }
+      const add = more.map(([t, k, c]) => [t, k, c ?? null, now()]);
+      if ((await sql`update runs set trail = trail || ${JSON.stringify(add)}::jsonb where pid = ${pid} and day = ${day}::date and jsonb_array_length(trail) = ${trail.length} returning 1 as ok`).length) return { ...run, trail: [...trail, ...add] };
+    }
+    throw new Refuse('busy', 503);
+  }
   const who = key => { if (typeof key !== 'string' || !/^[0-9a-f]{32}$/.test(key)) throw new Refuse('bad key'); return hash('player:' + key); };
   const near = k => { const d = dayNo(k) - Math.floor(now() / DAY); if (!(Math.abs(d) <= 1)) throw new Refuse('not today'); return k; }; // it is "today" somewhere
   async function overall(pid) {
@@ -41,24 +78,41 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
     const d = dayNo(day); if (!Number.isFinite(d)) throw new Refuse('bad day');
     const from = span === 'week' ? dayKey(d - (((d - FIRST) % 7) + 7) % 7) : day, to = span === 'week' ? dayKey(dayNo(from) + 6) : day;
     const rows = await sql`
-      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, sum(s.misses + s.hints + s.finds)::int as helps, max(s.at) as at
-                 from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (p.name is not null or p.pid = ${pid}) group by s.pid, p.name),
+      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, sum(s.misses + s.hints + s.finds)::int as helps, max(s.at) as at, bool_or(s.odd is not null) as held
+                 from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (p.name is not null and s.odd is null or p.pid = ${pid}) group by s.pid, p.name),
            r as (select *, row_number() over (order by days desc, total, at)::int as rank, count(*) over ()::int as of from t)
-      select rank, of, name, days, total, helps, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
+      select rank, of, name, days, total, helps, held, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
     const me = rows.find(r => r.me);
-    return { rows: rows.filter(r => r.name).map(({ rank, name, days, total, helps, me }) => ({ rank, name, days, total, helps, me })), me: me ? { rank: me.rank, total: me.total, named: !!me.name } : null, of: rows[0]?.of || 0 };
+    return { rows: rows.filter(r => r.name).map(({ rank, name, days, total, helps, me }) => ({ rank, name, days, total, helps, me })), me: me ? { rank: me.rank, total: me.total, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 };
   }
   const closed = async (a, day) => a && (await sql`select 1 from hits where k = ${goneKey(salt, a.email, day)}`).length > 0;
   const doing = {
     async start({ pid, day }) {
-      near(day); const t = now() / DAY - dayNo(day); if (t < -14 / 24 || t > 1.5) throw new Refuse('not today'); // from the first place on Earth where the day begins to the last where it ends
+      near(day); if (live(day)) throw new Refuse('update'); const t = now() / DAY - dayNo(day); if (t < -14 / 24 || t > 1.5) throw new Refuse('not today'); // from the first place on Earth where the day begins to the last where it ends
       await sql`insert into players (pid) values (${pid}) on conflict do nothing`;
       await sql`insert into runs (pid, day, at) values (${pid}, ${day}::date, ${new Date(now()).toISOString()}::timestamptz) on conflict do nothing`; // the first start is the one that counts
       return { ok: true };
     },
+    async deal({ pid, day, account }) { // today's puzzle, and the start of its clock. Every player gets it turned and coloured their own way, so a board can't be copied across
+      const t = now() / DAY - dayNo(day); if (!(t >= -14 / 24) || !live(day)) throw new Refuse('not today'); const p = await puzzle(day); let run = await runOf(pid, day);
+      if (!run && t <= 1.5 && !await closed(account, day)) { await sql`insert into players (pid) values (${pid}) on conflict do nothing`; await sql`insert into runs (pid, day, at, turn) values (${pid}, ${day}::date, ${stamp()}::timestamptz, ${nextTurn(0, p.n)}) on conflict do nothing`; run = await runOf(pid, day); }
+      const { n, r } = turned(p, run?.turn || 0); return { ok: true, n, r, t: p.t, trail: (run?.trail || []).map(([t, k, c]) => k === 'p' ? [t, k, c] : [t, k]) };
+    },
+    async move({ pid, day, from, moves }) { // guesses and hints, as they happen
+      near(day); if (!live(day) || !Number.isInteger(from) || from < 0 || !Array.isArray(moves) || moves.length > 100 || !moves.every(isMove)) throw new Refuse('bad run');
+      return { ok: true, have: (await follow(pid, day, from, moves)).trail.length };
+    },
     async finish({ pid, day, ms, log, ago, account }) {
-      near(day); const [run] = await sql`select extract(epoch from at)::float8 * 1000 as at from runs where pid = ${pid} and day = ${day}::date`;
-      if (!run) throw new Refuse('not started'); if (await closed(account, day)) throw new Refuse('already played');
+      near(day); let run = await runOf(pid, day); if (!run) throw new Refuse('not started'); if (await closed(account, day)) throw new Refuse('already played');
+      if (live(day)) {
+        if ((await sql`select 1 from scores where pid = ${pid} and day = ${day}::date`).length) return { ok: true, ...await table(day, 'day', pid) };
+        if (!Array.isArray(log) || log.length > 600 || !log.every(isMove)) throw new Refuse('bad run'); const p = turned(await puzzle(day), run.turn), seen = run.trail.length; if (seen > log.length) throw new Refuse('changed'); // moves left out
+        const r = judge(p.s, ms, log, now() - run.at, 800); run = await follow(pid, day, 0, log);
+        const end = run.trail.at(-1)[3]; r.total += Math.round(Math.max(0, Math.min(AWAY, end - run.at - ms - LAG))); // our clock, from the deal to the last guess
+        const others = (await sql`select total from scores where day = ${day}::date and odd is null`).map(s => s.total), odd = oddity({ sol: p.s, ms, log, total: r.total, seen, others });
+        await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at, odd) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${stamp(end)}::timestamptz, ${odd}) on conflict do nothing`;
+        await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
+      }
       const wall = now() - run.at, r = judge(answer(await days(), day), ms, log, wall, 800);
       const away = Number.isFinite(ago) ? wall - ms - GRACE - Math.max(0, ago) : 0; r.total += Math.round(Math.max(0, Math.min(AWAY, away))); // "ago": how long the finished run waited for a connection; older copies of the game don't say
       await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${new Date(now() - Math.min(Math.max(0, wall - ms), Math.max(0, Number(ago) || 0))).toISOString()}::timestamptz) on conflict do nothing`; // stamped when it was finished, not when it arrived
@@ -92,7 +146,7 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
   return {
     GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = await session(req); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }),
     POST: handler(async req => {
-      await limit(req, 'write', MINUTE, 40); const b = await readBody(req, MAX_BODY); if (!Object.hasOwn(doing, b.do)) throw new Refuse('bad request');
+      const b = await readBody(req, MAX_BODY); if (!Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); await (b.do === 'move' ? limit(req, 'move', MINUTE, 200) : limit(req, 'write', MINUTE, 40)); // a guess is a request of its own
       const a = b.do === 'leave' ? null : await session(req); return doing[b.do]({ ...b, account: a, pid: a ? a.pid : who(b.key) }); // leaving only ever touches the device's own key, never an account
     }),
   };
