@@ -27,6 +27,8 @@ async function install() {
 self.addEventListener('install', e => e.waitUntil(install()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
+  // Later levels and pictures already kept for offline play move along; only what changed is fetched again.
+  for (const [name, list] of [[LEVELS, packs], [ALBUM, photos]]) try { const to = await caches.open(name); for (const url of list) if (!await to.match(url)) { const r = await caches.match(url); if (r) await to.put(url, r); } } catch { /* no room: they load again when needed */ }
   for (const k of await caches.keys()) if (k.startsWith('pepperdoku-') && k !== CORE && k !== ALBUM && k !== LEVELS) await caches.delete(k);
   await self.clients.claim();
 })()));

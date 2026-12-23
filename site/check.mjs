@@ -130,6 +130,8 @@ try {
   console.log('Update during a level');
   execFileSync(process.execPath, [join(ROOT, 'build.mjs')], { env: { ...process.env, OUT: V2, RELEASE: String(Date.now()) } });
   await p.click('#bPlay'); await inGame(p); await p.evaluate(() => { window.mark = 1; });
+  const packUrl = 'a/' + readdirSync(join(ROOT, 'dist/a'), { recursive: true }).map(String).find(n => /^levels-\w+\/3\.json$/.test(n)); // as if the last version had kept it under another name
+  await p.evaluate(async u => { const r = await fetch(u); await new Promise(f => setTimeout(f, 500)); for (const k of await caches.keys()) if (k.includes('levels')) await caches.delete(k); await (await caches.open('pepperdoku-levels-before')).put(u, r); }, packUrl);
   site(V2, V2 + '.vercel.json');
   const waiting = await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); for (let i = 0; i < 200 && !r.waiting; i++) await new Promise(f => setTimeout(f, 50)); await new Promise(f => setTimeout(f, 400)); return !!r.waiting; });
   const keys = () => p.evaluate(async () => (await caches.keys()).filter(k => k.includes('core')).map(k => k.split('-').pop()));
@@ -137,6 +139,7 @@ try {
   await p.reload(); const v2 = await p.getAttribute('script[data-v]', 'data-v'); await p.evaluate(() => { window.mark = 2; });
   let now = []; for (let i = 0; i < 60 && (now = await keys(), now.length !== 1 || now[0] !== v2); i++) await wait(100);
   ok(v2 !== v1 && now.length === 1 && now[0] === v2, 'next visit is the new version and the old cache is gone', `${v1} to ${v2}`);
+  ok(await p.evaluate(async u => (await caches.keys()).filter(k => k.includes('levels')).length === 1 && !(await caches.has('pepperdoku-levels-before')) && !!await caches.match(u), packUrl), 'levels kept for offline play survive the update');
   ok(await p.evaluate(() => window.mark === 2), 'taking over did not reload the page');
   await stop(); await p.reload(); ok(await title(p), 'the new version works offline too');
   ok(!gripes.length, 'no console, page or CSP errors', gripes.slice(0, 6).join(' | ')); ok(!missing.length, 'no missing files', missing.join(', '));
