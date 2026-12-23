@@ -145,3 +145,8 @@ for (const [name, list] of Object.entries({ journey, daily })) {
   console.log(`${name}: tiers ${histogram(list, 't')}  sizes ${histogram(list, 'n')}`);
 }
 console.log('hint techniques seen:', JSON.stringify(usedTechs));
+
+// A turned board is the same puzzle: one answer, and every square maps back to its own place.
+const { cellOf, nextTurn, turned } = await import('./turn.js');
+for (const l of levels) { let turn = 0; for (let k = 0; k < 4; k++) { const last = turn; turn = nextTurn(turn, l.n); assert.notEqual(turn % 8, last % 8); const v = turned(l, turn); checkBoard(v); assert.equal(new Set([...Array(l.n ** 2).keys()].map(i => cellOf(turn, l.n, i))).size, l.n ** 2); for (let y = 0; y < l.n; y++) { const c = cellOf(turn, l.n, y * l.n + +v.s[y]); assert.equal(+l.s[c / l.n | 0], c % l.n); } } }
+console.log('turned boards: all passed');

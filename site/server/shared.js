@@ -14,25 +14,37 @@ export const handler = fn => async req => {
   }
 };
 export async function readBody(req, most) {
-  const from = req.headers.get('origin'), host = req.headers.get('host'); if (from && host && new URL(from).host !== host) throw new Refuse('wrong site', 403);
+  const from = req.headers.get('origin'), host = req.headers.get('host'); if (from && host && (!URL.canParse(from) || new URL(from).host !== host)) throw new Refuse('wrong site', 403);
   const t = await req.text(); if (t.length > most) throw new Refuse('too big', 413);
   let b; try { b = JSON.parse(t); } catch { throw new Refuse('bad request'); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Refuse('bad request'); return b;
 }
 /** Counts per address (or per name when req is null) in fixed windows. Addresses are stored only as a hash that changes daily. */
-export const limiter = ({ sql, salt, now }) => async (req, what, span, most, why = 'Too many tries. Please wait a little.') => {
-  const ip = req ? (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() : '', slot = Math.floor(now() / span), k = hash(`${salt}:${Math.floor(now() / DAY)}:${what}:${ip}`).slice(0, 32);
-  const [r] = await sql`insert into hits (k, slot, c, at) values (${k}, ${slot}, 1, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do update set c = case when hits.slot = excluded.slot then hits.c + 1 else 1 end, slot = excluded.slot, at = excluded.at returning c`;
+const network = ip => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; // one home can hold endless IPv6 addresses
+export const limiter = ({ sql, salt, now }) => async (req, what, span, most, why = 'Too many tries. Please wait a little.', by = 1) => {
+  const ip = req ? network((req.headers.get('x-forwarded-for') || '').split(',')[0].trim()) : '', slot = Math.floor(now() / span), k = hash(`${salt}:${Math.floor(now() / DAY)}:${what}:${ip}`).slice(0, 32);
+  const [r] = await sql`insert into hits (k, slot, c, at) values (${k}, ${slot}, ${by}::int, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do update set c = case when hits.slot = excluded.slot then hits.c + ${by}::int else ${by}::int end, slot = excluded.slot, at = excluded.at returning c`;
   if (r.c > most) throw new Refuse(why, 429);
-  if (Math.random() < .01) await sql`delete from hits where at < ${new Date(now() - 2 * DAY).toISOString()}::timestamptz`;
+  if (Math.random() < .01) await sql`delete from hits where at < ${new Date(now() - 3 * DAY).toISOString()}::timestamptz`;
+  return r.c;
 };
 // The overall score: every level counts once, at its cleanest solve, and each daily adds a smaller bonus.
-export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? .5 : .75 : 1));
+export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? slips > 5 ? .1 : .5 : .75 : 1)); // six slips is two lost tries: guessing, not solving
 export const tally = (sql, pid) => sql`
   update players p set points = coalesce(v.points, 0) + coalesce(d.points, 0), levels = coalesce(v.n, 0)
   from (select sum(points)::int as points, count(*)::int as n from solves where pid = ${pid}) v, (select sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where pid = ${pid}) d where p.pid = ${pid}`;
+/** A mark that an address already had its go at a day's puzzle, kept three days so deleting an account isn't a second go. */
+export const goneKey = (salt, email, day) => hash(`${salt}:gone:${email}:${day}`).slice(0, 32);
+const RESERVED = /^(admin|administrator|moderator|mod|official|staff|support|pepperdoku)$/;
+// Names that look the same are the same: case, accents, spacing, 0/o, 1/l/i and Cyrillic or Greek twins.
+const TWINS = Object.fromEntries([...'авеёкмнорстухіјѕԁԛԝαβεικμνορτυχ01i|'].map((c, i) => [c, [...'abeekmhopctyxljsdqwabelkmvoptyxolll'][i]]));
+export const lookOf = s => [...s.normalize('NFKD').toLowerCase().replace(/[\p{M} _.'-]/gu, '')].map(c => TWINS[c] || c).join('');
 export function nickname(t, rude) {
   const s = String(t ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
   if ([...s].length < 2 || [...s].length > 14 || !/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(s)) throw new Refuse('Use 2 to 14 letters or numbers.');
-  if (rude(s)) throw new Refuse('Please pick a different name.'); return s;
+  if (/[\p{Default_Ignorable_Code_Point}]/u.test(s)) throw new Refuse('Use 2 to 14 letters or numbers.');
+  const bare = s.replace(/[ _.'-]/g, ''), spelled = /(^|[ _.'-])[\p{L}\p{N}]([ _.'-]+[\p{L}\p{N}]){2,}($|[ _.'-])/u.test(s); // "a b c" is read as one word
+  if (rude(s) || (spelled && rude(bare)) || RESERVED.test(bare.toLowerCase())) throw new Refuse('Please pick a different name.');
+  if (['Latin', 'Cyrillic', 'Greek'].filter(k => new RegExp(`\\p{Script=${k}}`, 'u').test(s)).length > 1) throw new Refuse('Please use one alphabet.'); // look-alike letters copy someone else's name
+  return s;
 }
