@@ -52,7 +52,12 @@ h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-
 #hero2::before{content:"";position:absolute;left:0;right:0;bottom:-22px;height:calc(var(--shelf) + 22px);background:var(--cream);border-radius:16px 16px 0 0}
 #cat2{position:absolute;left:50%;margin-left:calc(var(--cat)*-.5);bottom:var(--drop);width:var(--cat);z-index:2;transform-origin:50% 76%}#lean2{transform-origin:50% 76%;transition:transform .14s ease-out}#cat2 img{width:100%;display:block;pointer-events:none}#lean2 img+img{position:absolute;inset:0}
 #board{position:relative;z-index:1;width:var(--b);height:var(--b);touch-action:none;flex:none;border-radius:20px;cursor:pointer}
-#msg{width:max(var(--b),min(100%,390px));min-height:66px;margin-top:8px;padding:9px 14px;border-radius:16px;display:flex;align-items:center;gap:12px;flex:none;font-size:16px;line-height:1.25;color:var(--ink)}
+/* a paw for every Pepper found without a miss or help */
+#paws{--off:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-28 -28 56 56'%3E%3Cg fill='%2314566a'%3E%3Cellipse cy='9' rx='14' ry='11'/%3E%3Cellipse cx='-17' cy='-5' rx='5.5' ry='7.5' transform='rotate(-23 -17 -5)'/%3E%3Cellipse cx='-6.5' cy='-15' rx='5.5' ry='8' transform='rotate(-6 -6.5 -15)'/%3E%3Cellipse cx='6.5' cy='-15' rx='5.5' ry='8' transform='rotate(6 6.5 -15)'/%3E%3Cellipse cx='17' cy='-5' rx='5.5' ry='7.5' transform='rotate(23 17 -5)'/%3E%3C/g%3E%3C/svg%3E");--lit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-28 -28 56 56'%3E%3Cg fill='%23fff6e0' stroke='%2324121f' stroke-width='5' paint-order='stroke'%3E%3Cellipse cy='9' rx='14' ry='11'/%3E%3Cellipse cx='-17' cy='-5' rx='5.5' ry='7.5' transform='rotate(-23 -17 -5)'/%3E%3Cellipse cx='-6.5' cy='-15' rx='5.5' ry='8' transform='rotate(-6 -6.5 -15)'/%3E%3Cellipse cx='6.5' cy='-15' rx='5.5' ry='8' transform='rotate(6 6.5 -15)'/%3E%3Cellipse cx='17' cy='-5' rx='5.5' ry='7.5' transform='rotate(23 17 -5)'/%3E%3C/g%3E%3C/svg%3E");display:flex;justify-content:center;gap:4px;margin-top:5px;flex:none}#paws i{width:19px;height:19px;background:var(--off);transition:opacity .3s;opacity:.62}#paws.quiet i:not(.y){opacity:.25}#paws .y{opacity:1}
+#paws i::after{content:"";display:block;height:100%;background:var(--lit);opacity:0;transform:scale(.2) rotate(-40deg);transition:transform .34s cubic-bezier(.2,2.2,.4,1),opacity .12s}#paws .y::after{opacity:1;transform:none}
+#paws.all i{animation:hop .46s calc(var(--i)*55ms + .14s) 2}@media(min-height:700px){#paws i{width:23px;height:23px}}@media(min-width:600px) and (min-height:900px){#paws{gap:8px}#paws i{width:30px;height:30px}}
+@keyframes hop{40%{transform:translateY(-45%) scale(1.25) rotate(9deg)}}
+#msg{width:max(var(--b),min(100%,390px));min-height:66px;margin-top:5px;padding:9px 14px;border-radius:16px;display:flex;align-items:center;gap:12px;flex:none;font-size:16px;line-height:1.25;color:var(--ink)}
 #msg.card{background:var(--cream);animation:in .16s}
 #msg p{margin:0;flex:1}#msg:not(.card) p{text-align:center;font-weight:700}
 .btn{background:var(--ink);color:var(--cream);border-radius:14px;min-height:46px;padding:0 18px;font-weight:700;transition:transform .09s;flex:none}
@@ -70,6 +75,7 @@ h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-
  #play{position:relative;height:100%;justify-content:flex-end;align-items:flex-end}
  #board{position:absolute;left:0;top:50%;transform:translateY(-50%);border-radius:14px}#hero2{width:var(--p);margin-bottom:6px}#hero2::before{bottom:0;height:var(--shelf);border-radius:10px}#msg{width:var(--p);min-height:84px;margin-top:0;padding:8px 10px;font-size:15px;gap:8px}.tight #msg{display:grid;gap:6px;justify-items:start;align-content:center}.tight #msg:not(.card){justify-items:center}
  #tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:6px;width:var(--p);margin:0;z-index:3;grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.tool{min-height:54px;font-size:13px}.tool svg{width:28px;height:28px}
+ #paws{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);bottom:10px;width:82px;margin:0;flex-wrap:wrap;gap:3px}#paws i{width:14px;height:14px}
  #hero1{--w:min(250px,58vh)}#logo span{width:min(8vw,56px,17vh);font-size:min(5.6vw,40px,12vh)}.patch{min-height:44px;padding:5px 8px;grid-column:auto!important;align-items:center}#menu .patch b,#menu.api .patch b{font-size:min(16px,1.75vw)}#menu{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}#bMe{position:absolute;top:calc(var(--pt) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);margin:0}.patch b,.patch.go b,.patch.sm b{font-size:16px}.patch span{display:none}
 }
 
@@ -158,6 +164,7 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
   <div id="play">
     <div id="hero2" aria-hidden="true"><div id="cat2"><div id="lean2"><img id="rest2" src="art/title.webp" alt="" draggable="false"></div></div></div>
     <canvas id="board" tabindex="0" role="application" aria-label="Quilt board. Arrow keys move, X crosses a square off, Enter places Pepper, H for a hint, Z to undo."></canvas>
+    <div id="paws" role="img"></div>
     <div id="msg"><p id="msgT"></p><button class="btn" id="msgB" hidden>Do it</button></div>
   </div>
   <div id="tools">
@@ -186,7 +193,7 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="sr" aria-live="polite" id="say"></div><div id="toast" hidden></div>
 
-<dialog id="dWin"><div class="sheet"><img id="winCat" class="cat" alt=""><h2 id="winH">Found her!</h2><div class="stars" id="winS"></div><div class="facts" id="winF"></div><p id="earn" class="mid" hidden></p><div id="newPic" hidden></div><button class="btn go" id="winNext">Next level</button><button class="btn alt" id="winShare" hidden>Copy result</button><button class="btn alt" id="winSign" hidden>Save my score</button><button class="btn alt" id="winHome">Home</button></div></dialog>
+<dialog id="dWin"><div class="sheet"><img id="winCat" class="cat" alt=""><h2 id="winH">Found her!</h2><div class="stars" id="winS"></div><div class="facts" id="winF"></div><p id="earn" class="mid" hidden></p><div id="newPic" hidden></div><button class="btn go" id="winNext">Next level</button><button class="btn alt" id="winShare" hidden>Copy result</button><button class="btn alt" id="winSign" hidden>Save my score</button><button class="btn alt" id="winMusic" hidden>Play with music</button><button class="btn alt" id="winHome">Home</button></div></dialog>
 <dialog id="dLose"><div class="sheet"><img class="cat" id="loseCat" alt=""><h2>The treats are gone</h2><p class="mid" id="loseP"></p><button class="btn go" id="loseAgain">Try again</button><button class="btn alt" id="loseHome">Home</button></div></dialog>
 <dialog id="dRules"><div class="sheet"><img class="pic" id="ruleCat" alt=""><h2>Where is Pepper napping?</h2><ul class="rules" id="rl"></ul><p>Tap a square to cross it off, or drag across several. Double-tap or press and hold when you’re sure Pepper is there. A wrong guess costs a treat, and when all three are gone the board starts over, turned around. Crossing off never costs anything.</p><button class="btn go" data-close>Got it</button></div></dialog>
 <dialog id="dEnd"><div class="sheet"><img class="pic" id="endCat" alt=""><h2>Endless quilts</h2><p class="mid">A new puzzle every time, always solvable without guessing.</p><div class="seg" id="segN"></div><div class="seg" id="segT"></div><button class="btn alt" id="endOn" hidden></button><button class="btn go" id="endGo">Make a quilt</button><button class="btn alt" data-close>Not now</button></div></dialog>

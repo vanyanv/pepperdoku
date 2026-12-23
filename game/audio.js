@@ -227,6 +227,15 @@ const SFX = {
     room(o, 0.55);
     return o;
   }],
+  finale: [0.15, () => { // the song's last phrase: up to the dominant in four quick steps, then home
+    const o = secs(2.4), s = 60 / 76 / 4;
+    [67, 69, 72, 74].forEach((m, i) => { thumb(o, i * s, m, 0.36, 0.5); thumb(o, i * s, m - 5, 0.13, 0.4); });
+    thud(o, 4 * s, 0.4);
+    [60, 64, 67, 72, 76, 84].forEach((m, i) => thumb(o, 4 * s + i * 0.018, m, 0.27, 1.3));
+    [[5, 79], [6, 84], [6.5, 88], [7, 91], [8, 96]].forEach(([k, m]) => berry(o, k * s, m, 0.1, 0.6));
+    room(o, 0.55);
+    return o;
+  }],
   lose: [0.095, () => {
     const o = secs(1.5);
     [[0, 69], [0.19, 67], [0.4, 64], [0.64, 62], [0.92, 60]].forEach(([t, m], i) => {
@@ -347,7 +356,7 @@ function finish(o, level) {
 
 const MAX_VOICES = 12;
 let ctx = null, sfxBus, music = null;
-let soundOn = true, musicOn = false;
+let soundOn = true, musicOn = false, parts = 1;
 let voices = [];
 let lastTap = 0;
 const bank = new Map();
@@ -372,7 +381,7 @@ const buffer = (name, v = '') => bank.get(name + v) || store(name + v, compute(n
 const JOBS = [
   ['untap', ''], ...PENTA.map((_, i) => ['place', i]), ['ripple', ''], ['wrong', ''], ['treat', ''],
   ...Object.keys(MUSIC).map((n) => [n, '']),
-  ['purr', ''], ['meow', ''], ['zoom', ''], ['hint', ''], ['win', ''], ['star', 0], ['star', 1], ['star', 2],
+  ['purr', ''], ['meow', ''], ['zoom', ''], ['hint', ''], ['win', ''], ['finale', ''], ['star', 0], ['star', 1], ['star', 2],
   ['lose', ''], ['unlock', ''], ['ball', 'y'], ['ball', 'n'], ['ball', '?'],
 ];
 const WORKER = 'pepper-audio';
@@ -542,7 +551,7 @@ function play(name, opts) {
   const voice = { src, amp };
   voices.push(voice);
   src.onended = () => release(voice);
-  src.start();
+  src.start(Number(opts && opts.at) || 0);
   if (name === 'win') music.duck(0.45, 1.5);
   else if (name === 'lose' || name === 'ball') music.duck(0.65, 1.3);
 }
@@ -589,7 +598,7 @@ function makeMusic(out) {
   const left = side(-0.35), right = side(0.35), mid = gain(1, soft);
 
   let timer = 0, live = false, at = 0, slot = 0, bar = 0, patch = 0, chords = [], events = [];
-  let motif = [], busy = 0.5, rest = false;
+  let motif = [], busy = 0.5, rest = false, level = parts, coda = false;
   const R = Math.random, pick = (a) => a[(R() * a.length) | 0];
 
   function note(name, t, vol, rate, bus) {
@@ -622,8 +631,9 @@ function makeMusic(out) {
       if (!motif.length || R() < 0.6) newMotif();
     }
     const [root, tones] = CH[chords[b]];
-    const ev = [];
-    const bass = (p, m, v) => ev.push([p, (t) => note('bass', t, v, 2 ** ((m - 36) / 12), mid)]);
+    const ev = []; // [eighth, play(t), how many parts must be in]
+    const bass = (p, m, v) => ev.push([p, (t) => note('bass', t, v * (1.35 - 0.35 * level), // alone it steps forward
+      2 ** ((m - 36) / 12), mid)]);
     bass(0, root, 0.5);
     if (R() < 0.7) bass(pick([3, 4, 5]), R() < 0.65 ? root : root + (R() < 0.5 ? 7 : 12), 0.32);
     // rolling chord tones, each bar in its own order
@@ -631,31 +641,37 @@ function makeMusic(out) {
     for (let p = 0; p < 8; p++) {
       if (p && R() > busy * (p % 2 ? 0.75 : 0.95)) continue;
       const m = tones[flip ? 3 - (p % 4) : (p + (p > 3 ? 1 : 0)) % 4];
-      ev.push([p, (t) => tine(m, t, 0.2 + R() * 0.09, p % 2 ? right : left)]);
+      ev.push([p, (t) => tine(m, t, 0.2 + R() * 0.09, p % 2 ? right : left), p === 0 ? 0.1 : p === 4 ? 0.2 : 0.3]);
     }
     // melody: say it, answer it, say it again a little differently, breathe
     const tune = b === 3 ? (R() < 0.4 ? motif.slice(0, 1) : []) : b === 1 ? motif.slice(-2 - ((R() * 2) | 0)) : motif;
     if (!(bar < 2 || (rest && R() < 0.5))) {
-      for (const [p, d] of tune) {
+      for (const [k, [p, d]] of tune.entries()) {
         const m = LEAD[Math.min(7, Math.max(0, d + (b === 2 && R() < 0.4 ? pick([-1, 1]) : 0)))];
-        ev.push([p, (t) => tine(m, t, 0.36 + R() * 0.12, R() < 0.5 ? left : right)]);
+        ev.push([p, (t) => tine(m, t, 0.36 + R() * 0.12, R() < 0.5 ? left : right), Math.min(0.6, 0.4 + k * 0.1)]);
       }
     }
     if (!rest && bar > 1) {
-      for (const p of [2, 6]) ev.push([p, (t) => note('brush', t - 0.03, 0.3 + R() * 0.1, 0.94 + R() * 0.12, mid)]);
-      for (let p = 0; p < 8; p++) if (R() < 0.45) ev.push([p, (t) => note('shake', t, 0.18 + R() * 0.16, 0.9 + R() * 0.2, mid)]);
+      for (const p of [2, 6]) ev.push([p, (t) => note('brush', t - 0.03, 0.3 + R() * 0.1, 0.94 + R() * 0.12, mid), p < 4 ? 0.7 : 0.8]);
+      for (let p = 0; p < 8; p++) if (R() < 0.45) ev.push([p, (t) => note('shake', t, 0.18 + R() * 0.16, 0.9 + R() * 0.2, mid), p % 2 ? 1 : 0.9]);
     }
     events = Array.from({ length: 8 }, () => []);
-    for (const [p, f] of ev) events[p].push(f);
+    for (const [p, f, need = 0] of ev) events[p].push([f, need - 0.001]);
     bar++;
+  }
+  function close() { // one bar under the last phrase: dominant, home, breathe. Then a new patch begins.
+    events = Array.from({ length: 8 }, () => []); coda = false; bar = Math.ceil(bar / 4) * 4;
+    for (const [p, m, v] of [[0, 43, 0.5], [2, 36, 0.6]]) events[p].push([(t) => note('bass', t, v, 2 ** ((m - 36) / 12), mid), 0]);
+    events[2].push([(t) => note('brush', t, 0.4, 1, mid), 0]);
   }
   function tick() {
     if (ctx.state !== 'running' || !Object.keys(MUSIC).every((n) => bank.has(n))) return;
     const now = ctx.currentTime;
     if (at < now + 0.04) at = now + 0.08; // first note, or the page was stuck: carry on from here
     while (at < now + AHEAD) {
-      if (slot === 0) compose();
-      for (const f of events[slot]) f(at + R() * 0.012);
+      if (slot % 2 === 0) level = parts; // parts come and go on the beat, and what already rings rings out
+      if (slot === 0) { if (coda) close(); else compose(); }
+      for (const [f, need] of events[slot]) if (level >= need) f(at + R() * 0.012);
       at += BEAT * (slot % 2 ? 0.44 : 0.56); // lazy swing
       slot = (slot + 1) % 8;
     }
@@ -675,6 +691,12 @@ function makeMusic(out) {
       clearInterval(timer);
       glide(fade.gain, 0, tc);
     },
+    coda() { // gives the time of the next beat, where the last phrase starts, or 0 if nothing is playing
+      if (!live || ctx.state !== 'running' || !events.length) return 0;
+      at = Math.max(at + (slot % 2 ? BEAT * 0.44 : 0), ctx.currentTime + 0.05); slot = 0; coda = true;
+      return at;
+    },
+    phrase(t) { note('finale', t, 0.8, 1, soft); },
     duck(to, hold) {
       if (!live) return;
       glide(duckG.gain, to, 0.06);
@@ -706,6 +728,14 @@ export const audio = {
   setMusic: safe((on) => {
     musicOn = !!on;
     if (nudged) { if (musicOn) music.start(); else music.stop(); }
+  }),
+  // How much of the arrangement plays, 0 (bass alone) to 1 (everything).
+  setParts: safe((x) => { parts = Math.min(1, Math.max(0, Number(x) || 0)); }),
+  // The song's last phrase, on the next beat when music is playing, else at once.
+  finish: safe(() => {
+    if (!ctx || document.hidden) return;
+    const t = musicOn ? music.coda() : 0;
+    if (soundOn) play('finale', { at: t }); else if (t) music.phrase(t);
   }),
   play: safe(play),
 };
