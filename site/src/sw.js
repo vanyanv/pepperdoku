@@ -2,12 +2,13 @@
 const VERSION = '{{VERSION}}';
 const ASSETS = {{ASSETS}};
 const PHOTOS = {{PHOTOS}};
-const CORE = `pepperdoku-core-${VERSION}`, ALBUM = 'pepperdoku-album-{{PHOTOS_ID}}';
+const PACKS = {{PACKS}}; // later levels, kept as they are reached
+const CORE = `pepperdoku-core-${VERSION}`, ALBUM = 'pepperdoku-album-{{PHOTOS_ID}}', LEVELS = 'pepperdoku-levels-{{PACKS_ID}}';
 const HTML_TIMEOUT = 1200;
 
 const HOME = new URL('./', self.location).href;
 const abs = p => new URL(p, HOME).href;
-const assets = new Set(ASSETS.map(abs)), photos = new Set(PHOTOS.map(abs));
+const assets = new Set(ASSETS.map(abs)), photos = new Set(PHOTOS.map(abs)), packs = new Set(PACKS.map(abs));
 const pool = async (list, n, fn) => { const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await fn(q.shift()); })); };
 
 async function install() {
@@ -26,7 +27,7 @@ async function install() {
 self.addEventListener('install', e => e.waitUntil(install()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('pepperdoku-') && k !== CORE && k !== ALBUM) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('pepperdoku-') && k !== CORE && k !== ALBUM && k !== LEVELS) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -67,5 +68,6 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), url = u.origin + u.pathname;
   if (e.request.mode === 'navigate') { if (url === HOME || url === HOME + 'index.html') e.respondWith(page(e)); return; }
   if (assets.has(url)) e.respondWith(cacheFirst(e, CORE, url));
+  else if (packs.has(url)) e.respondWith(cacheFirst(e, LEVELS, url));
   else if (photos.has(url)) { e.respondWith(cacheFirst(e, ALBUM, url)); e.waitUntil(fillAlbum()); }
 });

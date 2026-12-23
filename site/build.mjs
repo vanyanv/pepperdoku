@@ -96,10 +96,11 @@ for (const [whole, css] of styles) {
   html = html.replace(whole, () => `<style>${code}</style>`); first = false;
 }
 const title = /<title>(.*?)<\/title>/.exec(html)?.[1] || 'PepperDoku';
-const about = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] || 'A cat logic puzzle. Find where Pepper, a fluffy black cat, is napping on every quilt: 200 levels, a new nap every day, and endless quilts.';
+const about = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] || 'A cat logic puzzle. Find where Pepper, a fluffy black cat, is napping on every quilt: more than 15,000 levels that keep getting harder, a new nap every day, and endless quilts.';
 const head = [
   ...[...new Set([...entries, ...alone])].map(n => `<link rel="modulepreload" href="${built[n]}">`),
   ...Object.values(fonts).map(f => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`),
+  '<meta name="pd-api" content="api/board">', // switches the leaderboard on
   '<link rel="manifest" href="manifest.webmanifest">',
   `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,
   `<link rel="apple-touch-icon" href="${icons['apple-touch-180.png']}">`,
@@ -117,9 +118,9 @@ html = html.replace('<style>', () => `${head}\n<style>`).replace('</head>', () =
 add('index.html', html);
 
 /* ---------- service worker ---------- */
-const album = dirs.album || fail('No painted album'), skip = new Set(Object.entries(icons).filter(([n]) => !['favicon-48.png', 'icon-192.png'].includes(n)).map(([, p]) => p)); // the installer reads the big ones itself
-const precache = [...files.keys()].filter(p => (p.startsWith('a/') || p === 'manifest.webmanifest') && !album.includes(p) && !skip.has(p));
-const fill = { VERSION: version, ASSETS: JSON.stringify(precache), PHOTOS: JSON.stringify(album), PHOTOS_ID: hash(...album) };
+const album = dirs.album || fail('No painted album'), packs = dirs.levels || fail('No levels/: run build-packs.mjs'), skip = new Set(Object.entries(icons).filter(([n]) => !['favicon-48.png', 'icon-192.png'].includes(n)).map(([, p]) => p)); // the installer reads the big ones itself
+const precache = [...files.keys()].filter(p => (p.startsWith('a/') || p === 'manifest.webmanifest') && !album.includes(p) && !packs.includes(p) && !skip.has(p));
+const fill = { VERSION: version, ASSETS: JSON.stringify(precache), PHOTOS: JSON.stringify(album), PHOTOS_ID: hash(...album), PACKS: JSON.stringify(packs), PACKS_ID: hash(...packs) };
 add('sw.js', (await esbuild.transform(swSource.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k] ?? fail('sw.js wants ' + k)), { minify: true, target: 'es2022' })).code);
 
 /* ---------- checks, then write ---------- */
@@ -142,8 +143,10 @@ for (const [p, data] of files) { mkdirSync(dirname(join(TMP, p)), { recursive: t
 rmSync(OUT, { recursive: true, force: true }); renameSync(TMP, OUT);
 writeFileSync(process.env.OUT ? `${OUT}.vercel.json` : join(ROOT, 'vercel.json'), vercel);
 
+if (!process.env.OUT) await esbuild.build({ entryPoints: [join(ROOT, 'server/entry.js')], bundle: true, platform: 'node', format: 'esm', target: 'node22', minify: true, outfile: join(ROOT, 'fn/board.mjs'), logLevel: 'warning', banner: { js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);" } });
+
 const kb = l => (l.reduce((s, p) => s + files.get(p).length, 0) / 1024).toFixed(0) + ' KB';
 console.log(`PepperDoku ${version}: ${files.size} files, ${kb([...files.keys()])}`);
-console.log(`  scripts ${kb([...files.keys()].filter(p => p.endsWith('.js')))}, art ${kb(dirs.art || [])}, album ${kb(album)}, fonts ${kb(Object.values(fonts))}, offline set ${kb(precache)}`);
+console.log(`  scripts ${kb([...files.keys()].filter(p => p.endsWith('.js')))}, art ${kb(dirs.art || [])}, album ${kb(album)}, levels ${kb(packs)}, fonts ${kb(Object.values(fonts))}, offline set ${kb(precache)}`);
 if (!SITE) console.log('  SITE_URL is not set: share previews have no picture or address.');
 if (placeholders.length) console.log(`  Plain teal placeholder in use for: ${placeholders.join(', ')} (add src/icon-1024.png, src/og.png and build again)`);
