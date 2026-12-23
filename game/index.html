@@ -38,12 +38,16 @@ h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-
 .patch.sm{grid-column:span 4;align-items:center;text-align:center;min-height:min(66px,9vh);padding:10px 6px}.patch.sm b{font-size:18px}
 .api .patch.sm,.api #bEndless{grid-column:span 3;padding:8px 2px;align-items:center;text-align:center;min-height:min(62px,8.5vh)}.api .patch.sm b,.api #bEndless b{font-size:min(17px,4.4vw)}.api #bEndless span{display:none}.api #bLead b{font-size:min(23px,5.6vw)}.api .patch:not(.go):not(.sm):not(#bEndless){padding:12px 13px}
 
+#menu #bPlay{grid-column:span 8}#menu #bRush{grid-column:span 4;align-items:center;text-align:center;padding:10px 6px}#bRush b{font-size:26px}
+
 /* Game */
 #top{width:100%;max-width:560px;display:grid;grid-template-columns:96px 1fr 96px;align-items:center;flex:none}
 .round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--cream)}
 .round svg{width:22px}
 #title{text-align:center;color:#fff}#title .big{font-size:23px;color:var(--ink)}
 #clock{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}
+#clock.hurry{background:var(--berry);color:#fff!important}.rush #name{font:700 16px/1.2 Gabarito,sans-serif}.rush #clock{font:400 25px/1.2 "Bagel Fat One",sans-serif;width:86px;margin:0 auto;border-radius:12px}
+.rush .treat+.treat,.rush #bRestart,.rush #bHint,.rush #bBall,.rush #bRules{display:none}.rush #tools{max-width:230px;grid-template-columns:1fr 1fr}
 #treats{display:flex;gap:4px;justify-content:flex-end}
 .treat{width:27px;height:27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc777,var(--treat) 60%,#d86e12);box-shadow:inset -2px -3px 0 rgba(120,40,0,.18);transition:transform .35s cubic-bezier(.5,-1,.7,.5),opacity .35s}
 .treat.gone{transform:scale(.45);opacity:.28;filter:grayscale(1)}
@@ -70,7 +74,8 @@ h1,h2,.big{font-family:"Bagel Fat One",Gabarito,sans-serif;font-weight:400;line-
  #play{position:relative;height:100%;justify-content:flex-end;align-items:flex-end}
  #board{position:absolute;left:0;top:50%;transform:translateY(-50%);border-radius:14px}#hero2{width:var(--p);margin-bottom:6px}#hero2::before{bottom:0;height:var(--shelf);border-radius:10px}#msg{width:var(--p);min-height:84px;margin-top:0;padding:8px 10px;font-size:15px;gap:8px}.tight #msg{display:grid;gap:6px;justify-items:start;align-content:center}.tight #msg:not(.card){justify-items:center}
  #tools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:6px;width:var(--p);margin:0;z-index:3;grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}.tool{min-height:54px;font-size:13px}.tool svg{width:28px;height:28px}
- #hero1{--w:min(250px,58vh)}#logo span{width:min(8vw,56px,17vh);font-size:min(5.6vw,40px,12vh)}.patch{min-height:44px;padding:5px 8px;grid-column:auto!important;align-items:center}#menu .patch b,#menu.api .patch b{font-size:min(16px,1.75vw)}#menu{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}#bMe{position:absolute;top:calc(var(--pt) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);margin:0}.patch b,.patch.go b,.patch.sm b{font-size:16px}.patch span{display:none}
+ #hero1{--w:min(250px,58vh)}#logo span{width:min(8vw,56px,17vh);font-size:min(5.6vw,40px,12vh)}.patch{min-height:44px;padding:5px 8px;grid-column:auto!important;align-items:center}#menu .patch b,#menu.api .patch b{font-size:min(16px,1.75vw)}#menu{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}#bMe{position:absolute;top:calc(var(--pt) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);margin:0}.patch b,.patch.go b,.patch.sm b{font-size:16px}.patch span{display:none}#menu{grid-template-columns:minmax(max-content,1.7fr);grid-auto-columns:minmax(max-content,1fr)}#menu#menu .patch{padding:5px 7px;text-align:center}
+ #rushPic{width:min(120px,24vh);height:auto}#dRush .sheet,#dRushEnd .sheet{grid-template-columns:1fr 1fr}#dRush .sheet>:not(.btn),#dRushEnd .sheet>:not(.btn){grid-column:span 2}
 }
 
 /* Daily */
@@ -121,7 +126,7 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
 .stars{display:flex;justify-content:center;gap:12px}.stars .treat{width:50px;height:50px;animation:pop .4s cubic-bezier(.2,1.8,.4,1) backwards;animation-delay:calc(var(--i)*.14s + .15s)}.stars .no{background:#e4d5b5;box-shadow:none}
 @keyframes pop{from{transform:scale(0) rotate(-90deg)}}
 .facts{display:flex;justify-content:center;gap:26px;text-align:center}.facts b{display:block;font:400 25px/1.1 "Bagel Fat One",sans-serif;font-variant-numeric:tabular-nums}
-#newPic{display:flex;gap:14px;align-items:center;font-weight:700}#newPic img{width:88px;height:88px;border:5px solid #fff;transform:rotate(-4deg)}
+#rushN{display:block;font-size:min(84px,13vh);line-height:.95}#rushBest:empty{display:none}#newPic{display:flex;gap:14px;align-items:center;font-weight:700}#newPic img{width:88px;height:88px;border:5px solid #fff;transform:rotate(-4deg)}
 .row{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:14px}
 .row small{display:block;font-size:14px;color:#6a4f5c}
 .sw{appearance:none;width:58px;height:34px;border-radius:17px;background:#cdbb98;position:relative;flex:none;margin:0;transition:background .15s;cursor:pointer}
@@ -140,6 +145,7 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
   <button id="hero1" aria-label="Pet Pepper"><img id="titleCat" src="art/title.webp" alt="Pepper, a fluffy black cat, lounging on the edge of the quilt" draggable="false" fetchpriority="high"></button>
   <nav id="menu">
     <button class="patch go" id="bPlay" style="--f:#f7b32f"><b>Play</b><span id="tPlay">Level 1</span></button>
+    <button class="patch" id="bRush" style="--f:#7ed6a5"><b>Rush</b><span id="tRush">3 minutes</span></button>
     <button class="patch" id="bDaily" style="--f:#f57c6e"><b>Daily nap</b><span id="tDaily">New today</span></button>
     <button class="patch" id="bLead" style="--f:#f9d44c" hidden><b>Leaderboard</b><span id="tLead">Who’s on top</span></button>
     <button class="patch" id="bEndless" style="--f:#7fcbed"><b>Endless</b><span>Pick a size</span></button>
@@ -190,6 +196,8 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
 <dialog id="dLose"><div class="sheet"><img class="cat" id="loseCat" alt=""><h2>The treats are gone</h2><p class="mid" id="loseP"></p><button class="btn go" id="loseAgain">Try again</button><button class="btn alt" id="loseHome">Home</button></div></dialog>
 <dialog id="dRules"><div class="sheet"><img class="pic" id="ruleCat" alt=""><h2>Where is Pepper napping?</h2><ul class="rules" id="rl"></ul><p>Tap a square to cross it off, or drag across several. Double-tap or press and hold when you’re sure Pepper is there. A wrong guess costs a treat, and when all three are gone the board starts over, turned around. Crossing off never costs anything.</p><button class="btn go" data-close>Got it</button></div></dialog>
 <dialog id="dEnd"><div class="sheet"><img class="pic" id="endCat" alt=""><h2>Endless quilts</h2><p class="mid">A new puzzle every time, always solvable without guessing.</p><div class="seg" id="segN"></div><div class="seg" id="segT"></div><button class="btn alt" id="endOn" hidden></button><button class="btn go" id="endGo">Make a quilt</button><button class="btn alt" data-close>Not now</button></div></dialog>
+<dialog id="dRush"><div class="sheet"><img class="pic" id="rushPic" alt=""><h2>Pepper Rush</h2><p class="mid">Clear as many quilts as you can in 3 minutes. Each one adds 5 seconds, and one wrong guess ends the run.</p><p class="mid"><b id="rushBest"></b></p><button class="btn go" id="rushGo">Start</button><button class="btn alt" data-close>Not now</button></div></dialog>
+<dialog id="dRushEnd"><div class="sheet"><img class="cat" id="rushCat" alt=""><h2 id="rushH"></h2><p class="mid"><b class="big" id="rushN"></b><b id="rushT"></b></p><p class="mid"><span id="rushP"></span> <span id="rushB"></span></p><button class="btn go" id="rushAgain">Again</button><button class="btn alt" id="rushHome">Home</button></div></dialog>
 <dialog id="dSet"><div class="sheet"><h2>Settings</h2><div id="sets"></div><p id="ver"></p><button class="btn alt" id="wipe">Erase my progress</button><button class="btn go" data-close>Done</button></div></dialog>
 <dialog id="dMe" aria-labelledby="meH"><div class="sheet"><div id="stage" aria-hidden="true"><img id="meCat" alt=""></div><div id="steps" aria-hidden="true"></div><button class="round" id="meX" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <h2 id="meH"></h2><p id="meP" class="mid"></p><div id="meFacts" hidden></div>

@@ -21,7 +21,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -226,20 +226,20 @@ const saved = (slot, id, lv) => { const c = S.cur[slot]; return c && c.id === id
 const kept = (slot, old, id, lv) => { const c = saved(slot, id, lv) || saved(old, id, lv); if (S.cur[old]?.id === id) delete S.cur[old]; return c; }; // 1.2 kept one replay and one missed day under a bare letter
 const letGo = () => { clearTimeout(hold); drag = null; lastTap = { i: -1, t: 0 }; };
 function start(mode, id, own, resume) {
-  letGo(); pepper.rest(); if (G) saveNow();
+  letGo(); pepper.rest(); if (mode !== 'x') R = null; if (G) saveNow();
   const turn = resume?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
-  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), at: new Float64Array(m), fade: new Float64Array(m), hist: [], treats: 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, combo: 0, last: -1e9, hint: null, won: 0, lost: false, blink: -1, log: [], pose: [], shake: 0 };
+  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), at: new Float64Array(m), fade: new Float64Array(m), hist: [], treats: mode === 'x' ? 1 : 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, combo: 0, last: -1e9, hint: null, won: 0, lost: false, blink: -1, log: [], pose: [], shake: 0 };
   const o = Math.floor(Math.random() * 10); for (let i = 0; i < n; i++) G.pose.push(POSES[(o + i * 3) % 10]);
   if (resume) { resume.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = 1; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = [...G.st].filter(x => x === 2).length; for (const k of ['treats', 'hints', 'finds', 'asked', 'ms']) G[k] = resume[k] ?? G[k]; G.losses = resume.losses ?? (resume.refill ? 1 : 0); G.used = { ...(resume.used || { hints: G.hints, finds: G.finds }) }; G.log = Array.isArray(resume.log) ? resume.log : null; }
   pen = false; $('bPen').setAttribute('aria-pressed', false); clockOn = false; parts = []; floats = []; cur = -1; showCur = false;
-  $('name').textContent = mode === 'j' ? `Level ${id + 1}` : mode === 'd' ? 'Daily nap' : mode === 'l' ? dayName(id) : `Endless ${n} by ${n}`;
-  $('clock').hidden = !S.set.clock; $('clock').textContent = clock(G.ms);
-  show('game'); warmArt(); treats(); tools(); layout(); message(); coach(); runClock(true);
+  $('name').textContent = mode === 'j' ? `Level ${id + 1}` : mode === 'd' ? 'Daily nap' : mode === 'l' ? dayName(id) : mode === 'x' ? `${R.n} cleared` : `Endless ${n} by ${n}`;
+  $('clock').hidden = !S.set.clock && !R; $('game').classList.toggle('rush', !!R); showTime();
+  show('game'); warmArt(); treats(); tools(); layout(); message(); coach(); runClock(!document.hidden);
   if (!resume && !calm.matches) { G.shake = 0; cv.animate([{ scale: .9, rotate: '-1.2deg', opacity: 0 }, { scale: 1, rotate: '0deg', opacity: 1 }], { duration: 210, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
   if (G.treats <= 0) lose();
 }
 function stash() {
-  if (!G) return; const key = G.slot, drop = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };
+  if (!G || G.mode === 'x') return; const key = G.slot, drop = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };
   if (G.won) return drop();
   let st = ''; for (let i = 0; i < G.st.length; i++) st += G.bad[i] ? 3 : G.st[i];
   if (!/[1-4]/.test(st) && key !== 'd' && !(G.hints || G.finds || G.losses || G.treats < 3 || G.log?.length || elapsed() > 2000)) return drop(); // anything spent stays spent, also on an empty board
@@ -270,6 +270,7 @@ function mark(i, v, ev, step) { if (G.st[i] === 2 || G.bad[i] || G.st[i] === v) 
 function place(i, ev = [], sure) {
   if (over() || G.st[i] === 2 || G.bad[i]) return commit(ev);
   if (!sure && now() < G.hush) { for (const [j, v, b] of ev.reverse()) { G.st[j] = v; G.bad[j] = b; } wake(200); return commit([]); } // a burst of taps can't cost more than one treat
+  if (R && !timeLeft()) return timeUp();
   G.hint = null; const n = G.n, y = i / n | 0, x = i % n, t = now(); note('p', cellOf(G.turn, n, i));
   if (+G.s[y] !== x) {
     put(i, 1, [], 480, 1); G.hush = t + 600; G.treats--; G.combo = 0; G.oops = { i, t }; G.shake = t + 300; audio.play('wrong'); setTimeout(() => audio.play('treat'), 160); buzz([30, 40, 50]);
@@ -305,7 +306,7 @@ function step(teach) {
 }
 function spot(st) { G.hint = { ...st, on: new Set([...st.why, ...st.cells]) }; wake(); }
 function hint() {
-  if (over()) return; if (G.hint && !G.hint.coach) return doHint(); const st = step(); if (!st) return;
+  if (over() || R) return; if (G.hint && !G.hint.coach) return doHint(); const st = step(); if (!st) return;
   const key = G.st.join('').replaceAll(MAYBE, 0); // asking again about the same position is free
   if (!G.hint && G.asked !== key) { if (!left('hints')) return none('hints'); S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = key; tools(); people.changed(); }
   spot(st); audio.play('hint'); card(st.text, 'Do it', doHint); save();
@@ -323,7 +324,7 @@ function coach() { // the very first level teaches itself
 /* the 8-ball finds one Pepper for you */
 let rolling = false;
 function find() {
-  if (over() || rolling) return; if (!left('finds')) return none('finds'); clearHint(); rolling = true; audio.play('ball', { yes: true }); pepper.feel('shock', .9); message('The 8-ball is looking for her…'); const g = G;
+  if (over() || rolling || R) return; if (!left('finds')) return none('finds'); clearHint(); rolling = true; audio.play('ball', { yes: true }); pepper.feel('shock', .9); message('The 8-ball is looking for her…'); const g = G;
   setTimeout(() => { rolling = false; if (G !== g || over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + +G.s[y]] !== 2); const y = rows[Math.random() * rows.length | 0]; S.finds--; G.finds++; G.used.finds++; note('f'); tools(); people.changed(); place(y * G.n + +G.s[y], [], true); }, 640);
 }
 
@@ -380,6 +381,7 @@ const warmArt = () => { if (!warmed) { warmed = true; ['joy', 'blep', 'huff'].fo
 const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [10, 'The berry'], [15, 'The blep'], [20, 'One pat, please'], [30, 'Bird report'], [40, 'Snack inspection'], [55, 'Four treats'], [75, 'Heard a noise'], [100, 'Private suite'], [150, 'Puddle patrol'], [200, 'Quilt inspector'], [300, 'A visitor'], [400, 'Paw cookies'], [500, 'First snow'], [750, 'Captain Pepper'], [1000, 'One more chapter'], [1500, 'Up, up and a nap'], [2500, 'Berry farmer'], [5000, 'Evening concert'], [10000, 'Space cat'], [15000, 'Queen Pepper']];
 let winT = 0;
 function win() {
+  if (R) return cleared();
   G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)), g = G; let pic = null, best = false, earn = '', fresh7 = false, pts = 0;
   if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && +G.own.s[e[2] / G.n | 0] !== e[2] % G.n).length, help = G.hints + G.finds; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, miss + help); }
   if (G.mode === 'j') { best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0); if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; } }
@@ -416,7 +418,7 @@ function winSheet(ms, stars, pic, best, earn, fresh7, pts) {
   const np = $('newPic'); np.hidden = pic == null; if (pic != null) { np.innerHTML = `<img src="photos/${pic + 1}.jpg" alt="Pepper"><span>New picture in the album: ${PICS[pic][1]}</span>`; setTimeout(() => audio.play('unlock'), 700); }
   $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; $('winSign').hidden = !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0)); ask('dWin');
 }
-function lose() { if (!G || $('dLose').open) return; G.lost = true; runClock(false); audio.play('lose'); pose($('loseCat'), 'huff'); $('loseP').textContent = G.mode === 'e' ? 'Pepper has moved to a new quilt. Use the clues: tapping around won’t find her.' : 'Next time the board is turned around. Use the clues: tapping around won’t find her.'; ask('dLose'); }
+function lose() { if (!G || $('dLose').open) return; if (R) return rushSheet(); G.lost = true; runClock(false); audio.play('lose'); pose($('loseCat'), 'huff'); $('loseP').textContent = G.mode === 'e' ? 'Pepper has moved to a new quilt. Use the clues: tapping around won’t find her.' : 'Next time the board is turned around. Use the clues: tapping around won’t find her.'; ask('dLose'); }
 $('winNext').onclick = () => { $('dWin').close('ok'); if (G.mode === 'l') return daily(); if (G.mode === 'd' && people.api) return people.leaders('day'); G.mode === 'e' ? playEndless(true) : play(G.mode === 'j' ? G.id + 1 : S.lvl); };
 $('winSign').onclick = () => { audio.play('button'); $('dWin').close('ok'); home(); people.open(); };
 $('winHome').onclick = () => { $('dWin').close('ok'); home(); };
@@ -431,13 +433,52 @@ function restart() {
 $('loseAgain').onclick = () => { $('dLose').close('ok'); if (G.mode !== 'e') return restart(); delete S.cur.e; clockOn = false; G = null; playEndless(true); };
 $('loseHome').onclick = () => { $('dLose').close('ok'); home(); };
 function ask(id) { $(id).returnValue = ''; $(id).showModal(); }
-for (const id of ['dWin', 'dLose']) $(id).addEventListener('close', () => { if ($(id).returnValue !== 'ok') home(); }); // Escape or the phone's back gesture
+for (const id of ['dWin', 'dLose', 'dRushEnd']) $(id).addEventListener('close', () => { if ($(id).returnValue !== 'ok') home(); }); // Escape or the phone's back gesture
+
+/* ---------- Pepper Rush: small boards against the clock ---------- */
+// R is the run being played, or null. Its boards are ordinary ones in mode 'x', which is never saved, logged or scored.
+let R = null; const RUSH = 180000, BONUS = 5000, shelf = {}; // boards made ahead, by their place in a run
+const LADDER = [[5, 1], [5, 2], [6, 1], [6, 2], [7, 2], [7, 3], [8, 2], [8, 3], [8, 3], [8, 4], [8, 4], [9, 3], [9, 4]];
+const stitchUp = k => shelf[k] ??= (async () => {
+  const [n, tier] = LADDER[Math.min(k, LADDER.length - 1)], opts = { n, tier, seed: 'rush' + Math.random() }; let t = 0;
+  try { return await Promise.race([makeQuilt(opts), new Promise((_, no) => { t = setTimeout(no, 3000); })]) || generate(opts); } catch { return generate(opts); } finally { clearTimeout(t); } // a worker that never answers can't hold up a run
+})();
+const stock = k => { for (let j = k; j < k + 3; j++) stitchUp(j).catch(() => { delete shelf[j]; }); };
+const nextQuilt = k => { stock(k); const q = shelf[k]; delete shelf[k]; return q.catch(() => null); };
+const timeLeft = () => Math.max(0, R.left - elapsed());
+function showTime() { const s = R && Math.ceil(timeLeft() / 1000); $('clock').textContent = clock(R ? s * 1000 : elapsed()); $('clock').classList.toggle('hurry', !!R && s <= 10); }
+function rushTick(s) {
+  if (over()) return; if (!s) return timeUp(); if (s === 30 || s === 10) say(`${s} seconds left`); if (s > 10) return;
+  audio.play('tap', { step: 20 - s }); if (!calm.matches) $('clock').animate([{ transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+}
+async function rush(b) { // from the Start and Again buttons
+  if (b.disabled) return; const my = ++nav, text = b.textContent; b.disabled = true; b.textContent = 'Stitching…'; const lv = await nextQuilt(0); b.disabled = false; b.textContent = text;
+  if (my !== nav) return; for (const id of ['dRush', 'dRushEnd']) if ($(id).open) $(id).close('ok');
+  if (!lv) { home(); return toast('That quilt did not work out. Tap Rush to try again.', 5000); }
+  G = null; R = { n: 0, left: RUSH, was: S.rush.best, why: 'guess' }; S.rush.runs++; start('x', 0, lv); save();
+}
+function cleared() {
+  G.won = now(); runClock(false); letGo(); R.left = timeLeft() + BONUS; G.ms = 0; R.n++; S.rush.best = Math.max(S.rush.best, R.n); saveNow(); if (!G) return; // the best counts at once, so leaving keeps it
+  const g = G, next = nextQuilt(R.n); $('name').textContent = `${R.n} cleared`; showTime(); message('Found them all! 5 more seconds.'); say(`Board cleared, ${R.n} so far.`); pepper.feel('happy', 2); audio.play('star', { step: 2 }); buzz([20, 40, 20]); wake(500);
+  for (let i = 0; i < G.n * G.n; i++) if (G.st[i] === 2) puff(i, 5, FABRIC, 1.3);
+  setTimeout(async () => { const lv = await next; if (G !== g) return; if (!lv) { home(); return toast('That quilt did not work out. Your best is saved.', 5000); } G = null; start('x', R.n, lv); }, 400);
+}
+function timeUp() { if (over()) return; const g = G; G.lost = true; runClock(false); letGo(); R.why = 'time'; showTime(); message('Time’s up!'); say('Time’s up!'); pepper.feel('shock', 1); buzz(60); wake(200); setTimeout(() => { if (G === g) lose(); }, 750); }
+function rushSheet() {
+  if ($('dRushEnd').open) return; const best = R.n > R.was, time = R.why === 'time'; stock(0); audio.play(best ? 'win' : 'purr'); pose($('rushCat'), best ? 'joy' : 'blep');
+  $('rushH').textContent = best ? 'New best!' : time ? 'Time’s up' : R.n ? 'Good run' : 'One more go?'; $('rushN').textContent = R.n; $('rushT').textContent = R.n === 1 ? 'board cleared' : 'boards cleared';
+  $('rushP').textContent = time ? 'The clock ran out.' : 'A wrong guess ended the run.'; $('rushB').textContent = best ? R.was ? `Your best before was ${R.was}.` : '' : S.rush.best ? `Your best is ${S.rush.best}.` : ''; ask('dRushEnd');
+}
+$('rushGo').onclick = () => { audio.play('button'); rush($('rushGo')); };
+$('rushAgain').onclick = () => { audio.play('button'); rush($('rushAgain')); };
+$('rushHome').onclick = () => { $('dRushEnd').close('ok'); home(); };
+$('dRush').addEventListener('close', () => { if (screen === 'home' && $('dRush').returnValue !== 'ok') leave(); });
 
 /* ---------- screens ---------- */
 let screen = 'home';
 function show(id) { leave(); if (id !== 'home' && self === top && !history.state?.pd) try { history.pushState({ pd: 1 }, ''); } catch { } screen = id; for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); }
-function labels() { $('tPlay').textContent = `Level ${S.lvl + 1}`; const d = S.daily[dayKey()], k = streak(); $('tDaily').textContent = d ? `Done in ${clock(d.ms)}` : k ? `${k} day streak` : 'New today'; }
-const quit = () => { letGo(); if (G) { runClock(false); saveNow(); G = null; } };
+function labels() { $('tPlay').textContent = `Level ${S.lvl + 1}`; const d = S.daily[dayKey()], k = streak(); $('tDaily').textContent = d ? `Done in ${clock(d.ms)}` : k ? `${k} day streak` : 'New today'; $('tRush').textContent = S.rush.best ? `Best ${S.rush.best}` : '3 minutes'; }
+const quit = () => { letGo(); R = null; if (G) { runClock(false); saveNow(); G = null; } };
 function home() { quit(); labels(); show('home'); }
 addEventListener('popstate', () => { if (screen === 'home') history.back(); else { document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); } });
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
@@ -445,7 +486,7 @@ const lvImg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 document.querySelectorAll('.back').forEach(b => { b.innerHTML = lvImg; b.onclick = () => { audio.play('button'); home(); }; });
 for (const id of ['lvPrev', 'lvNext', 'calPrev', 'calNext']) $(id).innerHTML = lvImg;
 const tap = (id, fn) => { $(id).onclick = () => { audio.play('button'); fn(); }; };
-tap('bPlay', () => play()); tap('bDaily', () => daily()); tap('bBack', home); tap('bRules', () => rules()); tap('bHint', hint); tap('bRestart', () => { if (!over()) restart(); });
+tap('bPlay', () => play()); tap('bDaily', () => daily()); tap('bRush', () => { leave(); stock(0); pose($('rushPic'), 'trophy'); $('rushBest').textContent = S.rush.best ? `Your best is ${S.rush.best}.` : ''; ask('dRush'); }); tap('bBack', home); tap('bRules', () => rules()); tap('bHint', hint); tap('bRestart', () => { if (!over() && !R) restart(); });
 const pencil = on => { pen = on; $('bPen').setAttribute('aria-pressed', on); if (!over() && !G.hint) message(on ? 'Pencil on. Tap squares where she might be.' : undefined); };
 $('bUndo').onclick = undo; tap('bPen', () => pencil(!pen)); tap('bBall', find);
 let page = 0; const PAGE = 100;
@@ -472,7 +513,7 @@ $('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase ev
   if (daily[k]) S.daily[k] = daily[k]; if (cur.d?.id === k) S.cur.d = cur.d; saveNow(); $('dSet').close(); home(); };
 const sound = () => { audio.setSound(S.set.sound); audio.setMusic(S.set.music); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { audio.play('button'); b.closest('dialog').close(); });
-document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over()) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose'].includes(d.id)) d.close(); }); });
+document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over()) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose', 'dRushEnd'].includes(d.id)) d.close(); }); });
 function rules() {
   runClock(false); pose($('ruleCat'), 'wave');
   const R = [['aabaabccb', [0, 8], 'One Pepper in every fabric patch.'], ['aaabbbccc', [1], 'One Pepper in every row and every column.'], ['aabcabccb', [4], 'Peppers never touch, not even at the corners.']];
@@ -487,7 +528,7 @@ function rules() {
 const people = createAccount({
   $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
-  reset(who) { quit(); const { set, cur, parked } = S; S = fresh(); Object.assign(S, { set, parked: who ? { ...parked, [who]: cur } : parked }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
+  reset(who) { quit(); const { set, cur, parked, rush } = S; S = fresh(); if (who) S.rush = rush; Object.assign(S, { set, parked: who ? { ...parked, [who]: cur } : parked }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
   unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } },
 });
 
@@ -513,8 +554,8 @@ $('days').onclick = e => { const b = e.target.closest('button'); if (!b || b.dis
 /* ---------- heartbeat: Pepper, blinking cats, clock ---------- */
 let lastSec = -1, blinkAt = 0;
 setInterval(() => { // a slow timer, so an untouched board costs no frames
-  if (!G || screen !== 'game' || G.won || document.hidden) return; const t = now(), s = elapsed() / 1000 | 0;
-  if (s !== lastSec) { lastSec = s; $('clock').textContent = clock(elapsed()); if (s % 5 === 0) save(); }
+  if (!G || screen !== 'game' || G.won || document.hidden) return; const t = now(), s = R ? Math.ceil(timeLeft() / 1000) : elapsed() / 1000 | 0;
+  if (s !== lastSec) { lastSec = s; showTime(); if (R) rushTick(s); else if (s % 5 === 0) save(); }
   if (t > blinkAt && !calm.matches) { if (G.blink >= 0) { G.blink = -1; blinkAt = t + 700 + Math.random() * 1800; } else { const c = []; for (let i = 0; i < G.st.length; i++) if (G.st[i] === 2) c.push(i); G.blink = c.length ? c[Math.random() * c.length | 0] : -1; blinkAt = t + 60; } if (G.found) wake(); }
 }, 120);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { runClock(false); saveNow(); } else if (screen === 'home') labels(); else if (screen === 'game' && !over() && !document.querySelector('dialog[open]')) runClock(true); });
