@@ -49,5 +49,10 @@ run('pet', async open => {
     const p = await ready(open); await p.click('#bSet'); await p.click('#s-sound'); await p.click('#dSet [data-close]'); await w(p, 200); await down(p, 'head'); await rub(p, 'head', 600); ok('Sounds off: no purr', !await purrs(p) && await face(p) === 'glad'); await p.mouse.up(); await w(p, 1500); await p.click('#bSet'); await p.click('#s-sound'); await p.click('#dSet [data-close]'); await w(p, 400);
     await p.evaluate(() => { shots = 0; }); await down(p, 'head'); let most = 0; await rub(p, 'head', 7600, async () => { most = Math.max(most, await hearts(p)); }); ok(`long spell: one meow, one purr, hearts stay few (${most})`, await p.evaluate(() => shots) === 1 && await purrs(p) === 1 && most <= 7); await p.mouse.up(); await w(p, 800); ok('and a slow blink', await face(p) === 'blink'); await p.screenshot({ path: D + '390-blink.png' }); await w(p, 1800); await clean(p, 'then rest'); ok('nothing saved', !/pet/i.test(Object.keys(await p.sv()).join())); ok('errors ' + p.errs, !p.errs.length);
   });
+  for (const [W, H] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 800]]) jobs.push(async () => { // she covers a button only where her paws are painted, and never its words
+    const p = await open({ lvl: 14999 }, { viewport: { width: W, height: H } }); await w(p, 600); const r = await p.locator('#hero1').boundingBox();
+    ok('beside her paws the menu answers ' + W, await p.evaluate(([x, y, w, h]) => [[.05, .95], [.2, .95], [.24, .9], [.075, .97]].every(([a, b]) => document.elementFromPoint(x + w * a, y + h * b)?.id !== 'hero1'), [r.x, r.y, r.width, r.height]));
+    ok('her paws are off the word Play ' + W, await p.evaluate(([x, y, w, h]) => { const g = document.createRange(); g.selectNodeContents(document.querySelector('#bPlay b')); const q = g.getBoundingClientRect(); return q.left > x + w * .21 || q.right < x + w * .06 || q.top > y + h; }, [r.x, r.y, r.width, r.height])); await p.context().close();
+  });
   for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map(j => j()));
 });
