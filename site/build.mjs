@@ -11,6 +11,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { makeIcons, stale } from './icons.mjs';
+import { DEALT } from './server/shared.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url)), SRC = join(ROOT, '../game'), OWN = join(ROOT, 'src');
 const OUT = process.env.OUT || join(ROOT, 'dist'), TMP = `${OUT}.new`;
@@ -101,6 +102,7 @@ const about = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] || 'A
 const head = [
   ...[...new Set([...entries, ...alone])].map(n => `<link rel="modulepreload" href="${built[n]}">`),
   ...Object.values(fonts).map(f => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`),
+  `<meta name="pd-dealt" content="${DEALT}">`,
   '<meta name="pd-api" content="api/board">', // switches the leaderboard on
   '<link rel="manifest" href="manifest.webmanifest">',
   `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,

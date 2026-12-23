@@ -97,6 +97,13 @@ export function countSolutions(n, r, limit = 2) {
   return count;
 }
 
+/** The answer to a board as text, one column per row, or '' when there is none. */
+export function solve(n, r) {
+  let s = '';
+  eachSolution(n, patchNumbers(r), (cols) => { s = Array.from(cols).join(''); return true; });
+  return s;
+}
+
 /** A solution different from `sol`, or null when `sol` is the only one. */
 function otherSolution(n, patch, sol) {
   let found = null;

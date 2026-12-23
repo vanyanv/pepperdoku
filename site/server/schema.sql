@@ -13,3 +13,8 @@ create index if not exists players_points on players (points desc);
 -- The server's own role may not touch the sign-in records, except to remove one player's when they delete their account.
 create or replace function public.forget_user(who uuid) returns void language sql security definer set search_path = '' as 'delete from neon_auth."user" where id = $1';
 revoke all on function public.forget_user(uuid) from public;
+-- Dailies dealt by the server: the puzzle is made on its first request and kept here, never in the repository or on the site.
+create table if not exists dailies (day date primary key, n int not null, r text not null, s text not null, t int not null);
+alter table runs add column if not exists turn int not null default 0, add column if not exists trail jsonb not null default '[]'; -- trail: every guess and hint with the moment it arrived
+alter table scores add column if not exists odd text; -- why a time is held back until somebody has looked at it
+-- The site signs in as board_app, which only needs: grant select, insert on dailies to board_app;

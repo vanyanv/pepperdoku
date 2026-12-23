@@ -23,10 +23,17 @@ export function createAccount(g) {
   function lapsed() { S().acct.on = false; saveNow(); show(); toast('You are signed out on this device. Your progress is still here.', 4500); }
 
   /* ---------- the daily time ---------- */
+  // From the day in "pd-dealt" on, the server deals the daily and hears every guess as it is made. The board never waits for an answer.
+  const SINCE = document.querySelector('meta[name="pd-dealt"]')?.content || '9999', dealt = day => !!API && day >= SINCE, deal = day => board({ do: 'deal', day });
+  let heard = { id: '', k: 0 }, telling = null, latest = null;
+  function tell(id, log) {
+    if (!dealt(id)) return; latest = { id, log }; if (heard.id !== id) heard = { id, k: 0 };
+    telling ??= (async () => { while (heard.k < latest.log.length) { const { id, log } = latest, h = heard, { have } = await board({ do: 'move', day: id, from: h.k, moves: log.slice(h.k, h.k + 100) }); if (have === h.k) break; h.k = have; } })().catch(() => { }).finally(() => { telling = null; }); // a lost one goes along with the next, or with the finished run
+  }
   let begun = Promise.resolve(), posting = null;
   const begin = day => { if (API) begun = board({ do: 'start', day }).then(save, () => { }); };
   const post = () => posting ??= (async () => { // hands in the finished daily; kept until the server has answered
-    const { id, ms, log, at } = S().post; if (!API || !id) return; await begun;
+    const { id, ms, log, at } = S().post; if (!API || !id) return; await begun; await telling;
     try { await board({ do: 'finish', day: id, ms, log, ago: at ? Math.max(0, Date.now() - at) : 0 }); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
     if (S().post.id === id) S().post = {}; save();
   })().finally(() => { posting = null; });
@@ -87,7 +94,7 @@ export function createAccount(g) {
     const A = S().acct, b = $('rankMe'), btn = $('rankGo'), wait = Object.keys(S().wins).length; let head, line; btn.hidden = on();
     if (!on()) { head = tab === 'all' ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + levelPoints(+i, slips(w)), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign in to join the leaderboard and keep your progress.'; }
     else if (tab === 'all') { head = j?.me ? `Number ${num(j.me.rank)}` : 'No points yet'; line = j?.me ? `${num(j.me.points)} points, ${num(j.me.levels)} ${j.me.levels === 1 ? 'level' : 'levels'} solved` : 'Solve a level to get on the board.'; if (wait) line += `, ${num(wait)} more to count`; }
-    else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
+    else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? j.me.held ? 'Pepper is double-checking your time. Until then only you can see it.' : `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
     $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
   }
   async function standings() {
@@ -153,7 +160,7 @@ export function createAccount(g) {
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
       if (to === 'email') { await account({ do: 'code', email: v }); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
-      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
+      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
     } catch (e) { wrong(why(e)); }
     busy = false; b.disabled = false; b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
@@ -184,5 +191,5 @@ export function createAccount(g) {
     $('rankTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tab = v; tabs(); } };
     addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500);
   }
-  return { api: !!API, on, begin, post, solved, changed, leaders, open, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+  return { api: !!API, on, begin, dealt, deal, tell, post, solved, changed, leaders, open, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
 }

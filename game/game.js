@@ -1,11 +1,11 @@
-import { nextStep, generate } from './logic.js';
+import { nextStep, generate, solve } from './logic.js';
 import { drawPose, drawRun, painted, POSES } from './pepper.js';
 import { FABRIC, paintQuilt } from './quilt.js';
 import { audio } from './audio.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { createAccount, levelPoints } from './account.js';
 
-const VERSION = '1.3.2'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.4.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -21,7 +21,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -69,6 +69,17 @@ async function fetched(make) { // resolves to the level, or null if it failed or
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayNo = k => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 const dailyLevel = k => { const len = L.daily.length; return L.daily[(((dayNo(k) - dayNo('2026-01-05')) % len) + len) % len]; }; // a Monday, the easiest day
+async function dailyOf(k) { // the server's dailies are kept once dealt, so a started day also plays offline
+  if (!people.dealt(k)) return dailyLevel(k); let d = S.dealt[k];
+  if (!d) { const { n, r, t, trail } = await people.deal(k); d = S.dealt[k] = { n, r, t }; const old = Object.keys(S.dealt).sort(); if (old.length > 40) delete S.dealt[old[0]]; save(); d = { ...d, trail }; }
+  return { ...d, s: solve(d.n, d.r) };
+}
+// A day already begun, on another phone or before this one was erased, goes on from the guesses the server has heard.
+function heard({ n, s, trail }) {
+  if (!trail?.length) return null; let miss = 0, hints = 0, finds = 0, used = { hints: 0, finds: 0 };
+  for (const [, k, c] of trail) if (k === 'h') { hints++; used.hints++; } else if (k === 'f') { finds++; used.finds++; } else if (+s[c / n | 0] !== c % n && ++miss % 3 === 0) used = { hints: 0, finds: 0 };
+  const losses = miss / 3 | 0; return { st: '0'.repeat(n * n), log: trail, ms: trail.at(-1)[0], treats: 3 - miss % 3, losses, turn: losses ? nextTurn(0, n) : 0, hints, finds, used };
+}
 function streak() { let k = dayNo(dayKey()), c = 0; const has = n => S.daily[new Date(n * 864e5).toISOString().slice(0, 10)]; if (!has(k)) k--; while (has(k)) { c++; k--; } return c; }
 let worker = null, asked = 0; const waiting = new Map();
 function makeQuilt(opts) {
@@ -205,7 +216,7 @@ const pepper = (() => {
 let clockOn = false, clockFrom = 0;
 const elapsed = () => G ? G.ms + (clockOn ? now() - clockFrom : 0) : 0;
 function runClock(on) { if (on === clockOn || !G) return; if (on) clockFrom = now(); else G.ms += now() - clockFrom; clockOn = on; }
-const note = (...e) => { if ('djr'.includes(G.mode) && G.log && G.log.length < 590) G.log.push([Math.floor(elapsed()), ...e]); }; // the leaderboard replays these to check a time
+const note = (...e) => { if ('djr'.includes(G.mode) && G.log && G.log.length < 590) { G.log.push([Math.floor(elapsed()), ...e]); if (G.mode === 'd' && !S.daily[G.id]) people.tell(G.id, G.log); } }; // the leaderboard replays these to check a time
 const HELP = { hints: 3, finds: 1 }; // the most help one try can use, so stored hints and finds can't finish a level alone
 const left = k => Math.max(0, Math.min(S[k], HELP[k] - G.used[k]));
 const over = () => !G || G.won || G.lost;
@@ -240,10 +251,10 @@ async function play(i = S.lvl) {
   const lv = await fetched(() => level(i)); if (lv) start('j', i, lv, kept(slotOf('j', i), 'r', i, lv));
 }
 async function playDaily() {
-  const k = dayKey(), lv = await fetched(() => dailyLevel(k)); if (!lv) return; const c = S.cur.d;
+  const k = dayKey(), lv = await fetched(() => dailyOf(k)); if (!lv) return; const c = S.cur.d;
   if (c && c.id !== k) { S.cur['l' + c.id] = c; delete S.cur.d; } // an unfinished day keeps its board, also when the phone's date moves back and forth
-  const v = saved('d', k, lv) || saved('l' + k, k, lv); delete S.cur['l' + k]; start('d', k, lv, v); if (!S.daily[k]) people.begin(k); }
-async function playLate(k) { const lv = await fetched(() => dailyLevel(k)); if (lv) start('l', k, lv, kept(slotOf('l', k), 'l', k, lv)); }
+  const v = saved('d', k, lv) || saved('l' + k, k, lv) || (S.daily[k] ? null : heard(lv)); delete S.cur['l' + k]; start('d', k, lv, v); if (!S.daily[k] && !people.dealt(k)) people.begin(k); }
+async function playLate(k) { const lv = await fetched(() => dailyOf(k)); if (lv) start('l', k, lv, kept(slotOf('l', k), 'l', k, lv)); }
 async function playEndless(again) {
   const c = S.cur.e; if (!again && c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); }
   const seed = (Math.random() * 1e9 | 0) + 1, lv = await fetched(() => makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); if (lv) start('e', seed, lv);

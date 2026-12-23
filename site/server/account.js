@@ -48,11 +48,11 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       } else if (a.email !== email) await sql`update accounts set email = ${email} where uid = ${uid}`;
       if (typeof b.key === 'string' && /^[0-9a-f]{32}$/.test(b.key)) { // times from before signing in move to the account; its own times win
         const dev = hash('player:' + b.key);
-        await sql`insert into runs (pid, day, at) select ${a.pid}, day, at from runs where pid = ${dev} on conflict do nothing`;
+        await sql`insert into runs (pid, day, at, turn, trail) select ${a.pid}, day, at, turn, trail from runs where pid = ${dev} on conflict do nothing`;
         for (const { day } of await sql`select day::text as day from scores where pid = ${dev}`) if ((await sql`select 1 from hits where k = ${goneKey(salt, email, day)}`).length) await sql`delete from scores where pid = ${dev} and day = ${day}::date`;
         // moved in one step, so it can't land in two accounts. If the account had already opened that day, the time runs from then
-        await sql`with s as (delete from scores where pid = ${dev} returning *) insert into scores (pid, day, ms, misses, hints, finds, total, at)
-                  select ${a.pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + 20000 * (s.misses + s.hints + s.finds) + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at from s left join runs r on r.pid = ${a.pid} and r.day = s.day left join runs o on o.pid = ${dev} and o.day = s.day on conflict do nothing`;
+        await sql`with s as (delete from scores where pid = ${dev} returning *) insert into scores (pid, day, ms, misses, hints, finds, total, at, odd)
+                  select ${a.pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + 20000 * (s.misses + s.hints + s.finds) + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at, s.odd from s left join runs r on r.pid = ${a.pid} and r.day = s.day left join runs o on o.pid = ${dev} and o.day = s.day on conflict do nothing`;
         await sql`update players set name = coalesce(name, (select name from players where pid = ${dev})) where pid = ${a.pid}`;
         await sql`delete from players where pid = ${dev}`; await tally(sql, a.pid);
       }
