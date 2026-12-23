@@ -1,11 +1,11 @@
 import { nextStep, generate } from './logic.js';
-import { drawPose, drawRun, POSES } from './pepper.js';
+import { drawPose, drawRun, painted, POSES } from './pepper.js';
 import { FABRIC, paintQuilt } from './quilt.js';
 import { audio } from './audio.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { createAccount, levelPoints } from './account.js';
 
-const VERSION = '1.3.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.3.1'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -132,10 +132,11 @@ function bake(t) {
 function sprite(pose, mood) {
   const k = pose + mood; let s = sprites.get(k); if (s) return s;
   s = document.createElement('canvas'); s.width = s.height = Math.ceil(u * 1.24); const c = s.getContext('2d');
-  c.translate(s.width / 2, s.width / 2 + u * .06); c.scale(u / 158, u / 158); drawPose(c, pose, mood); sprites.set(k, s); return s;
+  c.translate(s.width / 2, s.width / 2); drawPose(c, pose, mood, u); sprites.set(k, s); return s;
 }
 // Draw every pose ahead of time in small slices, so the first Pepper lands without a hitch.
-function warmSprites() { const m = sprites, jobs = G.pose.flatMap(p => ['happy', '', 'blink'].map(q => [p, q])); jobs.push(['stare', '']); (function next() { if (sprites !== m || !G) return; const j = jobs.shift(); if (j) { sprite(...j); setTimeout(next, 24); } })(); }
+function warmSprites() { const m = sprites, jobs = G.pose.flatMap(p => ['happy', ''].map(q => [p, q])); jobs.push(['stare', '']); (function next() { if (sprites !== m || !G) return; const j = jobs.shift(); if (j) { sprite(...j); setTimeout(next, 24); } })(); }
+painted.then(() => { if (G && frame) { sprites = new Map(); warmSprites(); wake(); } });
 const mid = i => [pad + (i % G.n + .5) * u, pad + ((i / G.n | 0) + .5) * u];
 const wake = (ms = 0) => { liveUntil = Math.max(liveUntil, now() + ms); if (!raf) raf = requestAnimationFrame(paint); };
 const back = t => { const q = t - 1; return 1 + q * q * (2.7 * q + 1.7); };
@@ -163,8 +164,8 @@ function paint(t) {
       if (a < .1) { const q = a / .1, z = 1.75 - .75 * q * q; sx = sy = z; dy = -u * .5 * (1 - q * q); live = true; }
       else if (a < .75) { const q = Math.exp(-(a - .1) * 8) * Math.cos((a - .1) * 27) * .3; sx = 1 + q; sy = 1 - q; live = true; }
     }
-    if (G.won) { mood = 'happy'; const w = (t - G.won) / 1000 - row * .055; if (w > 0 && w < 1.4 && !calm.matches) { const h = Math.abs(Math.sin(w * 6.4)) * Math.exp(-w * 1.3); dy = -u * .42 * h; sy *= 1 + h * .12; sx *= 1 - h * .1; live = true; } }
-    else if (a < .7) mood = 'happy'; else if (G.blink === i) mood = 'blink';
+    if (G.won) { mood = 'happy'; const w = (t - G.won) / 1000 - row * .055; if (w > 0 && w < 1.4 && !calm.matches) { const h = Math.abs(Math.sin(w * 6.4)) * Math.exp(-w * 1.3); dy = -u * (row ? .42 : .03) * h; sy *= 1 + h * .12; sx *= 1 - h * .1; live = true; } }
+    else if (a < .7 || G.blink === i) mood = 'happy';
     const s = sprite(G.pose[row], mood), w = s.width; c.save(); c.translate(x, y + dy + u * .4); c.scale(sx, sy); c.drawImage(s, -w / 2, -w / 2 - u * .4); c.restore();
   }
   if (G.oops && t < G.oops.t + 620) { // a wrong guess: she lands, shakes her head, and leaves
@@ -464,10 +465,10 @@ function rules() {
   runClock(false); pose($('ruleCat'), 'wave');
   const R = [['aabaabccb', [0, 8], 'One Pepper in every fabric patch.'], ['aaabbbccc', [1], 'One Pepper in every row and every column.'], ['aabcabccb', [4], 'Peppers never touch, not even at the corners.']];
   $('rl').innerHTML = R.map(r => `<li><canvas></canvas><span>${r[2]}</span></li>`).join(''); $('dRules').showModal();
-  R.forEach(([r, cats], k) => {
+  painted.then(() => R.forEach(([r, cats], k) => {
     const c = $('rl').children[k].firstChild, w = 84 * dpr(); c.width = c.height = w; const x = c.getContext('2d'), q = w / 3; x.drawImage(paintQuilt(3, r, w, S.set.prints ? 'print' : 'plain'), 0, 0);
-    for (let i = 0; i < 9; i++) { x.save(); x.translate((i % 3 + .5) * q, ((i / 3 | 0) + .5) * q); const y = i / 3 | 0, X = i % 3; if (cats.includes(i)) { x.scale(q / 158, q / 158); drawPose(x, k ? 'sit' : 'blep'); } else if (cats.some(j => k === 0 ? r[j] === r[i] : k === 1 ? (j / 3 | 0) === y || j % 3 === X : true)) { x.strokeStyle = '#fffaf0'; x.lineWidth = q * .1; x.lineCap = 'round'; x.beginPath(); x.moveTo(-q * .16, -q * .16); x.lineTo(q * .16, q * .16); x.moveTo(q * .16, -q * .16); x.lineTo(-q * .16, q * .16); x.stroke(); } x.restore(); }
-  });
+    for (let i = 0; i < 9; i++) { x.save(); x.translate((i % 3 + .5) * q, ((i / 3 | 0) + .5) * q); const y = i / 3 | 0, X = i % 3; if (cats.includes(i)) { drawPose(x, k ? 'sit' : 'blep', '', q * .88); } else if (cats.some(j => k === 0 ? r[j] === r[i] : k === 1 ? (j / 3 | 0) === y || j % 3 === X : true)) { x.strokeStyle = '#fffaf0'; x.lineWidth = q * .1; x.lineCap = 'round'; x.beginPath(); x.moveTo(-q * .16, -q * .16); x.lineTo(q * .16, q * .16); x.moveTo(q * .16, -q * .16); x.lineTo(-q * .16, q * .16); x.stroke(); } x.restore(); }
+  }));
 }
 
 /* ---------- the website's extras ---------- */

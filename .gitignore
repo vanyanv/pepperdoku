@@ -7,3 +7,4 @@ fn/
 # Pepper's real photos stay private
 game/photos/
 tests/*.png
+__pycache__/

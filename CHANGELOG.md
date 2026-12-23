@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.3.1 (2026-12-23)
+- Every Pepper on the board, in How to play and in the win run is now painted, to match the rest of the game.
+- She closes her eyes happily when you find her.
+
 ## 1.3.0 (2026-12-23)
 - Levels have to be solved: three wrong guesses end the try, there is no refill, and the board comes back turned and recoloured. A lost endless quilt is replaced by a new one.
 - Treats, help, time and mistakes stay with a level when you start over, undo, leave or come back.

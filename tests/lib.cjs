@@ -1,5 +1,5 @@
 const {chromium}=require('/opt/node22/lib/node_modules/playwright');const fs=require('fs');
-const LV=JSON.parse(fs.readFileSync('/home/user/pepperdoku/game/levels.json'));
+const LV=JSON.parse(fs.readFileSync(require('path').join(__dirname, '../game/levels.json')));
 const URL=process.env.U||'http://localhost:8123/';let fails=0;
 exports.LV=LV;exports.ok=(n,c)=>{if(!c)fails++;console.log(c?'ok  ':'FAIL',n)};
 exports.run=async(name,fn)=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
