@@ -4,7 +4,7 @@ import { FABRIC, paintQuilt } from './quilt.js';
 import { audio } from './audio.js';
 import { createAccount, levelPoints } from './account.js';
 
-const VERSION = '1.2.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.2.1'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;

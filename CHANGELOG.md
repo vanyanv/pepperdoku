@@ -2,6 +2,9 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.2.1 (2026-12-23)
+- Fixed: deleting an account now also removes the email address from the sign-in records.
+
 ## 1.2.0 (2026-12-23)
 - Accounts: sign in with an emailed code. Levels, points, streak and hints follow you to any phone.
 - Overall leaderboard for every level you solve, next to today's and this week's, with its own button on the home screen.

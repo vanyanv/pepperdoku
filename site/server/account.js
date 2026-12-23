@@ -64,7 +64,8 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     },
     async out(req) { const t = token(req); if (t) await sql`delete from sessions where token = ${t}`; return { ok: true, cookie: cookie('', 0) }; },
     async delete(req) { // the account, its saved game, times, nickname and email
-      const a = await need(req); await sql`delete from players where pid = ${a.pid}`; await sql`delete from neon_auth."user" where id = ${a.uid}::uuid`; return { ok: true, cookie: cookie('', 0) };
+      const a = await need(req); await sql`select forget_user(${a.uid}::uuid)`; await sql`delete from players where pid = ${a.pid}`; // email first: if it fails, the player is still signed in and can try again
+      return { ok: true, cookie: cookie('', 0) };
     },
   };
   const POST = handler(async req => {
