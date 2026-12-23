@@ -1,4 +1,4 @@
-// Pepper Rush: small boards against the clock. The board is read off the screen by colour and solved with logic.js.
+// Pepper Rush: small boards against the clock. The board is read off the screen by colour, at the size the ladder gives for this place in the run (guessing the size can misread a board), and solved with logic.js.
 const { run, ok } = require('./lib.cjs'), D = process.env.SHOTS, w = (p, ms = 300) => p.waitForTimeout(ms), t = (p, s) => p.textContent(s);
 const api = { pre: async p => { await p.route('**/', async r => { const a = await r.fetch(); r.fulfill({ response: a, body: (await a.text()).replace('<head>', '<head><meta name="pd-api" content="api/board">') }); }); await p.route('**/api/*', r => r.abort()); } };
 const secs = async p => { const [m, s] = (await t(p, '#clock')).split(':'); return m * 60 + +s; };
@@ -7,8 +7,8 @@ const errs = p => ok('no errors ' + p.errs, !p.errs.length);
 run('rush', async open => {
   const { solve } = await import('../game/logic.js');
   const read = async p => { const px = await p.evaluate(() => { const c = document.querySelector('#board'), x = c.getContext('2d'), s = c.width, q = Math.round(s * .032), o = {}; for (const n of [5, 6, 7, 8, 9]) { const u = (s - 2 * q) / n; o[n] = [...Array(n * n).keys()].map(i => [...x.getImageData(q + (i % n + .22) * u | 0, q + ((i / n | 0) + .5) * u | 0, 1, 1).data].slice(0, 3)); } return o; });
-    for (const n of [5, 6, 7, 8, 9]) { const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) < 6), ids = [], r = px[n].map(c => { let k = ids.findIndex(d => near(c, d)); if (k < 0) k = ids.push(c) - 1; return String.fromCharCode(97 + k); }).join(''); if (ids.length !== n) continue; const s = solve(n, r); if (s) return { n, s }; } throw new Error('could not read the board'); };
-  const clear = async p => { const c = parseInt(await t(p, '#name')), b = await read(p); await p.solve(b); await p.waitForFunction(k => document.querySelector('#name').textContent === k + ' cleared', c + 1); await w(p, 750); return b; };
+    for (const n of [[5, 5, 6, 6, 7, 7, 8, 8, 8, 8, 8][parseInt(await t(p, '#name'))] || 9]) { const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) < 6), ids = [], r = px[n].map(c => { let k = ids.findIndex(d => near(c, d)); if (k < 0) k = ids.push(c) - 1; return String.fromCharCode(97 + k); }).join(''); if (ids.length !== n) continue; const s = solve(n, r); if (s) return { n, s }; } throw new Error('could not read the board'); };
+  const clear = async p => { const c = parseInt(await t(p, '#name')), b = await read(p); await p.solve(b); await p.waitForFunction(k => document.querySelector('#name').textContent === k + ' cleared' && /^One Pepper in every/.test(document.querySelector('#msgT').textContent), c + 1); await w(p, 350); return b; };
   const miss = async p => { const b = await read(p); await p.dbl(b.n, +b.s[0] ? 0 : 1); };
   const all = [];
   const part = (name, fn) => all.push(fn().catch(e => ok(name + ': ' + e.message.split('\n')[0], false)));
