@@ -5,7 +5,7 @@ import { audio } from './audio.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { createAccount, levelPoints } from './account.js';
 
-const VERSION = '1.4.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.5.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -21,7 +21,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -108,7 +108,7 @@ function layout() {
   const H = innerHeight - px('paddingTop') - px('paddingBottom') + 18, W = Math.min(innerWidth, 560);
   let b, h, p = 0;
   if (land) { const w = innerWidth - px('paddingLeft') - px('paddingRight') - 10; b = Math.min(H - 18, w - 168); p = Math.min(310, w - b); h = Math.min(120, H - 18 - (p < 290 ? 278 : 190)); if (h < 44) h = 0; }
-  else { h = Math.max(74, Math.min(W * .47, H * .2)); b = Math.min(W - 16, H - 220 - h); h = Math.min(b * .481, H - 214 - b); }
+  else { h = Math.max(74, Math.min(W * .47, H * .2)); b = Math.min(W - 16, H - 220 - h); h = Math.min(b * .481, H - 250 - b); } // the paw prints take their room from the cat, never from the board
   $('game').classList.toggle('tight', land && p < 290);
   document.documentElement.style.setProperty('--p', Math.floor(p) + 'px');
   // Pepper lies on a cream shelf that joins the board, with her front paws over the edge.
@@ -228,13 +228,13 @@ const letGo = () => { clearTimeout(hold); drag = null; lastTap = { i: -1, t: 0 }
 function start(mode, id, own, resume) {
   letGo(); pepper.rest(); if (mode !== 'x') R = null; if (G) saveNow();
   const turn = resume?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
-  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), at: new Float64Array(m), fade: new Float64Array(m), hist: [], treats: mode === 'x' ? 1 : 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, combo: 0, last: -1e9, hint: null, won: 0, lost: false, blink: -1, log: [], pose: [], shake: 0 };
+  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), at: new Float64Array(m), fade: new Float64Array(m), hist: [], treats: mode === 'x' ? 1 : 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, won: 0, lost: false, blink: -1, log: [], pose: [], shake: 0 };
   const o = Math.floor(Math.random() * 10); for (let i = 0; i < n; i++) G.pose.push(POSES[(o + i * 3) % 10]);
-  if (resume) { resume.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = 1; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = [...G.st].filter(x => x === 2).length; for (const k of ['treats', 'hints', 'finds', 'asked', 'ms']) G[k] = resume[k] ?? G[k]; G.losses = resume.losses ?? (resume.refill ? 1 : 0); G.used = { ...(resume.used || { hints: G.hints, finds: G.finds }) }; G.log = Array.isArray(resume.log) ? resume.log : null; }
+  if (resume) { resume.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = 1; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = [...G.st].filter(x => x === 2).length; for (const k of ['treats', 'hints', 'finds', 'asked', 'ms']) G[k] = resume[k] ?? G[k]; G.losses = resume.losses ?? (resume.refill ? 1 : 0); G.used = { ...(resume.used || { hints: G.hints, finds: G.finds }) }; G.log = Array.isArray(resume.log) ? resume.log : null; cleanFrom(resume); }
   pen = false; $('bPen').setAttribute('aria-pressed', false); clockOn = false; parts = []; floats = []; cur = -1; showCur = false;
   $('name').textContent = mode === 'j' ? `Level ${id + 1}` : mode === 'd' ? 'Daily nap' : mode === 'l' ? dayName(id) : mode === 'x' ? `${R.n} cleared` : `Endless ${n} by ${n}`;
   $('clock').hidden = !S.set.clock && !R; $('game').classList.toggle('rush', !!R); showTime();
-  show('game'); warmArt(); treats(); tools(); layout(); message(); coach(); runClock(!document.hidden);
+  show('game'); warmArt(); treats(); paws(); tools(); layout(); message(); coach(); runClock(!document.hidden);
   if (!resume && !calm.matches) { G.shake = 0; cv.animate([{ scale: .9, rotate: '-1.2deg', opacity: 0 }, { scale: 1, rotate: '0deg', opacity: 1 }], { duration: 210, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
   if (G.treats <= 0) lose();
 }
@@ -243,7 +243,7 @@ function stash() {
   if (G.won) return drop();
   let st = ''; for (let i = 0; i < G.st.length; i++) st += G.bad[i] ? 3 : G.st[i];
   if (!/[1-4]/.test(st) && key !== 'd' && !(G.hints || G.finds || G.losses || G.treats < 3 || G.log?.length || elapsed() > 2000)) return drop(); // anything spent stays spent, also on an empty board
-  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, losses: G.losses, used: G.used, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
+  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, clean: [...G.clean].join(''), losses: G.losses, used: G.used, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
   const old = Object.keys(S.cur).filter(k => /^[rl]./.test(k)); if (old.length > 30) delete S.cur[old.find(k => k !== key)];
 }
 async function play(i = S.lvl) {
@@ -273,21 +273,34 @@ function place(i, ev = [], sure) {
   if (R && !timeLeft()) return timeUp();
   G.hint = null; const n = G.n, y = i / n | 0, x = i % n, t = now(); note('p', cellOf(G.turn, n, i));
   if (+G.s[y] !== x) {
-    put(i, 1, [], 480, 1); G.hush = t + 600; G.treats--; G.combo = 0; G.oops = { i, t }; G.shake = t + 300; audio.play('wrong'); setTimeout(() => audio.play('treat'), 160); buzz([30, 40, 50]);
-    pepper.feel('grump', 1.6); treats(); $('bUndo').disabled = !G.hist.length; saveNow(); if (!G) return; message(G.treats ? 'Not there. That cost a treat.' : ''); say(`Wrong square. ${G.treats} treats left.`); wake(700);
+    put(i, 1, [], 480, 1); G.hush = t + 600; G.treats--; G.oops = { i, t }; G.shake = t + 300; audio.play('wrong'); setTimeout(() => audio.play('treat'), 160); buzz([30, 40, 50]);
+    pepper.feel('grump', 1.6); treats(); paws(); $('bUndo').disabled = !G.hist.length; saveNow(); if (!G) return; message(G.treats ? 'Not there. That cost a treat.' : ''); say(`Wrong square. ${G.treats} treats left.`); wake(700);
     if (G.treats) setTimeout(coach, 900); else { const g = G; G.lost = true; runClock(false); setTimeout(() => { if (G === g) lose(); }, 750); } return;
   }
-  put(i, 2, ev); G.found++; S.naps++; audio.play('place', { step: G.found - 1, of: n }); buzz(14); puff(i);
+  put(i, 2, ev); G.found++; S.naps++; if (!slipped()) G.clean.add(rowOf(i)); paws(); audio.play('place', { step: G.found - 1, of: n }); buzz(14); puff(i);
   if (S.set.fill) { // stitch away every square she rules out, rippling outwards
     let any = false; for (let j = 0; j < n * n; j++) if (!G.st[j] || G.st[j] === MAYBE) { const Y = j / n | 0, X = j % n; if (Y === y || X === x || G.r[j] === G.r[i] || (Math.abs(Y - y) < 2 && Math.abs(X - x) < 2)) { put(j, 1, ev, calm.matches ? 0 : 70 + Math.hypot(Y - y, X - x) * 26); any = true; } }
     if (any && G.found < n) setTimeout(() => audio.play('ripple'), 60);
   }
-  G.combo = t - G.last < 7000 ? G.combo + 1 : 1; G.last = t;
-  if (G.combo > 1 && G.found < n) shout(i, `Zoomies x${G.combo}`, Math.max(.42, .055 * n));
-  pepper.feel('happy', G.combo > 2 ? 1.1 : .8); commit(ev); say(`Pepper is at row ${y + 1}, column ${x + 1}. ${n - G.found} to find.`); wake(900);
+  pepper.feel('happy', .9); commit(ev); say(`Pepper is at row ${y + 1}, column ${x + 1}. ${n - G.found} to find.`); wake(900);
   if (G.found === n) win(); else { message(); coach(); }
 }
-function undo() { if (over() || !G.hist.length) return; clearHint(); const ev = G.hist.pop(); for (const [i, v, b] of ev.reverse()) { if (G.bad[i]) continue; if (G.st[i] === 2) G.found--; if (G.st[i] === 1 && v !== 1) G.fade[i] = now() + 90; G.st[i] = v; G.bad[i] = b; G.at[i] = 0; } G.combo = 0; audio.play('untap'); $('bUndo').disabled = !G.hist.length; message(); coach(); wake(200); save(); }
+function undo() { if (over() || !G.hist.length) return; clearHint(); const ev = G.hist.pop(); for (const [i, v, b] of ev.reverse()) { if (G.bad[i]) continue; if (G.st[i] === 2) G.found--; if (G.st[i] === 1 && v !== 1) G.fade[i] = now() + 90; G.st[i] = v; G.bad[i] = b; G.at[i] = 0; } paws(); audio.play('untap'); $('bUndo').disabled = !G.hist.length; message(); coach(); wake(200); save(); }
+/* Perfect Paws: one print for every Pepper found before the first miss, hint or find. What was spent stays with the level, so a slip does too. */
+const slipped = () => G.treats < 3 || G.losses || G.hints || G.finds;
+const rowOf = i => cellOf(G.turn, G.n, i) / G.n | 0; // in the level's own rows, so a turned board keeps them
+function cleanFrom({ clean, log }) {
+  if (typeof clean === 'string') return clean.split('').forEach(y => { if (+y < G.n) G.clean.add(+y); });
+  for (const e of Array.isArray(log) ? log : []) { const c = e?.[2]; if (e?.[1] !== 'p' || +G.own.s[c / G.n | 0] !== c % G.n) break; G.clean.add(c / G.n | 0); } // an older save: its guesses tell, up to the first slip
+  if (!slipped()) G.st.forEach((v, i) => { if (v === 2) G.clean.add(rowOf(i)); });
+}
+function paws() {
+  $('paws').hidden = !!R; if (R) return audio.setParts(1); // a rush is timed and ends on the first slip, so it keeps the whole tune
+  const e = $('paws'), n = G.n; let k = 0; G.st.forEach((v, i) => { if (v === 2 && G.clean.has(rowOf(i))) k++; });
+  if (e.children.length !== n) e.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--i:${i}"></i>`).join('');
+  [...e.children].forEach((p, i) => p.classList.toggle('y', i < k)); e.classList.toggle('quiet', !!slipped()); e.classList.toggle('all', k === n);
+  e.setAttribute('aria-label', `${k} of ${n} found with no misses`); audio.setParts(G.found / n);
+}
 function treats() { [...$('treats').children].forEach((e, i) => e.classList.toggle('gone', i >= G.treats)); $('treats').setAttribute('aria-label', `${G.treats} treats left`); }
 function tools() { $('bUndo').disabled = !G.hist.length; for (const [id, k, t] of [['Hint', 'hints', 'Hint'], ['Ball', 'finds', 'Find one']]) { const c = left(k); $('n' + id).textContent = c; $('b' + id).classList.toggle('out', !c); $('b' + id).setAttribute('aria-label', `${t}, ${c} left`); } }
 function message(t) { $('msg').classList.remove('card'); $('msgB').hidden = true; const k = G.n - G.found; $('msgT').textContent = t ?? (k === G.n ? 'One Pepper in every patch, row and column.' : k === 1 ? 'One more nap spot.' : `${k} nap spots left.`); }
@@ -308,7 +321,7 @@ function spot(st) { G.hint = { ...st, on: new Set([...st.why, ...st.cells]) }; w
 function hint() {
   if (over() || R) return; if (G.hint && !G.hint.coach) return doHint(); const st = step(); if (!st) return;
   const key = G.st.join('').replaceAll(MAYBE, 0); // asking again about the same position is free
-  if (!G.hint && G.asked !== key) { if (!left('hints')) return none('hints'); S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = key; tools(); people.changed(); }
+  if (!G.hint && G.asked !== key) { if (!left('hints')) return none('hints'); S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = key; tools(); paws(); people.changed(); }
   spot(st); audio.play('hint'); card(st.text, 'Do it', doHint); save();
 }
 const none = what => { audio.play('untap'); message(S[what] ? what === 'hints' ? 'That’s every hint for this try. You can do it.' : 'The 8-ball only helps once per try.' : what === 'hints' ? 'No hints left. A daily nap or three new levels earns one.' : 'No finds left. A daily nap earns one.'); };
@@ -451,7 +464,7 @@ function win() {
   }
   if (G.mode === 'l') S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) };
   if (G.mode === 'e') S.endless.won++;
-  people.changed(); saveNow(); if (!G) return; message('Every Pepper found!'); pepper.feel('happy', 3); setTimeout(() => audio.play('win'), 140); buzz([20, 50, 20, 50, 60]); wake(1600);
+  people.changed(); saveNow(); if (!G) return; message('Every Pepper found!'); pepper.feel('happy', 3); const perfect = !slipped(); setTimeout(() => perfect ? audio.finish() : audio.play('win'), 140); if (perfect && !calm.matches) shout((G.n / 2 | 0) * (G.n + 1), 'Perfect Paws', G.n * .1); buzz([20, 50, 20, 50, 60]); wake(1600);
   for (let i = 0; i < G.n * G.n; i++) if (G.st[i] === 2) setTimeout(() => { if (G === g) { puff(i, 8, FABRIC, 1.5); wake(); } }, (i / G.n | 0) * 55);
   const fin = () => { clearTimeout(winT); removeEventListener('pointerdown', fin, true); if (G === g) winSheet(ms, stars, pic, best, earn, fresh7, pts); };
   setTimeout(() => { if (G !== g) return; zoomies(); addEventListener('pointerdown', fin, true); }, calm.matches ? 0 : 330); winT = setTimeout(fin, calm.matches ? 500 : 1450);
@@ -470,23 +483,25 @@ const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a
 function winSheet(ms, stars, pic, best, earn, fresh7, pts) {
   $('earn').textContent = earn; $('earn').hidden = !earn;
   if ($('dWin').open) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); const big = G.mode === 'j' && G.slot === 'j' && S.lvl % 50 === 0; pose($('winCat'), fresh7 ? 'berries' : big ? 'hat' : stars > 2 ? 'joy' : stars > 1 ? 'blep' : 'huff');
-  $('winH').textContent = big ? `${S.lvl.toLocaleString('en-US')} levels!` : G.mode === 'd' || G.mode === 'l' ? 'Daily nap found' : stars > 2 ? 'Purrfect' : stars > 1 ? 'Nap located' : 'Found, eventually';
+  $('winH').textContent = big ? `${S.lvl.toLocaleString('en-US')} levels${slipped() ? '!' : ', Perfect Paws'}` : !slipped() ? 'Perfect Paws' : G.mode === 'd' || G.mode === 'l' ? 'Daily nap found' : stars > 1 ? 'Nap located' : 'Found, eventually';
   $('winS').innerHTML = [0, 1, 2].map(i => `<i class="treat ${i < stars ? '' : 'no'}" style="--i:${i}"></i>`).join(''); for (let i = 0; i < stars; i++) setTimeout(() => audio.play('star', { step: i }), 170 + i * 140);
   const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (pts) f.push([`+${pts}`, 'Points']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
   $('winF').innerHTML = f.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   const np = $('newPic'); np.hidden = pic == null; if (pic != null) { np.innerHTML = `<img src="photos/${pic + 1}.jpg" alt="Pepper"><span>New picture in the album: ${PICS[pic][1]}</span>`; setTimeout(() => audio.play('unlock'), 700); }
-  $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; $('winSign').hidden = !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0)); ask('dWin');
+  $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; $('winSign').hidden = !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0));
+  const offer = G.slot === 'j' && S.lvl > 2 && S.lvl < 7 && pic == null && !S.set.music && !S.set.offered && $('winSign').hidden; $('winMusic').hidden = !offer; $('winMusic').disabled = false; $('winMusic').textContent = 'Play with music'; if (offer) { S.set.offered = true; save(); } ask('dWin');
 }
 function lose() { if (!G || $('dLose').open) return; if (R) return rushSheet(); G.lost = true; runClock(false); audio.play('lose'); pose($('loseCat'), 'huff'); $('loseP').textContent = G.mode === 'e' ? 'Pepper has moved to a new quilt. Use the clues: tapping around won’t find her.' : 'Next time the board is turned around. Use the clues: tapping around won’t find her.'; ask('dLose'); }
 $('winNext').onclick = () => { $('dWin').close('ok'); if (G.mode === 'l') return daily(); if (G.mode === 'd' && people.api) return people.leaders('day'); G.mode === 'e' ? playEndless(true) : play(G.mode === 'j' ? G.id + 1 : S.lvl); };
 $('winSign').onclick = () => { audio.play('button'); $('dWin').close('ok'); home(); people.open(); };
+$('winMusic').onclick = () => { S.set.music = true; sound(); audio.play('button'); $('winMusic').textContent = 'Music is on'; $('winMusic').disabled = true; $('winNext').focus(); save(); };
 $('winHome').onclick = () => { $('dWin').close('ok'); home(); };
 $('winShare').onclick = async () => { const r = S.daily[G.id], t = `PepperDoku daily nap, ${G.id}: ${clock(r.ms)}, ${r.stars} of 3 treats, ${r.hints ? r.hints + (r.hints > 1 ? ' hints' : ' hint') : 'no hints'}${r.finds ? `, ${r.finds} ${r.finds > 1 ? 'finds' : 'find'}` : ''}`; try { await navigator.clipboard.writeText(t); $('winShare').textContent = 'Copied'; } catch { $('winShare').textContent = t; } };
 // Starting over clears the board and nothing else: treats, help, time and mistakes stay with the level.
 // Only losing brings new treats, and then the board comes back turned.
 function restart() {
-  const { mode, id, n, own, hints, finds, log, losses, treats, used, turn } = G, lost = treats <= 0;
-  const keep = { st: '0'.repeat(n * n), hints, finds, log, ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn }) };
+  const { mode, id, n, own, hints, finds, log, losses, treats, used, turn, clean } = G, lost = treats <= 0;
+  const keep = { st: '0'.repeat(n * n), hints, finds, log, clean: [...clean].join(''), ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn }) };
   delete S.cur[G.slot]; clockOn = false; G = null; start(mode, id, own, keep); save();
 }
 $('loseAgain').onclick = () => { $('dLose').close('ok'); if (G.mode !== 'e') return restart(); delete S.cur.e; clockOn = false; G = null; playEndless(true); };
@@ -537,7 +552,7 @@ $('dRush').addEventListener('close', () => { if (screen === 'home' && $('dRush')
 let screen = 'home';
 function show(id) { leave(); if (id !== 'home' && self === top && !history.state?.pd) try { history.pushState({ pd: 1 }, ''); } catch { } screen = id; for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); }
 function labels() { $('tPlay').textContent = `Level ${S.lvl + 1}`; const d = S.daily[dayKey()], k = streak(); $('tDaily').textContent = d ? `Done in ${clock(d.ms)}` : k ? `${k} day streak` : 'New today'; $('tRush').textContent = S.rush.best ? `Best ${S.rush.best}` : '3 minutes'; }
-const quit = () => { letGo(); R = null; if (G) { runClock(false); saveNow(); G = null; } };
+const quit = () => { letGo(); R = null; if (G) { runClock(false); saveNow(); G = null; } audio.setParts(1); };
 function home() { quit(); labels(); show('home'); }
 addEventListener('popstate', () => { if (screen === 'home') history.back(); else { document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); } });
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
@@ -567,7 +582,7 @@ $('endOn').onclick = () => { audio.play('button'); $('dEnd').close('ok'); playEn
 $('dEnd').addEventListener('close', () => { if (screen === 'home' && $('dEnd').returnValue !== 'ok') leave(); });
 const SETS = [['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', 'On phones that support it'], ['fill', 'Easier: cross off for me', 'When you find Pepper, cross off every square she rules out'], ['prints', 'Quilt prints', 'Fabric patterns and stitching on the board'], ['bold', 'Extra bold prints', 'Easier to tell patches apart without colour'], ['clock', 'Show the timer']];
 tap('bSet', () => { leave(); $('sets').innerHTML = SETS.map(([k, t, d]) => `<label class="row"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input class="sw" type="checkbox" id="s-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); $('wipe').textContent = 'Erase my progress'; $('wipe').hidden = people.on(); $('ver').textContent = `PepperDoku ${VERSION}`; $('dSet').showModal(); });
-$('sets').onchange = e => { S.set[e.target.id.slice(2)] = e.target.checked; sound(); audio.play('tap'); save(); };
+$('sets').onchange = e => { S.set[e.target.id.slice(2)] = e.target.checked; if (e.target.id === 's-music') S.set.offered = true; sound(); audio.play('tap'); save(); };
 $('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const { set, hints, finds, daily, cur, me, post } = S, k = dayKey(); people.forget(); S = fresh(); Object.assign(S, { set, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) }); // erasing is not a second go at today's puzzle, or a refill
   if (daily[k]) S.daily[k] = daily[k]; if (cur.d?.id === k) S.cur.d = cur.d; saveNow(); $('dSet').close(); home(); };
 const sound = () => { audio.setSound(S.set.sound); audio.setMusic(S.set.music); };
