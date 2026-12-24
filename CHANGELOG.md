@@ -8,6 +8,10 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - From the daily of December 26, a hint adds 2 minutes and the 8-ball 4. A wrong guess still adds 20 seconds.
 - Points already earned stay, also for levels still waiting on a phone to be counted.
 
+## 1.11.0 (2026-12-24)
+- Pepper asks players without an account to join: once after level 3, with what she would be guarding, and after a chest with a new rare, legendary or shiny card. The card question comes once a day and three times at most, and "Not now" always goes straight on with the game.
+- The home button says "Sign up or log in", and so do the leaderboard and the win screen. Playing without an account works as before.
+
 ## 1.10.1 (2026-12-24)
 - A security check of the whole game, its accounts, cards, scores and server. Times, sign-in, levels waiting to count and card books are better protected.
 - Fairer daily times: a normal pace is never held back for being far ahead of the others.

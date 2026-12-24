@@ -124,7 +124,7 @@ try {
   const [on2, gen2] = await endless(p); ok(on2 && gen2?.sent === 1 && !gen2.failed, 'endless still comes from its worker'); ok(await audioDone(p), 'audio worker still runs'); await shot(p, 'offline-endless');
   await p.click('#bBack'); await p.click('#bCards'); await p.click('#shopGo'); for (let i = 0; i < 3; i++) { await p.click('#chest', { force: true }); await wait(150); }
   await p.waitForSelector('.flip'); for (let i = 0; i < 3; i++) { await p.click('.flip', { force: true }); await p.waitForSelector('.flip .big'); await wait(500); await p.click('.flip', { force: true }); await wait(150); }
-  ok(await p.waitForFunction(() => { const i = [...document.querySelectorAll('#tray img')]; return i.length === 6 && i.every(x => x.complete && x.naturalWidth); }, null, { timeout: 4000 }).then(() => true, () => false), 'a chest opens offline, with its pictures'); await shot(p, 'offline-cards'); await p.click('#chestDone'); await p.click('#cards .back');
+  ok(await p.waitForFunction(() => { const i = [...document.querySelectorAll('#tray img')]; return i.length === 6 && i.every(x => x.complete && x.naturalWidth); }, null, { timeout: 4000 }).then(() => true, () => false), 'a chest opens offline, with its pictures'); await shot(p, 'offline-cards'); await p.click('#chestDone'); await wait(500); if (await p.isVisible('#dJoin')) await p.click('#joinNo'); await wait(400); await p.click('#cards .back');
   await p.click('#bAlbum');
   ok(await p.waitForFunction(() => { const i = document.querySelector('#album img'); return i && i.naturalWidth > 0; }, null, { timeout: 4000 }).then(() => true, () => false), 'album photo still shows');
   await ctx.setOffline(false); await start();

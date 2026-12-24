@@ -88,7 +88,7 @@ export function createAccount(g) {
 
   /* ---------- home ---------- */
   function show() {
-    if (!API) return; const A = S().acct; $('meT').textContent = on() ? S().me.name || 'My account' : 'Sign in'; $('bMe').setAttribute('aria-label', on() ? 'My account' : 'Sign in');
+    if (!API) return; const A = S().acct; $('meT').textContent = on() ? S().me.name || 'My account' : 'Sign up or log in'; $('bMe').setAttribute('aria-label', on() ? 'My account' : 'Sign up or log in');
     $('tLead').textContent = on() && A.rank && A.points ? `You’re number ${num(A.rank)}` : 'Who’s on top';
   }
 
@@ -100,7 +100,7 @@ export function createAccount(g) {
   const wide = (art, text) => { const li = el('li', null, 'wide'), i = el('img'); i.alt = ''; li.append(i, el('span', text)); pose(i, art); return li; };
   function mine(j) {
     const A = S().acct, b = $('rankMe'), btn = $('rankGo'), wait = Object.keys(S().wins).length; let head, line; btn.hidden = on();
-    if (!on()) { head = tab === 'all' ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + worthOf(i, w), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign in to join the leaderboard and keep your progress.'; }
+    if (!on()) { head = tab === 'all' ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + worthOf(i, w), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign up or log in to join the leaderboard and keep your progress.'; }
     else if (tab === 'all') { head = j?.me ? `Number ${num(j.me.rank)}` : 'No points yet'; line = j?.me ? `${num(j.me.points)} points, ${num(j.me.levels)} ${j.me.levels === 1 ? 'level' : 'levels'} solved` : 'Solve a level to get on the board.'; if (wait) line += `, ${num(wait)} more to count`; }
     else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? j.me.held ? 'Pepper is double-checking your time. Until then only you can see it.' : `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
     $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
@@ -125,9 +125,9 @@ export function createAccount(g) {
 
   /* ---------- signing in ---------- */
   // One patch of quilt per step, and Pepper reacts to what is being typed.
-  let step = '', email = '', isNew = false, busy = false, resend = 0, after = null, sure = 0;
+  let step = '', email = '', isNew = false, busy = false, resend = 0, after = null, either = null, sure = 0; // either: runs when the sheet closes, signed in or not
   const STEPS = {
-    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign in and your levels, points and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New here? This makes your account too. No password, and other players only ever see your nickname and your Pepper cards.' },
+    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign up or log in, and your levels, cards and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New or coming back, it’s the same step. No password, and other players only ever see your nickname and your Pepper cards.' },
     code: { f: '#7fcbed', cat: 'mail', h: 'You’ve got mail', p: () => `Pepper carried 6 digits to ${email}`, label: 'The 6 digits', go: 'Let me in', note: 'Nothing there? Check the junk folder.' },
     name: { f: '#f7aecb', cat: 'hat', h: 'What should we call you?', p: 'This is the name on the leaderboard.', label: 'Your nickname', go: 'That’s me' },
     party: { f: '#bfda4b', cat: 'party', h: () => `Hi, ${S().me.name}!`, p: () => isNew ? 'Your progress is safe with Pepper now.' : 'Welcome back. Everything you’ve done is here.', go: 'Let’s play' },
@@ -167,7 +167,7 @@ export function createAccount(g) {
     if (step === 'name' && n) hop(.5);
   });
   async function submit() {
-    if (busy) return; const v = input.value.trim(), to = step; if (to === 'party') { close(); return after ? after() : g.home(); } if (to === 'me') { close(); return leaders('all'); }
+    if (busy) return; const v = input.value.trim(), to = step; if (to === 'party') { close(); return either ? 0 : after ? after() : g.home(); } if (to === 'me') { close(); return leaders('all'); }
     if (!v) return wrong(to === 'email' ? 'Type your email first.' : to === 'code' ? 'Type the 6 digits from the email.' : 'Type a nickname first.');
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
@@ -179,8 +179,8 @@ export function createAccount(g) {
   }
   $('meForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
   const close = () => { if ($('dMe').open) $('dMe').close(); };
-  function open(then) { if (!API) return; after = then || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh().then(() => { if (step === 'me' && $('dMe').open) facts(); }); } }
-  $('dMe').addEventListener('close', () => { step = ''; input.blur(); show(); if (g.screen === 'leaders') standings(); });
+  function open(then, whatever) { if (!API) return; after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh().then(() => { if (step === 'me' && $('dMe').open) facts(); }); } }
+  $('dMe').addEventListener('close', () => { step = ''; input.blur(); show(); if (g.screen === 'leaders') standings(); const f = either; either = null; f?.(); });
   tap('meA', () => { if (step === 'code') go('email'); else { isNew = false; go('name'); } });
   tap('meB', async () => {
     if (busy) return; busy = true;
