@@ -52,7 +52,7 @@ async function tab(ctx, name) {
     if (m.type() === 'error' || /content.security|permissions.policy|violat/i.test(m.text())) gripes.push(`${name}: ${m.text()} ${m.location().url}`); });
   p.on('pageerror', e => gripes.push(`${name}: ${e.message}`));
   await p.addInitScript(() => { // counts what each worker sends back, so a silent main-thread fallback shows up
-    if (sessionStorage.fresh) { delete sessionStorage.fresh; localStorage.clear(); }
+    if (sessionStorage.fresh) { delete sessionStorage.fresh; localStorage.clear(); localStorage.pepperdoku1 = '{"cards":{"seed":"0123456789abcdef","from":0,"keys":"0123456789abcdef"}}'; } // a new player who had been online for a moment
     const W = Worker; window.__w = {};
     window.Worker = class extends W { constructor(u, o) { super(u, o); const k = String(u).split('/').pop().split('-')[0], c = __w[k] ??= { sent: 0, failed: 0 }; this.addEventListener('message', () => c.sent++); this.addEventListener('error', () => c.failed++); } };
     addEventListener('securitypolicyviolation', e => console.error(`CSP blocked ${e.violatedDirective} ${e.blockedURI}`));

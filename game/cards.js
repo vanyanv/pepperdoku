@@ -4,6 +4,8 @@
 // A collection is never stored as a list of cards. It is a seed and a log of what was done: "x" or "c" opens a chest
 // (Christmas or Classic), "m" and two characters makes one card. The seed and the place in the log decide what a chest
 // holds, so the same log gives the same cards on every phone, and a changed save can't add a card that was never found.
+// On the website the seeds come from the server, one for every ten chests: chest number `from` is the first one with a seed
+// from `keys`. The chests before it, and every chest of a game without a server, use the book's own seed.
 // Treats aren't stored either: they follow from the levels, dailies, quilts and rushes already in the save.
 export const EDITIONS = [
   { id: 'x', name: 'Christmas', from: '2026-12-01', to: '2027-01-06' },
@@ -54,24 +56,31 @@ function chest(b, seed, ed) {
   if (b.dry + 1 >= SHINY_BY && !got.some(g => g.shiny)) got[2].shiny = true;
   return got.map(({ ed, r, at, shiny }) => ({ card: ed[r][Math.floor(at * ed[r].length)], shiny })).sort((a, c) => a.shiny - c.shiny || a.card.r - c.card.r);
 }
-/** Adds one step to a book and tells what came of it. Steps that can't be: null. */
-function act(b, seed, step) {
-  if (step[0] === 'm') { const c = CARDS[parseInt(step.slice(1), 36)]; if (!c || b.own[c.id] || b.shiny[c.id]) return null; b.own[c.id] = 1; b.spent += MAKE[c.r]; return { made: c }; }
-  if (!OF[step]) return null; const got = chest(b, seed, step).map(({ card: c, shiny }) => {
-    const box = shiny ? b.shiny : b.own, fresh = !box[c.id], back = fresh ? 0 : BACK[c.r] * (shiny ? 5 : 1); box[c.id] = (box[c.id] || 0) + 1; b.back += back; return { card: c, shiny, fresh, back };
+export const BATCH = 10;
+/** Does this book get its seeds from the server? `from` is -1 until it does, and `keys` is one text, with a space between the seeds. */
+export const hasSeeds = ({ from }) => Number.isInteger(from) && from >= 0;
+/** The seed for chest number n of a book, or undefined when it still has to be fetched. */
+export const seedFor = ({ seed, from, keys }, n) => { if (!hasSeeds({ from }) || n < from) return seed; const k = Math.floor((n - from) / BATCH), s = typeof keys === 'function' ? keys(k) : typeof keys === 'string' ? keys.split(' ')[k] : ''; return typeof s === 'string' && SEED.test(s) ? s : undefined; };
+/** Adds one step to a book and tells what came of it. Steps that can't be: null. blank: the treats are gone, but no card comes of it. */
+function act(b, C, step, blank) {
+  if (step[0] === 'm') { const c = CARDS[parseInt(step.slice(1), 36)]; if (!c || b.own[c.id] || b.shiny[c.id]) return null; if (!blank) b.own[c.id] = 1; b.spent += MAKE[c.r]; return { made: c }; }
+  if (!OF[step]) return null; const seed = seedFor(C, b.chests); if (!seed) return null; const got = chest(b, seed, step).map(({ card: c, shiny }) => {
+    if (blank) return { card: c, shiny, fresh: false, back: 0 }; const box = shiny ? b.shiny : b.own, fresh = !box[c.id], back = fresh ? 0 : BACK[c.r] * (shiny ? 5 : 1); box[c.id] = (box[c.id] || 0) + 1; b.back += back; return { card: c, shiny, fresh, back };
   });
   b.spent += PRICE; b.chests++; b.dry = got.some(g => g.shiny) ? 0 : b.dry + 1; b.plain = got.some(g => g.card.r === 2) ? 0 : b.plain + 1; return { got };
 }
-const steps = log => log.match(/m[0-9a-z]{2}|[a-ln-z]/g) || [];
-/** The whole collection from its log. `most`: treats that can have been earned; steps past that don't count. */
-export function bookOf({ seed, log } = {}, most = Infinity) {
+export const stepsOf = log => log.match(/m[0-9a-z]{2}|[a-ln-z]/g) || [];
+export const chestsIn = log => stepsOf(log).filter(s => OF[s]).length;
+/** The whole collection from its log. `most`: treats that can have been earned; steps past that don't count. `blank`: tells for a step and its place whether nothing comes of it. */
+export function bookOf({ seed, log, from, keys } = {}, most = Infinity, blank = () => false) {
+  const C = { seed, from, keys };
   const b = empty(); if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > 60000) return b;
-  for (const s of steps(log)) { if (b.spent - b.back + (s[0] === 'm' ? MAKE[CARDS[parseInt(s.slice(1), 36)]?.r] || 0 : PRICE) > most) break; act(b, seed, s); }
+  let i = 0; for (const s of stepsOf(log)) { if (OF[s] && !seedFor(C, b.chests)) break; if (b.spent - b.back + (s[0] === 'm' ? MAKE[CARDS[parseInt(s.slice(1), 36)]?.r] || 0 : PRICE) > most) break; act(b, C, s, blank(s, i++)); }
   return b;
 }
 export const makeStep = c => 'm' + c.i.toString(36).padStart(2, '0');
-/** Opens or makes on top of a book, in place. */
-export const take = act;
+/** Opens or makes on top of a book, in place. C: the stored book, or just its seed. */
+export const take = (b, C, step) => act(b, typeof C === 'string' ? { seed: C } : C, step);
 
 const values = o => o && typeof o === 'object' ? Object.values(o) : [], whole = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 const three = v => Math.min(3, whole(v));
