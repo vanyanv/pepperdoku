@@ -47,11 +47,11 @@ export function createAccount(g) {
     if (!API || !log) return; const w = { ms, log, miss, rule: RULE }, W = S().wins; if (W[i]) return; // the first solve is the one that counts
     W[i] = w; const all = Object.keys(W); if (all.length > 3000) delete W[all[0]];
   }
-  let counting = null;
+  let counting = null, batch = 40;
   const count = () => counting ??= (async () => {
     while (on()) {
-      const W = S().wins, ids = Object.keys(W).slice(0, 40); if (!ids.length) break; const sent = ids.map(i => W[i]);
-      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log, rule: sent[k].rule })) }).catch(e => { if (e.no && e.status !== 401) return null; throw e; });
+      const W = S().wins, ids = Object.keys(W).slice(0, batch); if (!ids.length) break; const sent = ids.map(i => W[i]);
+      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log, rule: sent[k].rule })) }).catch(e => { if (e.status === 413 && ids.length > 1) return 'less'; if (e.no && e.status !== 401) return null; throw e; }); if (j === 'less') { batch = Math.ceil(ids.length / 2); continue; } // long games: fewer at a time
       const later = new Set(j?.later); ids.forEach((i, k) => { if (S().wins[i] === sent[k] && !later.has(+i)) delete S().wins[i]; }); if (j) Object.assign(S().acct, { points: j.points, levels: j.levels }); saveNow(); if (later.size) break; // the server takes the rest another day
     }
   })().catch(() => { }).finally(() => { counting = null; show(); });
@@ -61,7 +61,7 @@ export function createAccount(g) {
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
-    if (typeof theirs.seed !== 'string' || !SEED.test(theirs.seed) || typeof theirs.log !== 'string' || !theirs.log) return mine; const C = theirs.log.length >= mine.log.length ? theirs : mine, O = C === mine ? theirs : mine, F = whole(theirs.at, 0) > mine.at ? theirs : mine;
+    if (typeof theirs.seed !== 'string' || !SEED.test(theirs.seed) || typeof theirs.log !== 'string' || !theirs.log) return mine; const C = bookOf(theirs).spent >= bookOf(mine).spent ? theirs : mine, O = C === mine ? theirs : mine, F = whole(theirs.at, 0) > mine.at ? theirs : mine;
     if (O.log && !(O.seed === C.seed && C.log.startsWith(O.log))) toast('You had two card books, so the fuller one stayed. The treats spent on the other are back in your jar.', 6000);
     const b = bookOf(C); return { seed: C.seed, log: C.log, fav: F.at && !F.fav ? '' : favourite(F.fav, b) || favourite(C.fav, b), at: F.at || 0 }; // the favorite picked, or taken away, last
   }
@@ -172,7 +172,7 @@ export function createAccount(g) {
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
       if (to === 'email') { await account({ do: 'code', email: v }); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
-      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
+      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
     } catch (e) { wrong(why(e)); }
     busy = false; b.disabled = false; b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();

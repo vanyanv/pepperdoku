@@ -9,6 +9,7 @@ create table if not exists sessions (token text primary key, uid text not null r
 create index if not exists sessions_uid on sessions (uid);
 alter table players add column if not exists points int not null default 0, add column if not exists levels int not null default 0;
 create table if not exists solves (pid text not null references players on delete cascade, lvl int not null, points int not null, ms int not null, at timestamptz not null default now(), primary key (pid, lvl));
+alter table solves add column if not exists misses int, add column if not exists hints int, add column if not exists finds int; -- empty for solves from before 1.12.0
 create index if not exists players_points on players (points desc);
 -- The server's own role may not touch the sign-in records, except to remove one player's when they delete their account.
 create or replace function public.forget_user(who uuid) returns void language sql security definer set search_path = '' as 'delete from neon_auth."user" where id = $1';

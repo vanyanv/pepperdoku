@@ -8,6 +8,14 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - From the daily of December 26, a hint adds 2 minutes and the 8-ball 4. A wrong guess still adds 20 seconds.
 - Points already earned stay, also for levels still waiting on a phone to be counted.
 
+## 1.10.1 (2026-12-24)
+- A security check of the whole game, its accounts, cards, scores and server. Times, sign-in, levels waiting to count and card books are better protected.
+- Fairer daily times: a normal pace is never held back for being far ahead of the others.
+- Fixed: signing out while solved levels were still waiting to count could lose them. They now wait for you to sign in again.
+- Fixed: when two card books meet, the one worth more always stays.
+- Fixed: asking for the same hint again after starting over no longer costs a second one.
+- Today's puzzle is one and the same game, whether you open it from the daily screen or the calendar.
+
 ## 1.10.0 (2026-12-24)
 - A new treasure chest: painted, gold, with cat ears. Every tap makes it glow and rattle more, the third one bursts it open, and three cards fly out of the light. A rare one already glows before you turn it over.
 - New card backs, and a flash of light for legendary and shiny cards.

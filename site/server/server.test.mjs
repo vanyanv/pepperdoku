@@ -2,11 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
-import { accounts } from './account.js';
+import { accounts, tidy } from './account.js';
+import { inbox, network, nickname } from './shared.js';
 import { board, answer, judge, oddity } from './board.js';
 import { solve } from '../../game/logic.js';
-import { bookOf } from '../../game/cards.js';
-import { mailer } from './mail.js';
+import { bookOf, earned } from '../../game/cards.js';
+import { mailer, neonKeys } from './mail.js';
 import { generateKeyPairSync, sign } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
 const db = new PGlite(); await db.exec('create schema neon_auth; create table neon_auth."user" (id uuid primary key)'); await db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -63,6 +64,7 @@ for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await hand([{ i: 0,
   ok('dailies charge more from December 26', penalty('2026-12-25', { misses: 1, hints: 1, finds: 1 }) === 60000 && penalty('2026-12-26', { misses: 1, hints: 1, finds: 1 }) === 380000);
   const jar = {}; await as({ do: 'enter', email: 'help@example.com', otp: '123456' }, jar); const log = run('1302', [[10, 'h']]);
   ok('a level finished under the new prices pays them', (await hand([{ i: 0, ms: 4000, log, rule: 2 }], jar)).points === 15); const old = await hand([{ i: 2, ms: 4000, log }], jar); ok('one that waited since before keeps its points', old.points === 15 + 23, old);
+  ok('a solve keeps what it took', JSON.stringify((await sql`select misses, hints, finds from solves order by at desc, lvl desc limit 1`)[0]) === '{"misses":0,"hints":1,"finds":0}');
   await sql`insert into players (pid, name) values ('helped', 'Helped')`; for (const d of ['2027-03-01', '2026-01-06']) await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values ('helped', ${d}::date, 1000, 1, 1, 1, 9000, now())`;
   ok('the list adds up what help cost, by the day', (await get('day=2027-03-01')).rows[0].helps === 19 && (await get('day=2026-01-06')).rows[0].helps === 3); await sql`delete from scores where pid = 'helped'`; await sql`delete from players where pid = 'helped'`;
   await as({ do: 'delete' }, jar);
@@ -146,5 +148,22 @@ ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: '
     const fresh = K('1'), jar2 = {}; await other(fresh, 40000, human); await as({ do: 'enter', email: 'new@example.com', otp: '123456', key: fresh }, jar2); ok('a guest who signs up keeps the time', (await sql`select 1 from scores s join accounts a using (pid) where a.email = 'new@example.com'`).length === 1); ip = was; }
   T += 3 * 24 * hour; const old = await say({ do: 'deal' }, K('3')); ok('a missed day can still be played, off the board', old.ok && (await say({ do: 'finish', ms: 1e4, log: [] }, K('3'))).s === 400);
 }
+// found on 2026-12-24
+{ const was = ip, M = 6e4, code = (email, from) => { ip = from; return as({ do: 'code', email }); };
+  const A = accounts({ sql, auth, now: () => T, rude: () => false, daily: 500 }), ask = async (email, from) => (await A.POST(new Request('http://x/api/account', { method: 'POST', headers: { 'x-forwarded-for': from }, body: JSON.stringify({ do: 'code', email }) }))).status;
+  T += 864e5; let s = []; for (let h = 0; h < 5; h++) { for (let i = 0; i < 6; i++) s.push(await ask('vic@example.com', '20.0.0.1')); T += 11 * M; } ok('one address cannot lock a mailbox', s.filter(x => x === 200).length === 5 && await ask('vic@example.com', '20.0.0.2') === 200, s);
+  T += 864e5; s = []; for (let i = 1; i < 14; i++) { s.push(await ask('v.ic+' + i + '@gmail.com', '20.0.1.' + i)); } ok('one mailbox, however it is written', s.filter(x => x === 200).length === 8, s);
+  ok('addresses', network('2001:db8::1') === network('2001:0db8:0:0:9::2') && network('2001:db8:1::1') !== network('2001:db8::1') && network('::ffff:1.2.3.4') === '1.2.3.4' && network('2001:db8:1:2::1', 3) === network('2001:db8:1:9::1', 3)); ok('mailboxes', inbox('a.b+c@googlemail.com') === 'ab@gmail.com' && inbox('a.b+c@example.com.') === 'a.b@example.com' && inbox('+x@example.com') === '+x@example.com');
+  for (const n of ['Adm1n', 'Ádmin', '0fficial', 'PepperD0ku']) { let no = false; try { nickname(n, () => false); } catch { no = true; } ok('reserved: ' + n, no); } ok('ordinary names stay fine', nickname('Pepper Fan', () => false) === 'Pepper Fan' && nickname('Zoë', () => false) === 'Zoë');
+  const real = globalThis.fetch; let asks = 0, fail = true; globalThis.fetch = async () => { asks++; await new Promise(r => setTimeout(r, 5)); if (fail) throw new Error('slow'); return new Response(JSON.stringify({ keys: [{ kid: 'a' }] })); }; const keys = neonKeys('http://x'); await keys('a').catch(() => {}); fail = false; const got = await Promise.all([keys('zz'), keys('a'), keys('a')]); globalThis.fetch = real; ok('two codes at once both find the key, also after trouble', !got[0] && got[1]?.kid === 'a' && got[2]?.kid === 'a' && asks === 2, [got, asks]);
+  const t = tidy({ lvl: 3, stars: { 1: 3, x: 3, 2: [] }, late: { '2026-02-01': { ms: 5, stars: 2 }, junk: [] }, daily: [], won: [1], rushed: 4, later: { some: 'thing' } }); ok('a save keeps what the game writes', JSON.stringify(t) === JSON.stringify({ lvl: 3, stars: { 1: 3 }, late: { '2026-02-01': { ms: 5, stars: 2 } }, daily: {}, won: 0, rushed: 4, later: { some: 'thing' } }), t);
+  ok('days that do not exist earn nothing', earned({ daily: { '2026-02-31': {}, '2026-2-1': {}, '2026-02-01': {} } }) === 25);
+  ok('a list is no request', (await post({ do: ['leave'], key: K('a') })).s === 400 && (await as({ do: ['me'] })).s === 400);
+  ok('a strange day is refused politely', (await post({ do: 'start', key: K('a'), day: { toString: null } })).s === 400 && !!(await get('span=week&day=9999-12-31')).error);
+  s = []; const D = new Date(T).toISOString().slice(0, 10); for (let i = 0; i < 130; i++) { if (i % 30 === 0) T += M; s.push((await post({ do: 'start', key: String(i).padStart(32, '0'), day: D })).s); } ok('new guests from one address are limited', s.filter(x => x === 200).length === 120, s.filter(x => x === 200).length); T += M; ok('one already playing is not', (await post({ do: 'start', key: '0'.repeat(32), day: D })).s === 200);
+  { const jar = {}; ip = '20.0.3.1'; await as({ do: 'enter', email: 'late@example.com', otp: '123456' }, jar); const midnight = Math.ceil(T / 864e5) * 864e5; T = midnight - 1000; await many(jar, 0, 40); let first = true; const slowSql = async (q, ...v) => { const r = await sql(q, ...v); if (first && q[0].includes('insert into hits') && v.includes(40)) { first = false; T = midnight + 1000; } return r; };
+    const nb = board({ sql: slowSql, days: async () => list, levels: async () => Array(1000).fill('1302'), now: () => T, session: acc.session }); await nb.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': ip, cookie: jar.c }, body: JSON.stringify({ do: 'solve', list: Array.from({ length: 40 }, (_, i) => ({ i, ms: 4000, log: run('1302') })) }) })); T = midnight + 120000;
+    let n = 0; for (let i = 0; i < 8; i++) { const r = await many(jar, 40 + i * 40, 40); n += r.counted || 0; } ok('the daily limit holds across midnight', n === 250, n); }
+  const row = { sol: '1302', log: [[1000, 'p', 1], [5000, 'p', 7], [6000, 'p', 8], [11000, 'p', 14]], ms: 11000, total: 11000, seen: 4 }; ok('an ordinary pace is never held for being ahead', oddity({ ...row, others: Array(20).fill(12e6) }) === null); ip = was; }
 ok('odd: fast', oddity({ sol: '13024', ms: 4500, log: [[4500, 'p', 1]], total: 4500, seen: 1 }) === 'fast'); ok('odd: far ahead of everyone', oddity({ sol: '1302', ms: 9000, log: [[1000, 'p', 1], [5000, 'p', 7], [6000, 'p', 8], [9000, 'p', 14]], total: 9000, seen: 4, others: Array(10).fill(60000) }) === 'ahead');
 console.log(bad ? 'FAILED ' + bad : 'server: all passed'); process.exit(bad ? 1 : 0);

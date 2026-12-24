@@ -76,9 +76,10 @@ export const take = act;
 const values = o => o && typeof o === 'object' ? Object.values(o) : [], whole = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 const three = v => Math.min(3, whole(v));
 export const DAILY = 10, WEEK = 15;
+const real = k => { const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN; return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k; }; // a day that exists, written the one way the game writes it
 /** Treats earned: what was left of the three at the end of each level, more for dailies and full weeks, two per endless quilt and one per rush board. */
 export function earned({ stars, daily, late, won, rushed }) {
-  const days = Object.keys(daily && typeof daily === 'object' ? daily : {}).map(k => Math.round(Date.parse(k) / 864e5)).filter(Number.isFinite).sort((a, b) => a - b); let run = 0, weeks = 0;
+  const days = Object.keys(daily && typeof daily === 'object' ? daily : {}).filter(real).map(k => Date.parse(k) / 864e5).sort((a, b) => a - b); let run = 0, weeks = 0;
   days.forEach((d, i) => { run = d === days[i - 1] + 1 ? run + 1 : 1; if (run % 7 === 0) weeks++; });
   return FIRST + values(stars).reduce((s, v) => s + three(v), 0) + days.length * DAILY + weeks * WEEK + values(late).reduce((s, v) => s + three(v?.stars), 0) + whole(won) * 2 + whole(rushed);
 }
