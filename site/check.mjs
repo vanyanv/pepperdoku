@@ -10,19 +10,19 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
-const ROOT = fileURLToPath(new URL('.', import.meta.url)), V2 = join(ROOT, '.tmp-v2');
+const ROOT = fileURLToPath(new URL('.', import.meta.url)), V2 = join(ROOT, '.tmp-v2'), APP = join(ROOT, '.tmp-app');
 const began = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)), kb = n => `${(n / 1024).toFixed(0)} KB`;
 let bad = 0;
 const ok = (pass, name, extra = '') => { if (!pass) bad++; console.log(`${pass ? '  ok  ' : ' FAIL '} ${name}${extra ? `  (${extra})` : ''}`); };
 
 /* ---------- a stand-in for Vercel's static hosting ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
-let dir, rules, stall = 0, port = 0, server, missing = [], retired = 0; const sockets = new Set(), zipped = new Map();
+let dir, rules, routes = [], stall = 0, port = 0, server, missing = [], retired = 0; const sockets = new Set(), zipped = new Map();
 let asked = [], guard = 'fine'; // what the sign-in sends, and how the bot check behaves
-const site = (d, conf) => { dir = d; rules = JSON.parse(readFileSync(conf, 'utf8')).headers.map(h => [new RegExp(`^${h.source}$`), h.headers]); };
+const site = (d, conf) => { dir = d; const c = conf ? JSON.parse(readFileSync(conf, 'utf8')) : { headers: [] }; routes = c.rewrites || []; rules = c.headers.map(h => [new RegExp(`^${h.source}$`), h.headers]); };
 const start = () => new Promise(done => {
   server = createServer(async (q, r) => {
-    const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), file = join(dir, normalize(path.endsWith('/') ? path + 'index.html' : path));
+    const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), file = join(dir, normalize(path.endsWith('/') ? path + 'index.html' : routes.find(w => w.source === path)?.destination || path));
     for (const [re, hs] of rules) if (re.test(path)) for (const { key, value } of hs) r.setHeader(key, value);
     if (path === '/' && stall) await wait(stall);
     if (path === '/api/board') { r.setHeader('Content-Type', 'application/json'); return r.end(q.method === 'POST' ? '{"ok":true,"rows":[],"me":null,"of":0}' : '{"rows":[{"rank":1,"name":"Mochi","days":1,"total":61000,"helps":0,"levels":3,"points":90,"me":false}],"me":null,"of":1}'); } // the real one has its own test
@@ -144,7 +144,7 @@ try {
   const t0 = Date.now(); await p.reload(); const took = Date.now() - t0; ok(took < 3000, 'page opens from the cache', `${took} ms with a 6 s server`); stall = 0;
 
   console.log('Update during a level');
-  execFileSync(process.execPath, [join(ROOT, 'build.mjs')], { env: { ...process.env, OUT: V2, RELEASE: String(Date.now()) } });
+  execFileSync(process.execPath, [join(ROOT, 'build.mjs')], { env: { ...process.env, SITE_URL: '', SUPPORT_EMAIL: 'help@example.com', OUT: V2, RELEASE: String(Date.now()) } });
   await p.click('#bPlay'); await inGame(p); await p.evaluate(() => { window.mark = 1; });
   const packUrl = 'a/' + readdirSync(join(ROOT, 'dist/a'), { recursive: true }).map(String).find(n => /^levels-\w+\/3\.json$/.test(n)); // as if the last version had kept it under another name
   await p.evaluate(async u => { const r = await fetch(u); await new Promise(f => setTimeout(f, 500)); for (const k of await caches.keys()) if (k.includes('levels')) await caches.delete(k); await (await caches.open('pepperdoku-levels-before')).put(u, r); }, packUrl);
@@ -158,8 +158,28 @@ try {
   ok(await p.evaluate(async u => (await caches.keys()).filter(k => k.includes('levels')).length === 1 && !(await caches.has('pepperdoku-levels-before')) && !!await caches.match(u), packUrl), 'levels kept for offline play survive the update');
   ok(await p.evaluate(() => window.mark === 2), 'taking over did not reload the page');
   await stop(); await p.reload(); ok(await title(p), 'the new version works offline too');
+  await start(); { // V2 is built with a made-up support address
+    const c4 = await browser.newContext(phone), q = await tab(c4, 'pages');
+    for (const n of ['privacy', 'support']) if (existsSync(join(ROOT, `src/pages/${n}.html`))) {
+      const r = await q.goto(URL_ + n); await q.waitForTimeout(200);
+      ok(r.status() === 200 && await q.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(53, 163, 181)' && !!document.querySelector('a[href="mailto:help@example.com"]')) && await fonts(q), `/${n} opens, in the game's colors and letters`); await shot(q, n);
+    }
+    await c4.close();
+  } await ctx.close(); await stop(); // its offline worker would come looking for updates
+
+  console.log('The files for the iPhone app'); // no headers here, as inside the app: the page has to bring its own policy
+  const HOST = 'https://app-check.invalid'; execFileSync(process.execPath, [join(ROOT, 'build.mjs')], { env: { ...process.env, SITE_URL: '', APP: '1', API_URL: HOST, OUT: APP } }); site(APP); await start();
+  {
+    const c5 = await browser.newContext(phone), q = await tab(c5, 'app'), called = []; await q.addInitScript(() => { window.Capacitor = { Plugins: {} }; if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = '{"seen":"99.0.0"}'; });
+    await c5.route(HOST + '/**', r => { called.push(new URL(r.request().url()).pathname); return r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, x-pepper-key, x-pepper-app, authorization' }, contentType: 'application/json', body: '{"ok":true,"rows":[],"me":null,"of":0}' }); });
+    await q.goto(URL_); ok(await title(q) && await fonts(q), 'title art and fonts load'); await q.click('#bLead'); await wait(600); ok(called.includes('/api/board'), 'the leaderboard is asked at the full address'); await q.click('#leaders .back');
+    await q.click('#bPlay'); ok(await inGame(q) && await solve(q, levels[0]), 'level 1 can be solved'); await q.click('#winHome'); const [on3, gen3] = await endless(q); ok(on3 && gen3?.sent === 1 && !gen3.failed && await audioDone(q), 'both workers run');
+    const page = readFileSync(join(APP, 'index.html'), 'utf8'), all = readdirSync(APP, { recursive: true }).map(String);
+    ok(await q.evaluate(async () => !(await navigator.serviceWorker.getRegistrations()).length) && !/pd-human|rel="manifest"|property="og:|data-v=/.test(page) && !all.some(n => /(^|\/)(sw\.js|boot-|human-|manifest)/.test(n)), 'no offline worker, bot check, installer or share tags');
+    await c5.close();
+  } await stop();
   ok(!gripes.length, 'no console, page or CSP errors', gripes.slice(0, 6).join(' | ')); ok(!missing.length, 'no missing files', missing.join(', '));
 } catch (e) { ok(false, 'the check itself stopped', e.stack); if (gripes.length) console.log(gripes.join('\n')); } finally {
-  await browser.close(); if (server.listening) await stop(); rmSync(V2, { recursive: true, force: true }); rmSync(V2 + '.vercel.json', { force: true });
+  await browser.close(); if (server.listening) await stop(); rmSync(V2, { recursive: true, force: true }); rmSync(V2 + '.vercel.json', { force: true }); rmSync(APP, { recursive: true, force: true });
 }
 console.log(`${bad ? `${bad} FAILED` : 'All passed'} in ${((Date.now() - began) / 1000).toFixed(0)} s`); process.exit(bad ? 1 : 0);

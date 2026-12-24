@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PepperDoku help</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#35a3b5">
+<meta name="description" content="Help with PepperDoku: signing in, getting progress back, deleting an account and reporting a player.">
+<style>
+:root{color-scheme:light;--teal:#35a3b5;--deep:#14566a;--ink:#24121f;--cream:#fff6e0;--soft:#5d4753}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--teal);color:var(--ink);font:500 17px/1.55 Gabarito,"Trebuchet MS","Avenir Next",system-ui,sans-serif;overflow-wrap:break-word;padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 28px) calc(env(safe-area-inset-left,0px) + 12px)}
+main,header,footer{max-width:680px;margin:0 auto}
+h1,h2{font-family:"Bagel Fat One",Gabarito,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(31px,9vw,44px)}
+h2{font-size:23px;padding:13px 18px;border-radius:15px;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-6px}
+header{padding:0 4px 14px}
+header p{margin:8px 0 0}
+.home{display:inline-flex;align-items:center;gap:9px;min-height:46px;margin-bottom:14px;padding:0 17px 0 13px;border-radius:23px;background:var(--cream);color:var(--ink);font-weight:700;text-decoration:none}
+.home svg{width:22px;height:22px}
+section{background:var(--cream);border-radius:20px;padding:6px 6px 14px;margin-bottom:12px}
+section>:not(h2){margin-left:14px;margin-right:14px}
+p{margin:12px 0 0}
+ul,ol{margin-top:12px;margin-bottom:0;padding-left:22px}
+li{margin-top:7px}
+li::marker{color:var(--deep);font-weight:700}
+a{color:var(--deep);font-weight:700;text-underline-offset:3px}
+header a:not(.home),footer a{color:var(--ink)}
+footer{padding:8px 4px 0;text-align:center}
+footer a{display:inline-block;padding:11px 12px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+section:nth-of-type(8n+1){--f:#f7b32f}
+section:nth-of-type(8n+2){--f:#7fcbed}
+section:nth-of-type(8n+3){--f:#bfda4b}
+section:nth-of-type(8n+4){--f:#f7aecb}
+section:nth-of-type(8n+5){--f:#ab9df0}
+section:nth-of-type(8n+6){--f:#f9d44c}
+section:nth-of-type(8n+7){--f:#7ed6a5}
+section:nth-of-type(8n+8){--f:#f57c6e}
+</style>
+</head>
+<body>
+<header>
+<a class="home" href="./"><svg viewBox="-28 -28 56 56" aria-hidden="true"><g fill="#24121f"><ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5" transform="rotate(-23 -17 -5)"/><ellipse cx="-6.5" cy="-15" rx="5.5" ry="8" transform="rotate(-6 -6.5 -15)"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8" transform="rotate(6 6.5 -15)"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5" transform="rotate(23 17 -5)"/></g></svg>PepperDoku</a>
+<h1>How can Pepper help?</h1>
+<p>Can’t find it here? Write to <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>.</p>
+</header>
+<main>
+<section id="progress">
+<h2>Get my progress back</h2>
+<p>With an account, tap <b>Sign up or log in</b> on the home screen and use the same email address as before. Your levels, treats, streak and cards come back.</p>
+<p>Without an account, progress lives only on the device and in the browser or app where you played. If you remove the app or clear the browser, we can’t bring it back. To move it, sign up on the old device first, then log in on the new one.</p>
+<p>If both devices have a card book, the fuller one stays. Treats spent on the other go back in your jar.</p>
+</section>
+<section id="code">
+<h2>My sign-in code didn’t come</h2>
+<ul>
+<li>Look in the junk folder, and check the address for typos.</li>
+<li>Wait 30 seconds, then tap <b>Send a new code</b>.</li>
+<li>Use the newest email. Older codes may no longer work.</li>
+</ul>
+<p>There is no password. You get a new code each time you log in.</p>
+</section>
+<section id="delete">
+<h2>Delete my account</h2>
+<ol>
+<li>Tap your name on the home screen.</li>
+<li>Tap <b>Account</b>.</li>
+<li>Tap <b>Delete my account</b>, then tap again to confirm.</li>
+</ol>
+<p>Your email address, nickname, scores and saved progress are deleted for good. Another device where you were signed in keeps its own copy until you erase it there. Can’t get in? Write to us from the email address on the account.</p>
+<p>No account? Open Settings and tap <b>Erase my progress</b> while you are online.</p>
+</section>
+<section id="report">
+<h2>Report or hide a player</h2>
+<p>Open the leaderboard and tap the player’s name. On This week and All time, then tap <b>Report or hide this player</b>. You can report the nickname or something else, or hide the player. The other player is not told.</p>
+<p>Hiding works on your device only. To undo it, open Settings and tap <b>Show again</b> next to the name.</p>
+<p>A person looks at reports. We can take a nickname away or take a player off the leaderboard. You can also write to us with the nickname and what is wrong.</p>
+</section>
+<section id="names">
+<h2>Nickname rules</h2>
+<ul>
+<li>Use 2 to 14 letters or numbers. Each name can be used once.</li>
+<li>Nothing hateful, sexual, threatening or rude.</li>
+<li>Don’t pretend to be someone else, or part of the PepperDoku team.</li>
+<li>Don’t use your full name, phone number or other private details. Everyone can see it.</li>
+</ul>
+<p>If we take a name away, you pick a new one and keep your progress.</p>
+</section>
+<section id="fair">
+<h2>Fair play</h2>
+<p>Solve the puzzles yourself. Scores made with scripts or changed saves can be taken off the leaderboard. If the game says Pepper is double-checking your score, a person will look at it. Until then, only you can see it.</p>
+</section>
+<section id="offline">
+<h2>Playing without a connection</h2>
+<p>Levels, endless quilts and Rush work offline. You need a connection to open a new daily, see the leaderboard or sign in. A level earns leaderboard points only if you opened it online.</p>
+<p>Your next chests are stored on your device ahead of time. Once those are used up, Pepper needs to be online to fill more.</p>
+</section>
+<section id="contact">
+<h2>Write to us</h2>
+<p><a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a></p>
+<p>Tell us what happened, which phone you have, and the version number at the bottom of Settings. Please don’t send sign-in codes.</p>
+</section>
+</main>
+<footer><a href="privacy.html">Privacy</a> <a href="./">Play PepperDoku</a></footer>
+</body>
+</html>

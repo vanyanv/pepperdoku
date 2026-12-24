@@ -1,0 +1,96 @@
+# Signs the app and sends it to TestFlight. Started by hand, from main, once somebody approves it. Setup: app/README.md
+name: TestFlight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    environment: app-store
+    timeout-minutes: 60
+    steps:
+      - name: Look for the secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_CERT_P12: ${{ secrets.DIST_CERT_P12 }}
+          DIST_CERT_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
+          DIST_PROFILE: ${{ secrets.DIST_PROFILE }}
+        run: |
+          for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 DIST_CERT_P12 DIST_CERT_PASSWORD DIST_PROFILE; do
+            [ -n "${!n}" ] || { echo "::error::The secret $n is missing. See app/README.md"; exit 1; }
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build the game's files
+        run: |
+          (cd site && npm ci)
+          (cd app && npm ci && npm run sync)
+      - name: Unpack the certificate and profile
+        env:
+          DIST_CERT_P12: ${{ secrets.DIST_CERT_P12 }}
+          DIST_CERT_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
+          DIST_PROFILE: ${{ secrets.DIST_PROFILE }}
+          BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          umask 077; T=$RUNNER_TEMP; KEYS=$T/sign.keychain-db; PASS=$(uuidgen)
+          printf %s "$DIST_CERT_P12" | base64 -D > "$T/cert.p12"
+          printf %s "$DIST_PROFILE" | base64 -D > "$T/app.mobileprovision"
+          security create-keychain -p "$PASS" "$KEYS"
+          security set-keychain-settings -lut 3600 "$KEYS"
+          security unlock-keychain -p "$PASS" "$KEYS"
+          security import "$T/cert.p12" -P "$DIST_CERT_PASSWORD" -f pkcs12 -k "$KEYS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$PASS" "$KEYS" > /dev/null
+          security list-keychains -d user -s "$KEYS" login.keychain-db
+          rm "$T/cert.p12"
+
+          security cms -D -i "$T/app.mobileprovision" -o "$T/profile.plist"
+          read_profile() { /usr/libexec/PlistBuddy -c "Print $1" "$T/profile.plist"; }
+          UUID=$(read_profile UUID); TEAM=$(read_profile TeamIdentifier:0)
+          ID=$(sed -n 's/^PEPPER_APP_ID = //p' app/ios/App/App.generated.xcconfig)
+          FOR=$(read_profile Entitlements:application-identifier)
+          [ "$FOR" = "$TEAM.$ID" ] || { echo "::error::The profile is for $FOR, not for $ID"; exit 1; }
+          DIR="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; mkdir -p "$DIR"
+          cp "$T/app.mobileprovision" "$DIR/$UUID.mobileprovision"
+
+          # Only the app's own target reads this file. On the command line, these would also hit the plugins, which can't have a profile.
+          sed -i '' -E '/^[[:space:]]*(CODE_SIGN_STYLE|"?CODE_SIGN_IDENTITY[^=]*|DEVELOPMENT_TEAM|PROVISIONING_PROFILE[A-Z_]*) = /d' app/ios/App/App.xcodeproj/project.pbxproj
+          printf '%s\n' 'CODE_SIGN_STYLE = Manual' 'CODE_SIGN_IDENTITY = Apple Distribution' "DEVELOPMENT_TEAM = $TEAM" "PROVISIONING_PROFILE_SPECIFIER = $UUID" "CURRENT_PROJECT_VERSION = $BUILD" > app/ios/App/Signing.xcconfig
+
+          P=$T/export.plist; plutil -create xml1 "$P"
+          plutil -insert method -string app-store-connect "$P"
+          plutil -insert destination -string upload "$P"
+          plutil -insert signingStyle -string manual "$P"
+          plutil -insert signingCertificate -string 'Apple Distribution' "$P"
+          plutil -insert teamID -string "$TEAM" "$P"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$P"
+          plutil -insert uploadSymbols -bool YES "$P"
+          plutil -insert provisioningProfiles -json "{\"$ID\":\"$UUID\"}" "$P"
+      - name: Build
+        run: |
+          xcodebuild archive -project app/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/PepperDoku.xcarchive"
+      - name: Send it to Apple
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/PepperDoku.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Clean up
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/sign.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/profile.plist" app/ios/App/Signing.xcconfig "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"

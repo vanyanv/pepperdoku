@@ -1,0 +1,76 @@
+# Builds the iPhone app, starts it in a simulator and keeps pictures of it. Signs nothing and needs no secrets.
+name: iPhone app
+on:
+  pull_request:
+    paths: ['app/**', 'game/**', 'site/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build the game's files
+        env:
+          API_URL: https://app-check.invalid # test runs stay away from the real leaderboard
+        run: |
+          (cd site && npm ci)
+          (cd app && npm ci && npm run sync)
+      - name: Build the app
+        run: |
+          mkdir -p out && xcodebuild -version
+          set -o pipefail
+          xcodebuild build -project app/ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tee out/build.log | grep -E '(error|warning: .*App/App/|BUILD)' || { tail -60 out/build.log; exit 1; }
+      - name: Start a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          found = [(r, d) for r, l in json.load(sys.stdin)["devices"].items() if ".iOS-" in r for d in l if d["name"].startswith("iPhone")]
+          likes = ["iPhone 18 Pro", "iPhone 17"]
+          found.sort(key=lambda x: (likes.index(x[1]["name"]) if x[1]["name"] in likes else 9, x[0]))
+          print(found[0][1]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+      - name: Play
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          echo "$ID, version $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")"
+          xcrun simctl install "$UDID" "$APP"
+          PID=$(xcrun simctl launch --stdout="$PWD/out/app.log" --stderr="$PWD/out/app-errors.log" "$UDID" "$ID" | awk '{print $NF}')
+          sleep 1; xcrun simctl io "$UDID" screenshot out/1-starting.png
+          sleep 9; xcrun simctl io "$UDID" screenshot out/2-home.png
+          sleep 20; xcrun simctl io "$UDID" screenshot out/3-later.png
+          if ! kill -0 "$PID"; then echo '::error::The app crashed or closed itself'; exit 1; fi
+          # A page that never drew leaves plain teal behind.
+          sips -s format bmp out/3-later.png --out later.bmp > /dev/null
+          python3 -c '
+          import struct, sys
+          b = open("later.bmp", "rb").read(); at = struct.unpack("<I", b[10:14])[0]; step = struct.unpack("<H", b[28:30])[0] // 8
+          n = len({b[i:i + step] for i in range(at, len(b) - step, step * 7)}); print(n, "colors on the screen")
+          sys.exit("::error::The screen is empty: the game did not load" if n < 500 else 0)'
+      - name: Collect crash reports
+        if: failure()
+        run: |
+          mkdir -p out
+          cp ~/Library/Logs/DiagnosticReports/App-*.ips out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: iphone-app
+          path: out
+          retention-days: 14

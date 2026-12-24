@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Privacy at PepperDoku</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#35a3b5">
+<meta name="description" content="What PepperDoku keeps about players, on the website and in the app, why, and how to delete it.">
+<style>
+:root{color-scheme:light;--teal:#35a3b5;--deep:#14566a;--ink:#24121f;--cream:#fff6e0;--soft:#5d4753}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--teal);color:var(--ink);font:500 17px/1.55 Gabarito,"Trebuchet MS","Avenir Next",system-ui,sans-serif;overflow-wrap:break-word;padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 28px) calc(env(safe-area-inset-left,0px) + 12px)}
+main,header,footer{max-width:680px;margin:0 auto}
+h1,h2{font-family:"Bagel Fat One",Gabarito,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(31px,9vw,44px)}
+h2{font-size:23px;padding:13px 18px;border-radius:15px;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-6px}
+header{padding:0 4px 14px}
+header p{margin:8px 0 0}
+.home{display:inline-flex;align-items:center;gap:9px;min-height:46px;margin-bottom:14px;padding:0 17px 0 13px;border-radius:23px;background:var(--cream);color:var(--ink);font-weight:700;text-decoration:none}
+.home svg{width:22px;height:22px}
+section{background:var(--cream);border-radius:20px;padding:6px 6px 14px;margin-bottom:12px}
+section>:not(h2){margin-left:14px;margin-right:14px}
+p{margin:12px 0 0}
+ul,ol{margin-top:12px;margin-bottom:0;padding-left:22px}
+li{margin-top:7px}
+li::marker{color:var(--deep);font-weight:700}
+a{color:var(--deep);font-weight:700;text-underline-offset:3px}
+header a:not(.home),footer a{color:var(--ink)}
+footer{padding:8px 4px 0;text-align:center}
+footer a{display:inline-block;padding:11px 12px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+section:nth-of-type(8n+1){--f:#f7b32f}
+section:nth-of-type(8n+2){--f:#7fcbed}
+section:nth-of-type(8n+3){--f:#bfda4b}
+section:nth-of-type(8n+4){--f:#f7aecb}
+section:nth-of-type(8n+5){--f:#ab9df0}
+section:nth-of-type(8n+6){--f:#f9d44c}
+section:nth-of-type(8n+7){--f:#7ed6a5}
+section:nth-of-type(8n+8){--f:#f57c6e}
+</style>
+</head>
+<body>
+<header>
+<a class="home" href="./"><svg viewBox="-28 -28 56 56" aria-hidden="true"><g fill="#24121f"><ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5" transform="rotate(-23 -17 -5)"/><ellipse cx="-6.5" cy="-15" rx="5.5" ry="8" transform="rotate(-6 -6.5 -15)"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8" transform="rotate(6 6.5 -15)"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5" transform="rotate(23 17 -5)"/></g></svg>PepperDoku</a>
+<h1>Privacy</h1>
+<p>Last updated December 24, 2026. This covers the PepperDoku website and app.</p>
+</header>
+<main>
+<section id="short">
+<h2>The short version</h2>
+<ul>
+<li>You can play without an account, and without giving us your name or email.</li>
+<li>An account needs an email address and a nickname. Other players never see the email address.</li>
+<li>There are no ads, no analytics or tracking tools, and we don’t sell your data.</li>
+<li>You can delete your account inside the game.</li>
+</ul>
+</section>
+<section id="guest">
+<h2>Playing without an account</h2>
+<p>Your progress and settings are saved on your device. If you turn on the daily reminder in the app, your phone keeps that too. When you are online, the game also makes a random key for your device. Our server keeps only a scrambled form of that key (a hash), and next to it:</p>
+<ul>
+<li>which levels you opened, and when</li>
+<li>your dailies: when you started, each guess and hint with its time, and your result</li>
+<li>what the server needs to fill your card chests, including which chests you opened</li>
+</ul>
+<p>We use this to run the dailies and chests and to keep the scores fair. It has no name or email with it. If you make an account later, it moves to the account.</p>
+</section>
+<section id="account">
+<h2>With an account</h2>
+<p>We also keep:</p>
+<ul>
+<li><b>Your email address</b>, to sign you in. The game only sends emails with sign-in codes.</li>
+<li><b>Your nickname</b>, for the leaderboard.</li>
+<li><b>Your saved progress</b>: levels, treats, best times, dailies, Rush, hints left and Pepper cards, so you can carry on with another device.</li>
+<li><b>Your results</b>: points, time, wrong guesses and hints for each level you solve. The moves of a level are sent to check the result and are not stored on the server. The moves of a daily are stored.</li>
+<li><b>Your sign-in</b>: a random key stays on your device, in a cookie on the website and in the keychain on iPhone, and we keep a hash of it. It works for up to one year, or until you sign out.</li>
+</ul>
+</section>
+<section id="others">
+<h2>What other players see</h2>
+<p>Anyone who opens the leaderboard can see your nickname, place, points, number of levels, favorite card, and your time and help used on a daily. Tapping your name on a points leaderboard also shows your title, how many levels you solved perfectly, naps found, best streak, best Rush and your cards.</p>
+<p>Your email address is never shown. Without an account and a nickname, you are not listed.</p>
+</section>
+<section id="safe">
+<h2>Keeping it fair and safe</h2>
+<ul>
+<li><b>Internet address.</b> To stop floods of requests, our server counts them with a hash made from your IP address. The hash changes every day. Our database never holds the address itself. We count sign-in codes per email address in the same scrambled way.</li>
+<li><b>Bot check.</b> On the website, a check by our host Vercel looks at your browser when you sign in, to tell people from scripts.</li>
+<li><b>Score check.</b> The server looks for scores that seem made by a script. Those stay off the leaderboard until a person has looked at them.</li>
+<li><b>Reports.</b> When you report a player, we keep the reported nickname, the reason, the time and who sent it, so we can look into it and count each report once. The other player is not told. If we take a nickname away, we keep a note of it so it can’t be picked again by the same player. Players you hide are listed only on your device.</li>
+</ul>
+</section>
+<section id="companies">
+<h2>Companies that help us</h2>
+<p>These companies handle data so the game can work:</p>
+<ul>
+<li><a href="https://vercel.com/legal/privacy-notice">Vercel</a> hosts the website and server. Like any host, it sees your IP address and details about your browser or device.</li>
+<li><a href="https://neon.com/privacy-policy">Neon</a> runs our database and makes the sign-in codes.</li>
+<li><a href="https://resend.com/legal/privacy-policy">Resend</a> delivers the sign-in emails, so it receives your email address and the code.</li>
+</ul>
+<p>Your data may be handled in the United States and other countries. We don’t give it to anyone for advertising.</p>
+</section>
+<section id="keep">
+<h2>How long we keep it</h2>
+<ul>
+<li><b>Account data</b> stays until you delete your account.</li>
+<li><b>Data without an account</b> has no end date. It stays until you erase it in the game.</li>
+<li><b>Scrambled counts</b> of requests and emails are cleared after about three days.</li>
+<li><b>Logs, sent emails and backups</b> at the companies above can last for a while after we delete something. Their terms and our plans with them set how long.</li>
+</ul>
+</section>
+<section id="delete">
+<h2>Deleting your data</h2>
+<p><b>With an account:</b> tap your name on the home screen, then Account, then Delete my account, and tap again to confirm. This removes your email address, nickname, saved progress, times, points and sign-ins from our database right away. It can’t be undone. If you opened a daily in the last few days, a scrambled mark made from your email address stays for about three days, so nobody plays the same daily twice.</p>
+<p><b>Without an account:</b> while online, open Settings and tap Erase my progress. If you opened a daily today or yesterday, the server keeps that record and the scrambled key it belongs to. Erase again a few days later to remove those too.</p>
+<p>Erase before you remove the app or clear your browser. Your device holds the only key to that data, so we can’t find it for you afterward.</p>
+</section>
+<section id="rights">
+<h2>Your choices and rights</h2>
+<p>You can change your nickname, sign out or delete your account in the game at any time. Depending on where you live, you may also have the right to get a copy of your data, correct it, or object to how it is used. Write to us from the email address on your account and we will help. You can also complain to your local data protection authority.</p>
+</section>
+<section id="children">
+<h2>Children</h2>
+<p>The game doesn’t ask for your age, and it can be played without an account. If you are under 13, or under the age your country sets for this, please ask a parent or guardian before you make one. If you think a child made an account without that permission, write to us and we will delete it.</p>
+</section>
+<section id="changes">
+<h2>Changes and contact</h2>
+<p>When this page changes, the date at the top changes too.</p>
+<p>Questions about privacy? Write to <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>. We’ll have your address and your message then, and use them to answer you.</p>
+</section>
+</main>
+<footer><a href="support.html">Help and support</a> <a href="./">Play PepperDoku</a></footer>
+</body>
+</html>

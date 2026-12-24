@@ -1,0 +1,15 @@
+{
+  "appId": "app.vercel.pepperdoku",
+  "appName": "PepperDoku",
+  "webDir": "www",
+  "backgroundColor": "#35a3b5",
+  "zoomEnabled": false,
+  "ios": {
+    "allowsLinkPreview": false,
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0 },
+    "SystemBars": { "style": "LIGHT" }
+  }
+}
