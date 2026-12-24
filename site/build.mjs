@@ -83,6 +83,7 @@ add('manifest.webmanifest', JSON.stringify(JSON.parse(readFileSync(join(OWN, 'ma
 
 /* ---------- the page ---------- */
 const boot = addHashed('boot.js', (await esbuild.transform(readFileSync(join(OWN, 'boot.js'), 'utf8'), { minify: true, format: 'iife', target: 'es2022' })).code);
+const human = addHashed('human.js', (await esbuild.build({ entryPoints: [join(OWN, 'human.js')], bundle: true, write: false, minify: true, format: 'esm', target: 'es2022', legalComments: 'none', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' } })).outputFiles[0].contents); // the bot check, loaded with the sign-in sheet
 html = html.replace(/<!--(?!\[)[\s\S]*?-->/g, '')
   .replace(/[ \t]*<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\n?/g, '')
   .replace(/[ \t]*(?:<link\b[^>]*rel="modulepreload"[^>]*>)+\n?/g, '')
@@ -103,6 +104,7 @@ const head = [
   ...[...new Set([...entries, ...alone])].map(n => `<link rel="modulepreload" href="${built[n]}">`),
   ...Object.values(fonts).map(f => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`),
   `<meta name="pd-dealt" content="${DEALT}">`, `<meta name="pd-watched" content="${WATCHED}">`,
+  `<meta name="pd-human" content="${human}">`,
   '<meta name="pd-api" content="api/board">', // switches the leaderboard on
   '<link rel="manifest" href="manifest.webmanifest">',
   `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,
@@ -157,7 +159,7 @@ const answers = { name: 'answers', setup(b) {
     return { loader: 'js', contents: `export default ${JSON.stringify(a.join(' '))}.split(' ')` };
   });
 } };
-if (!process.env.OUT) await esbuild.build({ entryPoints: [join(ROOT, 'server/entry.js')], bundle: true, plugins: [answers], platform: 'node', format: 'esm', target: 'node22', minify: true, outfile: join(ROOT, 'fn/server.mjs'), logLevel: 'warning', banner: { js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);" } });
+if (!process.env.OUT) await esbuild.build({ entryPoints: [join(ROOT, 'server/entry.js')], bundle: true, plugins: [answers], platform: 'node', external: ['next/headers'], format: 'esm', target: 'node22', minify: true, outfile: join(ROOT, 'fn/server.mjs'), logLevel: 'warning', banner: { js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);" } });
 
 const kb = l => (l.reduce((s, p) => s + files.get(p).length, 0) / 1024).toFixed(0) + ' KB';
 console.log(`PepperDoku ${version}: ${files.size} files, ${kb([...files.keys()])}`);
