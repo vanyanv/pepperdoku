@@ -161,11 +161,11 @@ export function createAccount(g) {
   }
 
   /* ---------- a player who shouldn't be up there ---------- */
-  let whom = ''; // reports go to whoever looks after the leaderboard; hiding somebody stays on this device
-  function about(name) { whom = name; $('whoH').textContent = name; $('dWho').returnValue = ''; $('dWho').showModal(); }
+  let whom = '', opened = 0; // reports go to whoever looks after the leaderboard; hiding somebody stays on this device
+  function about(name) { whom = name; opened++; $('whoH').textContent = name; $('dWho').returnValue = ''; $('dWho').showModal(); }
   async function report(what) {
-    const name = whom, both = [$('whoName'), $('whoElse')]; for (const b of both) b.disabled = true;
-    try { await board({ do: 'report', who: name, what }); $('dWho').close(); toast('Thank you. Pepper will take a good look.', 4000); } catch (e) { toast(why(e), 4000); $('dWho').close(); } for (const b of both) b.disabled = false;
+    const name = whom, mine = opened, shut = () => { if (mine === opened) $('dWho').close(); }, both = [$('whoName'), $('whoElse')]; for (const b of both) b.disabled = true;
+    try { await board({ do: 'report', who: name, what }); shut(); toast('Thank you. Pepper will take a good look.', 4000); } catch (e) { toast(why(e), 4000); shut(); } for (const b of both) b.disabled = false;
   }
   tap('whoName', () => report('name')); tap('whoElse', () => report('other'));
   tap('whoHide', () => { const s = S(); if (!s.blocked.includes(whom)) s.blocked = [...s.blocked, whom].slice(-500); saveNow(); $('dWho').close(); if (g.screen === 'leaders') standings(); else leaders(tab); toast(`${whom} is hidden. You can undo that in Settings.`, 4000); });

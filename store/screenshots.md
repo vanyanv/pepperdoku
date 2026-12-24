@@ -6,7 +6,7 @@ Sizes from Apple's screenshot specifications, checked December 24, 2026: https:/
 | Set | Portrait size in pixels | Needed |
 | --- | --- | --- |
 | iPhone, large display (6.9 inch) | 1320 x 2868 (also accepted: 1290 x 2796, 1260 x 2736) | Yes. Apple scales these for smaller iPhones. |
-| iPad, 13 inch | 2064 x 2752 (also accepted: 2048 x 2732) | Only if the app is offered for iPad. The Xcode project currently lists iPhone and iPad. |
+| iPad, 13 inch | 2064 x 2752 (also accepted: 2048 x 2732) | No. The app is iPhone only. |
 
 One to ten pictures per set, PNG or JPEG, with no transparency. Apple's page lists minimums per display in more than one way, so check what App Store Connect asks for when uploading.
 

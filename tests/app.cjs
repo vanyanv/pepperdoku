@@ -10,7 +10,7 @@ const fake = o => {
   window.calls = []; window.fire = (e, x) => (heard[e] || []).forEach(f => f(x)); window.kept = () => ({ prefs: prefs.all(), chain: chain.all() });
   const does = {
     Preferences: { get: async ({ key }) => { if (o.late) await new Promise(r => setTimeout(r, o.late)); return { value: prefs.all()[key] ?? null }; }, set: async ({ key, value }) => prefs.put(key, value) },
-    Pepper: { keychainGet: async ({ key }) => ({ value: chain.all()[key] ?? null }), keychainSet: async ({ key, value }) => chain.put(key, value), keychainRemove: async ({ key }) => chain.put(key), askReview: async () => { } },
+    Pepper: { keychainGet: async ({ key }) => ({ value: chain.all()[key] ?? null }), keychainSet: async ({ key, value }) => { if (o.flaky) { o.flaky = false; throw new Error('Keychain error'); } chain.put(key, value); }, keychainRemove: async ({ key }) => chain.put(key), askReview: async () => { } },
     Haptics: { impact: async () => { }, notification: async () => { } }, SplashScreen: { hide: async () => { } }, Browser: { open: async () => { } }, App: {},
     Filesystem: { writeFile: async ({ path }) => ({ uri: 'file:///cache/' + path }) }, Age: { range: async ({ launch }) => (launch ? o.atStart : o.signal) || { known: false } }, Share: { share: async () => { if (o.closed) throw new Error('Share canceled'); return { activityType: '' }; } },
     LocalNotifications: { requestPermissions: async () => ({ display: o.deny ? 'denied' : 'granted' }), schedule: async () => ({}), cancel: async () => { } },
@@ -41,6 +41,10 @@ const parts = {
     p = await open(levels(5), inApp()); await p.click('#bSet'); await p.click('#s-prints'); await w(p, 400); const copy = async () => /^(\d+) (.*)$/s.exec((await kept(p)).prefs.save || ''); await p.evaluate(() => fire('pause')); await w(p, 100); let m = await copy(); ok('going to the background writes the copy at once', m && JSON.parse(m[2]).set.prints === true && JSON.parse(m[2]).lvl === 5);
     await p.click('#s-bold'); await w(p, 3700); m = await copy(); ok('and so does a little time', JSON.parse(m[2]).set.bold === true); errs(p);
     p = await open(undefined, { ...inApp({ prefs: inPrefs(levels(42)), late: 2500 }), mail: true }); ok('a slow answer does not hold up the start', await p.isVisible('#home')); await w(p, 3500); ok('and still brings the save: ' + await t(p, '#tPlay'), await t(p, '#tPlay') === 'Level 43'); await w(p, 3300); m = await copy(); ok('the copy was never written over', JSON.parse(m[2]).lvl === 42); errs(p);
+    p = await open(levels(5), inApp({ prefs: inPrefs(levels(2), 500), late: 2500 })); await p.click('#bSet'); await p.click('#s-prints'); await w(p, 3500); ok('a slow copy does not undo what was played meanwhile', (await save(p)).lvl === 5 && (await save(p)).set.prints === true); errs(p);
+  },
+  async flaky(open) {
+    const p = await open(levels(3), inApp({ flaky: true })); await p.click('#bMe'); await p.fill('#meIn', 'app@example.com'); await p.click('#meGo'); await p.waitForSelector('#dMe[data-step=code]'); await p.type('#meIn', '123456', { delay: 20 }); await p.waitForSelector('#dMe[data-step=party]'); await w(p, 1700); ok('a keychain that says no once is asked again', (await kept(p)).chain.session === TOKEN); errs(p);
   },
   async dead(open) {
     const all = ['Preferences', 'Pepper', 'GameCenter', 'Haptics', 'Share', 'Filesystem', 'LocalNotifications', 'Browser', 'SplashScreen', 'Age'];

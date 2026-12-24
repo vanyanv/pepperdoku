@@ -39,7 +39,7 @@ export function review({ sql, levels, now }) {
       if (day != null) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !['ok', 'hide'].includes(act)) throw new Refuse('bad request'); await sql`update scores set odd = ${act === 'ok' ? null : 'hidden'} where pid = ${id} and day::text = ${day}`; await tally(sql, id); }
       else if (act === 'ok') await sql`update players set odd = null, okay = ${stamp(now())}::timestamptz where pid = ${id}`;
       else if (act === 'hide') await sql`update players set odd = 'hidden' where pid = ${id}`;
-      else if (act === 'name') { const [p] = await sql`select name from players where pid = ${id}`; if (p?.name) await sql`update players set name = null, barred = barred || to_jsonb(${lookOf(p.name)}::text) where pid = ${id} and name = ${p.name}`; }
+      else if (act === 'name') { const [p] = await sql`select name from players where pid = ${id}`; if (p?.name && !(await sql`update players set name = null, barred = barred || to_jsonb(${lookOf(p.name)}::text) where pid = ${id} and name = ${p.name} returning 1 as ok`).length) throw new Refuse('That player has just picked another name. Please look again.', 409); }
       else if (act !== 'seen') throw new Refuse('bad request');
       if (day == null && act !== 'ok') await sql`update reports set done = true where pid = ${id}`;
       return list();

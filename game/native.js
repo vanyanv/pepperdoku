@@ -23,7 +23,7 @@ let known = false, stamp = Math.max(0, since), sent = '', timer = 0, late = null
 function bring({ value } = {}) { // the copy is "time save". Puts it back when it is newer than what was here at the start, and tells whether it did
   known = true; const m = /^(\d+) ([\s\S]+)$/.exec(value || '');
   if (!m || !sound(m[2])) { if (value == null && mine === null && !token) quiet('Pepper', 'keychainRemove', { key: TOKEN }); return false; } // a fresh install: the keychain may still hold the last one's session
-  if (+m[1] <= since) return false;
+  if (+m[1] <= (since < 0 ? since : stamp)) return false; // stamp: what was played while a slow copy was on its way counts too. With nothing here at the start, the copy is worth more than a first minute
   try { localStorage.setItem(KEY, m[2]); localStorage.setItem(STAMP, m[1]); stamp = Math.max(stamp, +m[1]); sent = m[2]; return true; } catch { return false; }
 }
 function flush() { // writes the copy now
@@ -36,9 +36,10 @@ function saved() {
 }
 
 /* ---------- the session: only ever in the keychain and in memory ---------- */
-let token, asking = null; // undefined: not read yet, null: there is none
-const session = () => token !== undefined ? Promise.resolve(token) : asking ??= call('Pepper', 'keychainGet', { key: TOKEN }).then(r => { if (token === undefined) token = /^[0-9a-f]{64}$/.test(r?.value) ? r.value : null; return token; }).finally(() => { asking = null; }); // no answer is not the same as no session, so that one rejects
-function keep(t) { token = t || null; if (t) quiet('Pepper', 'keychainSet', { key: TOKEN, value: t }); else quiet('Pepper', 'keychainRemove', { key: TOKEN }); }
+let token, asking = null, unkept = false; // token undefined: not read yet, null: there is none. unkept: the keychain has not taken the last change yet
+const session = () => token !== undefined ? (unkept && store(), Promise.resolve(token)) : asking ??= call('Pepper', 'keychainGet', { key: TOKEN }).then(r => { if (token === undefined) token = /^[0-9a-f]{64}$/.test(r?.value) ? r.value : null; return token; }).finally(() => { asking = null; }); // no answer is not the same as no session, so that one rejects
+function store() { unkept = false; const t = token; (t ? call('Pepper', 'keychainSet', { key: TOKEN, value: t }) : call('Pepper', 'keychainRemove', { key: TOKEN })).catch(() => { if (token === t) unkept = true; }); } // the next call to the server tries again
+function keep(t) { token = t || null; store(); }
 
 /* ---------- things you feel ---------- */
 const TELL = { '30,40,50': 'ERROR', '30,40,30': 'ERROR', '60': 'WARNING', '20,50,20,50,60': 'SUCCESS', '20,50,40': 'SUCCESS', '20,40,20,40,60': 'SUCCESS' }; // wrong, time's up, and the big wins have a feel of their own on iPhone
@@ -63,7 +64,7 @@ const WORDS = ['I found a new spot. Bet you can’t find me.', 'Today’s nap ha
 function remind(hour, done) {
   const day = new Date(), plan = `${hour} ${done} ${day.toDateString()}`; if (!app || plan === planned) return; planned = plan;
   const list = hour == null ? [] : ids.map(({ id }, i) => ({ id, title: 'Daily nap', body: WORDS[(day.getDate() + i) % WORDS.length], schedule: { at: new Date(day.getFullYear(), day.getMonth(), day.getDate() + i, hour) } })).filter((n, i) => n.schedule.at > Date.now() + 60000 && (i || !done));
-  planning = planning.then(async () => { await quiet('LocalNotifications', 'cancel', { notifications: ids }); if (list.length) await call('LocalNotifications', 'schedule', { notifications: list }).catch(() => { if (planned === plan) planned = ''; }); });
+  planning = planning.then(async () => { const again = () => { if (planned === plan) planned = ''; }; await call('LocalNotifications', 'cancel', { notifications: ids }).catch(again); if (list.length) await call('LocalNotifications', 'schedule', { notifications: list }).catch(again); });
 }
 const mayRemind = async () => (await quiet('LocalNotifications', 'requestPermissions', {}, 0))?.display === 'granted';
 

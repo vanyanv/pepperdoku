@@ -3,7 +3,7 @@
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
 ## 1.17.0 (2026-12-24)
-- PepperDoku can now be built as an iPhone app. It holds the whole game, so levels open without a connection, and it has real taps you can feel, the iPhone's own share sheet, a daily nap reminder you can switch on, and a second copy of your progress that iOS never clears.
+- PepperDoku can now be built as an iPhone app. It holds the whole game, so levels open without a connection, and it has real taps you can feel, the iPhone's own share sheet, a daily nap reminder you can switch on, and a second copy of your progress in case iOS clears the first. Deleting the app deletes both, so sign up to keep it.
 - Report a nickname, or hide a player from your leaderboard. Tap a name to do either. Hidden players can be brought back in Settings.
 - The chance of each kind of card is shown next to the chest.
 - Before signing up, players say which month and year they were born. Under 13 there is no account and nothing goes on the leaderboard, and the whole game stays open. The month and year are never kept.
