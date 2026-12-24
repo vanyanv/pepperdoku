@@ -64,7 +64,7 @@ for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await hand([{ i: 0,
   ok('dailies charge more from December 26', penalty('2026-12-25', { misses: 1, hints: 1, finds: 1 }) === 60000 && penalty('2026-12-26', { misses: 1, hints: 1, finds: 1 }) === 380000);
   const jar = {}; await as({ do: 'enter', email: 'help@example.com', otp: '123456' }, jar); const log = run('1302', [[10, 'h']]);
   ok('a level finished under the new prices pays them', (await hand([{ i: 0, ms: 4000, log, rule: 2 }], jar)).points === 15); const old = await hand([{ i: 2, ms: 4000, log }], jar); ok('one that waited since before keeps its points', old.points === 15 + 23, old);
-  ok('a solve keeps what it took', JSON.stringify((await sql`select misses, hints, finds from solves order by at desc, lvl desc limit 1`)[0]) === '{"misses":0,"hints":1,"finds":0}');
+  ok('a solve keeps what it took', JSON.stringify((await sql`select misses, hints, finds from solves where lvl = 2 and pid = (select pid from accounts where email = 'help@example.com')`)[0]) === '{"misses":0,"hints":1,"finds":0}');
   await sql`insert into players (pid, name) values ('helped', 'Helped')`; for (const d of ['2027-03-01', '2026-01-06']) await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values ('helped', ${d}::date, 1000, 1, 1, 1, 9000, now())`;
   ok('the list adds up what help cost, by the day', (await get('day=2027-03-01')).rows[0].helps === 19 && (await get('day=2026-01-06')).rows[0].helps === 3); await sql`delete from scores where pid = 'helped'`; await sql`delete from players where pid = 'helped'`;
   await as({ do: 'delete' }, jar);
