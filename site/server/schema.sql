@@ -20,4 +20,5 @@ alter table scores add column if not exists odd text; -- why a time is held back
 -- Levels: when each one was opened, by the server's clock. A solve takes its mark along.
 create table if not exists plays (pid text not null references players on delete cascade, lvl int not null, at timestamptz not null, primary key (pid, lvl));
 alter table solves add column if not exists opened timestamptz;
+alter table solves add column if not exists misses int, add column if not exists hints int, add column if not exists finds int; -- how the first solve went; empty for solves from before 1.13.0
 -- The site signs in as board_app, which only needs: grant select, insert on dailies to board_app; grant select, insert, delete on plays to board_app;

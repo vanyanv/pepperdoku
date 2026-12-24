@@ -1,11 +1,12 @@
 // The daily leaderboard. Players are a random key kept in their browser; only its hash is stored.
 // A time counts when the run was started here, the moves replay to the right answer, and the clock adds up.
 import { randomBytes } from 'node:crypto';
-import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, levelPoints, limiter, readBody, tally } from './shared.js';
+import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, levelPoints, limiter, readBody, solvedHow, tally } from './shared.js';
 
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
 import { bookOf, earned, favourite } from '../../game/cards.js';
+import { longest } from '../../game/ranks.js';
 
 const PENALTY = 20000, MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120;
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
@@ -77,8 +78,11 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   const shelf = a => bookOf(a.save.cards || {}, Math.min(treats(a), earned(a.save)));
   async function cardbook(name) {
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
-    const [a] = await sql`select p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
-    a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a); return { name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
+    const [a] = await sql`select p.pid, p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
+    a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a), whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), most) : 0;
+    const [{ rank }] = await sql`select count(*)::int + 1 as rank from players q join accounts b on b.pid = q.pid where q.name is not null and q.points > ${a.points}`, days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
+    // naps and Rush are counted on the phone, so they are capped at what somebody could have done
+    return { how: await solvedHow(sql, a.pid), rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * Math.ceil((now() - a.at) / DAY)), rush: whole(a.save.rushBest, 60), name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
   }
   async function favourites(rows) { // the card next to each name. Very large saves are skipped to keep the leaderboard quick
     const all = await sql`select p.name, p.levels, jsonb_build_object('cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;
@@ -151,7 +155,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       for (const v of [...list].sort((a, b) => a?.i - b?.i)) try { // one bad entry doesn't hold up the others
         if (!Number.isInteger(v?.i) || !answers[v.i] || good.has(v.i)) continue; if (v.i >= c + good.size + AHEAD) { later.push(v.i); continue; } // levels open one after another, so the far ones can't come first
         const r = either(v), points = levelPoints(v.i, r.misses + r.hints + r.finds);
-        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: answers[v.i].length });
+        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), misses: r.misses, hints: r.hints, finds: r.finds, n: answers[v.i].length });
       } catch (e) { if (!(e instanceof Refuse)) throw e; }
       if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
       const missed = []; if (good.size) { // the server's clock: opened here, and time enough for all of them
@@ -166,7 +170,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
         const over = await quota(good.size) - A_DAY; if (over >= good.size) { await quota(-good.size); throw new Refuse('That is a lot of levels for one day. The rest will count tomorrow.', 429); }
         if (over > 0) for (const i of [...good.keys()].slice(-over)) { good.delete(i); later.push(i); }
       }
-      const added = await sql`insert into solves (pid, lvl, points, ms, at, opened) select ${pid}, x.lvl, x.points, x.ms, ${stamp(at)}::timestamptz, x.opened from jsonb_to_recordset(${JSON.stringify([...good.values()])}::jsonb) as x(lvl int, points int, ms int, opened timestamptz)
+      const added = await sql`insert into solves (pid, lvl, points, ms, misses, hints, finds, at, opened) select ${pid}, x.lvl, x.points, x.ms, x.misses, x.hints, x.finds, ${stamp(at)}::timestamptz, x.opened from jsonb_to_recordset(${JSON.stringify([...good.values()])}::jsonb) as x(lvl int, points int, ms int, misses int, hints int, finds int, opened timestamptz)
                 on conflict (pid, lvl) do nothing returning lvl`; // the first solve counts: by the second, the answer is known
       if (asked > added.length) await quota(added.length - asked); // give back what another request had already saved, or didn't fit
       if (added.length) await sql`delete from plays where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify(added.map(a => a.lvl))}::jsonb))`;

@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.13.0 (2026-12-24)
+- How you're doing: a page of your own, with a title from Pepper, from Curious Kitten to Chief Nap Inspector, and what she has to say about you. Tap her for another remark.
+- A big paw fills up with the levels you solved perfectly at the first go, with no slips, hints or finds. Below it are your totals, your last 14 daily naps and your quickest time for each board size.
+- With an account, the button with your name opens it. Without one, it is in Settings.
+- Tap a name on the overall leaderboard to see that player's title, paw and totals, and their cards from there. Daily and quickest times stay private.
+- Your best Rush score and quickest times are now kept with your account too.
+
 ## 1.12.0 (2026-12-24)
 - Fairer level scores: the server now notes when a level is opened and checks that there was time to play it. From December 29 a level earns points only when it was opened with a connection.
 - Levels still play offline, and the win screen says so when one brings no points. Play it again online and the points count.

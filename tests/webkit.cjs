@@ -29,6 +29,11 @@ let fails = 0; const ok = (n, c) => { if (!c) fails++; console.log(c ? 'ok  ' : 
       const c = await $('#joinWin'), h = await $('#joinH'), y = await $('#joinGo'), o = await $('#joinNo'), k = await $('#joinKeep .pcard'), paws = await $('#joinPaws'), sh = await $('#join .sheet'); ok(`${n}: ${h.t}`, /shiny/.test(h.t)); ok(`${n}: all of it is on the screen`, c.y >= 0 && c.w > 90 && k.w > 50 && k.r <= W && y.b <= H && o.b <= H && h.x >= 0); ok(`${n}: she holds the edge`, Math.abs(paws.y + paws.h * .826 - sh.y) < 3);
       await click('#joinNo'); await wait(500); ok(`${n}: not now closes it`, !(await js(`return document.getElementById('f').contentDocument.querySelector('#dJoin').open`)));
     } web.close();
+    for (const [W, H] of [[393, 852], [320, 568], [844, 390]]) { // how you're doing: sizes that Safari could read differently
+      const n = `${W}x${H}`; await phone(W, H, { ...state, naps: 2741, daily: { [new Date().toISOString().slice(0, 10)]: { ms: 2e5, stars: 3 } }, fast: { 5: 9e3, 6: 2e4, 7: 3e4, 8: 6e4, 9: 1e5, 10: 2e5, 11: 3e5 } }); await click('#bStats'); await wait(1500); await pic(n + '-stats');
+      const cat = await $('#stPep'), hero = await $('#stHero'), paw = await $('#stPaw'), how = await $('#stHow'), bar = await $('#stBars .p i'), print = await $('#stBars svg'), q = await $('#stQuilt'), last = await $('#stSizes li:last-child i'); ok(`${n}: Pepper and her patch`, cat.w > 150 && cat.w < 270 && Math.abs(cat.w - cat.h) < 2 && hero.w <= W && cat.r <= hero.r); ok(`${n}: the paw keeps its shape`, paw.w > 100 && Math.abs(paw.h / paw.w - .92) < .03 && paw.r <= how.x);
+      ok(`${n}: a bar with its print`, bar.h > 90 && bar.h < 148 && bar.w > 8 && print.w < 20 && print.b <= bar.y + 1); ok(`${n}: totals and quickest fit`, q.r <= W && last.w === last.h && last.r <= W); for (const [i, e] of ['#stQuilt', '#stDays'].entries()) { await js(`document.getElementById('f').contentDocument.querySelector(arguments[0]).scrollIntoView()`, e); await wait(150); await pic(n + '-stats' + (i + 2)); }
+    }
   } catch (e) { ok(e.message, false); }
   try { await call('DELETE', `/session/${S}`); } catch { } drv.kill(); console.log(fails ? `webkit FAILS ${fails}` : 'webkit all passed'); process.exit(fails ? 1 : 0);
 })();
