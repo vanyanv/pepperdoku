@@ -63,7 +63,7 @@ export function createAccount(g) {
   function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
     if (typeof theirs.seed !== 'string' || !SEED.test(theirs.seed) || typeof theirs.log !== 'string' || !theirs.log) return mine; const C = theirs.log.length >= mine.log.length ? theirs : mine, O = C === mine ? theirs : mine, F = whole(theirs.at, 0) > mine.at ? theirs : mine;
     if (O.log && !(O.seed === C.seed && C.log.startsWith(O.log))) toast('You had two card books, so the fuller one stayed. The treats spent on the other are back in your jar.', 6000);
-    const b = bookOf(C); return { seed: C.seed, log: C.log, fav: favourite(F.fav, b) || favourite(C.fav, b), at: F.at || 0 }; // the favorite picked last
+    const b = bookOf(C); return { seed: C.seed, log: C.log, fav: F.at && !F.fav ? '' : favourite(F.fav, b) || favourite(C.fav, b), at: F.at || 0 }; // the favorite picked, or taken away, last
   }
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
