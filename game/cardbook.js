@@ -4,7 +4,7 @@ import { CARDS, EDITIONS, MAKE, PRICE, RARITY, bookOf, earned, favourite, makeSt
 
 const PRINT = '<ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5"/><ellipse cx="-6.5" cy="-15" rx="5.5" ry="8"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5"/>';
 const pawSvg = '<svg viewBox="-26 -26 52 50" aria-hidden="true">' + PRINT + '</svg>';
-const back = r => `<div class="rear${r == null ? '' : ' tell' + r}">${pawSvg}</div>`;
+const back = r => `<div class="rear${r ? ' tell' + r : ''}"></div>`;
 const plural = (n, w) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
 const kind = (c, shiny) => shiny ? `Shiny ${RARITY[c.r].toLowerCase()}` : RARITY[c.r];
 
@@ -29,13 +29,13 @@ export function createCards(g) {
   function label() { const n = jar(); $('tCards').textContent = n >= PRICE ? 'Chest ready' : plural(n, 'treat'); $('bCards').classList.toggle('ready', n >= PRICE); if (g.screen === 'cards' && !guest) draw(); }
   function open() { guest = null; tab = sale(); g.show('cards'); draw(); $('cardsIn').parentNode.scrollTop = 0; warm(); }
   let warmed = false; // scenes are fetched once, one after another, so the next chest also opens without a connection
-  async function warm() { if (warmed) return; warmed = true; let missed = false; for (const c of CARDS) { try { const r = await fetch(`cards/${c.id}.webp`); if (r.ok) await r.blob(); else missed = true; } catch { missed = true; break; } } if (missed) warmed = false; }
+  async function warm() { film(); if (warmed) return; warmed = true; let missed = false; for (const c of CARDS) { try { const r = await fetch(`cards/${c.id}.webp`); if (r.ok) await r.blob(); else missed = true; } catch { missed = true; break; } } if (missed) warmed = false; }
   function draw() {
     const b = shown(), n = guest ? 0 : jar(), ed = sale(), left = PRICE - n; if (!guest) $('jarN').textContent = n.toLocaleString('en-US');
     $('cardsH').textContent = guest ? guest.name : 'Pepper cards'; $('jar').hidden = $('shop').hidden = !!guest; $('jar').setAttribute('aria-label', `${plural(n, 'treat')} in your jar`);
     const f = guest && favourite(guest.fav, guest); $('star1').hidden = !guest; if (guest) $('star1').innerHTML = `${f ? `<div class="pcard" data-id="${f}">${face(CARDS.find(c => c.id === f.replace('*', '')), f.endsWith('*'))}</div>` : ''}<p><b>${plural(CARDS.filter(c => has(b, c)).length, 'card')} of ${CARDS.length}</b>${Object.keys(b.shiny).length} shiny</p>`;
     $('shopT').textContent = `${ed === 'c' ? 'A Classic chest' : `A ${name(ed)} chest`} holds 3 cards${ed === 'c' ? '' : `, one of them ${name(ed)}`}.${left > 0 ? ` ${plural(left, 'more treat')} to go. Treats you have left after a level go in your jar.` : ''}`;
-    $('shopE').textContent = ed === 'c' ? '' : 'Here until January 6'; $('shopGo').innerHTML = `Open for ${PRICE} <i class="treat"></i>`; $('shopGo').disabled = left > 0; $('shopBar').style.transform = `scaleX(${Math.min(1, n / PRICE)})`;
+    $('shopE').textContent = ed === 'c' ? '' : 'Here until January 6'; $('shopGo').innerHTML = `Open for ${PRICE} <i class="treat"></i>`; $('shopGo').disabled = left > 0; $('shop').classList.toggle('ready', left <= 0); $('shopBar').style.transform = `scaleX(${Math.min(1, n / PRICE)})`;
     $('setTabs').innerHTML = EDITIONS.map(e => `<button data-v="${e.id}" aria-pressed="${e.id === tab}">${e.name} ${found(b, e.id)}/${setOf(e.id).length}</button>`).join('');
     const fav = guest ? '' : S().cards.fav;
     $('deck').innerHTML = setOf(tab).map(c => { const sh = !!b.shiny[c.id], k = (b.own[c.id] || 0) + (b.shiny[c.id] || 0); return has(b, c) ? `<button data-id="${c.id}"><div class="pcard">${face(c, sh).replaceAll('<img ', '<img loading="lazy" decoding="async" ')}</div>${c.name}${k > 1 ? `<span class="times">×${k}</span>` : ''}${fav.replace('*', '') === c.id ? '<span class="times fav" aria-label="Your favorite">♥</span>' : ''}</button>` : `<button class="miss" data-id="${c.id}" aria-label="${RARITY[c.r]} card ${c.n}, not found yet"><div class="pcard"><div class="hole">${c.n}<span class="paws2">${pawSvg.repeat(c.r + 1)}</span></div></div>${RARITY[c.r]}</button>`; }).join('');
@@ -101,19 +101,40 @@ export function createCards(g) {
     if (calm.matches) return; const box = $('pop1'); n = g.slow ? n / 2 | 0 : n;
     for (let i = 0; i < n; i++) { const b = document.createElement('i'), a = i / n * 6.283 + Math.random() * .4, d = 120 + Math.random() * 190; b.style.background = cols[i % cols.length]; box.append(b); b.animate([{ transform: 'translate(0,0) scale(1.2) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.9) rotate(200deg)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(a) * d * 1.15}px,${Math.sin(a) * d + 60}px) scale(.1) rotate(320deg)`, opacity: 0 }], { duration: 800 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => b.remove(); }
   }
-  function cheer(r, shiny) { burst(shiny ? 46 : 12 + r * 16, shiny ? SHINE : COLS[r]); buzz(shiny || r > 1 ? [20, 40, 20, 40, 60] : r ? [20, 40, 20] : 14); if (shiny) audio.finish(); else if (r > 1) audio.play('win'); else audio.play(r ? 'unlock' : 'star', { step: 1 }); }
+  function cheer(r, shiny) { if ((shiny || r > 1) && !calm.matches) $('flash').animate([{ opacity: .85 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' }); burst(shiny ? 46 : 12 + r * 16, shiny ? SHINE : COLS[r]); buzz(shiny || r > 1 ? [20, 40, 20, 40, 60] : r ? [20, 40, 20] : 14); if (shiny) audio.finish(); else if (r > 1) audio.play('win'); else audio.play(r ? 'unlock' : 'star', { step: 1 }); }
+  // The painted chest is one short film in three parts: each knock plays the next part, and the last one bursts open.
+  // It is fetched whole and played from memory, which also works offline and in Safari. Until it is there, two stills do the job.
+  const PARTS = [0, .583, 1.146], END = 2.5, vid = $('chestV'); let reel = null, watching = 0;
+  function film() { if (calm.matches) return; reel ??= fetch('chest/open.mp4').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { vid.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); vid.load(); }).catch(() => { reel = null; }); }
+  function roll(n) { // plays part n and stops at its end
+    cancelAnimationFrame(watching); if (calm.matches || vid.readyState < 2) return false; const stop = (PARTS[n + 1] || END) - .03;
+    if (vid.currentTime < PARTS[n] - .05 || vid.currentTime > PARTS[n] + .1) vid.currentTime = PARTS[n];
+    vid.play().then(() => { if (stage === 'chest' || stage === 'busy') vid.classList.add('on'); }, () => { vid.classList.remove('on'); });
+    watching = requestAnimationFrame(function look() { if (vid.currentTime >= stop) return vid.pause(); watching = requestAnimationFrame(look); }); return true;
+  }
+  function still() { cancelAnimationFrame(watching); vid.pause(); vid.classList.remove('on'); if (vid.readyState) vid.currentTime = 0; }
   function begin() {
-    if (jar() < PRICE) return; stage = 'chest'; knocks = 0; hand = []; k = 0; $('dChest').dataset.stage = 'chest'; $('chest').className = ''; $('dealt').innerHTML = $('tray').innerHTML = ''; $('chestT').textContent = 'Tap the chest'; $('chestS').textContent = ''; $('chestMore').hidden = $('chestDone').hidden = true; $('chest').hidden = false; $('rays').className = '';
+    if (jar() < PRICE) return; still(); film(); stage = 'chest'; knocks = 0; hand = []; k = 0; $('dChest').dataset.stage = 'chest'; $('chest').className = ''; $('dealt').innerHTML = $('tray').innerHTML = $('pop1').innerHTML = ''; $('chestT').textContent = 'Tap the chest'; $('chestS').textContent = ''; $('chestMore').hidden = $('chestDone').hidden = true; $('chest').hidden = false; $('rays').className = '';
     if (!$('dChest').open) ask('dChest'); $('chest').focus({ preventScroll: true });
   }
   $('chest').onclick = () => {
-    if (stage !== 'chest') return; const c = $('chest'); buzz(12);
-    if (++knocks < 3) { audio.play('tap', { step: knocks * 3 }); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); $('chestT').textContent = knocks > 1 ? 'Once more' : 'Something moved in there'; return; }
+    if (stage !== 'chest') return; const c = $('chest'); buzz(knocks ? [14, 30, 22] : 12);
+    if (++knocks < 3) { roll(knocks - 1); audio.play('tap', { step: knocks * 3 }); c.classList.remove('shake', 'k1', 'k2'); void c.offsetWidth; c.classList.add('shake', 'k' + knocks); $('chestT').textContent = knocks > 1 ? 'Once more!' : 'It moved!'; return; }
     const r = jar() >= PRICE && step(sale()); if (!r) return $('dChest').close(); hand = r.got; label(); stage = 'busy'; for (const h of hand) for (const s of [`cards/${h.card.id}.webp`, `art/${h.card.pose}.webp`]) new Image().src = s;
-    c.classList.remove('shake'); c.classList.add('open'); audio.play('ripple'); audio.play('zoom'); burst(20, g.FABRIC); $('chestT').textContent = ''; after(720, () => { c.hidden = true; deal(); });
+    roll(2); c.classList.remove('shake', 'k1', 'k2'); c.classList.add('open'); audio.play('ripple'); audio.play('zoom'); buzz([30, 30, 60]); if (!vid.src) burst(24, ['#ffd84f', '#fff6cf', '#f7b32f', '#fff']); $('chestT').textContent = ''; after(420, fan);
   };
+  /** The three cards fly out of the light, face down, and wait a moment: a rare one already glows. */
+  function fan() {
+    const box = $('pop1'), c = $('chest').getBoundingClientRect(), o = box.getBoundingClientRect(), W = innerWidth, w = Math.min(W * .27, 128, innerHeight * .2), x0 = c.left + c.width / 2 - o.left, y0 = c.top + c.height * .42 - o.top, y1 = Math.max(w * .8 + 16, c.top - w * .5) - o.top; if (calm.matches) return gather();
+    hand.forEach((h, i) => { const d = document.createElement('div'), at = i - 1; d.className = 'pcard out'; d.style.width = w + 'px'; d.innerHTML = back(h.shiny ? 3 : h.card.r); box.append(d);
+      const go = (x, y, r, z) => `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r}deg) scale(${z})`, up = go(x0 + at * (w + 8), y1 + Math.abs(at) * 14, at * 9, 1);
+      d.animate([{ transform: go(x0, y0, at * -30, .12), opacity: 0 }, { transform: go(x0 + at * w * .35, (y0 + y1) / 2, at * -50, .55), opacity: 1, offset: .3 }, { transform: go(x0 + at * (w + 14), y1 - 22, at * 14, 1.1), offset: .72 }, { transform: up }], { duration: 640, delay: i * 130, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
+      d.animate([{ transform: up }, { transform: go(0, 0, at * 3, 1.5), opacity: 1, offset: .8 }, { transform: go(0, 0, 0, 1.6), opacity: 0 }], { duration: 300, delay: 1250, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => stage === 'busy' && audio.play('tap', { step: 4 + i * 4 }), i * 130 + 160); });
+    after(1490, gather);
+  }
+  function gather() { $('chest').hidden = true; still(); deal(); setTimeout(() => $('pop1').querySelectorAll('.out').forEach(e => e.remove()), 90); }
   function deal() { // face down first: the back already glows in the card's own colour
-    const h = hand[k]; stage = 'down'; $('dChest').dataset.stage = 'deal'; $('rays').className = ''; $('dealt').innerHTML = `<button class="flip" aria-label="Turn over card ${k + 1} of 3"><div class="pcard">${back(h.shiny ? 3 : h.card.r)}</div></button>`; $('chestT').textContent = h.shiny ? 'This one is glowing' : h.card.r > 1 ? 'Oh. Oh!' : k ? 'And the next' : 'Turn it over'; $('chestS').textContent = `${k + 1} of 3`; $('dealt').firstChild.focus({ preventScroll: true });
+    const h = hand[k]; stage = 'down'; $('dChest').dataset.stage = 'deal'; $('rays').className = ''; $('dealt').innerHTML = `<button class="flip left${2 - k}" aria-label="Turn over card ${k + 1} of 3"><div class="pcard">${back(h.shiny ? 3 : h.card.r)}</div></button>`; $('chestT').textContent = h.shiny ? 'This one is glowing' : h.card.r > 1 ? 'Oh. Oh!' : k ? 'And the next' : 'Turn it over'; $('chestS').textContent = `${k + 1} of 3`; $('dealt').firstChild.focus({ preventScroll: true });
   }
   $('dealt').onclick = () => {
     const h = hand[k], f = $('dealt').firstChild; if (!f) return;
@@ -128,20 +149,15 @@ export function createCards(g) {
     $('tray').innerHTML = hand.map((h, i) => `<div style="--i:${i}"><div class="pcard">${face(h.card, h.shiny)}</div>${h.fresh ? '<b class="tag new">New</b>' : `<b class="tag">+${h.back} <i class="treat"></i></b>`}</div>`).join('');
     $('chestT').textContent = fresh === 3 ? 'Three new cards!' : fresh ? plural(fresh, 'new card') : 'All doubles'; $('chestS').textContent = `${b ? `${plural(b, 'treat')} came back. ` : ''}${plural(n, 'treat')} in your jar.`; $('chestMore').hidden = n < PRICE; $('chestMore').innerHTML = `Open another for ${PRICE} <i class="treat"></i>`; $('chestDone').hidden = false; $(n < PRICE ? 'chestDone' : 'chestMore').focus({ preventScroll: true });
   }
+  for (const [ev, on] of [['keydown', true], ['pointerdown', false]]) addEventListener(ev, () => document.documentElement.classList.toggle('keys', on), true); // only a keyboard needs to see what is in focus here
   tap('shopGo', begin); tap('chestMore', begin); tap('chestDone', () => $('dChest').close());
-  $('dChest').addEventListener('close', () => { clearTimeout(wait); $('dealt').innerHTML = $('tray').innerHTML = $('pop1').innerHTML = ''; stage = ''; if ($('dChest').returnValue === 'ok') return; if (g.screen !== 'cards') open(); else { if (hand.length) tab = hand.at(-1).card.ed; draw(); } });
+  $('dChest').addEventListener('close', () => { clearTimeout(wait); still(); $('dealt').innerHTML = $('tray').innerHTML = $('pop1').innerHTML = ''; stage = ''; if ($('dChest').returnValue === 'ok') return; if (g.screen !== 'cards') open(); else { if (hand.length) tab = hand.at(-1).card.ed; draw(); } });
 
   /* ---------- somebody else's book ---------- */
   function visit(j) { guest = { ...j, own: j.own || {}, shiny: j.shiny || {} }; tab = EDITIONS.map(e => e.id).sort((a, b) => found(guest, b) - found(guest, a))[0]; g.show('cards'); draw(); $('cardsIn').parentNode.scrollTop = 0; }
-  tilt($('dealt')); $('chestArt').innerHTML = chestArt(g.FABRIC, 'q'); $('shopArt').innerHTML = chestArt(g.FABRIC, 's'); tap('bCards', open);
+  tilt($('dealt')); tap('bCards', open);
   const thumb = fav => { const c = CARDS.find(c => c.id === String(fav).replace('*', '')); if (!c) return null; const d = document.createElement('span'); d.className = 'pcard mini'; d.innerHTML = face(c, String(fav).endsWith('*')); return d; };
   /** The line on the win sheet: what this level brought, and how far the next chest is. */
   function row(b, n) { const j = jar(), full = j >= PRICE; b.hidden = !n && !full; b.classList.toggle('ready', full); b.innerHTML = `<i class="treat"></i><span>${n ? `+${plural(n, 'treat')}` : 'Your jar is full'}</span><span>${full ? 'Open a chest' : `${j} of ${PRICE}`}</span><span class="bar"><i style="transform:scaleX(${Math.min(1, j / PRICE)})"></i></span>`; }
   return { row, label, open, begin, visit, thumb, worth, jar, get guest() { return !!guest; }, ready: () => jar() >= PRICE };
-}
-
-function chestArt(F, id) { // the patchwork chest, drawn once
-  const quilt = (id, clip, y0, rows, k) => { let s = `<clipPath id="${id}"><path d="${clip}"/></clipPath><g clip-path="url(#${id})">`; for (let y = 0; y < rows; y++) for (let x = 0; x < 6; x++) s += `<rect x="${22 + x * 46}" y="${y0 + y * 46}" width="46" height="46" fill="${F[(x * 2 + y * 3 + k) % 8]}"/><rect x="${27 + x * 46}" y="${y0 + 5 + y * 46}" width="36" height="36" rx="6" fill="none" stroke="#fff6e0" stroke-width="2.5" stroke-dasharray="6 5"/>`; return s + '</g>'; };
-  const low = 'M22 172h276v116a22 22 0 0 1-22 22H44a22 22 0 0 1-22-22z', top = 'M22 172v-34a76 76 0 0 1 76-76h124a76 76 0 0 1 76 76v34z';
-  return `<ellipse cx="160" cy="314" rx="150" ry="14" fill="#24121f" opacity=".28"/><path d="M34 150h252v60H34z" fill="#24121f"/>${quilt(id + 1, low, 184, 3, 0)}<path d="${low}" fill="none" stroke="#24121f" stroke-width="7"/><path d="M22 172h276v18H22z" fill="#c98a1c" stroke="#24121f" stroke-width="6"/><g class="lid">${quilt(id + 2, top, 62, 3, 3)}<path d="${top}" fill="none" stroke="#24121f" stroke-width="7"/><path d="M14 154h292v24H14z" fill="#f7b32f" stroke="#24121f" stroke-width="6"/><rect x="122" y="140" width="76" height="80" rx="20" fill="#f7b32f" stroke="#24121f" stroke-width="6"/><g transform="translate(160 184) scale(1.15)" fill="#24121f">${PRINT}</g></g>`;
 }

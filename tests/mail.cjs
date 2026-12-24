@@ -17,7 +17,7 @@ run('mail', async open => {
 
   p = await open(old, M); await p.locator(call).waitFor(); await w(p, 900); await p.screenshot({ path: D + 'call.png' }); ok('returning player: mail', /You have mail/.test(await p.locator(call).textContent())); await p.click(call); await w(p, 1700); await p.screenshot({ path: D + 'news.png' });
   ok('four things, newest first, no missing pictures', await p.locator('.a-item').count() === 4 && /New levels/.test(await p.locator('.a-item >> nth=0').textContent()) && await p.evaluate(() => [...document.querySelectorAll('#aw img')].every(i => i.naturalWidth)));
-  await p.keyboard.press('Escape'); await w(p, 900); ok('Escape puts everything back', await tidy(p)); ok('marked as read', (await p.sv()).seen === '1.6.0' || (await p.sv()).seen > '1.6'); await p.reload(); await quiet(p, 'news comes once');
+  await p.keyboard.press('Escape'); await w(p, 900); ok('Escape puts everything back', await tidy(p)); ok('marked as read', +(await p.sv()).seen.split('.')[1] >= 6); await p.reload(); await quiet(p, 'news comes once');
   await p.click('#bSet'); await p.click('#mailAgain'); await w(p, 1700); ok('again from Settings, everything recent', await p.locator('.a-item').count() === 4); await p.click('.a-item'); await w(p, 900); ok('the next level opens', await p.locator('#game.on').count() === 1 && await tidy(p));
   p = await open(old, M); await p.locator(call).waitFor(); await w(p, 900); await p.click(call); await w(p, 1700); await p.click('.a-item >> nth=2'); await w(p, 500); ok('Rush opens', await p.locator('#dRush[open]').count() === 1 && await tidy(p));
 

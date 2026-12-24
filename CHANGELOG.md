@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.10.0 (2026-12-24)
+- A new treasure chest: painted, gold, with cat ears. Every tap makes it glow and rattle more, the third one bursts it open, and three cards fly out of the light. A rare one already glows before you turn it over.
+- New card backs, and a flash of light for legendary and shiny cards.
+- Lists now run to the bottom edge of the screen on iPhones.
+
 ## 1.9.1 (2026-12-24)
 - Pepper's letter about new features now waits for you: she brings it every visit until you open it. Closing her note only puts it away until next time.
 - A News button on the home screen opens her latest news whenever you like, with a red dot while there is something you haven't read.

@@ -121,7 +121,7 @@ html = html.replace('<style>', () => `${head}\n<style>`).replace('</head>', () =
 add('index.html', html);
 
 /* ---------- service worker ---------- */
-const album = dirs.album || fail('No painted album'), packs = [...(dirs.levels || fail('No levels/: run build-packs.mjs')), ...(dirs.cards || fail('No cards/')), ...dirs.art.filter(p => /-loop\.webp$/.test(p) && !/(title|joy|blep|huff)-loop/.test(p))], skip = new Set(Object.entries(icons).filter(([n]) => !['favicon-48.png', 'icon-192.png'].includes(n)).map(([, p]) => p)); // the installer reads the big ones itself
+const album = dirs.album || fail('No painted album'), packs = [...(dirs.levels || fail('No levels/: run build-packs.mjs')), ...(dirs.cards || fail('No cards/')), ...(dirs.chest || fail('No chest/')).filter(p => p.endsWith('.mp4')), ...dirs.art.filter(p => /-loop\.webp$/.test(p) && !/(title|joy|blep|huff)-loop/.test(p))], skip = new Set(Object.entries(icons).filter(([n]) => !['favicon-48.png', 'icon-192.png'].includes(n)).map(([, p]) => p)); // the installer reads the big ones itself
 const precache = [...files.keys()].filter(p => (p.startsWith('a/') || p === 'manifest.webmanifest') && !album.includes(p) && !packs.includes(p) && !skip.has(p));
 const fill = { VERSION: version, ASSETS: JSON.stringify(precache), PHOTOS: JSON.stringify(album), PHOTOS_ID: hash(...album), PACKS: JSON.stringify(packs), PACKS_ID: hash(...packs) };
 add('sw.js', (await esbuild.transform(swSource.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k] ?? fail('sw.js wants ' + k)), { minify: true, target: 'es2022' })).code);
