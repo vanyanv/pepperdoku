@@ -1,4 +1,4 @@
-import { nextStep, generate, solve } from './logic.js';
+import { answerText, colOf, nextStep, generate, solve } from './logic.js';
 import { drawPose, drawRun, painted, POSES } from './pepper.js';
 import { FABRIC, paintQuilt } from './quilt.js';
 import { audio } from './audio.js';
@@ -8,7 +8,7 @@ import { createCards } from './cardbook.js';
 import { NEWS, news, putAway, since } from './news.js';
 import { endHello, welcome } from './hello.js';
 
-const VERSION = '1.7.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.9.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -80,7 +80,7 @@ async function dailyOf(k) { // the server's dailies are kept once dealt, so a st
 // A day already begun, on another phone or before this one was erased, goes on from the guesses the server has heard.
 function heard({ n, s, trail }) {
   if (!trail?.length) return null; let miss = 0, hints = 0, finds = 0, used = { hints: 0, finds: 0 };
-  for (const [, k, c] of trail) if (k === 'h') { hints++; used.hints++; } else if (k === 'f') { finds++; used.finds++; } else if (+s[c / n | 0] !== c % n && ++miss % 3 === 0) used = { hints: 0, finds: 0 };
+  for (const [, k, c] of trail) if (k === 'h') { hints++; used.hints++; } else if (k === 'f') { finds++; used.finds++; } else if (colOf(s, c / n | 0) !== c % n && ++miss % 3 === 0) used = { hints: 0, finds: 0 };
   const losses = miss / 3 | 0; return { st: '0'.repeat(n * n), log: trail, ms: trail.at(-1)[0], treats: 3 - miss % 3, losses, turn: losses ? nextTurn(0, n) : 0, hints, finds, used };
 }
 function streak() { let k = dayNo(dayKey()), c = 0; const has = n => S.daily[new Date(n * 864e5).toISOString().slice(0, 10)]; if (!has(k)) k--; while (has(k)) { c++; k--; } return c; }
@@ -246,7 +246,7 @@ function stash() {
   if (G.won) return drop();
   let st = ''; for (let i = 0; i < G.st.length; i++) st += G.bad[i] ? 3 : G.st[i];
   if (!/[1-4]/.test(st) && key !== 'd' && !(G.hints || G.finds || G.losses || G.treats < 3 || G.log?.length || elapsed() > 2000)) return drop(); // anything spent stays spent, also on an empty board
-  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, clean: [...G.clean].join(''), losses: G.losses, used: G.used, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
+  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, clean: answerText(G.clean), losses: G.losses, used: G.used, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
   const old = Object.keys(S.cur).filter(k => /^[rl]./.test(k)); if (old.length > 30) delete S.cur[old.find(k => k !== key)];
 }
 async function play(i = S.lvl) {
@@ -275,7 +275,7 @@ function place(i, ev = [], sure) {
   if (!sure && now() < G.hush) { for (const [j, v, b] of ev.reverse()) { G.st[j] = v; G.bad[j] = b; } wake(200); return commit([]); } // a burst of taps can't cost more than one treat
   if (R && !timeLeft()) return timeUp();
   G.hint = null; const n = G.n, y = i / n | 0, x = i % n, t = now(); note('p', cellOf(G.turn, n, i));
-  if (+G.s[y] !== x) {
+  if (colOf(G.s, y) !== x) {
     put(i, 1, [], 480, 1); G.hush = t + 600; G.treats--; G.oops = { i, t }; G.shake = t + 300; audio.play('wrong'); setTimeout(() => audio.play('treat'), 160); buzz([30, 40, 50]);
     pepper.feel('grump', 1.6); treats(); paws(); $('bUndo').disabled = !G.hist.length; saveNow(); if (!G) return; message(G.treats ? 'Not there. That cost a treat.' : ''); say(`Wrong square. ${G.treats} treats left.`); wake(700);
     if (G.treats) setTimeout(coach, 900); else { const g = G; G.lost = true; runClock(false); setTimeout(() => { if (G === g) lose(); }, 750); } return;
@@ -293,8 +293,8 @@ function undo() { if (over() || !G.hist.length) return; clearHint(); const ev = 
 const slipped = () => G.treats < 3 || G.losses || G.hints || G.finds;
 const rowOf = i => cellOf(G.turn, G.n, i) / G.n | 0; // in the level's own rows, so a turned board keeps them
 function cleanFrom({ clean, log }) {
-  if (typeof clean === 'string') return clean.split('').forEach(y => { if (+y < G.n) G.clean.add(+y); });
-  for (const e of Array.isArray(log) ? log : []) { const c = e?.[2]; if (e?.[1] !== 'p' || +G.own.s[c / G.n | 0] !== c % G.n) break; G.clean.add(c / G.n | 0); } // an older save: its guesses tell, up to the first slip
+  if (typeof clean === 'string') return clean.split('').forEach(y => { y = parseInt(y, 36); if (y < G.n) G.clean.add(y); });
+  for (const e of Array.isArray(log) ? log : []) { const c = e?.[2]; if (e?.[1] !== 'p' || colOf(G.own.s, c / G.n | 0) !== c % G.n) break; G.clean.add(c / G.n | 0); } // an older save: its guesses tell, up to the first slip
   if (!slipped()) G.st.forEach((v, i) => { if (v === 2) G.clean.add(rowOf(i)); });
 }
 function paws() {
@@ -341,7 +341,7 @@ function coach() { // the very first level teaches itself
 let rolling = false;
 function find() {
   if (over() || rolling || R) return; if (!left('finds')) return none('finds'); clearHint(); rolling = true; audio.play('ball', { yes: true }); pepper.feel('shock', .9); message('The 8-ball is looking for her…'); const g = G;
-  setTimeout(() => { rolling = false; if (G !== g || over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + +G.s[y]] !== 2); const y = rows[Math.random() * rows.length | 0]; S.finds--; G.finds++; G.used.finds++; note('f'); tools(); people.changed(); place(y * G.n + +G.s[y], [], true); }, 640);
+  setTimeout(() => { rolling = false; if (G !== g || over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + colOf(G.s, y)] !== 2); const y = rows[Math.random() * rows.length | 0]; S.finds--; G.finds++; G.used.finds++; note('f'); tools(); people.changed(); place(y * G.n + colOf(G.s, y), [], true); }, 640);
 }
 
 /* touch, mouse and keyboard */
@@ -458,7 +458,7 @@ let winT = 0;
 function win() {
   if (R) return cleared();
   G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)), g = G; let pic = null, best = false; const had = cards.worth(); let earn = '', fresh7 = false, pts = 0;
-  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && +G.own.s[e[2] / G.n | 0] !== e[2] % G.n).length, help = G.hints + G.finds; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, miss + help); }
+  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length, help = G.hints + G.finds; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, miss + help); }
   if (G.mode === 'j') { best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0); if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; } }
   if (G.mode === 'd' && !S.daily[G.id]) {
     earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak();
@@ -504,7 +504,7 @@ $('winShare').onclick = async () => { const r = S.daily[G.id], t = `PepperDoku d
 // Only losing brings new treats, and then the board comes back turned.
 function restart() {
   const { mode, id, n, own, hints, finds, log, losses, treats, used, turn, clean } = G, lost = treats <= 0;
-  const keep = { st: '0'.repeat(n * n), hints, finds, log, clean: [...clean].join(''), ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn }) };
+  const keep = { st: '0'.repeat(n * n), hints, finds, log, clean: answerText(clean), ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn }) };
   delete S.cur[G.slot]; clockOn = false; G = null; start(mode, id, own, keep); save();
 }
 $('loseAgain').onclick = () => { $('dLose').close('ok'); if (G.mode !== 'e') return restart(); delete S.cur.e; clockOn = false; G = null; playEndless(true); };
