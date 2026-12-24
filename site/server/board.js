@@ -1,12 +1,13 @@
 // The daily leaderboard. Players are a random key kept in their browser; only its hash is stored.
 // A time counts when the run was started here, the moves replay to the right answer, and the clock adds up.
 import { randomBytes } from 'node:crypto';
-import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, readBody, tally } from './shared.js';
+import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, readBody, solvedHow, tally } from './shared.js';
 
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
 import { DEAR, FIND, HINT, RULE, SLIP, penalty, pointsBy } from '../../game/points.js';
 import { bookOf, earned, favourite } from '../../game/cards.js';
+import { longest } from '../../game/ranks.js';
 
 const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120;
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
@@ -78,8 +79,11 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   const shelf = a => bookOf(a.save.cards || {}, Math.min(treats(a), earned(a.save)));
   async function cardbook(name) {
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
-    const [a] = await sql`select p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
-    a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a); return { name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
+    const [a] = await sql`select p.pid, p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
+    a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a), whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), most) : 0;
+    const [{ rank }] = await sql`select count(*)::int + 1 as rank from players q join accounts b on b.pid = q.pid where q.name is not null and q.points > ${a.points}`, days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
+    // naps and Rush are counted on the phone, so they are capped at what somebody could have done
+    return { how: await solvedHow(sql, a.pid), rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * Math.ceil((now() - a.at) / DAY)), rush: whole(a.save.rushBest, 60), name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
   }
   async function favourites(rows) { // the card next to each name. Very large saves are skipped to keep the leaderboard quick
     const all = await sql`select p.name, p.levels, jsonb_build_object('cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;

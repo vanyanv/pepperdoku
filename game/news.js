@@ -7,6 +7,8 @@ const $ = id => document.getElementById(id);
 export const NEWS = [
   { v: '1.14.0', title: 'No peeking!', items: [
     { name: 'Find me by yourself', text: 'A hint now halves a level’s points, and the 8-ball leaves just a quarter. The buttons show the cost first.', go: 'Play a level', button: 'bPlay', color: '#f7b32f', pic: 'trophy.webp' }] },
+  { v: '1.13.0', title: 'I’ve been keeping score', items: [
+    { name: 'How you’re doing', text: 'I have a title for you, and a paw that fills up when you find me without help.', go: 'See my page', button: 'bStats', color: '#ab9df0', pic: 'trophy.webp' }] },
   { v: '1.9.0', title: 'I found bigger beds', items: [
     { name: 'New levels 50 to 200', text: 'Small quilts, then big ones, up to 11 by 11 at level 200. Harder, too.', go: 'Play a level', button: 'bPlay', color: '#7fcbed', pic: 'quilt' }] },
   { v: '1.7.0', title: 'I’m on cards now', items: [

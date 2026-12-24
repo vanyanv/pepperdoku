@@ -61,7 +61,7 @@ export function createAccount(g) {
   })().catch(() => { }).finally(() => { counting = null; show(); });
 
   /* ---------- progress ---------- */
-  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, cards: s.cards });
+  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, rushBest: s.rush.best, fast: s.fast, cards: s.cards });
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
@@ -72,7 +72,7 @@ export function createAccount(g) {
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
     s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
-    s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.cards = books(s.cards, obj(k.cards));
+    s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.rush.best = Math.max(s.rush.best, whole(k.rushBest, 0)); s.fast = join(s.fast, obj(k.fast), (a, b) => Math.min(whole(a, 1e12), whole(b, 1e12))); s.cards = books(s.cards, obj(k.cards));
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
     for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
   }
@@ -86,7 +86,7 @@ export function createAccount(g) {
   })().catch(() => { }).finally(() => { syncing = null; });
   const changed = (wait = 1200) => { if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
-  function take(j) { const A = S().acct; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  function take(j) { const A = S().acct; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   async function refresh() { if (!on()) return; try { await post(); await count(); take(await account({ do: 'me', rev: S().acct.rev })); await sync(); saveNow(); show(); g.labels(); } catch { } }
   const all = () => { post(); if (on()) { count(); sync(); } };
 
@@ -110,7 +110,7 @@ export function createAccount(g) {
     $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
   }
   function person(r) { // a name on the overall board opens that player's cards
-    if (tab !== 'all') return el('span', r.name, 'who'); const b = el('button', null, 'who'), c = r.fav && g.card(r.fav); if (c) b.append(c); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, see their Pepper cards`);
+    if (tab !== 'all') return el('span', r.name, 'who'); const b = el('button', null, 'who'), c = r.fav && g.card(r.fav); if (c) b.append(c); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, see how they’re doing`);
     b.onclick = async () => { audio.play('button'); if (b.disabled) return; b.disabled = true; const my = asks; try { const j = await talk(`${API}?book=${encodeURIComponent(r.name)}`); if (my === asks && g.screen === 'leaders') g.visit(j); } catch (e) { if (my === asks && g.screen === 'leaders') toast(why(e), 4000); } b.disabled = false; }; return b;
   }
   async function standings() {
@@ -131,7 +131,7 @@ export function createAccount(g) {
   // One patch of quilt per step, and Pepper reacts to what is being typed.
   let step = '', email = '', isNew = false, busy = false, resend = 0, after = null, either = null, sure = 0; // either: runs when the sheet closes, signed in or not
   const STEPS = {
-    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign up or log in, and your levels, cards and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New or coming back, it’s the same step. No password, and other players only ever see your nickname and your Pepper cards.' },
+    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign up or log in, and your levels, cards and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New or coming back, it’s the same step. No password, and other players only ever see your nickname, your scores and your Pepper cards.' },
     code: { f: '#7fcbed', cat: 'mail', h: 'You’ve got mail', p: () => `Pepper carried 6 digits to ${email}`, label: 'The 6 digits', go: 'Let me in', note: 'Nothing there? Check the junk folder.' },
     name: { f: '#f7aecb', cat: 'hat', h: 'What should we call you?', p: 'This is the name on the leaderboard.', label: 'Your nickname', go: 'That’s me' },
     party: { f: '#bfda4b', cat: 'party', h: () => `Hi, ${S().me.name}!`, p: () => isNew ? 'Your progress is safe with Pepper now.' : 'Welcome back. Everything you’ve done is here.', go: 'Let’s play' },
@@ -150,17 +150,12 @@ export function createAccount(g) {
     $('steps').hidden = to === 'me' || (at > 1 && !isNew); $('steps').innerHTML = order.map((_, i) => `<i class="${i < at ? 'y' : i === at ? 'at' : ''}"></i>`).join('');
     $('meAsk').hidden = !asks; $('meL').textContent = T.label || ''; $('digits').hidden = to !== 'code'; input.value = to === 'email' ? email : to === 'name' ? S().me.name : '';
     Object.assign(input, { type: to === 'email' ? 'email' : 'text', inputMode: to === 'email' ? 'email' : to === 'code' ? 'numeric' : 'text', autocomplete: to === 'email' ? 'email' : to === 'code' ? 'one-time-code' : 'nickname', maxLength: to === 'email' ? 200 : to === 'code' ? 7 : 14, autocapitalize: to === 'name' ? 'words' : 'off', placeholder: to === 'email' ? 'you@example.com' : '' });
-    $('meFacts').hidden = to !== 'me'; $('meMore').hidden = !['code', 'me'].includes(to); $('meA').hidden = false; $('meC').hidden = to !== 'me'; sure = 0;
+    $('meMore').hidden = !['code', 'me'].includes(to); $('meA').hidden = false; $('meC').hidden = to !== 'me'; sure = 0;
     if (to === 'code') { $('meA').textContent = 'Use another email'; $('meB').textContent = 'Send a new code'; }
-    if (to === 'me') { $('meA').textContent = 'Change nickname'; $('meB').textContent = 'Sign out'; $('meC').textContent = 'Delete my account'; facts(); }
+    if (to === 'me') { $('meA').textContent = 'Change nickname'; $('meB').textContent = 'Sign out'; $('meC').textContent = 'Delete my account'; }
     digits(); pose(cat, T.cat); if (!calm.matches) stage.animate([{ transform: 'rotateX(80deg) scale(.94)' }, { transform: 'rotateX(-10deg) scale(1.02)', offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
     if (asks) input.focus({ preventScroll: true }); else $('meGo').focus({ preventScroll: true });
     if (to === 'party') { audio.play('win'); g.buzz([20, 50, 40]); confetti(); setTimeout(() => step === 'party' && hop(1.4), 350); }
-  }
-  function facts() {
-    const A = S().acct, days = Object.keys(S().daily).map(k => Date.parse(k) / 864e5).sort((a, b) => a - b); let run = 0, long = 0; days.forEach((d, i) => { run = d === days[i - 1] + 1 ? run + 1 : 1; long = Math.max(long, run); });
-    const F = [[num(A.points), 'Points'], [A.points && S().me.name ? num(A.rank) : 'None', 'Place'], [num(S().lvl), 'Levels done'], [A.best ? clock(A.best) : 'None', 'Best daily'], [num(long), 'Longest streak'], [num(S().naps), 'Naps found']];
-    $('meFacts').replaceChildren(...F.map(([a, b]) => { const d = el('div'); d.append(el('b', a), b); return d; }));
   }
   function digits() { const v = input.value.replace(/\D/g, '').slice(0, 6); $('digits').replaceChildren(...Array.from({ length: 6 }, (_, i) => el('i', v[i] || '', i === v.length ? 'at' : v[i] ? 'y' : ''))); }
   function wrong(t) { $('meErr').textContent = t; if (step === 'code') { input.value = ''; digits(); } face('puzzled'); audio.play('wrong'); g.buzz([30, 40, 30]); if (!calm.matches) $('meAsk').animate([{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-5px)' }, { transform: 'none' }], { duration: 300 }); input.focus({ preventScroll: true }); }
@@ -183,7 +178,7 @@ export function createAccount(g) {
   }
   $('meForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
   const close = () => { if ($('dMe').open) $('dMe').close(); };
-  function open(then, whatever) { if (!API) return; after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh().then(() => { if (step === 'me' && $('dMe').open) facts(); }); } }
+  function open(then, whatever) { if (!API) return; after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh(); } }
   $('dMe').addEventListener('close', () => { step = ''; input.blur(); show(); if (g.screen === 'leaders') standings(); const f = either; either = null; f?.(); });
   tap('meA', () => { if (step === 'code') go('email'); else { isNew = false; go('name'); } });
   tap('meB', async () => {
@@ -203,9 +198,9 @@ export function createAccount(g) {
   vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
 
   if (API) {
-    $('bMe').hidden = $('bLead').hidden = false; $('menu').classList.add('api'); tap('bMe', () => open()); tap('bLead', () => leaders('all')); tap('rankGo', () => open(() => leaders(tab)));
+    $('bMe').hidden = $('bLead').hidden = false; $('menu').classList.add('api'); tap('bMe', () => on() && S().me.name ? g.stats() : open()); tap('bLead', () => leaders('all')); tap('rankGo', () => open(() => leaders(tab)));
     $('rankTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tab = v; tabs(); } };
     addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500);
   }
-  return { api: !!API, on, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, open, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+  return { api: !!API, on, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
 }

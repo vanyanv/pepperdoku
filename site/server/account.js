@@ -1,7 +1,7 @@
 // Player accounts. Neon Auth emails a one-time code and checks it; this keeps the session, the saved
 // game and the link to the player's leaderboard entry. Only the nickname is ever shown to others.
 import { randomBytes } from 'node:crypto';
-import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, lookOf, nickname, readBody, tally } from './shared.js';
+import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, lookOf, nickname, readBody, solvedHow, tally } from './shared.js';
 import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
 import { troubleKey } from './mail.js';
 
@@ -32,7 +32,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     const [t] = await sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`;
     const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
     const [k] = rev === a.rev ? [] : await sql`select save from accounts where uid = ${a.uid}`;
-    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(k ? { save: k.save } : {}) };
+    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, how: await solvedHow(sql, a.pid), ...(k ? { save: k.save } : {}) };
   }
   const doing = {
     async code(req, b) {
