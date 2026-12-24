@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 1.17.0 (2026-12-24)
+## 1.19.0 (2026-12-24)
 - PepperDoku can now be built as an iPhone app. It holds the whole game, so levels open without a connection, and it has real taps you can feel, the iPhone's own share sheet, a daily nap reminder you can switch on, and a second copy of your progress in case iOS clears the first. Deleting the app deletes both, so sign up to keep it.
 - Report a nickname, or hide a player from your leaderboard. Tap a name to do either. Hidden players can be brought back in Settings.
 - The chance of each kind of card is shown next to the chest.
@@ -12,6 +12,10 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Privacy and Support pages, linked from Settings.
 - A nickname that was taken away can't be picked again.
 - Saving a card as a picture no longer says it worked when it didn't.
+
+## 1.18.0 (2026-12-24)
+- Looking after the leaderboard: the private page now also reads how each player finds their Peppers, and points out who may be copying answers from somewhere else. It never holds a score back by itself, because a very good player can look unusual too.
+- For this the server keeps when and where each Pepper was found, next to the time it already kept.
 
 ## 1.16.1 (2026-12-24)
 - iPhone: the sheet at the end of a level, and every other one, slides in from below again. In Safari it jumped to the top of the screen first.
