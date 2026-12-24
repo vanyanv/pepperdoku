@@ -36,7 +36,7 @@ const PICS = {
 
 let live = null; // only one letter at a time
 
-// With `now`, the letter opens straight away, without her carrying it in first. `read` runs once the player has opened or waved it away.
+// With `now`, the letter opens straight away, without her carrying it in first. `read` runs once the player has opened it: a letter only put away comes back next visit.
 function deliver(ctx, { call, label, letter, now, read = () => { } }) {
   live?.();
   const { audio } = ctx, home = $('home'), pet = $('pet'), lean = $('lean1'), menu = $('menu'), still = ctx.calm || ctx.slow > 1;
@@ -81,8 +81,8 @@ function deliver(ctx, { call, label, letter, now, read = () => { } }) {
       x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 700, fill: 'backwards' });
     }
     box.querySelector('.a-open').onclick = () => open(cat, ok);
-    x.onclick = () => { play('tap'); read(); stop(true); };
-    listen(document, 'keydown', e => { if (e.key === 'Escape' && !dlg && !document.querySelector('dialog[open]')) { read(); stop(true); } });
+    x.onclick = () => { play('tap'); stop(true); };
+    listen(document, 'keydown', e => { if (e.key === 'Escape' && !dlg && !document.querySelector('dialog[open]')) stop(true); });
     for (const el of [menu, $('bMe')]) listen(el, 'click', () => { if (!dlg) stop(); }, { capture: true }); // picked something else: she lets them go
   })();
 
