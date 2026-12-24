@@ -5,6 +5,8 @@ const $ = id => document.getElementById(id);
 /* What each version brought, newest first. For a new version, add an entry on top: the button is what "try it" presses on the
    home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper. */
 export const NEWS = [
+  { v: '1.7.0', title: 'I’m on cards now', items: [
+    { name: 'Pepper cards', text: `15 treats open a chest with 3 cards of me, some shiny.${Date.now() < new Date(2027, 0, 7) ? ' Christmas ones until January 6!' : ''}`, go: 'Open my cards', button: 'bCards', color: '#c9b3f0', pic: 'cards' }] },
   { v: '1.5.0', title: 'Pepper has been busy', items: [
     { name: 'Pepper Rush', text: 'Clear as many quilts as you can in 3 minutes. I’ll time you.', go: 'Play Rush', button: 'bRush', color: '#7ed6a5', pic: 'rush' },
     { name: 'Pet Pepper', text: 'Stroke me on the home screen. Careful with the belly.', go: 'Pet me', button: 'hero1', color: '#f7aecb', pic: 'pet' },
@@ -25,6 +27,7 @@ const PICS = {
   rush: '<path d="M27 5h10v9H27zM48 13l6 6" fill="#24121f" stroke="#24121f" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="22" fill="#fff6e0" stroke="#24121f" stroke-width="5"/><path d="M32 36V20a16 16 0 0 1 13.900 24z" fill="#dc2f45"/><circle cx="32" cy="36" r="3.500" fill="#24121f"/>',
   pet: `<path d="M12 40c-5-9-1-14 4-10l6 6V15c0-6 8-6 8 0v13-17c0-6 8-6 8 0v17-14c0-6 8-6 8 0v16-9c0-5 7-5 7 0v16c0 12-7 21-19 21-10 0-16-6-22-18z" fill="#fff6e0" stroke="#24121f" stroke-width="4" stroke-linejoin="round"/><path d="${HEART}" transform="translate(36 42) scale(.72)" fill="#dc2f45"/>`,
   paws: paw(19, 43, .52, '#fff6e0', -14) + paw(44, 41, .52, '#fff6e0', 12) + paw(32, 18, .52, '#fff6e0'),
+  cards: `<g stroke="#24121f" stroke-width="4"><rect x="9" y="12" width="29" height="41" rx="5" transform="rotate(-12 23 32)" fill="#dc2f45"/><rect x="25" y="11" width="30" height="43" rx="5" transform="rotate(9 40 32)" fill="#fff6e0"/></g>${paw(40, 34, .5, '#24121f', 9)}`,
   '': `<path d="${HEART}" transform="translate(32 34) scale(1.700)" fill="#dc2f45" stroke="#fff6e0" stroke-width="2"/>`
 };
 

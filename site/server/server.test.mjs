@@ -5,6 +5,7 @@ import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'o
 import { accounts } from './account.js';
 import { board, answer, oddity } from './board.js';
 import { solve } from '../../game/logic.js';
+import { bookOf } from '../../game/cards.js';
 import { mailer } from './mail.js';
 import { generateKeyPairSync, sign } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
@@ -93,6 +94,18 @@ await as({ do: 'delete' }, one); ok('deleting removes everything', (await sql`se
 }
 ip = '5.5.5.5'; for (let i = 0; i < 6; i++) await as({ do: 'code', email: 'bo@example.com' }); ok('one address gets 5 codes an hour', sent.filter(x => x.startsWith('bo')).length === 5);
 for (let i = 0; i < 12; i++) { ip = '6.6.6.' + i; r = await as({ do: 'code', email: `p${i}@example.com` }); } ok('a daily cap protects the mail account', r.s === 429 && /tomorrow/.test(r.error), r);
+// Pepper cards: other players' books
+{ const seed = '0123456789abcdef', book = async n => (await b.GET(new Request('http://x/api/board?book=' + encodeURIComponent(n), { headers: { 'x-forwarded-for': '7.7.9.2' } }))).json(), put = async save => sql`update accounts set save = ${JSON.stringify(save)}::jsonb where email = 'fan@example.com'`, count = o => Object.values(o).reduce((s, v) => s + v, 0);
+  const fan = {}, before = ip; ip = '7.7.9.3'; await as({ do: 'enter', email: 'fan@example.com', otp: '123456' }, fan); await as({ do: 'name', name: 'Card Fan' }, fan); ip = before; await sql`update players set points = 40 where name = 'Card Fan'`;
+  const stars = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i, 3])), mine = bookOf({ seed, log: 'xxc' }), one = Object.keys(mine.own)[0];
+  await put({ stars, cards: { seed, log: 'xxc', fav: one }, daily: {}, secret: 'hush' }); r = await book('Card Fan');
+  ok('a card book opens by nickname, with nothing else in it', r.name === 'Card Fan' && JSON.stringify([r.own, r.shiny, r.fav]) === JSON.stringify([mine.own, mine.shiny, one]) && !/hush|example|seed|pid/.test(JSON.stringify(r)), r);
+  ok('the favorite shows on the board', (await get('day=' + d3 + '&span=all')).rows.find(x => x.name === 'Card Fan').fav === one);
+  await put({ stars, cards: { seed, log: 'x'.repeat(50), fav: 'throne*' } }); r = await book('Card Fan'); ok('chests without the treats for them do not count', count(r.own) + count(r.shiny) < 30, r);
+  await put({ stars: Object.fromEntries(Array.from({ length: 15000 }, (_, i) => [i, 3])), cards: { seed, log: 'x'.repeat(3000) } }); r = await book('Card Fan'); ok('nor treats this server cannot have seen earned', count(r.own) + count(r.shiny) < 400, r);
+  for (const cards of [null, 7, [], { seed: 'x', log: 'x' }, { seed, log: 5 }, { seed, log: 'qq??', fav: {} }, { seed, log: 'x', fav: { toString: null } }, { seed: { toString: null }, log: 'x', fav: 'roof' }]) { await put({ cards }); r = await book('Card Fan'); ok('a broken book is an empty one ' + JSON.stringify(cards), r.name === 'Card Fan' && (cards?.log === 'x' && cards.seed === seed || !count(r.own)) && !r.fav, r); ok('and the board still loads', !!(await get('day=' + d3 + '&span=all')).rows.length); }
+  await put({ cards: { seed, log: 'm07', fav: 'roof' } }); ok('a favorite nobody could have paid for shows nowhere', !(await get('day=' + d3 + '&span=all')).rows.find(x => x.name === 'Card Fan').fav && !(await book('Card Fan')).fav);
+  ok('nobody by that name', !!(await book('Nobody')).error); ok('junk name refused', !!(await book('x'.repeat(50))).error && !!(await book('')).error); }
 ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: 'start', key: K('c'), day: d2 }); ok('flood is slowed', last.s === 429);
 // dailies dealt by the server
 { const D = '2027-01-10'; T = Date.parse(D + 'T10:00:00Z'); const L = board({ sql, days: async () => list, now: () => T, session: acc.session, since: '2027-01-01' }), P = K('9'), hour = 36e5;
