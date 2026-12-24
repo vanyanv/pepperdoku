@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, lookOf, nickname, readBody, solvedHow, tally } from './shared.js';
 import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
 import { troubleKey } from './mail.js';
+import { chests } from './chests.js';
 
 const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 800_000;
 const cookie = (v, age) => `${COOKIE}=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
@@ -18,7 +19,7 @@ export function tidy(save) {
 }
 
 export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = 50, person = async () => true, unsure = 15 }) {
-  const limit = limiter({ sql, salt, now });
+  const limit = limiter({ sql, salt, now }), book = chests({ sql, now });
   const token = req => { const m = /(?:^|;\s*)pd=([0-9a-f]{64})(?:;|$)/.exec(req.headers.get('cookie') || ''); return m ? hash('session:' + m[1]) : ''; };
   /** Who is signed in on this request, or null. */
   async function session(req) {
@@ -70,6 +71,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
         await sql`with s as (delete from scores where pid = ${dev} returning *) insert into scores (pid, day, ms, misses, hints, finds, total, at, odd)
                   select ${a.pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at, s.odd from s left join runs r on r.pid = ${a.pid} and r.day = s.day left join runs o on o.pid = ${dev} and o.day = s.day
                   where r.at is null or r.at = o.at or jsonb_array_length(r.trail) = 0 on conflict do nothing`; // guesses the account already made that day stand: a fresh start as a guest can't replace them
+        await sql`update players p set luck = d.luck, old = d.old, steps = d.steps from players d where p.pid = ${a.pid} and d.pid = ${dev} and d.luck is not null and not exists (select 1 from accounts where pid = ${a.pid} and coalesce(save->'cards'->>'log', '') <> '')`; // the chests a guest opened move along, unless the account already has a card book
         await sql`update players set name = coalesce(name, (select name from players where pid = ${dev})) where pid = ${a.pid}`;
         await sql`delete from players where pid = ${dev}`; await tally(sql, a.pid);
       }
@@ -85,7 +87,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     async sync(req, b) { // saves only on top of the version this device last saw, so two phones never overwrite each other
       const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev) || Math.abs(b.rev) > 2e9) throw new Refuse('bad save'); await limit(null, 'sync:' + a.uid, 60 * MINUTE, 400);
       const [r] = await sql`update accounts set save = ${JSON.stringify(tidy(b.save))}::jsonb, rev = rev + 1 where uid = ${a.uid} and rev = ${b.rev} returning rev`;
-      if (r) return { ok: true, rev: r.rev };
+      if (r) { await book.seen(a.pid, b.save.cards?.log); return { ok: true, rev: r.rev }; }
       const [k] = await sql`select save, rev from accounts where uid = ${a.uid}`; return { ok: false, rev: k.rev, save: k.save };
     },
     async out(req) { const t = token(req); if (t) await sql`delete from sessions where token = ${t}`; return { ok: true, cookie: cookie('', 0) }; },

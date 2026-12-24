@@ -1,6 +1,6 @@
 // Pepper cards on the page: the treat jar, chests, the card book, the big card you can tilt, and other players' books.
 // cards.js decides what is in a chest; this file only shows it.
-import { CARDS, EDITIONS, MAKE, PRICE, RARITY, bookOf, earned, favourite, makeStep, newSeed, onSale, setOf, take } from './cards.js';
+import { CARDS, EDITIONS, MAKE, PRICE, RARITY, bookOf, earned, favourite, hasSeeds, makeStep, newSeed, onSale, seedFor, setOf, take } from './cards.js';
 
 const PRINT = '<ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5"/><ellipse cx="-6.5" cy="-15" rx="5.5" ry="8"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5"/>';
 const pawSvg = '<svg viewBox="-26 -26 52 50" aria-hidden="true">' + PRINT + '</svg>';
@@ -15,12 +15,12 @@ export function createCards(g) {
   const { $, audio, toast, saveNow, pose, calm, tap, buzz, ask } = g, S = () => g.state;
   const worth = () => { const s = S(); return earned({ stars: s.stars, daily: s.daily, late: s.late, won: s.endless.won, rushed: s.rushed }); };
   let memo = null, memoOf = null;
-  const book = () => { const k = S().cards.seed + S().cards.log; if (memoOf !== k) { memo = bookOf(S().cards); memoOf = k; } return memo; };
+  const book = () => { const C = S().cards, k = `${C.seed} ${C.from} ${C.keys} ${C.log}`; if (memoOf !== k) { memo = bookOf(S().cards); memoOf = k; } return memo; };
   const jar = () => { const b = book(); return Math.max(0, worth() + b.back - b.spent); };
   const has = (b, c) => b.own[c.id] || b.shiny[c.id], found = (b, ed) => setOf(ed).filter(c => has(b, c)).length;
   const sale = () => onSale(g.dayKey()), name = ed => EDITIONS.find(e => e.id === ed).name;
   function step(s) { // written down before anything is shown, so closing the game half way loses nothing
-    const C = S().cards, had = { ...C }; C.seed ||= newSeed(); const b = bookOf(C), r = take(b, C.seed, s); if (!r) return null; C.log += s; const kept = saveNow(); if (S().cards !== C) return null; if (!kept) { Object.assign(C, had); toast('This browser is not saving right now, so the treats stay in your jar.', 5000); return null; } memoOf = null; g.changed(); return r; // saving can find that another tab has moved on
+    const C = S().cards, had = { ...C }; C.seed ||= newSeed(); const b = bookOf(C), r = take(b, C, s); if (!r) return null; C.log += s; const kept = saveNow(); if (S().cards !== C) return null; if (!kept) { Object.assign(C, had); toast('This browser is not saving right now, so the treats stay in your jar.', 5000); return null; } memoOf = null; g.changed(); return r; // saving can find that another tab has moved on
   }
 
   /* ---------- the card book ---------- */
@@ -113,8 +113,13 @@ export function createCards(g) {
     watching = requestAnimationFrame(function look() { if (vid.currentTime >= stop) return vid.pause(); watching = requestAnimationFrame(look); }); return true;
   }
   function still() { cancelAnimationFrame(watching); vid.pause(); vid.classList.remove('on'); if (vid.readyState) vid.currentTime = 0; }
-  function begin() {
-    if (jar() < PRICE) return; still(); film(); stage = 'chest'; knocks = 0; hand = []; k = 0; $('dChest').dataset.stage = 'chest'; $('chest').className = ''; $('dealt').innerHTML = $('tray').innerHTML = $('pop1').innerHTML = ''; $('chestT').textContent = 'Tap the chest'; $('chestS').textContent = ''; $('chestMore').hidden = $('chestDone').hidden = true; $('chest').hidden = false; $('rays').className = '';
+  /** On the website the server decides what is in a chest. The seeds for the next ones are nearly always here already. */
+  const filled = () => !g.server() || hasSeeds(S().cards) && !!seedFor(S().cards, book().chests);
+  let asking = false;
+  async function begin() {
+    if (jar() < PRICE || asking) return;
+    if (!filled()) { asking = true; const late = setTimeout(() => toast('Pepper is filling your chest…', 2500), 500); await g.fill(); clearTimeout(late); asking = false; if (!filled()) return toast('Pepper needs a connection to fill this chest. Your treats stay in the jar.', 5000); label(); if (g.screen !== 'cards') return; }
+    still(); film(); stage = 'chest'; knocks = 0; hand = []; k = 0; $('dChest').dataset.stage = 'chest'; $('chest').className = ''; $('dealt').innerHTML = $('tray').innerHTML = $('pop1').innerHTML = ''; $('chestT').textContent = 'Tap the chest'; $('chestS').textContent = ''; $('chestMore').hidden = $('chestDone').hidden = true; $('chest').hidden = false; $('rays').className = '';
     if (!$('dChest').open) ask('dChest'); $('chest').focus({ preventScroll: true });
   }
   $('chest').onclick = () => {

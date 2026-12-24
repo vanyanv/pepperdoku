@@ -10,6 +10,12 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - From the daily of December 26, a hint or a wrong guess adds 2 minutes and the 8-ball 4.
 - Points already earned stay, also for levels still waiting on a phone to be counted.
 
+## 1.15.0 (2026-12-24)
+- The server now fills the chests, so luck is the same for everyone. The cards you already have stay as they are.
+- The next 20 chests or more are always on your phone, so they still open without a connection. After that, Pepper needs to be online once to fill new ones.
+- Christmas chests end with Christmas for everyone. One opened offline in time still counts when it arrives by January 19.
+- A letter from Pepper about levels and points from December 29.
+
 ## 1.14.0 (2026-12-24)
 - The leaderboard is looked after. An overall score made at a pace no person plays waits until somebody has had a look, as daily times already did. Its player still sees it, with a note that Pepper is double-checking.
 - Nicknames that don't belong on the leaderboard can be taken away. The player is then asked for a new one and keeps everything else.
