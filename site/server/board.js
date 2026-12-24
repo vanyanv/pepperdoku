@@ -1,16 +1,17 @@
 // The daily leaderboard. Players are a random key kept in their browser; only its hash is stored.
 // A time counts when the run was started here, the moves replay to the right answer, and the clock adds up.
 import { randomBytes } from 'node:crypto';
-import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, levelPoints, limiter, readBody, solvedHow, tally } from './shared.js';
+import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, readBody, solvedHow, tally } from './shared.js';
 
 import { review } from './review.js';
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
+import { DEAR, FIND, HINT, RULE, SLIP, WEEK_BEST, levelPoints, penalty, pointsBy } from '../../game/points.js';
 import { earned, favourite } from '../../game/cards.js';
 import { longest } from '../../game/ranks.js';
 import { chests } from './chests.js';
 
-const PENALTY = 20000, MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120;
+const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120;
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
 export const dayNo = k => { if (typeof k !== 'string') return NaN; const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(k); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).toISOString().slice(0, 10) === k ? t / DAY : NaN; };
 const dayKey = n => new Date(n * DAY).toISOString().slice(0, 10);
@@ -18,7 +19,7 @@ const FIRST = dayNo('2026-01-05'); // a Monday
 export const answer = (list, k) => { const len = list.length; return list[(((dayNo(k) - FIRST) % len) + len) % len]; };
 
 /** Replay a run. Returns { misses, hints, finds, total } or throws Refuse. */
-export function judge(sol, ms, log, wall, floor = 500) {
+export function judge(sol, ms, log, wall, floor = 500, day = '') {
   const n = sol.length; if (!Number.isInteger(ms) || !Array.isArray(log) || log.length > 600) throw new Refuse('bad run');
   if (ms < floor * n) throw new Refuse('too fast'); if (ms > wall + 4000) throw new Refuse('clock');
   let last = 0, first = 0, misses = 0, hints = 0, finds = 0; const found = new Set();
@@ -30,7 +31,7 @@ export function judge(sol, ms, log, wall, floor = 500) {
   }
   if (found.size !== n) throw new Refuse('not solved');
   if (ms - last > 2000 || last - first < 100 * (n - 1)) throw new Refuse('bad run'); // the clock stops on the last Pepper, and nobody finds them all at once
-  return { misses, hints, finds, total: ms + PENALTY * (misses + hints + finds) };
+  return { n, misses, hints, finds, total: ms + penalty(day, { misses, hints, finds }) };
 }
 
 /** Can all these levels have been played by one person, one after another? Each: { from: when it was opened, ms: how long it took }. Whatever was opened since a moment has to fit between then and now. */
@@ -52,6 +53,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
   return null;
 }
 
+const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
 export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31' }) {
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
   const reviews = review({ sql, levels, now }), box = chests({ sql, now });
@@ -95,15 +97,23 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const rows = await sql`
       with r as (select p.pid, p.name, p.points, p.levels, p.odd is not null as held, row_number() over (order by p.points desc, p.levels desc, p.at)::int as rank, count(*) over ()::int as of from players p join accounts a on a.pid = p.pid where p.points > 0 and (p.name is not null and p.odd is null or p.pid = ${pid}))
       select rank, of, name, points, levels, held, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
-    const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named);
-    return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...(fav.get(name) && { fav: fav.get(name) }) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 };
+    return listed(rows);
+  }
+  const listed = async rows => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...(fav.get(name) && { fav: fav.get(name) }) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 }; };
+  async function weekly(from, to, pid) { // the best levels first solved from Monday to Sunday, and the week's dailies. Even points share a place, and the one who needed fewer levels goes first
+    return listed(await sql`
+      with l as (select pid, sum(points)::int as points, count(*)::int as n from (select pid, points, row_number() over (partition by pid order by points desc, at) as k from solves where at >= ${from}::date and at < ${to}::date + 1) x where k <= ${WEEK_BEST} group by pid),
+           d as (select pid, sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where day between ${from}::date and ${to}::date and odd is null group by pid),
+           t as (select p.pid, p.name, p.at, p.odd is not null as held, coalesce(l.points, 0) + coalesce(d.points, 0) as points, coalesce(l.n, 0) as levels from players p join accounts a on a.pid = p.pid left join l on l.pid = p.pid left join d on d.pid = p.pid where p.name is not null and p.odd is null or p.pid = ${pid}),
+           r as (select *, rank() over (order by points desc)::int as rank, row_number() over (order by points desc, levels, at) as k, count(*) over ()::int as of from t where points > 0)
+      select rank, of, name, points, levels, held, pid = ${pid} as me from r where k <= 50 or pid = ${pid} order by k`);
   }
   async function table(day, span, pid) {
     if (span === 'all') return overall(pid);
     const d = dayNo(day); if (!Number.isFinite(d) || Math.abs(d - now() / DAY) > 4000) throw new Refuse('bad day');
-    const from = span === 'week' ? dayKey(d - (((d - FIRST) % 7) + 7) % 7) : day, to = span === 'week' ? dayKey(dayNo(from) + 6) : day;
+    const from = span !== 'day' ? dayKey(d - (((d - FIRST) % 7) + 7) % 7) : day, to = span !== 'day' ? dayKey(dayNo(from) + 6) : day; if (span === 'best') return weekly(from, to, pid); // 'week' is the older copies' list, by time
     const rows = await sql`
-      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, sum(s.misses + s.hints + s.finds)::int as helps, max(s.at) as at, bool_or(s.odd is not null or p.odd = 'hidden') as held
+      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, round(sum(case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end) / 20000)::int as helps, max(s.at) as at, bool_or(s.odd is not null or p.odd = 'hidden') as held
                  from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (p.name is not null and s.odd is null and p.odd is distinct from 'hidden' or p.pid = ${pid}) group by s.pid, p.name),
            r as (select *, row_number() over (order by days desc, total, at)::int as rank, count(*) over ()::int as of from t)
       select rank, of, name, days, total, helps, held, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
@@ -134,13 +144,13 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       if (live(day)) {
         if ((await sql`select 1 from scores where pid = ${pid} and day = ${day}::date`).length) return { ok: true, ...await table(day, 'day', pid) };
         if (!Array.isArray(log) || log.length > 600 || !log.every(isMove)) throw new Refuse('bad run'); const p = turned(await puzzle(day), run.turn), seen = run.trail.length; if (seen > log.length) throw new Refuse('changed'); // moves left out
-        const r = judge(p.s, ms, log, now() - run.at, 800); run = await follow(pid, day, 0, log);
+        const r = judge(p.s, ms, log, now() - run.at, 800, day); run = await follow(pid, day, 0, log);
         const end = run.trail.at(-1)[3]; r.total += Math.round(Math.max(0, Math.min(AWAY, end - run.at - ms - LAG))); // our clock, from the deal to the last guess
         const others = (await sql`select s.total from scores s join accounts a on a.pid = s.pid where s.day = ${day}::date and s.odd is null`).map(s => s.total), odd = oddity({ sol: p.s, ms, log, total: r.total, seen, others });
         await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at, odd) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${stamp(end)}::timestamptz, ${odd}) on conflict do nothing`;
         await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
       }
-      const wall = now() - run.at, r = judge(answer(await days(), day), ms, log, wall, 800);
+      const wall = now() - run.at, r = judge(answer(await days(), day), ms, log, wall, 800, day);
       const away = Number.isFinite(ago) ? wall - ms - GRACE - Math.max(0, ago) : 0; r.total += Math.round(Math.max(0, Math.min(AWAY, away))); // "ago": how long the finished run waited for a connection; older copies of the game don't say
       await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${new Date(now() - Math.min(Math.max(0, wall - ms), Math.max(0, Number(ago) || 0))).toISOString()}::timestamptz) on conflict do nothing`; // stamped when it was finished, not when it arrived
       await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
@@ -157,8 +167,8 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       const either = v => { try { return run(answers[v.i], v); } catch (e) { if (!(e instanceof Refuse) || !before.has(v.i)) throw e; return run(before.get(v.i), v); } }; // 1.9.0 gave levels 50 to 200 new boards. A solve of the old one still counts: it may have waited for a connection, or come from an older copy of the game
       for (const v of [...list].sort((a, b) => a?.i - b?.i)) try { // one bad entry doesn't hold up the others
         if (!Number.isInteger(v?.i) || !answers[v.i] || good.has(v.i)) continue; if (v.i >= c + good.size + AHEAD) { later.push(v.i); continue; } // levels open one after another, so the far ones can't come first
-        const r = either(v), points = levelPoints(v.i, r.misses + r.hints + r.finds);
-        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), misses: r.misses, hints: r.hints, finds: r.finds, n: answers[v.i].length });
+        const r = either(v), pay = rule => Math.min(pointsBy(rule, v.i, r.n, r), slips(v.prior) ? levelPoints(r.n, v.prior) : Infinity), points = pay(v.rule); // prior: how it went the first time, when that was offline and brought nothing
+        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: answers[v.i].length, pay, misses: r.misses, hints: r.hints, finds: r.finds });
       } catch (e) { if (!(e instanceof Refuse)) throw e; }
       if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
       const missed = []; if (good.size) { // the server's clock: opened here, and time enough for all of them
@@ -166,7 +176,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
         const done = (await sql`select ms, extract(epoch from opened)::float8 * 1000 as from from solves where pid = ${pid} and opened is not null and at > ${stamp(at - DAY)}::timestamptz`);
         for (const [i, v] of good) {
           const t = from.get(i), wall = t == null ? 0 : at - t; if (wall < 500 * v.n) { if (stamp(at).slice(0, 10) >= watched) { good.delete(i); missed.push(i); } continue; }
-          v.ms = Math.min(v.ms, wall); const me = { from: t, ms: v.ms }; if (!fits([...done, me], at)) { good.delete(i); later.push(i); continue; } done.push(me); v.opened = stamp(t);
+          v.ms = Math.min(v.ms, wall); const me = { from: t, ms: v.ms }; if (!fits([...done, me], at)) { good.delete(i); later.push(i); continue; } done.push(me); v.opened = stamp(t); if (v.opened.slice(0, 10) >= DEAR) v.points = v.pay(RULE); // opened since the new prices, whatever the phone says
         }
       }
       const asked = good.size; if (good.size) { // counted before saving, so many requests at once can't slip past
@@ -190,7 +200,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       await sql`delete from players p where pid = ${pid} and not exists (select 1 from accounts a where a.pid = p.pid) and not exists (select 1 from runs r where r.pid = p.pid)`; return { ok: true };
     },
   };
-  const span = q => ['week', 'all'].includes(q) ? q : 'day';
+  const span = q => ['best', 'week', 'all'].includes(q) ? q : 'day';
   return {
     GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = q.has('book') ? null : await session(req); if (q.has('book')) return cardbook(q.get('book')); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }),
     POST: handler(async req => {

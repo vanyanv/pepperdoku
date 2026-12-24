@@ -2,6 +2,7 @@
 // game and the link to the player's leaderboard entry. Only the nickname is ever shown to others.
 import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, lookOf, nickname, readBody, solvedHow, tally } from './shared.js';
+import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
 import { troubleKey } from './mail.js';
 import { chests } from './chests.js';
 
@@ -68,7 +69,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
         for (const { day } of await sql`select day::text as day from scores where pid = ${dev}`) if ((await sql`select 1 from hits where k = ${goneKey(salt, email, day)}`).length) await sql`delete from scores where pid = ${dev} and day = ${day}::date`;
         // moved in one step, so it can't land in two accounts. If the account had already opened that day, the time runs from then
         await sql`with s as (delete from scores where pid = ${dev} returning *) insert into scores (pid, day, ms, misses, hints, finds, total, at, odd)
-                  select ${a.pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + 20000 * (s.misses + s.hints + s.finds) + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at, s.odd from s left join runs r on r.pid = ${a.pid} and r.day = s.day left join runs o on o.pid = ${dev} and o.day = s.day
+                  select ${a.pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at, s.odd from s left join runs r on r.pid = ${a.pid} and r.day = s.day left join runs o on o.pid = ${dev} and o.day = s.day
                   where r.at is null or r.at = o.at or jsonb_array_length(r.trail) = 0 on conflict do nothing`; // guesses the account already made that day stand: a fresh start as a guest can't replace them
         await sql`update players p set luck = d.luck, old = d.old, steps = d.steps from players d where p.pid = ${a.pid} and d.pid = ${dev} and d.luck is not null and not exists (select 1 from accounts where pid = ${a.pid} and coalesce(save->'cards'->>'log', '') <> '')`; // the chests a guest opened move along, unless the account already has a card book
         await sql`update players set name = coalesce(name, (select name from players where pid = ${dev})) where pid = ${a.pid}`;

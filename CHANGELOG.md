@@ -2,6 +2,14 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.16.0 (2026-12-24)
+- A new main leaderboard, This week: your best 40 levels and all your dailies, with a fresh start every Monday. Playing well beats playing a lot. The all-time list stays, one tab further.
+- Bigger boards are worth more: 30 points for the smallest, 50 for 8 by 8 and 80 for 11 by 11.
+- Each hint or wrong guess halves a level's points, and the 8-ball leaves a quarter. A tenth is always left.
+- The Hint and Find buttons show what they cost before you press them, and the end of a level shows how many of its points you earned.
+- From the daily of December 26, a hint or a wrong guess adds 2 minutes and the 8-ball 4.
+- Points already earned stay, also for levels still waiting on a phone to be counted.
+
 ## 1.15.0 (2026-12-24)
 - The server now fills the chests, so luck is the same for everyone. The cards you already have stay as they are.
 - The next 20 chests or more are always on your phone, so they still open without a connection. After that, Pepper needs to be online once to fill new ones.
