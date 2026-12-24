@@ -138,7 +138,7 @@ export function createAccount(g) {
       if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count(); if (!live()) return;
       const j = await talk(`${API}?day=${k}&span=${tab}`); clearTimeout(slow); if (!live()) return; mine(j); if (on() && !j.me) refresh(); if (on() && tab === 'all') { Object.assign(S().acct, { rank: j.me?.rank || 0 }); show(); }
       box.replaceChildren(...j.rows.map(r => {
-        const li = el('li', null, r.me ? 'me' : ''), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, person(r));
+        const li = el('li', null, (sums() ? 'pts' : '') + (r.me ? ' me' : '')), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, person(r));
         if (sums()) li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', r.helps ? `+${clock(r.helps * 20000)}` : ''), el('span', clock(r.total))); return li;
       }));
       if (!j.rows.length) box.replaceChildren(wide('yarn', sums() ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
