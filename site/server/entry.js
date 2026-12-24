@@ -6,12 +6,12 @@ import before from './before.json';
 import journey from 'answers'; // every level's answer, put together by build.mjs
 import { accounts, neonAuth } from './account.js';
 import { board } from './board.js';
-import { DEALT } from './shared.js';
+import { DEALT, WATCHED } from './shared.js';
 import { mailer, neonKeys, resend } from './mail.js';
 
 const { DATABASE_URL, AUTH_URL, RESEND_KEY, MAIL_FROM, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
 const answers = levels.daily.map(d => String(d.s)), matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 const sql = neon(DATABASE_URL), salt = DATABASE_URL, rude = t => matcher.hasMatch(t), site = `https://${VERCEL_PROJECT_PRODUCTION_URL}`;
 export const account = accounts({ sql, salt, rude, auth: neonAuth(AUTH_URL, site) });
-export const scores = board({ sql, salt, days: async () => answers, levels: async () => journey, session: account.session, since: DEALT, before: new Map(before.answers.split(' ').map((s, i) => [before.from + i, s])) });
+export const scores = board({ sql, salt, days: async () => answers, levels: async () => journey, session: account.session, since: DEALT, watched: WATCHED, before: new Map(before.answers.split(' ').map((s, i) => [before.from + i, s])) });
 export const mail = mailer({ sql, salt, site, keys: neonKeys(AUTH_URL), send: resend(RESEND_KEY, MAIL_FROM) });

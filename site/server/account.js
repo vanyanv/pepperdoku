@@ -60,6 +60,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       if (typeof b.key === 'string' && /^[0-9a-f]{32}$/.test(b.key)) { // times from before signing in move to the account; its own times win
         const dev = hash('player:' + b.key);
         await sql`insert into runs (pid, day, at, turn, trail) select ${a.pid}, day, at, turn, trail from runs where pid = ${dev} on conflict do nothing`;
+        await sql`insert into plays (pid, lvl, at) select ${a.pid}, lvl, at from plays where pid = ${dev} on conflict do nothing`;
         for (const { day } of await sql`select day::text as day from scores where pid = ${dev}`) if ((await sql`select 1 from hits where k = ${goneKey(salt, email, day)}`).length) await sql`delete from scores where pid = ${dev} and day = ${day}::date`;
         // moved in one step, so it can't land in two accounts. If the account had already opened that day, the time runs from then
         await sql`with s as (delete from scores where pid = ${dev} returning *) insert into scores (pid, day, ms, misses, hints, finds, total, at, odd)
