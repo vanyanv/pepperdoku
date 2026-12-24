@@ -1,6 +1,6 @@
 // Writes levels.json: { journey: [200 levels], daily: [420 levels] }. Usage: node build-levels.mjs
 // Deterministic: the same code always writes the same file.
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { generate } from './logic.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -24,6 +24,18 @@ function journeyPlan(L) {
   const tier = clamp(Math.round(lerp([[11, 2], [100, 2.6], [200, 3]], L) + [-0.6, -0.2, 0, 0.1, 0.9][wave]), 2, 4);
   const d = lerp([[11, 20], [30, 30], [100, 55], [200, 85]], L) * [0.55, 0.8, 0.95, 1.1, 1.7][wave];
   return [n, tier, d];
+}
+
+/**
+ * Levels 50 to 200 were chosen again in 1.9.0, for boards that grow in waves: small ones in between,
+ * a big one every fifth level, 9x9 at 50, 10x10 at 100 and 11x11 at 200. { n, tiers, target score }.
+ */
+const FROM = 50, UNTIL = 200;
+function wavePlan(L) {
+  const i = (L - 1) % 10, peak = L % 5 === 0;
+  const n = L === 200 ? 11 : L === 100 ? 10 : (L <= 100 ? [6, 7, 8, 7, 9, 6, 7, 8, 9, 9] : [7, 8, 7, 9, 10, 7, 8, 9, 8, 10])[i];
+  const bySize = { 6: 0.7, 7: 0.85, 8: 1, 9: 1.2, 10: 1.5, 11: 1.9 }[n];
+  return { n, tiers: !peak ? [2, 3] : L < 100 ? [3] : [4], target: lerp([[50, 45], [100, 65], [200, 90]], L) * bySize * (peak ? 1.35 : 1) };
 }
 
 /** Daily puzzles roll through a seven-day wave, with a tiny or a jumbo quilt now and then. */
@@ -77,6 +89,31 @@ const levels = plans.map(([n, tier, target]) => {
   const [{ r, s, t, d }] = pool.splice(k, 1);
   return { n, r, s, t, d };
 });
+
+// The second choice for levels 50 to 200. It comes last, so every other level and daily stays what it was.
+const waves = Array.from({ length: UNTIL - FROM + 1 }, (_, i) => ({ L: FROM + i, ...wavePlan(FROM + i) }));
+const packs = new URL('./levels/', import.meta.url);
+for (const f of existsSync(packs) ? readdirSync(packs) : []) for (const v of JSON.parse(readFileSync(new URL(f, packs)))) {
+  const n = Math.floor(Math.sqrt(v.length));
+  seen.add(shapeKey({ n, r: v.slice(0, n * n) }));
+}
+const fresh = {};
+for (const { n, tiers } of waves) for (const tier of tiers) {
+  if (fresh[`${n}/${tier}`]) continue;
+  const pool = fresh[`${n}/${tier}`] = [];
+  const count = 40 + 2 * waves.filter((w) => w.n === n && w.tiers.includes(tier)).length;
+  for (let seed = 0; pool.length < count; seed++) {
+    const puzzle = generate({ n, tier, seed: `wave-${seed}` }), shape = shapeKey(puzzle);
+    if (puzzle.t !== tier || seen.has(shape)) continue;
+    seen.add(shape);
+    pool.push(puzzle);
+  }
+}
+for (const { L, n, tiers, target } of waves) {
+  const [tier, k] = tiers.flatMap((t) => fresh[`${n}/${t}`].map((p, i) => [t, i, Math.abs(p.d - target)])).reduce((a, b) => (b[2] < a[2] ? b : a));
+  const [{ r, s, t, d }] = fresh[`${n}/${tier}`].splice(k, 1);
+  levels[L - 1] = { n, r, s, t, d };
+}
 
 const file = new URL('./levels.json', import.meta.url);
 writeFileSync(file, JSON.stringify({ journey: levels.slice(0, 200), daily: levels.slice(200) }));

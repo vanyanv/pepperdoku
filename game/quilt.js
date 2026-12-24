@@ -1,5 +1,5 @@
 // The patchwork board: fabrics, seams and stitches, painted once per level.
-export const FABRIC = ['#f7b32f', '#7fcbed', '#f57c6e', '#bfda4b', '#ab9df0', '#f1dcb8', '#4fc19b', '#f7aecb', '#5f8fd8', '#c08d5e'];
+export const FABRIC = ['#f7b32f', '#7fcbed', '#f57c6e', '#bfda4b', '#ab9df0', '#f1dcb8', '#4fc19b', '#f7aecb', '#5f8fd8', '#c08d5e', '#c45a94'];
 export const shade = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 
 // Each fabric has its own print, so patches never depend on colour alone.
@@ -19,6 +19,7 @@ function print(i, u, bold) {
     case 7: for (let k = 0; k < 5; k++) dot(.5 + Math.cos(k * 1.257) * .17, .5 + Math.sin(k * 1.257) * .17, .1); c.fillStyle = b; dot(.5, .5, .08); break;
     case 8: c.globalAlpha = .55; c.fillRect(s * .3, 0, s * .22, s); c.fillRect(0, s * .3, s, s * .22); c.fillStyle = b; c.fillRect(s * .78, 0, s * .06, s); c.fillRect(0, s * .78, s, s * .06); break;
     case 9: c.lineWidth = s * .07; c.beginPath(); c.moveTo(0, 0); c.lineTo(s, s); c.moveTo(s, 0); c.lineTo(0, s); c.stroke(); break;
+    case 10: c.fillStyle = b; c.beginPath(); c.moveTo(s * .5, s * .22); c.lineTo(s * .78, s * .5); c.lineTo(s * .5, s * .78); c.lineTo(s * .22, s * .5); c.fill(); break; // only on 11x11 boards
   }
   return cv;
 }
@@ -56,7 +57,7 @@ export function paintQuilt(n, r, px, style = 'plain') {
   c.fillStyle = '#3d2433'; c.fillRect(0, 0, px, px);
   const ids = [...new Set(r)].sort();
   ids.forEach((id, i) => {
-    const L = loops(n, r, id), f = i % 10; c.save();
+    const L = loops(n, r, id), f = i; c.save();
     c.beginPath(); for (const l of L) trace(c, l, u, u * 0.022, u * 0.17);
     c.fillStyle = plain ? FABRIC[f] : c.createPattern(print(f, u / (bold ? 2 : 3), bold), 'repeat'); c.fill('evenodd'); c.clip('evenodd');
     for (let k = 0; k < n * n; k++) if (!plain && r[k] === id) { // padded squares

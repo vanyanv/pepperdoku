@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, goneKey, handler, hash, levelPoints, limiter, readBody, tally } from './shared.js';
 
-import { generate } from '../../game/logic.js';
+import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
 import { bookOf, earned, favourite } from '../../game/cards.js';
 
@@ -22,7 +22,7 @@ export function judge(sol, ms, log, wall, floor = 500) {
   for (const e of log) {
     if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] < last || e[0] > ms + 50) throw new Refuse('bad run'); last = e[0];
     if (e[1] === 'h') hints++; else if (e[1] === 'f') finds++;
-    else if (e[1] === 'p' && Number.isInteger(e[2]) && e[2] >= 0 && e[2] < n * n) { const row = Math.floor(e[2] / n); if (Number(sol[row]) === e[2] % n) { if (!found.size) first = e[0]; found.add(row); } else misses++; }
+    else if (e[1] === 'p' && Number.isInteger(e[2]) && e[2] >= 0 && e[2] < n * n) { const row = Math.floor(e[2] / n); if (colOf(sol, row) === e[2] % n) { if (!found.size) first = e[0]; found.add(row); } else misses++; }
     else throw new Refuse('bad run');
   }
   if (found.size !== n) throw new Refuse('not solved');
@@ -36,7 +36,7 @@ const isMove = e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && (
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 /** Does a run look like a person's? Returns why not, or null. Odd runs are kept, but only their player sees them. `seen`: how many moves came in before the finish. */
 export function oddity({ sol, ms, log, total, seen, others = [] }) {
-  const n = sol.length, at = new Map(); for (const [t, k, c] of log) if (k === 'p' && +sol[Math.floor(c / n)] === c % n && !at.has(c)) at.set(c, t);
+  const n = sol.length, at = new Map(); for (const [t, k, c] of log) if (k === 'p' && colOf(sol, Math.floor(c / n)) === c % n && !at.has(c)) at.set(c, t);
   if (seen < log.length / 2) return 'unseen';
   if (ms < 1000 * n) return 'fast';
   const T = [...at.values()], gaps = T.slice(1).map((t, i) => t - T[i]), mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
@@ -45,7 +45,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
   return null;
 }
 
-export function board({ sql, days, levels = async () => [], salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31' }) {
+export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31' }) {
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
     const have = async () => (await sql`select n, r, s, t from dailies where day = ${day}::date`)[0]; let p = await have(); if (p) return p;
@@ -134,10 +134,11 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
     },
     async solve({ pid, account, list }) { // finished levels: [{ i, ms, log }]
       if (!account) throw new Refuse('signed out', 401); if (!Array.isArray(list) || !list.length || list.length > BATCH) throw new Refuse('bad run');
-      const answers = await levels(), good = new Map(), later = [], [{ c }] = await sql`select count(*)::int as c from solves where pid = ${pid}`;
+      const answers = await levels(), run = (sol, v) => judge(sol, v.ms, v.log, Infinity), good = new Map(), later = [], [{ c }] = await sql`select count(*)::int as c from solves where pid = ${pid}`;
+      const either = v => { try { return run(answers[v.i], v); } catch (e) { if (!(e instanceof Refuse) || !before.has(v.i)) throw e; return run(before.get(v.i), v); } }; // 1.9.0 gave levels 50 to 200 new boards. A solve of the old one still counts: it may have waited for a connection, or come from an older copy of the game
       for (const v of [...list].sort((a, b) => a?.i - b?.i)) try { // one bad entry doesn't hold up the others
         if (!Number.isInteger(v?.i) || !answers[v.i] || good.has(v.i)) continue; if (v.i >= c + good.size + AHEAD) { later.push(v.i); continue; } // levels open one after another, so the far ones can't come first
-        const r = judge(answers[v.i], v.ms, v.log, Infinity), points = levelPoints(v.i, r.misses + r.hints + r.finds);
+        const r = either(v), points = levelPoints(v.i, r.misses + r.hints + r.finds);
         good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9) });
       } catch (e) { if (!(e instanceof Refuse)) throw e; }
       if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
