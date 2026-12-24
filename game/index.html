@@ -6,7 +6,7 @@
 <meta name="claude:search" content="PepperDoku is a mobile-friendly cat logic puzzle game. Find the one square in every quilt patch where Pepper the black cat naps, with one per row and column and none touching. It has more than 15,000 levels that keep getting harder, a daily puzzle with a calendar, endless mode, a small supply of hints that explain themselves and an animated cat on a colourful patch board. Same genre as Star Battle and Queens.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#35a3b5">
-<link rel="modulepreload" href="game.js"><link rel="modulepreload" href="pepper.js"><link rel="modulepreload" href="quilt.js"><link rel="modulepreload" href="logic.js"><link rel="modulepreload" href="audio.js"><link rel="modulepreload" href="account.js">
+<link rel="modulepreload" href="game.js"><link rel="modulepreload" href="pepper.js"><link rel="modulepreload" href="quilt.js"><link rel="modulepreload" href="logic.js"><link rel="modulepreload" href="audio.js"><link rel="modulepreload" href="account.js"><link rel="modulepreload" href="news.js"><link rel="modulepreload" href="hello.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@500;700&display=swap">
 <style>
@@ -192,6 +192,80 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
 .sw::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}.sw:checked{background:var(--berry)}.sw:checked::after{transform:translateX(24px)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.seg button{min-height:48px;border-radius:13px;background:#eedfbe;font-weight:700}.seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 .rules{display:grid;gap:12px;margin:0;padding:0;list-style:none}.rules li{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}.rules canvas{width:84px;height:84px;border-radius:10px}
+/* Pepper says hello: hello.js */
+#cw{display:contents}
+.c-dim{position:absolute;inset:0;z-index:4;background:rgba(14,52,66,.5);opacity:0;transition:opacity .22s}
+.c-win,.c-paw,.c-full{position:absolute;left:0;top:0;pointer-events:none;visibility:hidden}
+.c-win{z-index:5;overflow:hidden}.c-win img{display:block}
+.c-paw{z-index:7;transform-origin:30% 82%}.c-pawl{clip-path:inset(82% 58% 0 20%)}.c-pawr{clip-path:inset(82% 21% 0 57%);transform-origin:68% 82%}.c-pawr.c-whole{clip-path:inset(73.5% 21% 0 57%)}
+.c-full{z-index:7}
+.c-lift{z-index:6!important}
+.c-say{position:absolute;left:0;top:0;z-index:8;width:max-content;max-width:min(310px,100vw - 20px);background:var(--cream);border-radius:22px;padding:15px 16px 13px 18px;box-shadow:0 4px 0 rgba(36,18,31,.35);display:grid;gap:7px;visibility:hidden;outline:none}
+.c-say::after{content:"";position:absolute;width:24px;height:24px;background:var(--cream);border-radius:0 0 7px 0;left:calc(var(--tx) - 12px);top:calc(100% - 15px);transform:rotate(45deg) skew(12deg,12deg)}
+.c-say[data-tail=left]::after{left:-9px;top:calc(var(--ty) - 12px);border-radius:0 0 0 7px}
+.c-say[data-tail=right]::after{left:calc(100% - 15px);top:calc(var(--ty) - 12px);border-radius:0 7px 0 0}
+.c-say p{margin:0;text-wrap:pretty}.c-say>*{position:relative;z-index:1}
+.c-say h2{font-size:27px}
+.c-foot{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-top:3px}
+.c-skip{min-height:46px;min-width:46px;margin-left:auto;text-decoration:underline;text-underline-offset:3px;font-weight:700}.c-skip+.btn{margin-left:-4px}
+.c-heart{position:absolute;left:0;top:0;z-index:8;pointer-events:none}
+@media(max-height:480px){.c-say{gap:4px;padding:11px 14px 11px 16px;max-width:min(350px,50vw)}.c-say h2{font-size:23px}.c-say p{font-size:16px;line-height:1.25}.c-foot{margin-top:0}}
+/* Letters from Pepper: news.js */
+#awcall{position:absolute;z-index:3;left:50%;bottom:var(--shelf);width:min(100vw - 12px,var(--s)*1.72);height:var(--s);transform:translateX(-50%);pointer-events:none}
+#awcall .a-clip{position:absolute;left:0;bottom:0;width:var(--s);height:calc(var(--s)*1.12);overflow:hidden;display:block}
+#awcall .a-clip img{position:absolute;bottom:0;left:0;width:var(--s);height:var(--s);display:block;transform-origin:50% 100%}
+.a-open{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;text-align:left}
+.a-open .a-clip,.a-say{pointer-events:auto}
+.a-say{position:absolute;left:calc(var(--s)*.64);bottom:calc(var(--s)*.57);width:max-content;max-width:min(230px,100vw - 20px - var(--s)*.64);background:var(--cream);border-radius:18px;padding:12px 16px 13px;font-size:16px;line-height:1.2;transform-origin:0 100%}
+.a-say b{display:block;font:400 22px/1.05 "Bagel Fat One",sans-serif;margin-bottom:4px;padding-right:28px}
+.a-say::after{content:"";position:absolute;left:12px;bottom:-11px;width:24px;height:14px;background:var(--cream);clip-path:polygon(0 0,100% 0,0 100%)}
+.a-open:active .a-say{transform:scale(.96)}.a-open:focus-visible{outline:0}.a-open:focus-visible .a-say{outline:3px solid var(--ink);outline-offset:2px}
+.a-later{position:absolute;right:-6px;top:-8px;width:44px;height:44px;display:grid;place-items:center}.a-later svg{width:16px}
+.a-nocat .a-clip{display:none}
+#aw{overflow:hidden}#aw[open]{display:block}#aw::backdrop{background:none}#aw h2{outline:0}
+.a-dim{position:absolute;inset:0;background:rgba(16,58,72,.8)}
+.a-scroll{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;display:grid;padding:calc(var(--pt) + 10px) 12px calc(var(--pb) + 14px)}
+.a-col{--p:min(176px,23vh);position:relative;width:min(100%,410px);margin:auto;padding-top:calc(var(--p)*.7)}
+.a-peek{position:absolute;top:calc(var(--p)*-.126);left:50%;margin-left:calc(var(--p)*-.5);width:var(--p);height:var(--p);display:block;pointer-events:none;clip-path:inset(0 0 16% 0)}
+.a-peek.a-toes{z-index:3;clip-path:inset(82.7% 0 0 0);transform-origin:50% 83%}
+#aw .a-x{box-shadow:0 0 0 3px var(--ink);position:sticky;top:4px;z-index:4;margin:calc(var(--p)*-.7) 0 calc(var(--p)*.7 - 46px) auto}
+.a-paper{position:relative;z-index:1;perspective:1100px;display:grid}
+.a-fold{position:relative;transform-style:preserve-3d;display:grid}
+.a-fold+.a-fold{margin-top:-1px}.a-fold:nth-child(1){z-index:2;transform-origin:50% 100%}.a-fold:nth-child(3){z-index:3;transform-origin:50% 0}
+.a-face,.a-back{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.a-face{position:relative;background:#fff6e0;padding:15px 20px;display:grid;gap:12px;align-content:center}
+.a-fold p{margin:0;text-wrap:pretty;font-size:18px;line-height:1.32}
+.a-fold:nth-child(1) .a-face{padding:30px 22px 14px;clip-path:polygon(0 3px,30% 0,64% 2px,100% 0,calc(100% - 1px) 60%,calc(100% - 3px) 100%,3px 100%,1px 40%)}
+.a-fold:nth-child(2) .a-face{background:#fbeed2;clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 8px),0 8px)}
+.a-fold:nth-child(3) .a-face{padding:14px 22px 25px;clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 12px,100% calc(100% - 22px),calc(100% - 22px) 100%,40% calc(100% - 2px),0 100%,0 12px)}
+.a-fold:nth-child(2) .a-face::before,.a-fold:nth-child(2) .a-face::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#e2cfa3}.a-fold:nth-child(2) .a-face::after{top:auto;bottom:0}
+.a-ear{position:absolute;right:0;bottom:0;width:22px;height:22px;background:#dfca9b;clip-path:polygon(0 0,100% 0,0 100%)}
+.a-back{position:absolute;inset:0;background:#efdfb9}.a-fold:nth-child(1) .a-back,.a-fold:nth-child(3) .a-back{transform:rotateX(180deg)}
+.a-shade{position:absolute;inset:0;background:#24121f;opacity:0;pointer-events:none}
+.a-teeth{position:absolute;left:18px;top:0;width:66px}
+.a-paper h2{font-size:32px}
+.a-news{display:grid;gap:14px;list-style:none;margin:0;padding:2px 0 6px}
+.a-item{width:100%;background:var(--f);border-radius:15px;outline:2px dashed rgba(255,250,232,.95);outline-offset:-6px;display:grid;grid-template-columns:54px 1fr;gap:2px 12px;align-items:center;text-align:left;padding:12px 14px 23px;position:relative;transition:transform .09s;line-height:1.25;font-size:16px}
+.a-news li{transform:rotate(var(--r))}.a-item:active{transform:scale(.96)}.a-item:focus-visible{box-shadow:0 0 0 4px var(--ink)}
+.a-item svg,.a-item img{width:54px;height:54px}.a-item b{display:block;margin-bottom:2px;font:400 21px/1.1 "Bagel Fat One",sans-serif}
+.a-tag{position:absolute;right:14px;bottom:-9px;background:var(--ink);color:var(--cream);font-weight:700;font-size:15px;line-height:1;padding:6px 11px 7px;border-radius:5px}
+.a-sign{display:flex;align-items:center;gap:10px;font:400 25px/1.05 "Bagel Fat One",sans-serif}.a-sign svg{width:46px;height:46px;flex:none;rotate:14deg}
+#aw .btn{width:100%;min-height:50px}
+.a-env{--w:min(330px,82vw,70vh);position:absolute;left:50%;top:60%;width:var(--w);height:calc(var(--w)*.6);margin:calc(var(--w)*-.3) 0 0 calc(var(--w)*-.5);perspective:900px;pointer-events:none}
+.a-env>*{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible}
+.a-env .a-up{top:-62%;height:62%;transform-origin:50% 100%}.a-env .a-down{height:62%;transform-origin:50% 0}
+.a-env .a-slip{left:5%;width:90%;top:5%;height:90%;background:#efdfb9;clip-path:polygon(0 2px,100% 0,calc(100% - 2px) 100%,1px 100%)}.a-slip::after{content:"";position:absolute;left:0;right:0;top:46%;height:2px;background:#d8c290}
+.a-seal{transform-box:fill-box;transform-origin:50% 50%}
+@media(max-width:350px){.a-fold p{font-size:16px}.a-paper h2{font-size:27px}#aw .a-face{padding-left:14px;padding-right:14px}.a-say{font-size:15px;padding:9px 13px 10px}.a-say b{font-size:19px}.a-item{font-size:15px;grid-template-columns:44px 1fr;gap:2px 9px}.a-item svg,.a-item img{width:44px;height:44px}.a-item b{font-size:19px}}
+@media(max-height:680px){.a-face{gap:8px}.a-fold:nth-child(1) .a-face{padding-top:24px}}
+@media(orientation:landscape) and (max-height:560px){
+ .a-say{left:calc(var(--s)*.98);bottom:calc(var(--s)*.26);transform-origin:0 50%}.a-say::after{left:-11px;bottom:24px;width:14px;height:20px;clip-path:polygon(100% 0,100% 100%,0 60%)}
+ .a-col{--p:20vh;width:min(100%,810px)}.a-paper{grid-template-columns:1fr 1.75fr 1fr}#aw .a-fold:not(:nth-child(2)) .a-face{align-content:start;padding-top:56px}.a-fold+.a-fold{margin:0 0 0 -1px}#aw .a-fold:nth-child(2) .a-face{padding-top:16px;padding-bottom:9px}
+ .a-fold:nth-child(1){transform-origin:100% 50%}.a-fold:nth-child(3){transform-origin:0 50%}
+ .a-fold:nth-child(1) .a-back,.a-fold:nth-child(3) .a-back{transform:rotateY(180deg)}
+ .a-fold:nth-child(2) .a-face::before{width:2px;height:auto;bottom:0;right:auto}.a-fold:nth-child(2) .a-face::after{width:2px;height:auto;top:0;left:auto}
+ .a-fold p{font-size:17px}.a-paper h2{font-size:28px}.a-item{padding:7px 12px 15px;font-size:15px;line-height:1.2;column-gap:14px}.a-news{gap:12px}.a-tag{padding:5px 10px 6px}.a-sign{font-size:20px;gap:6px;white-space:nowrap}.a-sign svg{width:36px;height:36px}
+}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--pt) + 14px);z-index:9;width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:var(--cream);border-radius:14px;padding:12px 18px;font-weight:700;text-align:center}
 [hidden]{display:none!important}
@@ -267,7 +341,7 @@ dialog::backdrop{background:rgba(20,60,76,.6)}
 <dialog id="dRushEnd"><div class="sheet"><img class="cat" id="rushCat" alt=""><h2 id="rushH"></h2><p class="mid"><b class="big" id="rushN"></b><b id="rushT"></b></p><p class="mid"><span id="rushP"></span> <span id="rushB"></span></p><button class="jarRow" id="rushJar" hidden></button><button class="btn go" id="rushAgain">Again</button><button class="btn alt" id="rushHome">Home</button></div></dialog>
 <dialog id="dCard" aria-label="Pepper card"><div class="stagey"><button class="round" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="lookC"></div><p id="lookT"></p><div id="lookB"><button class="btn alt" id="lookFav"></button><button class="btn alt" id="lookShare">Share</button><button class="btn alt" id="lookOther"></button></div><button class="btn go" id="lookMake"></button></div></dialog>
 <dialog id="dChest" aria-label="Pepper chest"><div class="stagey"><i id="rays"></i><h2 id="chestT"></h2><button id="chest" aria-label="Knock on the chest"><svg id="chestArt" viewBox="0 40 320 292" aria-hidden="true"></svg></button><div id="dealt"></div><div id="tray"></div><p id="chestS"></p><button class="btn go" id="chestMore"></button><button class="btn alt" id="chestDone">See my cards</button><div id="pop1"></div></div></dialog>
-<dialog id="dSet"><div class="sheet"><h2>Settings</h2><div id="sets"></div><p id="ver"></p><button class="btn alt" id="wipe">Erase my progress</button><button class="btn go" data-close>Done</button></div></dialog>
+<dialog id="dSet"><div class="sheet"><h2>Settings</h2><div id="sets"></div><button class="btn alt" id="mailAgain">Read Pepper’s letter</button><p id="ver"></p><button class="btn alt" id="wipe">Erase my progress</button><button class="btn go" data-close>Done</button></div></dialog>
 <dialog id="dMe" aria-labelledby="meH"><div class="sheet"><div id="stage" aria-hidden="true"><img id="meCat" alt=""></div><div id="steps" aria-hidden="true"></div><button class="round" id="meX" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <h2 id="meH"></h2><p id="meP" class="mid"></p><div id="meFacts" hidden></div>
   <form id="meForm" novalidate><div id="meAsk"><label for="meIn" id="meL"></label><div id="digits" aria-hidden="true"></div><input id="meIn" spellcheck="false" autocorrect="off" enterkeyhint="go"></div><p id="meErr" role="alert"></p><button class="btn go" id="meGo"></button></form>

@@ -2,11 +2,16 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 1.6.0 (2026-12-24)
+## 1.7.0 (2026-12-24)
 - Pepper cards: 32 to collect, 24 Classic and 8 Christmas ones, regular, rare and legendary, and each of them also as a rainbow shiny one. The Christmas chest is here until January 6.
 - The treats you have left after a level go into your jar. Dailies, full weeks, endless quilts and Rush boards add more. 15 treats open a chest of three cards. Treats from levels you finished before this update count too.
 - A shiny card at the latest every 10th chest, a legendary one at the latest every 12th. Doubles turn back into treats, and a missing card can be made from them.
 - Tilt a card to see it shine, pick a favorite, and share one as a picture. Tap a name on the overall leaderboard to see that player's cards.
+
+## 1.6.0 (2026-12-23)
+- Letters from Pepper: when an update has something new, she brings returning players a letter. Tap anything in it to try it. She never interrupts a game, and the latest letter can be read again from Settings.
+- Pepper says hello to new players: she peeks over the menu, asks for a pat and shows them where to play.
+- Fixed: Pepper's tail no longer gets cut off while she holds a letter.
 
 ## 1.5.0 (2026-12-23)
 - Pepper Rush: three minutes, small boards that keep getting harder, five extra seconds for each one you clear. One wrong guess ends the run. Your best stays on this device.
