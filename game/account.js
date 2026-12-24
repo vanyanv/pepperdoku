@@ -13,14 +13,18 @@ export function createAccount(g) {
 
   /* ---------- talking to the server ---------- */
   const myKey = () => S().me.key ||= [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-  async function talk(url, body) { // refusals carry .no, anything else is worth trying again later
+  async function talk(url, body, extra) { // refusals carry .no, anything else is worth trying again later
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 14000), key = S().me.key;
     try {
-      const r = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body), signal: stop.signal } : { headers: key ? { 'x-pepper-key': key } : {}, signal: stop.signal }), j = await r.json();
+      const r = await fetch(url, body ? { method: 'POST', headers: extra, body: JSON.stringify(body), signal: stop.signal } : { headers: key ? { 'x-pepper-key': key } : {}, signal: stop.signal }), j = await r.json();
       if (!r.ok) { if (r.status === 401 && on()) lapsed(); throw Object.assign(new Error(j.error || ''), { no: r.status >= 400 && r.status < 500 && r.status !== 429, told: r.status < 503 && !!j.error, status: r.status }); } return j;
     } finally { clearTimeout(t); }
   }
-  const board = body => talk(API, { ...body, key: myKey() }), account = body => talk(ACCOUNT, body);
+  const board = body => talk(API, { ...body, key: myKey() }), account = (body, extra) => talk(ACCOUNT, body, extra);
+  // Before a sign-in email goes out, the browser shows that it isn't a script. Without a ticket the server still sends a few a day.
+  const HUMAN = document.querySelector('meta[name="pd-human"]')?.content; let guard = null;
+  const human = () => HUMAN ? guard ??= import(new URL(HUMAN, document.baseURI).href).catch(() => { guard = null; }) : null;
+  async function mailCode(email) { const slow = new Promise(r => setTimeout(r, 5000)), h = HUMAN && await Promise.race([(async () => (await human())?.ticket())().catch(() => { }), slow]); return account({ do: 'code', email }, h || undefined); }
   const why = e => e.told ? e.message : ONLINE;
   function lapsed() { S().acct.on = false; saveNow(); show(); toast('You are signed out on this device. Your progress is still here.', 4500); }
 
@@ -170,7 +174,7 @@ export function createAccount(g) {
     if (!v) return wrong(to === 'email' ? 'Type your email first.' : to === 'code' ? 'Type the 6 digits from the email.' : 'Type a nickname first.');
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
-      if (to === 'email') { await account({ do: 'code', email: v }); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
+      if (to === 'email') { await mailCode(v); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
       else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
     } catch (e) { wrong(why(e)); }
@@ -178,13 +182,13 @@ export function createAccount(g) {
   }
   $('meForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
   const close = () => { if ($('dMe').open) $('dMe').close(); };
-  function open(then, whatever) { if (!API) return; after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh(); } }
+  function open(then, whatever) { if (!API) return; after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); if (!on()) human(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh(); } }
   $('dMe').addEventListener('close', () => { step = ''; input.blur(); show(); if (g.screen === 'leaders') standings(); const f = either; either = null; f?.(); });
   tap('meA', () => { if (step === 'code') go('email'); else { isNew = false; go('name'); } });
   tap('meB', async () => {
     if (busy) return; busy = true;
     try {
-      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await account({ do: 'code', email }); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
+      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await mailCode(email); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
       else { await post(); await count(); S().acct.dirty = true; await sync(); if (S().acct.dirty) throw new Error(); await account({ do: 'out' }); leave('Signed out. Your progress is waiting on your account.'); }
     } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });

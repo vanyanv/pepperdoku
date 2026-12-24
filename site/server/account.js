@@ -16,7 +16,7 @@ export function tidy(save) {
   if ('cards' in s && JSON.stringify(s.cards ?? null).length > 61000) s.cards = {}; return s;
 }
 
-export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = 50 }) {
+export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = 50, person = async () => true, unsure = 15 }) {
   const limit = limiter({ sql, salt, now });
   const token = req => { const m = /(?:^|;\s*)pd=([0-9a-f]{64})(?:;|$)/.exec(req.headers.get('cookie') || ''); return m ? hash('session:' + m[1]) : ''; };
   /** Who is signed in on this request, or null. */
@@ -38,7 +38,10 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       const email = mail(b.email);
       // An address runs out of its own tries before it can use up those of the mailbox, so nobody can lock another player out from one place.
       const box = inbox(email); await limit(req, 'code', 10 * MINUTE, 6); await limit(req, 'code:day', DAY, 15); await limit(req, 'code:wide', DAY, 40, { parts: 3 }); await limit(req, 'code:' + box, DAY, 5);
-      await limit(null, 'code:' + box, 60 * MINUTE, 8); await limit(null, 'code:day:' + box, DAY, 12); const [known] = await sql`select 1 from accounts where email = ${email}`; // players who already have an account keep their own share of the day's mail
+      const [known] = await sql`select 1 from accounts where email = ${email}`; // players who already have an account keep their own share of the day's mail
+      // Callers that don't pass the bot check share a few codes a day, so a script can't use up everyone's or a mailbox's, and a player with an unusual browser still gets in.
+      if (!await person(req)) await limit(null, known ? 'codes:unsure:known' : 'codes:unsure', DAY, unsure, { why: 'We could not check your browser just now. Please try another one, or try again tomorrow.' });
+      await limit(null, 'code:' + box, 60 * MINUTE, 8); await limit(null, 'code:day:' + box, DAY, 12);
       await limit(null, known ? 'codes:known' : 'codes', DAY, known ? Math.ceil(daily * .6) : daily, { why: 'Pepper’s mailbag is full for today. Please try again tomorrow.' });
       const r = await auth('/email-otp/send-verification-otp', { email, type: 'sign-in' });
       if (!r.ok) { console.error('account code', r.status, r.code); throw new Refuse('The code could not be sent. Please try again in a minute.', 502); }

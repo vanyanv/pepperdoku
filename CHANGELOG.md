@@ -2,6 +2,9 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.13.1 (2026-12-24)
+- Sign-in emails are protected from scripts. Before a code goes out, the browser shows that a person is using it, without a puzzle to solve or a box to tick.
+
 ## 1.13.0 (2026-12-24)
 - How you're doing: a page of your own, with a title from Pepper, from Curious Kitten to Chief Nap Inspector, and what she has to say about you. Tap her for another remark.
 - A big paw fills up with the levels you solved perfectly at the first go, with no slips, hints or finds. Below it are your totals, your last 14 daily naps and your quickest time for each board size.

@@ -18,6 +18,7 @@ const ok = (pass, name, extra = '') => { if (!pass) bad++; console.log(`${pass ?
 /* ---------- a stand-in for Vercel's static hosting ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 let dir, rules, stall = 0, port = 0, server, missing = [], retired = 0; const sockets = new Set(), zipped = new Map();
+let asked = [], guard = 'fine'; // what the sign-in sends, and how the bot check behaves
 const site = (d, conf) => { dir = d; rules = JSON.parse(readFileSync(conf, 'utf8')).headers.map(h => [new RegExp(`^${h.source}$`), h.headers]); };
 const start = () => new Promise(done => {
   server = createServer(async (q, r) => {
@@ -25,6 +26,8 @@ const start = () => new Promise(done => {
     for (const [re, hs] of rules) if (re.test(path)) for (const { key, value } of hs) r.setHeader(key, value);
     if (path === '/' && stall) await wait(stall);
     if (path === '/api/board') { r.setHeader('Content-Type', 'application/json'); return r.end(q.method === 'POST' ? '{"ok":true,"rows":[],"me":null,"of":0}' : '{"rows":[{"rank":1,"name":"Mochi","days":1,"total":61000,"helps":0,"levels":3,"points":90,"me":false}],"me":null,"of":1}'); } // the real one has its own test
+    if (path === '/api/account') { asked.push(q.headers); r.setHeader('Content-Type', 'application/json'); return r.end('{"ok":true}'); }
+    if (/^\/149e9513-.*\/c\.js$/.test(path)) { if (guard === 'gone') { r.writeHead(502); return r.end(); } r.setHeader('Content-Type', 'text/javascript'); return r.end(guard === 'silent' ? '' : 'window.V_C.push(async () => ({ b: 1, v: 1, e: "ticket" }))'); } // Vercel answers this address itself
     if (!existsSync(file) || !statSync(file).isFile()) { missing.push(path); r.writeHead(404); return r.end('Not found'); }
     const x = extname(file), data = readFileSync(file), tag = `"${createHash('md5').update(data).digest('hex')}"`;
     r.setHeader('Content-Type', TYPES[x] || 'application/octet-stream'); r.setHeader('ETag', tag);
@@ -45,6 +48,7 @@ const gripes = [];
 async function tab(ctx, name) {
   const p = await ctx.newPage();
   p.on('console', m => { if (/ERR_(FAILED|INTERNET_DISCONNECTED)/.test(m.text()) && /(-loop\.webp|\/api\/board)$/.test(m.location().url)) return; // offline, an animation never seen before stays a still, and the server isn't told that a level opened
+    if (guard === 'gone' && /\/c\.js|Error loading script/.test(m.text() + m.location().url)) return; // the check is out of order on purpose
     if (m.type() === 'error' || /content.security|permissions.policy|violat/i.test(m.text())) gripes.push(`${name}: ${m.text()} ${m.location().url}`); });
   p.on('pageerror', e => gripes.push(`${name}: ${e.message}`));
   await p.addInitScript(() => { // counts what each worker sends back, so a silent main-thread fallback shows up
@@ -109,6 +113,13 @@ try {
 
   await p.click('#bBack'); await p.click('#bCards'); ok(await p.waitForFunction(async () => { for (const k of await caches.keys()) if (k.includes('levels') && (await (await caches.open(k)).keys()).filter(r => /\/cards-/.test(r.url)).length === 32) return true; }, null, { timeout: 8000, polling: 200 }).then(() => true, () => false), 'every card scene is stored after the first look at the cards'); await p.click('#cards .back');
   await p.click('#bLead'); ok(await p.waitForFunction(() => /Mochi/.test(document.querySelector('#rows').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the leaderboard shows'); await shot(p, 'daily'); await p.click('#leaders .back');
+  { // the sign-in email is asked for with a ticket from the bot check, and without one when the check is out of order
+    for (const [g, name] of [['fine', 'signing in shows that this is a browser'], ['gone', 'signing in works when the bot check cannot load'], ['silent', 'or never answers']]) {
+      guard = g; asked = []; const c3 = await browser.newContext(phone), q = await tab(c3, 'online'); await q.goto(URL_); await q.click('#bMe'); await q.fill('#meIn', 'nia@example.com'); await q.click('#meGo');
+      const there = await q.waitForFunction(() => document.querySelector('#dMe').dataset.step === 'code', null, { timeout: 9000 }).then(() => true, () => false), h = asked[0] || {};
+      ok(there && asked.length === 1 && (g === 'fine' ? /ticket/.test(h['x-is-human']) && h['x-path'] === '/api/account' && h['x-method'] === 'POST' : !h['x-is-human']), name); ok(await q.evaluate(() => /native/.test(String(fetch)) && /native/.test(String(XMLHttpRequest.prototype.send))), 'and leaves the page alone'); await c3.close();
+    } guard = 'fine';
+  }
   { // levels past 200 come in packs
     const c2 = await browser.newContext(phone), q = await tab(c2, 'later levels'); await q.addInitScript(() => { if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = '{"lvl":4321}'; });
     await q.goto(URL_); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForFunction(() => navigator.serviceWorker.controller); await q.click('#bPlay'); ok(await inGame(q) && await q.textContent('#name') === 'Level 4322', 'level 4,322 starts'); await wait(500);

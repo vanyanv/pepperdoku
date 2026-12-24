@@ -137,6 +137,11 @@ ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: '
     const fresh = K('1'), jar2 = {}; await other(fresh, 40000, human); await as({ do: 'enter', email: 'new@example.com', otp: '123456', key: fresh }, jar2); ok('a guest who signs up keeps the time', (await sql`select 1 from scores s join accounts a using (pid) where a.email = 'new@example.com'`).length === 1); ip = was; }
   T += 3 * 24 * hour; const old = await say({ do: 'deal' }, K('3')); ok('a missed day can still be played, off the board', old.ok && (await say({ do: 'finish', ms: 1e4, log: [] }, K('3'))).s === 400);
 }
+// the bot check
+{ T += 864e5; let sure = false; const A = accounts({ sql, auth, now: () => T, rude: () => false, daily: 8, unsure: 3, person: async () => sure }); let n = 0;
+  const ask = async email => { const r = await A.POST(new Request('http://x/api/account', { method: 'POST', headers: { 'x-forwarded-for': '30.0.0.' + ++n }, body: JSON.stringify({ do: 'code', email: email || `bot${n}@example.com` }) })); return r.status; };
+  const s = []; for (let i = 0; i < 12; i++) s.push(await ask()); ok('a script gets a few codes', s.filter(x => x === 200).length === 3, s); ok('from many places it cannot lock a mailbox', (await Promise.all(Array.from({ length: 12 }, () => ask('vic2@example.com')))).every(x => x === 429));
+  sure = true; ok('and players still get theirs', await ask() === 200 && await ask('vic2@example.com') === 200); }
 // found on 2026-12-24
 { const was = ip, M = 6e4, code = (email, from) => { ip = from; return as({ do: 'code', email }); };
   const A = accounts({ sql, auth, now: () => T, rude: () => false, daily: 500 }), ask = async (email, from) => (await A.POST(new Request('http://x/api/account', { method: 'POST', headers: { 'x-forwarded-for': from }, body: JSON.stringify({ do: 'code', email }) }))).status;
