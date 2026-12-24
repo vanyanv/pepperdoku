@@ -22,16 +22,16 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
   /** Who is signed in on this request, or null. */
   async function session(req) {
     const t = token(req); if (!t) return null;
-    const [a] = await sql`select a.uid, a.pid, a.email, a.rev, p.name from sessions s join accounts a on a.uid = s.uid join players p on p.pid = a.pid where s.token = ${t} and s.at > ${new Date(now() - YEAR).toISOString()}::timestamptz`;
+    const [a] = await sql`select a.uid, a.pid, a.email, a.rev, a.boss, p.name from sessions s join accounts a on a.uid = s.uid join players p on p.pid = a.pid where s.token = ${t} and s.at > ${new Date(now() - YEAR).toISOString()}::timestamptz`;
     return a || null;
   }
   const need = async req => { const a = await session(req); if (!a) throw new Refuse('signed out', 401); return a; };
   const mail = e => { const s = String(e ?? '').trim().toLowerCase(); if (s.length > 200 || /\p{Cc}/u.test(s) || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(s)) throw new Refuse('That email doesn’t look right.'); return s; };
   async function profile(a, rev) {
     const [t] = await sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`;
-    const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
+    const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
     const [k] = rev === a.rev ? [] : await sql`select save from accounts where uid = ${a.uid}`;
-    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, how: await solvedHow(sql, a.pid), ...(k ? { save: k.save } : {}) };
+    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true }), how: await solvedHow(sql, a.pid), ...(k ? { save: k.save } : {}) };
   }
   const doing = {
     async code(req, b) {
@@ -54,11 +54,11 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       const r = await auth('/sign-in/email-otp', { email, otp });
       if (!r.ok || !r.data?.user?.id) { if (r.status >= 500) { console.error('account enter', r.status, r.code); throw new Refuse('The sign-in is napping. Please try again in a minute.', 502); } throw new Refuse(/EXPIRED|TOO_MANY/.test(r.code) ? 'That code has run out. Ask for a new one.' : 'That’s not the code. Check the newest email.'); }
       const uid = String(r.data.user.id), fresh = hash('account:' + randomBytes(24).toString('hex'));
-      let [a] = await sql`select uid, pid, email, rev from accounts where uid = ${uid}`; const isNew = !a;
+      let [a] = await sql`select uid, pid, email, rev, boss from accounts where uid = ${uid}`; const isNew = !a;
       if (!a) {
         await sql`insert into players (pid) values (${fresh})`;
         await sql`insert into accounts (uid, pid, email) values (${uid}, ${fresh}, ${email}) on conflict do nothing`;
-        [a] = await sql`select uid, pid, email, rev from accounts where uid = ${uid}`; if (a.pid !== fresh) await sql`delete from players where pid = ${fresh}`;
+        [a] = await sql`select uid, pid, email, rev, boss from accounts where uid = ${uid}`; if (a.pid !== fresh) await sql`delete from players where pid = ${fresh}`;
       } else if (a.email !== email) await sql`update accounts set email = ${email} where uid = ${uid}`;
       if (typeof b.key === 'string' && /^[0-9a-f]{32}$/.test(b.key)) { // times from before signing in move to the account; its own times win
         const dev = hash('player:' + b.key);
