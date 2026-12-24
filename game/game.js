@@ -24,7 +24,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ seen: '', asked: 0, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, cards: { seed: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ seen: '', lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, cards: { seed: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -605,7 +605,7 @@ function rules() {
 const people = createAccount({
   $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
-  reset(who) { quit(); const { seen, asked, set, cur, parked, rush } = S; S = fresh(); if (who) S.rush = rush; Object.assign(S, { seen, asked, set, parked: who ? { ...parked, [who]: cur } : parked }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
+  reset(who) { quit(); const { seen, set, cur, parked, rush } = S; S = fresh(); if (who) S.rush = rush; Object.assign(S, { seen, set, parked: who ? { ...parked, [who]: cur } : parked }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
   card: fav => cards.thumb(fav), visit: j => cards.visit(j),
   unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } },
 });
@@ -648,13 +648,17 @@ let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAni
 $('logo').innerHTML = ['Pepper', 'Doku'].map((w, r) => `<div>${[...w].map((ch, i) => `<span style="--i:${r * 6 + i};--f:${FABRIC[[0, 2, 1, 7, 3, 4, 5, 6, 0, 2][r * 6 + i]]};--r:${[-5, 3, -2, 4, -3, 5, 3, -4, 5, -3][r * 6 + i]}deg">${ch}</span>`).join('')}</div>`).join('');
 sound(); layout(); home();
 /* Pepper says hello to a new player, and brings a returning one a letter when an update has something new. Neither ever covers a game. */
-const mail = { audio, pose, get calm() { return calm.matches; }, get slow() { return slow; } }, read = () => { S.seen = VERSION; S.asked = 0; saveNow(); }, keeps = () => { try { return JSON.parse(localStorage.getItem(KEY)).seen === S.seen; } catch { return false; } };
-$('mailAgain').onclick = () => { audio.play('button'); $('dSet').close(); news(mail, { title: NEWS[0].title, items: NEWS[0].items }, { now: true }); };
+const mail = { audio, pose, get calm() { return calm.matches; }, get slow() { return slow; } }, read = () => { S.seen = VERSION; saveNow(); flag(); }, keeps = () => { try { return JSON.parse(localStorage.getItem(KEY)).seen === S.seen; } catch { return false; } };
+// The News button is always there. Its dot, and the letter Pepper brings, stay visit after visit until the news has been opened.
+const played = () => S.lvl || S.naps || S.endless.won || S.rush.runs || S.cards.log || Object.keys(S.daily).length || Object.keys(S.cur).length || S.acct.on;
+const unread = () => S.seen || played() ? since(S.seen) : null, flag = () => { const on = !!unread(); $('bNews').classList.toggle('new', on); $('bNews').setAttribute('aria-label', on ? 'News from Pepper, not read yet' : 'News from Pepper'); };
+const readNews = () => news(mail, unread() || since(''), { now: true, read });
+$('bNews').onclick = readNews; $('mailAgain').onclick = () => { $('dSet').close(); readNews(); }; flag();
 setTimeout(() => {
-  const played = S.lvl || S.naps || S.endless.won || S.rush.runs || S.cards.log || Object.keys(S.daily).length || Object.keys(S.cur).length || S.acct.on, letter = since(S.seen);
+  const letter = unread();
   if (S.seen && !letter || screen !== 'home' || document.querySelector('dialog[open]')) return; // nothing new, or busy already: next time
-  if (!S.seen && !played) { read(); if (keeps()) welcome(mail); return; } // one hello is enough, skipped or not; a browser that saves nothing would repeat it every time, so it gets none
-  if (S.asked >= 3) return read(); S.asked++; saveNow(); news(mail, letter, { read }); // left lying three visits in a row: she stops asking
+  if (!letter) { read(); if (keeps()) welcome(mail); return; } // one hello is enough, skipped or not; a browser that saves nothing would repeat it every time, so it gets none
+  news(mail, letter, { read });
 }, calm.matches ? 0 : 900);
 document.fonts?.ready.then(() => wake());
 if (!calm.matches) warm(art('title')).then(s => { if (s) $('titleCat').src = $('rest2').src = s; });

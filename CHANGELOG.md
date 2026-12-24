@@ -7,6 +7,10 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - New card backs, and a flash of light for legendary and shiny cards.
 - Lists now run to the bottom edge of the screen on iPhones.
 
+## 1.9.1 (2026-12-24)
+- Pepper's letter about new features now waits for you: she brings it every visit until you open it. Closing her note only puts it away until next time.
+- A News button on the home screen opens her latest news whenever you like, with a red dot while there is something you haven't read.
+
 ## 1.9.0 (2026-12-24)
 - Levels 50 to 200 have new boards that grow in waves: small, quick ones in between and a big one every fifth level. 9x9 at level 50, 10x10 at level 100, and the first 11x11 board at level 200.
 - They also need harder reasoning than before, most of all every fifth level. Still one answer each, and never a guess.
