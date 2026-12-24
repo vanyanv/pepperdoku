@@ -82,7 +82,7 @@ section:nth-of-type(8n+8){--f:#f57c6e}
 <li><b>Your email address</b>, to sign you in. The game only sends emails with sign-in codes.</li>
 <li><b>Your nickname</b>, for the leaderboard.</li>
 <li><b>Your saved progress</b>: levels, treats, best times, dailies, Rush, hints left and Pepper cards, so you can carry on with another device.</li>
-<li><b>Your results</b>: points, time, wrong guesses and hints for each level you solve. The moves of a level are sent to check the result and are not stored on the server. The moves of a daily are stored.</li>
+<li><b>Your results</b>: points, time, wrong guesses and hints for each level you solve. We also keep when and where you found each Pepper, to spot copied answers. A level’s other moves are only sent to check the result and are not stored. All moves of a daily are stored.</li>
 <li><b>Your sign-in</b>: a random key stays on your device, in a cookie on the website and in the keychain on iPhone, and we keep a hash of it. It works for up to one year, or until you sign out.</li>
 </ul>
 </section>
@@ -96,7 +96,7 @@ section:nth-of-type(8n+8){--f:#f57c6e}
 <ul>
 <li><b>Internet address.</b> To stop floods of requests, our server counts them with a hash made from your IP address. The hash changes every day. Our database never holds the address itself. We count sign-in codes per email address in the same scrambled way.</li>
 <li><b>Bot check.</b> On the website, a check by our host Vercel looks at your browser when you sign in, to tell people from scripts.</li>
-<li><b>Score check.</b> The server looks for scores that seem made by a script. Those stay off the leaderboard until a person has looked at them.</li>
+<li><b>Score check.</b> The server looks for scores that seem made by a script or copied from somewhere else. The ones that look scripted stay off the leaderboard until a person has looked at them.</li>
 <li><b>Reports.</b> When you report a player, we keep the reported nickname, the reason, the time and who sent it, so we can look into it and count each report once. The other player is not told. If we take a nickname away, we keep a note of it so it can’t be picked again by the same player. Players you hide are listed only on your device.</li>
 </ul>
 </section>

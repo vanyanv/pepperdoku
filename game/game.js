@@ -684,7 +684,7 @@ let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAni
 
 $('logo').innerHTML = ['Pepper', 'Doku'].map((w, r) => `<div>${[...w].map((ch, i) => `<span style="--i:${r * 6 + i};--f:${FABRIC[[0, 2, 1, 7, 3, 4, 5, 6, 0, 2][r * 6 + i]]};--r:${[-5, 3, -2, 4, -3, 5, 3, -4, 5, -3][r * 6 + i]}deg">${ch}</span>`).join('')}</div>`).join('');
 sound(); layout(); home(); remind(); requestAnimationFrame(() => native.ready()); setTimeout(center.start, 1200);
-native.late = () => { adopt('Welcome back. Everything you’ve done is here.'); sound(); remind(); people.show(); people.refresh(); }; native.tapped(() => { if (screen === 'home' && !document.querySelector('dialog[open]')) daily(); });
+native.late = () => { adopt('Welcome back. Everything you’ve done is here.'); center.again(); sound(); remind(); people.show(); people.refresh(); }; native.tapped(() => { if (screen === 'home' && !document.querySelector('dialog[open]')) daily(); });
 /* Pepper says hello to a new player, and brings a returning one a letter when an update has something new. Neither ever covers a game. */
 const mail = { audio, pose, get calm() { return calm.matches; }, get slow() { return slow; }, quilts: v => { S.set.prints = S.set.bold = v !== 'plain'; saveNow(); } }, read = () => { S.seen = VERSION; saveNow(); flag(); }, keeps = () => { try { return JSON.parse(localStorage.getItem(KEY)).seen === S.seen; } catch { return false; } };
 // The News button is always there. Its dot, and the letter Pepper brings, stay visit after visit until the news has been opened.

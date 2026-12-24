@@ -57,6 +57,11 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(self.state())
                 return
             }
+            // The player is being asked already, and the quiet check at the start must not take that away.
+            if !ask, self.asking, self.waiting != nil {
+                call.resolve(self.state())
+                return
+            }
             // An earlier question that iOS never answered.
             self.waiting?.resolve(self.state())
             self.waiting = call

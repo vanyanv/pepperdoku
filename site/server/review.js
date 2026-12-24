@@ -32,7 +32,7 @@ export function review({ sql, levels, now, depths = [] }) {
     }
   }
   async function list() {
-    const all = await levels(), day = stamp(now() - DAY);
+    const at = stamp(now()), all = await levels(), day = stamp(now() - DAY);
     const players = await sql`select p.pid as id, p.name, p.points, p.levels, p.odd, coalesce(d.c, 0)::int as today from players p join accounts a on a.pid = p.pid left join (select pid, count(*) as c from solves where at > ${day}::timestamptz group by pid) d on d.pid = p.pid
       where p.odd is not null or p.points > 0 order by (p.odd is not null and p.odd <> 'hidden') desc, (p.odd = 'hidden') desc nulls last, p.at desc limit 200`;
     const newest = await sql`select pid, lvl, ms from (select pid, lvl, ms, row_number() over (partition by pid order by at desc) as k from solves where pid in (select value from jsonb_array_elements_text(${JSON.stringify(players.map(p => p.id))}::jsonb))) x where k <= ${LOOK}::int`;
@@ -42,20 +42,21 @@ export function review({ sql, levels, now, depths = [] }) {
     // what players reported and nobody has looked at yet. names, others: how many for each reason. was: reported nicknames the player no longer has
     const reports = await sql`select r.pid as id, p.name, p.odd, count(*)::int as total, count(*) filter (where r.what = 'name')::int as names, count(*) filter (where r.what <> 'name')::int as others, coalesce(jsonb_agg(distinct r.name) filter (where r.name is distinct from p.name), '[]') as was, max(r.at) as last
       from reports r join players p on p.pid = r.pid where not r.done group by r.pid, p.name, p.odd order by total desc, last desc limit 100`;
-    return { ok: true, players, times, reports };
+    return { ok: true, at, players, times, reports };
   }
   return {
     check,
     async list({ account }) { only(account); return list(); },
-    /** act: 'ok' lets a score in, 'hide' takes it off, 'name' takes the nickname away for good, 'seen' only settles the reports. With a day it is about that day's time, without one about the player. */
-    async act({ account, id, act, day }) {
-      only(account); if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) throw new Refuse('bad request');
+    /** act: 'ok' lets a score in, 'hide' takes it off, 'name' takes the nickname away for good, 'seen' only settles the reports. With a day it is about that day's time, without one about the player.
+     *  seen: when the list on the screen was made. A report that came in later is still to be read. */
+    async act({ account, id, act, day, seen }) {
+      only(account); if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) throw new Refuse('bad request'); if (seen != null && (typeof seen !== 'string' || !(Date.parse(seen) > 0))) throw new Refuse('bad request');
       if (day != null) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !['ok', 'hide'].includes(act)) throw new Refuse('bad request'); await sql`update scores set odd = ${act === 'ok' ? null : 'hidden'} where pid = ${id} and day::text = ${day}`; await tally(sql, id); }
       else if (act === 'ok') await sql`update players set odd = null, okay = ${stamp(now())}::timestamptz where pid = ${id}`;
       else if (act === 'hide') await sql`update players set odd = 'hidden' where pid = ${id}`;
       else if (act === 'name') { const [p] = await sql`select name from players where pid = ${id}`; if (p?.name && !(await sql`update players set name = null, barred = barred || to_jsonb(${lookOf(p.name)}::text) where pid = ${id} and name = ${p.name} returning 1 as ok`).length) throw new Refuse('That player has just picked another name. Please look again.', 409); }
       else if (act !== 'seen') throw new Refuse('bad request');
-      if (day == null && act !== 'ok') await sql`update reports set done = true where pid = ${id}`;
+      if (day == null && act !== 'ok') await sql`update reports set done = true where pid = ${id} and at <= ${stamp(seen ? Date.parse(seen) : now())}::timestamptz`;
       return list();
     },
   };

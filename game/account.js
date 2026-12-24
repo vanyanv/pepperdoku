@@ -53,7 +53,7 @@ export function createAccount(g) {
   let begun = Promise.resolve(), posting = null;
   const begin = day => { if (API && !young()) begun = board({ do: 'start', day }).then(save, () => { }); };
   const post = () => posting ??= (async () => { // hands in the finished daily; kept until the server has answered
-    const { id, ms, log, at } = S().post; if (young()) S().post = {}; if (!API || !id || young()) return; await begun; await telling;
+    const { id, ms, log, at } = S().post; if (young()) S().post = {}; if (!API || !id || young()) return; await begun; await telling; if (young()) return; // the age may be answered meanwhile
     try { await board({ do: 'finish', day: id, ms, log, ago: at ? Math.max(0, Date.now() - at) : 0 }); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
     if (S().post.id === id) S().post = {}; save();
   })().finally(() => { posting = null; });
@@ -230,11 +230,11 @@ export function createAccount(g) {
     if (!v) return wrong(to === 'email' ? 'Type your email first.' : to === 'code' ? 'Type the 6 digits from the email.' : 'Type a nickname first.');
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
-      if (to === 'email') { await mailCode(v); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
-      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, over13: S().age.ok, key: S().me.key || undefined }); if (native.app) native.keep(j.token); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); filledFor = ''; fill(); next = j.name ? 'party' : 'name'; }
+      if (to === 'email') { await mailCode(v); if (young()) throw 0; email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
+      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, over13: S().age.ok, key: S().me.key || undefined }); if (young()) { account({ do: 'out' }, j.token && { authorization: 'Bearer ' + j.token }).catch(() => { }); throw 0; } if (native.app) native.keep(j.token); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); filledFor = ''; fill(); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
-    } catch (e) { wrong(why(e)); }
-    busy = false; b.disabled = false; b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
+    } catch (e) { if (!young()) wrong(why(e)); } // the phone may answer the age question while we wait. Then the sheet has moved on, and nothing here counts any more
+    busy = false; b.disabled = false; if (!young()) b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
   }
   $('meForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
   let opens = false;
@@ -247,7 +247,7 @@ export function createAccount(g) {
   tap('meB', async () => {
     if (busy) return; busy = true;
     try {
-      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await mailCode(email); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
+      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await mailCode(email); if (step !== 'code') return void (busy = false); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
       else { await post(); await count(); S().acct.dirty = true; await sync(); if (S().acct.dirty) throw new Error(); await account({ do: 'out' }); leave('Signed out. Your progress is waiting on your account.'); }
     } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });

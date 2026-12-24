@@ -22,14 +22,14 @@ export const progress = (s, cards = 0) => ({ levels: s.lvl, perfect: Object.valu
 
 /** points: all-time points as the server last counted them, or 0. busy: a puzzle is being played, so nothing may pop up. */
 export function createCenter({ native, $, audio, state, saveNow, cards, points, busy }) {
-  if (!native.app) return { look() { }, label() { }, start() { } };
+  if (!native.app) return { look() { }, label() { }, start() { }, again() { } };
   const C = () => state().set.center; // stays when the player signs out of PepperDoku or erases: what Game Center has, it keeps
-  let live = false, timer = 0, sending = false, rest = 0; // live: signed in right now
+  let live = false, me = '', timer = 0, sending = false, rest = 0; // live: signed in right now, as me
   const ask = (method, options) => native.call('GameCenter', method, options, 10000);
   const label = () => { $('center').hidden = false; $('bGame').textContent = live ? 'Open Game Center' : 'Sign in to Game Center'; };
 
   function take(r) { // what the plugin tells about the player
-    live = !!r?.signedIn; const c = C(); if (live) { if (r.player !== c.who) Object.assign(c, { who: r.player || '', done: [], points: 0, rush: 0 }); c.on = true; } else if (r?.declined) c.on = false; // no connection is not a no
+    live = !!r?.signedIn; const c = C(); if (live) { me = r.player || ''; if (me !== c.who) Object.assign(c, { who: me, done: [], points: 0, rush: 0 }); c.on = true; } else if (r?.declined) c.on = false; // no connection is not a no
     saveNow(); label(); look();
   }
   const signIn = asked => native.call('GameCenter', 'signIn', { ask: asked, known: C().on }, 0).then(r => { take(r); return r; }); // it takes as long as the player does, and a late answer still counts
@@ -52,6 +52,7 @@ export function createCenter({ native, $, audio, state, saveNow, cards, points, 
     tell(live ? 'You’re in. Pepper is hanging up your awards.' : r?.declined ? 'Game Center is off. You can sign in from your iPhone’s Settings, under Game Center.' : 'Game Center did not answer. Please try again later.');
   };
   return {
+    again() { if (live) take({ signedIn: true, player: me }); }, // the save was swapped for its copy, which may tell of somebody else's awards
     look: () => look(), label: () => { label(); tell(''); },
     start() { // quiet: only for somebody who uses Game Center already. No answer at all means iOS is asking them to sign in, so the next start leaves them alone
       let heard = false; signIn(false).then(() => { heard = true; }, () => { }); setTimeout(() => { if (!heard && C().on) { C().on = false; saveNow(); } }, 12000);
