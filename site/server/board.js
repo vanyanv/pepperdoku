@@ -70,14 +70,15 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
   // A card book is replayed from the player's own save, so it can only hold what a seed and enough treats would have given.
   // Levels work offline and the save comes from the phone, so the treats are capped by what this server has seen of the player.
   const treats = a => 500 + 3 * a.levels + 60 * Math.max(0, Math.ceil((now() - a.at) / DAY));
+  const shelf = a => bookOf(a.save.cards || {}, Math.min(treats(a), earned(a.save)));
   async function cardbook(name) {
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
     const [a] = await sql`select p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
-    const s = a.save && typeof a.save === 'object' ? a.save : {}, b = bookOf(s.cards || {}, Math.min(treats(a), earned(s))); return { name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(s.cards?.fav, b) };
+    a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a); return { name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
   }
   async function favourites(rows) { // the card next to each name. Very large saves are skipped to keep the leaderboard quick
-    const all = await sql`select p.name, p.levels, a.save->'cards' as cards, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 100000`;
-    return new Map(all.map(a => [a.name, a.cards?.fav ? favourite(a.cards.fav, bookOf(a.cards, treats(a))) : '']));
+    const all = await sql`select p.name, p.levels, jsonb_build_object('cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 100000`;
+    return new Map(all.map(a => { try { return [a.name, a.save.cards?.fav ? favourite(a.save.cards.fav, shelf(a)) : '']; } catch { return [a.name, '']; } })); // one damaged save can't take the leaderboard down
   }
   async function overall(pid) {
     const rows = await sql`

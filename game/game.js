@@ -22,7 +22,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, cards: { seed: '', log: '', fav: '' }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, cards: { seed: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -33,7 +33,7 @@ let saveT = 0;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); };
 function saveNow() {
   clearTimeout(saveT); stash();
-  try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = JSON.stringify(S); localStorage.setItem(KEY, s); disk = s; } catch { }
+  try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = JSON.stringify(S); localStorage.setItem(KEY, s); disk = s; return true; } catch { return false; }
 }
 // Two tabs must not overwrite each other, or treats and hints spent in one would come back in the other. The last one used wins.
 function adopt() { const had = G; clearTimeout(saveT); letGo(); clockOn = false; G = null; load(); document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); if (had) toast('PepperDoku was used in another tab, so this one caught up.', 4500); }

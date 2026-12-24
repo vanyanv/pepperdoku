@@ -1,6 +1,6 @@
 // Everything that needs the website's server: the leaderboard, signing in, and keeping progress on an account.
 // The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
-import { SEED } from './cards.js';
+import { SEED, bookOf, favourite } from './cards.js';
 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = n => (n || 0).toLocaleString('en-US');
@@ -60,10 +60,15 @@ export function createAccount(g) {
   const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, cards: s.cards });
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
+    if (typeof theirs.seed !== 'string' || !SEED.test(theirs.seed) || typeof theirs.log !== 'string' || !theirs.log) return mine; const C = theirs.log.length >= mine.log.length ? theirs : mine, O = C === mine ? theirs : mine, F = whole(theirs.at, 0) > mine.at ? theirs : mine;
+    if (O.log && !(O.seed === C.seed && C.log.startsWith(O.log))) toast('You had two card books, so the fuller one stayed. The treats spent on the other are back in your jar.', 6000);
+    const b = bookOf(C); return { seed: C.seed, log: C.log, fav: favourite(F.fav, b) || favourite(C.fav, b), at: F.at || 0 }; // the favorite picked last
+  }
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
-    s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (_, b) => b); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
-    s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); const C = obj(k.cards); if (SEED.test(C.seed) && typeof C.log === 'string' && C.log.length >= s.cards.log.length) s.cards = { seed: C.seed, log: C.log, fav: String(C.fav || '') }; // the fuller book stays. Treats spent on the other one come back by themselves
+    s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
+    s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.cards = books(s.cards, obj(k.cards));
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
     for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
   }
@@ -102,7 +107,7 @@ export function createAccount(g) {
   }
   function person(r) { // a name on the overall board opens that player's cards
     if (tab !== 'all') return el('span', r.name, 'who'); const b = el('button', null, 'who'), c = r.fav && g.card(r.fav); if (c) b.append(c); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, see their Pepper cards`);
-    b.onclick = async () => { audio.play('button'); if (b.disabled) return; b.disabled = true; try { const j = await talk(`${API}?book=${encodeURIComponent(r.name)}`); if (g.screen === 'leaders') g.visit(j); } catch (e) { toast(why(e), 4000); } b.disabled = false; }; return b;
+    b.onclick = async () => { audio.play('button'); if (b.disabled) return; b.disabled = true; const my = asks; try { const j = await talk(`${API}?book=${encodeURIComponent(r.name)}`); if (my === asks && g.screen === 'leaders') g.visit(j); } catch (e) { if (my === asks && g.screen === 'leaders') toast(why(e), 4000); } b.disabled = false; }; return b;
   }
   async function standings() {
     const my = ++asks, k = dayKey(), box = $('rows'), live = () => my === asks && g.screen === 'leaders', slow = setTimeout(() => { if (live()) box.replaceChildren(wide('sleep', 'Waking Pepper up…')); }, 250); $('boardT').textContent = ''; mine();

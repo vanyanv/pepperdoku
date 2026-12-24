@@ -20,7 +20,7 @@ export function createCards(g) {
   const has = (b, c) => b.own[c.id] || b.shiny[c.id], found = (b, ed) => setOf(ed).filter(c => has(b, c)).length;
   const sale = () => onSale(g.dayKey()), name = ed => EDITIONS.find(e => e.id === ed).name;
   function step(s) { // written down before anything is shown, so closing the game half way loses nothing
-    const C = S().cards; C.seed ||= newSeed(); const b = bookOf(C), r = take(b, C.seed, s); if (!r) return null; C.log += s; saveNow(); if (S().cards !== C) return null; memoOf = null; g.changed(); return r; // saving can find that another tab has moved on
+    const C = S().cards, had = { ...C }; C.seed ||= newSeed(); const b = bookOf(C), r = take(b, C.seed, s); if (!r) return null; C.log += s; const kept = saveNow(); if (S().cards !== C) return null; if (!kept) { Object.assign(C, had); toast('This browser is not saving right now, so the treats stay in your jar.', 5000); return null; } memoOf = null; g.changed(); return r; // saving can find that another tab has moved on
   }
 
   /* ---------- the card book ---------- */
@@ -29,7 +29,7 @@ export function createCards(g) {
   function label() { const n = jar(); $('tCards').textContent = n >= PRICE ? 'Chest ready' : plural(n, 'treat'); $('bCards').classList.toggle('ready', n >= PRICE); if (g.screen === 'cards' && !guest) draw(); }
   function open() { guest = null; tab = sale(); g.show('cards'); draw(); $('cardsIn').parentNode.scrollTop = 0; warm(); }
   let warmed = false; // scenes are fetched once, one after another, so the next chest also opens without a connection
-  async function warm() { if (warmed) return; warmed = true; for (const c of CARDS) { try { await (await fetch(`cards/${c.id}.webp`)).blob(); } catch { warmed = false; return; } } }
+  async function warm() { if (warmed) return; warmed = true; let missed = false; for (const c of CARDS) { try { const r = await fetch(`cards/${c.id}.webp`); if (r.ok) await r.blob(); else missed = true; } catch { missed = true; break; } } if (missed) warmed = false; }
   function draw() {
     const b = shown(), n = guest ? 0 : jar(), ed = sale(), left = PRICE - n; if (!guest) $('jarN').textContent = n.toLocaleString('en-US');
     $('cardsH').textContent = guest ? guest.name : 'Pepper cards'; $('jar').hidden = $('shop').hidden = !!guest; $('jar').setAttribute('aria-label', `${plural(n, 'treat')} in your jar`);
@@ -70,7 +70,7 @@ export function createCards(g) {
   tilt($('lookC'));
   $('dCard').addEventListener('close', () => { $('lookC').innerHTML = ''; }); // a hidden loop costs nothing
   tap('lookOther', () => look(at.c, !at.shiny));
-  tap('lookFav', () => { const C = S().cards, id = at.c.id + (at.shiny ? '*' : ''); C.fav = C.fav === id ? '' : id; saveNow(); g.changed(); look(at.c, at.shiny); draw(); });
+  tap('lookFav', () => { const C = S().cards, id = at.c.id + (at.shiny ? '*' : ''); C.fav = C.fav === id ? '' : id; C.at = Date.now(); saveNow(); g.changed(); look(at.c, at.shiny); draw(); });
   $('lookMake').onclick = () => { if (jar() < MAKE[at.c.r] || !step(makeStep(at.c))) return; cheer(at.c.r, false); label(); look(at.c, false); $('lookC').firstChild.classList.add('pop'); };
   $('lookShare').onclick = async () => { audio.play('button'); const b = $('lookShare'); b.disabled = true; try { await share(at.c, at.shiny); } catch (e) { if (e?.name !== 'AbortError') toast('The picture did not work out. Try again.'); } b.disabled = false; };
 

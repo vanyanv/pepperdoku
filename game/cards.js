@@ -65,7 +65,7 @@ function act(b, seed, step) {
 const steps = log => log.match(/m[0-9a-z]{2}|[a-ln-z]/g) || [];
 /** The whole collection from its log. `most`: treats that can have been earned; steps past that don't count. */
 export function bookOf({ seed, log } = {}, most = Infinity) {
-  const b = empty(); if (!SEED.test(seed) || typeof log !== 'string' || log.length > 60000) return b;
+  const b = empty(); if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > 60000) return b;
   for (const s of steps(log)) { if (b.spent - b.back + (s[0] === 'm' ? MAKE[CARDS[parseInt(s.slice(1), 36)]?.r] || 0 : PRICE) > most) break; act(b, seed, s); }
   return b;
 }
@@ -83,4 +83,4 @@ export function earned({ stars, daily, late, won, rushed }) {
   return FIRST + values(stars).reduce((s, v) => s + three(v), 0) + days.length * DAILY + weeks * WEEK + values(late).reduce((s, v) => s + three(v?.stars), 0) + whole(won) * 2 + whole(rushed);
 }
 /** The favourite, as stored: a card's id, with "*" for its shiny one. */
-export function favourite(fav, b) { const id = String(fav || ''), shiny = id.endsWith('*'), c = CARDS.find(c => c.id === (shiny ? id.slice(0, -1) : id)); return c && (shiny ? b.shiny : b.own)[c.id] ? id : ''; }
+export function favourite(fav, b) { const id = typeof fav === 'string' ? fav : '', shiny = id.endsWith('*'), c = CARDS.find(c => c.id === (shiny ? id.slice(0, -1) : id)); return c && (shiny ? b.shiny : b.own)[c.id] ? id : ''; }
