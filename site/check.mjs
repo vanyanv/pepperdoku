@@ -44,7 +44,7 @@ const sent = () => { let n = retired; for (const s of sockets) n += s.bytesWritt
 const gripes = [];
 async function tab(ctx, name) {
   const p = await ctx.newPage();
-  p.on('console', m => { if (/ERR_(FAILED|INTERNET_DISCONNECTED)/.test(m.text()) && /-loop\.webp$/.test(m.location().url)) return; // offline, an animation never seen before stays a still
+  p.on('console', m => { if (/ERR_(FAILED|INTERNET_DISCONNECTED)/.test(m.text()) && /(-loop\.webp|\/api\/board)$/.test(m.location().url)) return; // offline, an animation never seen before stays a still, and the server isn't told that a level opened
     if (m.type() === 'error' || /content.security|permissions.policy|violat/i.test(m.text())) gripes.push(`${name}: ${m.text()} ${m.location().url}`); });
   p.on('pageerror', e => gripes.push(`${name}: ${e.message}`));
   await p.addInitScript(() => { // counts what each worker sends back, so a silent main-thread fallback shows up

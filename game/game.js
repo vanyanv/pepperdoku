@@ -10,7 +10,7 @@ import { createJoin } from './join.js';
 import { NEWS, news, putAway, since } from './news.js';
 import { endHello, welcome } from './hello.js';
 
-const VERSION = '1.13.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.14.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -221,7 +221,7 @@ const pepper = (() => {
 let clockOn = false, clockFrom = 0;
 const elapsed = () => G ? G.ms + (clockOn ? now() - clockFrom : 0) : 0;
 function runClock(on) { if (on === clockOn || !G) return; if (on) clockFrom = now(); else G.ms += now() - clockFrom; clockOn = on; }
-const note = (...e) => { if ('djr'.includes(G.mode) && G.log && G.log.length < 590) { G.log.push([Math.floor(elapsed()), ...e]); if (G.mode === 'd' && !S.daily[G.id]) people.tell(G.id, G.log); } }; // the leaderboard replays these to check a time
+const note = (...e) => { if ('djr'.includes(G.mode) && G.log && G.log.length < 590) { G.log.push([Math.floor(elapsed()), ...e]); if (G.mode === 'd' && !S.daily[G.id]) people.tell(G.id, G.log); if (G.mode === 'j' && G.id < total()) people.watch(G.id); } }; // the leaderboard replays these to check a time
 const HELP = { hints: 3, finds: 1 }; // the most help one try can use, so stored hints and finds can't finish a level alone
 const left = k => Math.max(0, Math.min(S[k], HELP[k] - G.used[k]));
 const over = () => !G || G.won || G.lost;
@@ -241,7 +241,7 @@ function start(mode, id, own, resume) {
   $('clock').hidden = !S.set.clock && !R; $('game').classList.toggle('rush', !!R); showTime();
   show('game'); warmArt(); treats(); paws(); tools(); layout(); message(); coach(); runClock(!document.hidden);
   if (!resume && !calm.matches) { G.shake = 0; cv.animate([{ scale: .9, rotate: '-1.2deg', opacity: 0 }, { scale: 1, rotate: '0deg', opacity: 1 }], { duration: 210, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
-  if (G.treats <= 0) lose();
+  if (mode === 'j' && id < total()) people.watch(id); if (G.treats <= 0) lose();
 }
 function stash() {
   if (!G || G.mode === 'x') return; const key = G.slot, drop = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };
@@ -468,8 +468,8 @@ const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [
 let winT = 0;
 function win() {
   if (R) return cleared();
-  G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)), g = G; let pic = null, best = false; const had = cards.worth(); let earn = '', fresh7 = false, pts = 0;
-  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, { misses: miss, hints: G.hints, finds: G.finds }); }
+  G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)), g = G; let pic = null, best = false; const had = cards.worth(); let earn = '', fresh7 = false, pts = 0, away = false;
+  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') { if (people.scores(G.id)) pts = levelPoints(G.id, { misses: miss, hints: G.hints, finds: G.finds }); else away = true; } }
   if (G.mode === 'j') { best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0); if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; } }
   if (G.mode === 'd' && !S.daily[G.id]) {
     const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak(); // a day already solved from the calendar has no time to hand in
@@ -480,7 +480,7 @@ function win() {
   if (G.mode === 'e') S.endless.won++;
   const got = cards.worth() - had; people.changed(); saveNow(); if (!G) return; message('Every Pepper found!'); pepper.feel('happy', 3); const perfect = !slipped(); setTimeout(() => perfect ? audio.finish() : audio.play('win'), 140); if (perfect && !calm.matches) shout((G.n / 2 | 0) * (G.n + 1), 'Perfect Paws', G.n * .1); buzz([20, 50, 20, 50, 60]); wake(1600);
   for (let i = 0; i < G.n * G.n; i++) if (G.st[i] === 2) setTimeout(() => { if (G === g) { puff(i, 8, FABRIC, 1.5); wake(); } }, (i / G.n | 0) * 55);
-  const fin = () => { clearTimeout(winT); removeEventListener('pointerdown', fin, true); if (G === g) winSheet(ms, stars, pic, best, earn, fresh7, pts, got); };
+  const fin = () => { clearTimeout(winT); removeEventListener('pointerdown', fin, true); if (G === g) winSheet(ms, stars, pic, best, earn, fresh7, pts, got, away); };
   setTimeout(() => { if (G !== g) return; zoomies(); addEventListener('pointerdown', fin, true); }, calm.matches ? 0 : 330); winT = setTimeout(fin, calm.matches ? 500 : 1450);
 }
 function zoomies() { // Pepper tears across the screen
@@ -494,12 +494,12 @@ function zoomies() { // Pepper tears across the screen
   })();
 }
 const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a find'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
-function winSheet(ms, stars, pic, best, earn, fresh7, pts, got) {
+function winSheet(ms, stars, pic, best, earn, fresh7, pts, got, away) {
   $('earn').textContent = earn; $('earn').hidden = !earn;
   if ($('dWin').open) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); const big = G.mode === 'j' && G.slot === 'j' && S.lvl % 50 === 0; pose($('winCat'), fresh7 ? 'berries' : big ? 'hat' : stars > 2 ? 'joy' : stars > 1 ? 'blep' : 'huff');
   $('winH').textContent = big ? `${S.lvl.toLocaleString('en-US')} levels${slipped() ? '!' : ', Perfect Paws'}` : !slipped() ? 'Perfect Paws' : G.mode === 'd' || G.mode === 'l' ? 'Daily nap found' : stars > 1 ? 'Nap located' : 'Found, eventually';
   $('winS').innerHTML = [0, 1, 2].map(i => `<i class="treat ${i < stars ? '' : 'no'}" style="--i:${i}"></i>`).join(''); for (let i = 0; i < stars; i++) setTimeout(() => audio.play('star', { step: i }), 170 + i * 140);
-  const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (pts) f.push([`+${pts}`, pts < worth(G.id) ? `of ${worth(G.id)} points` : 'Points']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
+  const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (pts) f.push([`+${pts}`, pts < worth(G.id) ? `of ${worth(G.id)} points` : 'Points']); else if (away) f.push(['0', 'Points offline']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
   $('winF').innerHTML = f.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   cards.row($('winJar'), got); const np = $('newPic'); np.hidden = pic == null; if (pic != null) { np.innerHTML = `<img src="photos/${pic + 1}.jpg" alt="Pepper"><span>New picture in the album: ${PICS[pic][1]}</span>`; setTimeout(() => audio.play('unlock'), 700); }
   $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; const asks = G.mode === 'j' && G.slot === 'j' && join.due(); $('winSign').hidden = asks || !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0));

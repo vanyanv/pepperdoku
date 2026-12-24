@@ -37,6 +37,8 @@ export const tally = (sql, pid) => sql`
   from (select sum(points)::int as points, count(*)::int as n from solves where pid = ${pid}) v, (select sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where pid = ${pid} and odd is null) d where p.pid = ${pid}`;
 /** From this day on the daily puzzle comes from the server, and every guess is sent as it is made. build.mjs tells the game. */
 export const DEALT = '2026-12-26';
+/** From this day on a level earns points only if the server saw it being opened. build.mjs tells the game. */
+export const WATCHED = '2026-12-29';
 /** One mailbox can be written in many ways. Only for counting: an account always keeps the address as it was typed. */
 export const inbox = email => { const at = email.lastIndexOf('@'), host = email.slice(at + 1).normalize('NFKC').replace(/\.$/, ''), g = /^(gmail|googlemail)\.com$/.test(host), who = email.slice(0, at).replace(/(.)\+.*$/, '$1'); return `${g ? who.replaceAll('.', '') : who}@${g ? 'gmail.com' : host}`; };
 /** A mark that an address already had its go at a day's puzzle, kept three days so deleting an account isn't a second go. */

@@ -42,9 +42,13 @@ export function createAccount(g) {
 
   /* ---------- levels for the overall score ---------- */
   // Each solve waits here with its moves until the server has checked it, also while signed out or offline.
+  // From the day in "pd-watched" on, only levels the server saw being opened earn points, so its clock can tell how long they took.
+  const WATCH = document.querySelector('meta[name="pd-watched"]')?.content || '9999', seen = new Set(); let opening = null, rest = 0;
+  const watch = i => { if (API && !opening && navigator.onLine && !seen.has(i) && Date.now() > rest) opening = board({ do: 'open', lvl: i }).then(() => { seen.add(i); }, () => { rest = Date.now() + 4000; }).finally(() => { opening = null; }); };
+  const scores = i => seen.has(i) || dayKey() < WATCH;
   const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return pointsBy(w.rule, +i, { misses: w.miss || 0, hints: n('h'), finds: n('f') }); };
   function solved(i, ms, log, miss) {
-    if (!API || !log) return; const w = { ms, log, miss, rule: RULE }, W = S().wins; if (W[i]) return; // the first solve is the one that counts
+    if (!API || !log || !scores(i)) return; const w = { ms, log, miss, rule: RULE }, W = S().wins; if (W[i]) return; // the first solve is the one that counts
     W[i] = w; const all = Object.keys(W); if (all.length > 3000) delete W[all[0]];
   }
   let counting = null, batch = 40;
@@ -172,7 +176,7 @@ export function createAccount(g) {
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
       if (to === 'email') { await account({ do: 'code', email: v }); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
-      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
+      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
     } catch (e) { wrong(why(e)); }
     busy = false; b.disabled = false; b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
@@ -193,7 +197,7 @@ export function createAccount(g) {
     if (busy) return; if (!sure) { sure = 1; $('meC').textContent = 'Tap again to delete everything for good'; face('puzzled'); return; } busy = true;
     try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.', true); } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });
-  function leave(t, gone) { clearTimeout(soon); S().acct.on = false; close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
+  function leave(t, gone) { clearTimeout(soon); seen.clear(); S().acct.on = false; close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
   // Phones draw the keyboard over the page, so the sheet follows the part that is still visible.
   const vv = window.visualViewport; function fit() { if (!vv || !$('dMe').open) return; const s = $('dMe').style; s.height = vv.height + 'px'; s.top = vv.offsetTop + 'px'; $('dMe').classList.toggle('small', vv.height < 560); }
   vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
@@ -203,5 +207,5 @@ export function createAccount(g) {
     $('rankTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tab = v; tabs(); } };
     addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500);
   }
-  return { api: !!API, on, begin, dealt, deal, tell, post, solved, changed, leaders, open, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+  return { api: !!API, on, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, open, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
 }

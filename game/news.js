@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 /* What each version brought, newest first. For a new version, add an entry on top: the button is what "try it" presses on the
    home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper. */
 export const NEWS = [
-  { v: '1.13.0', title: 'No peeking!', items: [
+  { v: '1.14.0', title: 'No peeking!', items: [
     { name: 'Find me by yourself', text: 'A hint now halves a level’s points, and the 8-ball leaves just a quarter. The buttons show the cost first.', go: 'Play a level', button: 'bPlay', color: '#f7b32f', pic: 'trophy.webp' }] },
   { v: '1.9.0', title: 'I found bigger beds', items: [
     { name: 'New levels 50 to 200', text: 'Small quilts, then big ones, up to 11 by 11 at level 200. Harder, too.', go: 'Play a level', button: 'bPlay', color: '#7fcbed', pic: 'quilt' }] },
