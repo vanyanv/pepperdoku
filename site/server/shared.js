@@ -29,7 +29,6 @@ export const limiter = ({ sql, salt, now }) => async (req, what, span, most, why
   return r.c;
 };
 // The overall score: every level counts once, at its cleanest solve, and each daily adds a smaller bonus.
-export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? slips > 5 ? .1 : .5 : .75 : 1)); // six slips is two lost tries: guessing, not solving
 export const tally = (sql, pid) => sql`
   update players p set points = coalesce(v.points, 0) + coalesce(d.points, 0), levels = coalesce(v.n, 0)
   from (select sum(points)::int as points, count(*)::int as n from solves where pid = ${pid}) v, (select sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where pid = ${pid} and odd is null) d where p.pid = ${pid}`;

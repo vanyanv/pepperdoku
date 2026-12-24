@@ -1,10 +1,10 @@
 // Everything that needs the website's server: the leaderboard, signing in, and keeping progress on an account.
 // The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
 import { SEED, bookOf, favourite } from './cards.js';
+import { DEAR, RULE, pointsBy } from './points.js';
 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = n => (n || 0).toLocaleString('en-US');
-export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? slips > 5 ? .1 : .5 : .75 : 1)); // same sum as the server's
 
 export function createAccount(g) {
   const { $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap } = g;
@@ -42,16 +42,16 @@ export function createAccount(g) {
 
   /* ---------- levels for the overall score ---------- */
   // Each solve waits here with its moves until the server has checked it, also while signed out or offline.
-  const slips = w => w.log.filter(e => e[1] !== 'p').length + (w.miss || 0);
+  const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return pointsBy(w.rule, +i, { misses: w.miss || 0, hints: n('h'), finds: n('f') }); };
   function solved(i, ms, log, miss) {
-    if (!API || !log) return; const w = { ms, log, miss }, W = S().wins; if (W[i]) return; // the first solve is the one that counts
+    if (!API || !log) return; const w = { ms, log, miss, rule: RULE }, W = S().wins; if (W[i]) return; // the first solve is the one that counts
     W[i] = w; const all = Object.keys(W); if (all.length > 3000) delete W[all[0]];
   }
   let counting = null;
   const count = () => counting ??= (async () => {
     while (on()) {
       const W = S().wins, ids = Object.keys(W).slice(0, 40); if (!ids.length) break; const sent = ids.map(i => W[i]);
-      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log })) }).catch(e => { if (e.no && e.status !== 401) return null; throw e; });
+      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log, rule: sent[k].rule })) }).catch(e => { if (e.no && e.status !== 401) return null; throw e; });
       const later = new Set(j?.later); ids.forEach((i, k) => { if (S().wins[i] === sent[k] && !later.has(+i)) delete S().wins[i]; }); if (j) Object.assign(S().acct, { points: j.points, levels: j.levels }); saveNow(); if (later.size) break; // the server takes the rest another day
     }
   })().catch(() => { }).finally(() => { counting = null; show(); });
@@ -100,7 +100,7 @@ export function createAccount(g) {
   const wide = (art, text) => { const li = el('li', null, 'wide'), i = el('img'); i.alt = ''; li.append(i, el('span', text)); pose(i, art); return li; };
   function mine(j) {
     const A = S().acct, b = $('rankMe'), btn = $('rankGo'), wait = Object.keys(S().wins).length; let head, line; btn.hidden = on();
-    if (!on()) { head = tab === 'all' ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + levelPoints(+i, slips(w)), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign in to join the leaderboard and keep your progress.'; }
+    if (!on()) { head = tab === 'all' ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + worthOf(i, w), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign in to join the leaderboard and keep your progress.'; }
     else if (tab === 'all') { head = j?.me ? `Number ${num(j.me.rank)}` : 'No points yet'; line = j?.me ? `${num(j.me.points)} points, ${num(j.me.levels)} ${j.me.levels === 1 ? 'level' : 'levels'} solved` : 'Solve a level to get on the board.'; if (wait) line += `, ${num(wait)} more to count`; }
     else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? j.me.held ? 'Pepper is double-checking your time. Until then only you can see it.' : `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
     $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
@@ -116,10 +116,10 @@ export function createAccount(g) {
       const j = await talk(`${API}?day=${k}&span=${tab}`); clearTimeout(slow); if (!live()) return; mine(j); if (on() && !j.me) refresh(); if (on() && tab === 'all') { Object.assign(S().acct, { rank: j.me?.rank || 0 }); show(); }
       box.replaceChildren(...j.rows.map(r => {
         const li = el('li', null, r.me ? 'me' : ''), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, person(r));
-        if (tab === 'all') li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', tab === 'week' ? r.days === 1 ? '1 day' : `${r.days} days` : r.helps ? `+${r.helps * 20} s` : ''), el('span', clock(r.total))); return li;
+        if (tab === 'all') li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', tab === 'week' ? r.days === 1 ? '1 day' : `${r.days} days` : r.helps ? `+${clock(r.helps * 20000)}` : ''), el('span', clock(r.total))); return li;
       }));
       if (!j.rows.length) box.replaceChildren(wide('yarn', tab === 'all' ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
-      $('boardT').textContent = tab === 'all' ? 'Every level counts once. Harder levels are worth more, and a clean solve is worth the most: one slip or hint takes off a quarter, more take off half, and guessing your way through leaves almost nothing. Your first solve is the one that counts. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (tab === 'week' ? 'Most days finished comes first, then the lowest total time. ' : '') + 'Each wrong guess, hint or find adds 20 seconds. Time away from the puzzle counts too, up to 5 minutes.';
+      $('boardT').textContent = tab === 'all' ? 'Every level counts once. Harder levels are worth more, and a clean solve is worth the most: each hint halves the points, the 8-ball leaves a quarter, a wrong guess takes off a quarter, and guessing your way through leaves almost nothing. Your first solve is the one that counts. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (tab === 'week' ? 'Most days finished comes first, then the lowest total time. ' : '') + (k < DEAR ? 'Each wrong guess, hint or find adds 20 seconds.' : 'Each wrong guess adds 20 seconds, a hint 2 minutes and the 8-ball 4.') + ' Time away from the puzzle counts too, up to 5 minutes.';
     } catch { clearTimeout(slow); if (live()) box.replaceChildren(wide('box', 'The leaderboard needs a connection. Everything else works without one.')); }
   }
 

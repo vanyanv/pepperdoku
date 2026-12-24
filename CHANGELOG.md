@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.12.0 (2026-12-24)
+- Help costs more, so a level solved alone is worth far more. Each hint halves a level's points, and the 8-ball leaves a quarter. A wrong guess still takes off a quarter, and a tenth is always left.
+- The Hint and Find buttons show what they cost before you press them, and the end of a level shows how many of its points you earned.
+- From the daily of December 26, a hint adds 2 minutes and the 8-ball 4. A wrong guess still adds 20 seconds.
+- Points already earned stay, also for levels still waiting on a phone to be counted.
+
 ## 1.10.0 (2026-12-24)
 - A new treasure chest: painted, gold, with cat ears. Every tap makes it glow and rattle more, the third one bursts it open, and three cards fly out of the light. A rare one already glows before you turn it over.
 - New card backs, and a flash of light for legendary and shiny cards.
