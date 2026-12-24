@@ -38,14 +38,15 @@ export const resend = (key, from) => async (to, mail, id) => {
 
 /** Neon Auth's public keys, kept until an unknown one turns up, and asked for at most once every 10 seconds. */
 export const neonKeys = base => {
-  let keys = [], asked = 0;
+  let keys = [], asked = 0, going = null;
+  const load = () => going ??= (async () => { asked = Date.now(); try { const r = await fetch(base + '/.well-known/jwks.json', { signal: AbortSignal.timeout(3000) }); if (!r.ok) throw new Error('keys ' + r.status); keys = (await r.json()).keys || []; } catch (e) { asked = 0; throw e; } })().finally(() => { going = null; }); // two codes at once wait for the same answer
   return async kid => {
-    if (!keys.some(k => k.kid === kid) && Date.now() - asked > 10000) { asked = Date.now(); const r = await fetch(base + '/.well-known/jwks.json', { signal: AbortSignal.timeout(3000) }); if (!r.ok) { asked = 0; throw new Error('keys ' + r.status); } keys = (await r.json()).keys || []; }
+    if (!keys.some(k => k.kid === kid) && (going || Date.now() - asked > 10000)) await load();
     return keys.find(k => k.kid === kid);
   };
 };
 
-export const troubleKey = email => hash('mail trouble:' + email).slice(0, 32);
+export const troubleKey = (email, salt) => hash(`${salt}:mail trouble:${email}`).slice(0, 32);
 
 export function mailer({ sql, keys, send, site, salt = '', now = () => Date.now(), daily = 80 }) {
   const limit = limiter({ sql, salt, now }), b64 = t => Buffer.from(t).toString('base64url'), done = (status = 200) => new Response(null, { status });
@@ -65,11 +66,11 @@ export function mailer({ sql, keys, send, site, salt = '', now = () => Date.now(
       const first = (req.headers.get('neon-better-auth-delivery-attempt') || '1') === '1'; if (first) await limit(null, 'mails', DAY, daily);
       const minutes = Math.max(1, Math.round((Date.parse(d.expires_at) - now()) / MINUTE)) || 10;
       await send(email, letter({ code: d.otp_code, minutes, site }), String(e.event_id));
-      await sql`delete from hits where k = ${troubleKey(email)}`; return done();
+      await sql`delete from hits where k = ${troubleKey(email, salt)}`; return done();
     } catch (e) {
       console.error('mail', e.message);
       // Neon Auth reports success either way, so leave a note that lets the sign-in screen say the code did not go out.
-      if (email) await sql`insert into hits (k, slot, c, at) values (${troubleKey(email)}, 0, 1, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do update set at = excluded.at`.catch(() => {});
+      if (email) await sql`insert into hits (k, slot, c, at) values (${troubleKey(email, salt)}, 0, 1, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do update set at = excluded.at`.catch(() => {});
       return done(e instanceof Refuse ? 400 : 500);
     }
   }
