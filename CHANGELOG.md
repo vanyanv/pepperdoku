@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.7.2 (2026-12-23)
+- Pepper's letter about new features now waits for you: she brings it every visit until you open it. Closing her note only puts it away until next time.
+- A News button on the home screen opens her latest news whenever you like, with a red dot while there is something you haven't read.
+
 ## 1.7.0 (2026-12-24)
 - Pepper cards: 32 to collect, 24 Classic and 8 Christmas ones, regular, rare and legendary, and each of them also as a rainbow shiny one. The Christmas chest is here until January 6.
 - The treats you have left after a level go into your jar. Dailies, full weeks, endless quilts and Rush boards add more. 15 treats open a chest of three cards. Treats from levels you finished before this update count too.
