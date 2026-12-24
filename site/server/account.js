@@ -1,11 +1,20 @@
 // Player accounts. Neon Auth emails a one-time code and checks it; this keeps the session, the saved
 // game and the link to the player's leaderboard entry. Only the nickname is ever shown to others.
 import { randomBytes } from 'node:crypto';
-import { DAY, MINUTE, Refuse, goneKey, handler, hash, limiter, lookOf, nickname, readBody, tally } from './shared.js';
+import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, lookOf, nickname, readBody, tally } from './shared.js';
 import { troubleKey } from './mail.js';
 
-const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 1_500_000;
+const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 800_000;
 const cookie = (v, age) => `${COOKIE}=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
+
+/** Other players' pages are worked out from these parts of a save, so they hold only what the game itself writes there. The rest passes as it is. */
+export function tidy(save) {
+  const s = { ...save }, small = v => v != null && JSON.stringify(v).length < 200, count = v => Number.isFinite(v) && v >= 0;
+  const only = (o, most, key, good) => { const out = {}; let n = 0; if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) { if (n >= most) break; if (key.test(k) && good(o[k])) { out[k] = o[k]; n++; } } return out; };
+  for (const [f, most, key, good] of [['stars', 40000, /^\d{1,6}$/, count], ['daily', 4000, /^\d{4}-\d\d-\d\d$/, small], ['late', 4000, /^\d{4}-\d\d-\d\d$/, small]]) if (f in s) s[f] = only(s[f], most, key, good);
+  for (const f of ['won', 'rushed']) if (f in s && !count(s[f])) s[f] = 0;
+  if ('cards' in s && JSON.stringify(s.cards ?? null).length > 61000) s.cards = {}; return s;
+}
 
 export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = 50 }) {
   const limit = limiter({ sql, salt, now });
@@ -17,7 +26,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     return a || null;
   }
   const need = async req => { const a = await session(req); if (!a) throw new Refuse('signed out', 401); return a; };
-  const mail = e => { const s = String(e ?? '').trim().toLowerCase(); if (s.length > 200 || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(s)) throw new Refuse('That email doesn’t look right.'); return s; };
+  const mail = e => { const s = String(e ?? '').trim().toLowerCase(); if (s.length > 200 || /\p{Cc}/u.test(s) || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(s)) throw new Refuse('That email doesn’t look right.'); return s; };
   async function profile(a, rev) {
     const [t] = await sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`;
     const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
@@ -27,11 +36,13 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
   const doing = {
     async code(req, b) {
       const email = mail(b.email);
-      await limit(req, 'code', 10 * MINUTE, 6); await limit(null, 'code:' + email, 60 * MINUTE, 5); await limit(req, 'code:day', DAY, 15); await limit(null, 'code:day:' + email, DAY, 10); const [known] = await sql`select 1 from accounts where email = ${email}`; // players who already have an account keep their own share of the day's mail
-      await limit(null, known ? 'codes:known' : 'codes', DAY, known ? Math.ceil(daily * .6) : daily, 'Pepper’s mailbag is full for today. Please try again tomorrow.');
+      // An address runs out of its own tries before it can use up those of the mailbox, so nobody can lock another player out from one place.
+      const box = inbox(email); await limit(req, 'code', 10 * MINUTE, 6); await limit(req, 'code:day', DAY, 15); await limit(req, 'code:wide', DAY, 40, { parts: 3 }); await limit(req, 'code:' + box, DAY, 5);
+      await limit(null, 'code:' + box, 60 * MINUTE, 8); await limit(null, 'code:day:' + box, DAY, 12); const [known] = await sql`select 1 from accounts where email = ${email}`; // players who already have an account keep their own share of the day's mail
+      await limit(null, known ? 'codes:known' : 'codes', DAY, known ? Math.ceil(daily * .6) : daily, { why: 'Pepper’s mailbag is full for today. Please try again tomorrow.' });
       const r = await auth('/email-otp/send-verification-otp', { email, type: 'sign-in' });
       if (!r.ok) { console.error('account code', r.status, r.code); throw new Refuse('The code could not be sent. Please try again in a minute.', 502); }
-      const [bad] = await sql`delete from hits where k = ${troubleKey(email)} returning k`; if (bad) throw new Refuse('The code could not be sent. Please try again in a minute.', 502); // left by mail.js
+      const [bad] = await sql`delete from hits where k = ${troubleKey(email, salt)} returning k`; if (bad) throw new Refuse('The code could not be sent. Please try again in a minute.', 502); // left by mail.js
       return { ok: true };
     },
     async enter(req, b) {
@@ -67,8 +78,8 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       await sql`update players set name = ${s} where pid = ${a.pid}`; if (await taken()) { await sql`update players set name = ${a.name} where pid = ${a.pid}`; if (a.name && (await sql`select p.name from players p join accounts c on c.pid = p.pid where p.name is not null and p.pid <> ${a.pid}`).some(p => lookOf(p.name) === lookOf(a.name))) await sql`update players set name = null where pid = ${a.pid}`; no(); } // two people asking at once. Every name written is checked again, also the old one put back
       return { ok: true, name: s }; },
     async sync(req, b) { // saves only on top of the version this device last saw, so two phones never overwrite each other
-      const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev)) throw new Refuse('bad save');
-      const [r] = await sql`update accounts set save = ${JSON.stringify(b.save)}::jsonb, rev = rev + 1 where uid = ${a.uid} and rev = ${b.rev} returning rev`;
+      const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev) || Math.abs(b.rev) > 2e9) throw new Refuse('bad save'); await limit(null, 'sync:' + a.uid, 60 * MINUTE, 400);
+      const [r] = await sql`update accounts set save = ${JSON.stringify(tidy(b.save))}::jsonb, rev = rev + 1 where uid = ${a.uid} and rev = ${b.rev} returning rev`;
       if (r) return { ok: true, rev: r.rev };
       const [k] = await sql`select save, rev from accounts where uid = ${a.uid}`; return { ok: false, rev: k.rev, save: k.save };
     },
@@ -77,13 +88,13 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       const a = await need(req);
       const marks = []; for (const { day } of await sql`select day::text as day from runs where pid = ${a.pid} and day > ${new Date(now() - 3 * DAY).toISOString()}::timestamptz`) marks.push(...await sql`insert into hits (k, slot, c, at) values (${goneKey(salt, a.email, day)}, 0, 1, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do nothing returning k`);
       try { await sql`select forget_user(${a.uid}::uuid)`; } catch (e) { for (const { k } of marks) await sql`delete from hits where k = ${k}`; throw e; } // still here, so today still counts
-      await sql`delete from players where pid = ${a.pid}`; // email first: if it fails, the player is still signed in and can try again
+      await sql`delete from hits where k = ${troubleKey(a.email, salt)}`; await sql`delete from players where pid = ${a.pid}`; // email first: if it fails, the player is still signed in and can try again
       return { ok: true, cookie: cookie('', 0) };
     },
   };
   const POST = handler(async req => {
     await limit(req, 'account', MINUTE, 60);
-    const b = await readBody(req, MAX_SAVE); if (!Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); return doing[b.do](req, b);
+    const b = await readBody(req, MAX_SAVE); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); return doing[b.do](req, b);
   });
   return { POST, session };
 }

@@ -8,7 +8,7 @@ import { createCards } from './cardbook.js';
 import { NEWS, news, putAway, since } from './news.js';
 import { endHello, welcome } from './hello.js';
 
-const VERSION = '1.10.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.10.1'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -24,12 +24,12 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ seen: '', lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, cards: { seed: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ seen: '', lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, cards: { seed: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, held: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
 let disk = null; // what this tab last read or wrote; anything else there came from another tab
-function load() { S = fresh(); try { disk = localStorage.getItem(KEY); S = merge(S, JSON.parse(disk)); } catch { } }
+function load() { S = fresh(); try { disk = localStorage.getItem(KEY); S = merge(S, JSON.parse(disk)); } catch { } S.lvl = Math.floor(S.lvl); const e = S.endless, d = fresh().endless; if (![6, 7, 8, 9, 10].includes(e.n)) e.n = d.n; if (![2, 3, 4].includes(e.tier)) e.tier = d.tier; }
 load();
 let saveT = 0;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); };
@@ -233,7 +233,7 @@ function start(mode, id, own, resume) {
   const turn = resume?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
   G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), at: new Float64Array(m), fade: new Float64Array(m), hist: [], treats: mode === 'x' ? 1 : 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, won: 0, lost: false, blink: -1, log: [], pose: [], shake: 0 };
   const o = Math.floor(Math.random() * 10); for (let i = 0; i < n; i++) G.pose.push(POSES[(o + i * 3) % 10]);
-  if (resume) { resume.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = 1; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = [...G.st].filter(x => x === 2).length; for (const k of ['treats', 'hints', 'finds', 'asked', 'ms']) G[k] = resume[k] ?? G[k]; G.losses = resume.losses ?? (resume.refill ? 1 : 0); G.used = { ...(resume.used || { hints: G.hints, finds: G.finds }) }; G.log = Array.isArray(resume.log) ? resume.log : null; cleanFrom(resume); }
+  if (resume) { resume.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = 1; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = [...G.st].filter(x => x === 2).length; for (const k of ['treats', 'hints', 'finds', 'asked', 'ms']) G[k] = resume[k] ?? G[k]; G.treats = Math.min(3, Math.floor(G.treats)) || 0; G.losses = resume.losses ?? (resume.refill ? 1 : 0); G.used = { ...(resume.used || { hints: G.hints, finds: G.finds }) }; G.log = Array.isArray(resume.log) ? resume.log : null; cleanFrom(resume); }
   pen = false; $('bPen').setAttribute('aria-pressed', false); clockOn = false; parts = []; floats = []; cur = -1; showCur = false;
   $('name').textContent = mode === 'j' ? `Level ${id + 1}` : mode === 'd' ? 'Daily nap' : mode === 'l' ? dayName(id) : mode === 'x' ? `${R.n} cleared` : `Endless ${n} by ${n}`;
   $('clock').hidden = !S.set.clock && !R; $('game').classList.toggle('rush', !!R); showTime();
@@ -257,7 +257,7 @@ async function playDaily() {
   const k = dayKey(), lv = await fetched(() => dailyOf(k)); if (!lv) return; const c = S.cur.d;
   if (c && c.id !== k) { S.cur['l' + c.id] = c; delete S.cur.d; } // an unfinished day keeps its board, also when the phone's date moves back and forth
   const v = saved('d', k, lv) || saved('l' + k, k, lv) || (S.daily[k] ? null : heard(lv)); delete S.cur['l' + k]; start('d', k, lv, v); if (!S.daily[k] && !people.dealt(k)) people.begin(k); }
-async function playLate(k) { const lv = await fetched(() => dailyOf(k)); if (lv) start('l', k, lv, kept(slotOf('l', k), 'l', k, lv)); }
+async function playLate(k) { const lv = await fetched(() => dailyOf(k)); if (!lv) return; if (S.cur.d?.id === k) { S.cur['l' + k] = S.cur.d; delete S.cur.d; } start('l', k, lv, kept(slotOf('l', k), 'l', k, lv)); }
 async function playEndless(again) {
   const c = S.cur.e; if (!again && c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); }
   const seed = (Math.random() * 1e9 | 0) + 1, lv = await fetched(() => makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); if (lv) start('e', seed, lv);
@@ -461,9 +461,9 @@ function win() {
   if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length, help = G.hints + G.finds; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') pts = levelPoints(G.id, miss + help); }
   if (G.mode === 'j') { best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0); if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; } }
   if (G.mode === 'd' && !S.daily[G.id]) {
-    earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak();
-    if (k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); fresh7 = true; earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
-    if (people.api) { if (G.log) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
+    const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak(); // a day already solved from the calendar has no time to hand in
+    if (first && k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); fresh7 = true; earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
+    if (people.api) { if (G.log && first) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
   }
   if (G.mode === 'l') S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) };
   if (G.mode === 'e') S.endless.won++;
@@ -503,8 +503,8 @@ $('winShare').onclick = async () => { const r = S.daily[G.id], t = `PepperDoku d
 // Starting over clears the board and nothing else: treats, help, time and mistakes stay with the level.
 // Only losing brings new treats, and then the board comes back turned.
 function restart() {
-  const { mode, id, n, own, hints, finds, log, losses, treats, used, turn, clean } = G, lost = treats <= 0;
-  const keep = { st: '0'.repeat(n * n), hints, finds, log, clean: answerText(clean), ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn }) };
+  const { mode, id, n, own, hints, finds, asked, log, losses, treats, used, turn, clean } = G, lost = treats <= 0;
+  const keep = { st: '0'.repeat(n * n), hints, finds, log, clean: answerText(clean), ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn, asked }) };
   delete S.cur[G.slot]; clockOn = false; G = null; start(mode, id, own, keep); save();
 }
 $('loseAgain').onclick = () => { $('dLose').close('ok'); if (G.mode !== 'e') return restart(); delete S.cur.e; clockOn = false; G = null; playEndless(true); };
@@ -586,8 +586,8 @@ $('dEnd').addEventListener('close', () => { if (screen === 'home' && $('dEnd').r
 const SETS = [['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', 'On phones that support it'], ['fill', 'Easier: cross off for me', 'When you find Pepper, cross off every square she rules out'], ['prints', 'Quilt prints', 'Fabric patterns and stitching on the board'], ['bold', 'Extra bold prints', 'Easier to tell patches apart without colour'], ['clock', 'Show the timer']];
 tap('bSet', () => { leave(); $('sets').innerHTML = SETS.map(([k, t, d]) => `<label class="row"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input class="sw" type="checkbox" id="s-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); $('wipe').textContent = 'Erase my progress'; $('wipe').hidden = people.on(); $('ver').textContent = `PepperDoku ${VERSION}`; $('dSet').showModal(); });
 $('sets').onchange = e => { S.set[e.target.id.slice(2)] = e.target.checked; if (e.target.id === 's-music') S.set.offered = true; sound(); audio.play('tap'); save(); };
-$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const { seen, set, hints, finds, daily, cur, me, post } = S, k = dayKey(); people.forget(); S = fresh(); Object.assign(S, { seen, set, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) }); // erasing is not a second go at today's puzzle, or a refill
-  if (daily[k]) S.daily[k] = daily[k]; if (cur.d?.id === k) S.cur.d = cur.d; saveNow(); $('dSet').close(); home(); };
+$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const { seen, set, hints, finds, daily, late, cur, me, post } = S, k = dayKey(); people.forget(); S = fresh(); Object.assign(S, { seen, set, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) }); // erasing is not a second go at today's puzzle, or a refill
+  if (daily[k]) S.daily[k] = daily[k]; if (late[k]) S.late[k] = late[k]; if (cur.d?.id === k) S.cur.d = cur.d; if (cur['l' + k]) S.cur['l' + k] = cur['l' + k]; saveNow(); $('dSet').close(); home(); };
 const sound = () => { audio.setSound(S.set.sound); audio.setMusic(S.set.music); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { audio.play('button'); b.closest('dialog').close(); });
 document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over() && !document.hidden) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose', 'dRushEnd', 'dChest'].includes(d.id)) d.close(); }); });
@@ -605,9 +605,9 @@ function rules() {
 const people = createAccount({
   $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
-  reset(who) { quit(); const { seen, set, cur, parked, rush } = S; S = fresh(); if (who) S.rush = rush; Object.assign(S, { seen, set, parked: who ? { ...parked, [who]: cur } : parked }); saveNow(); home(); }, // open boards wait for the same player, so signing out is not a fresh try
+  reset(who) { quit(); const { seen, set, cur, parked, held, wins, rush } = S; S = fresh(); if (who) S.rush = rush; Object.assign(S, { seen, set, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); home(); }, // open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try
   card: fav => cards.thumb(fav), visit: j => cards.visit(j),
-  unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } },
+  unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } if (S.held[who]) { S.wins = { ...S.wins, ...S.held[who] }; delete S.held[who]; } },
 });
 
 const cards = createCards({
