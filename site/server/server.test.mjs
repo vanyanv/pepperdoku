@@ -14,7 +14,7 @@ const sql = async (s, ...v) => (await db.query(s.reduce((a, t, i) => a + '$' + i
 const wide = '13579a02468', list = ['41302', '152403', '1302']; let T = Date.parse('2026-12-23T10:00:00Z'); const m = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 let ip = '1.1.1.1', down = false; const sent = [], ids = {};
 const auth = async (path, x) => { if (down) return { ok: false, status: 500, code: '' }; if (path.startsWith('/email-otp')) { sent.push(x.email); return { ok: true }; } if (x.otp !== '123456') return { ok: false, status: 400, code: 'INVALID_OTP' }; ids[x.email] ??= crypto.randomUUID(); await sql`insert into neon_auth."user" values (${ids[x.email]}::uuid) on conflict do nothing`; return { ok: true, status: 200, data: { user: { id: ids[x.email] } } }; };
-const acc = accounts({ sql, auth, now: () => T, rude: t => m.hasMatch(t), daily: 12 }), b = board({ sql, days: async () => list, levels: async () => ['1302', '0314'.replace('0314', '2031'), ...Array(995).fill('1302'), wide, '1302', '1302'], before: new Map([[5, '2031']]), now: () => T, session: acc.session });
+const acc = accounts({ sql, auth, now: () => T, rude: t => m.hasMatch(t), daily: 12 }), b = board({ sql, days: async () => list, levels: async () => ['1302', '0314'.replace('0314', '2031'), ...Array(995).fill('1302'), wide, '1302', '1302'], before: new Map([[5, '2031'], [7, '41302']]), now: () => T, session: acc.session });
 const as = async (o, jar = {}, head = {}) => { const r = await acc.POST(new Request('http://x/api/account', { method: 'POST', headers: { 'x-forwarded-for': ip, cookie: jar.c || '', ...head }, body: JSON.stringify(o) })), c = r.headers.get('set-cookie'); if (c) { jar.full = c; jar.c = c.split(';')[0]; } return { s: r.status, ...await r.json() }; };
 const post = async o => { const r = await b.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': ip }, body: typeof o === 'string' ? o : JSON.stringify(o) })); return { s: r.status, ...await r.json() }; };
 const get = async (q, key) => (await b.GET(new Request('http://x/api/board?' + q, { headers: { 'x-forwarded-for': ip, ...(key && { 'x-pepper-key': key }) } }))).json();
@@ -52,7 +52,7 @@ r = await hand([{ i: 0, ms: 5000, log: run('1302', [[10, 'h'], [20, 'p', 0]]) },
 for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await hand([{ i: 0, ms: 4000, log: x }], one); ok('only the first solve counts', r.levels === 2 && r.points === 99 + 15 + 31, r);
 {
   const jar = {}; await as({ do: 'enter', email: 'moved@example.com', otp: '123456' }, jar); const go = async (i, s) => hand([{ i, ms: 4000, log: lg(s, 4000) }], jar);
-  ok('a solve of the board a level had before counts', (await go(5, '2031')).counted === 1); ok('but only where the board changed', (await go(6, '2031')).counted === 0); ok('and not twice', (await go(5, '1302')).counted === 0);
+  ok('a solve of the board a level had before counts', (await go(5, '2031')).counted === 1); ok('but only where the board changed', (await go(6, '2031')).counted === 0); ok('also when it had another size', (await go(7, '41302')).counted === 1); ok('and not twice', (await go(5, '1302')).counted === 0);
   await as({ do: 'delete' }, jar);
   const run = lg(wide, 12000), short = [...run]; short[5] = [short[5][0], 'p', 5 * 11 + 9]; ok('an 11 by 11 board is read right', judge(wide, 12000, run, Infinity).misses === 0); let why = ''; try { judge(wide, 12000, short, Infinity); } catch (e) { why = e.message; } ok('its last column too', why === 'not solved', why);
 }
