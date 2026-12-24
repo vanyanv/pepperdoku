@@ -29,3 +29,7 @@ alter table players add column if not exists odd text, add column if not exists 
 alter table accounts add column if not exists boss boolean not null default false;
 -- Chests. luck: the secret a player's chests are made from. old: the book as it was when the server took over. steps: how long the card log was at most while Christmas chests could still arrive.
 alter table players add column if not exists luck text, add column if not exists old jsonb, add column if not exists steps int not null default 0;
+-- Reports from players, one per reporter and player. name: the nickname at the time. done: somebody has looked. The site needs: grant select, insert, update on reports to board_app;
+create table if not exists reports (pid text not null references players on delete cascade, by text not null references players on delete cascade, what text not null, name text not null, at timestamptz not null default now(), done boolean not null default false, primary key (pid, by));
+create index if not exists reports_by on reports (by);
+alter table players add column if not exists barred jsonb not null default '[]'; -- nicknames taken away from this player, as lookOf writes them
