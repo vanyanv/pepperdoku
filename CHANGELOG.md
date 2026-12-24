@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.9.0 (2026-12-24)
+- Levels 50 to 200 have new boards that grow in waves: small, quick ones in between and a big one every fifth level. 9x9 at level 50, 10x10 at level 100, and the first 11x11 board at level 200.
+- They also need harder reasoning than before, most of all every fifth level. Still one answer each, and never a guess.
+- Finished levels, treats, points and best times stay. A board left half done in levels 50 to 200 starts fresh.
+
 ## 1.7.0 (2026-12-24)
 - Pepper cards: 32 to collect, 24 Classic and 8 Christmas ones, regular, rare and legendary, and each of them also as a rainbow shiny one. The Christmas chest is here until January 6.
 - The treats you have left after a level go into your jar. Dailies, full weeks, endless quilts and Rush boards add more. 15 treats open a chest of three cards. Treats from levels you finished before this update count too.
