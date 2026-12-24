@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, readBody, solvedHow, tally } from './shared.js';
 
+import { review } from './review.js';
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
 import { DEAR, FIND, HINT, RULE, SLIP, WEEK_BEST, levelPoints, penalty, pointsBy } from '../../game/points.js';
@@ -54,6 +55,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
 const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
 export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31' }) {
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
+  const reviews = review({ sql, levels, now });
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
     const have = async () => (await sql`select n, r, s, t from dailies where day = ${day}::date`)[0]; let p = await have(); if (p) return p;
     const [n, tier] = plan(dayNo(day)); for (let i = 0; i < 40 && p?.t !== tier; i++) p = generate({ n, tier, seed: randomBytes(16).toString('hex') });
@@ -82,7 +84,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
     const [a] = await sql`select p.pid, p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
     a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a), whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), most) : 0;
-    const [{ rank }] = await sql`select count(*)::int + 1 as rank from players q join accounts b on b.pid = q.pid where q.name is not null and q.points > ${a.points}`, days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
+    const [{ rank }] = await sql`select count(*)::int + 1 as rank from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > ${a.points}`, days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
     // naps and Rush are counted on the phone, so they are capped at what somebody could have done
     return { how: await solvedHow(sql, a.pid), rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * Math.ceil((now() - a.at) / DAY)), rush: whole(a.save.rushBest, 60), name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
   }
@@ -92,26 +94,26 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   }
   async function overall(pid) {
     const rows = await sql`
-      with r as (select p.pid, p.name, p.points, p.levels, row_number() over (order by p.points desc, p.levels desc, p.at)::int as rank, count(*) over ()::int as of from players p join accounts a on a.pid = p.pid where p.points > 0 and (p.name is not null or p.pid = ${pid}))
-      select rank, of, name, points, levels, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
+      with r as (select p.pid, p.name, p.points, p.levels, p.odd is not null as held, row_number() over (order by p.points desc, p.levels desc, p.at)::int as rank, count(*) over ()::int as of from players p join accounts a on a.pid = p.pid where p.points > 0 and (p.name is not null and p.odd is null or p.pid = ${pid}))
+      select rank, of, name, points, levels, held, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
     return listed(rows);
   }
-  const listed = async rows => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...(fav.get(name) && { fav: fav.get(name) }) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name } : null, of: rows[0]?.of || 0 }; };
+  const listed = async rows => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...(fav.get(name) && { fav: fav.get(name) }) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 }; };
   async function weekly(from, to, pid) { // the best levels first solved from Monday to Sunday, and the week's dailies. Even points share a place, and the one who needed fewer levels goes first
     return listed(await sql`
       with l as (select pid, sum(points)::int as points, count(*)::int as n from (select pid, points, row_number() over (partition by pid order by points desc, at) as k from solves where at >= ${from}::date and at < ${to}::date + 1) x where k <= ${WEEK_BEST} group by pid),
            d as (select pid, sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where day between ${from}::date and ${to}::date and odd is null group by pid),
-           t as (select p.pid, p.name, p.at, coalesce(l.points, 0) + coalesce(d.points, 0) as points, coalesce(l.n, 0) as levels from players p join accounts a on a.pid = p.pid left join l on l.pid = p.pid left join d on d.pid = p.pid where p.name is not null or p.pid = ${pid}),
+           t as (select p.pid, p.name, p.at, p.odd is not null as held, coalesce(l.points, 0) + coalesce(d.points, 0) as points, coalesce(l.n, 0) as levels from players p join accounts a on a.pid = p.pid left join l on l.pid = p.pid left join d on d.pid = p.pid where p.name is not null and p.odd is null or p.pid = ${pid}),
            r as (select *, rank() over (order by points desc)::int as rank, row_number() over (order by points desc, levels, at) as k, count(*) over ()::int as of from t where points > 0)
-      select rank, of, name, points, levels, pid = ${pid} as me from r where k <= 50 or pid = ${pid} order by k`);
+      select rank, of, name, points, levels, held, pid = ${pid} as me from r where k <= 50 or pid = ${pid} order by k`);
   }
   async function table(day, span, pid) {
     if (span === 'all') return overall(pid);
     const d = dayNo(day); if (!Number.isFinite(d) || Math.abs(d - now() / DAY) > 4000) throw new Refuse('bad day');
     const from = span !== 'day' ? dayKey(d - (((d - FIRST) % 7) + 7) % 7) : day, to = span !== 'day' ? dayKey(dayNo(from) + 6) : day; if (span === 'best') return weekly(from, to, pid); // 'week' is the older copies' list, by time
     const rows = await sql`
-      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, round(sum(case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end) / 20000)::int as helps, max(s.at) as at, bool_or(s.odd is not null) as held
-                 from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (p.name is not null and s.odd is null or p.pid = ${pid}) group by s.pid, p.name),
+      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, round(sum(case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end) / 20000)::int as helps, max(s.at) as at, bool_or(s.odd is not null or p.odd = 'hidden') as held
+                 from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (p.name is not null and s.odd is null and p.odd is distinct from 'hidden' or p.pid = ${pid}) group by s.pid, p.name),
            r as (select *, row_number() over (order by days desc, total, at)::int as rank, count(*) over ()::int as of from t)
       select rank, of, name, days, total, helps, held, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
     const me = rows.find(r => r.me);
@@ -184,8 +186,9 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
                 on conflict (pid, lvl) do nothing returning lvl`; // the first solve counts: by the second, the answer is known
       if (asked > added.length) await quota(added.length - asked); // give back what another request had already saved, or didn't fit
       if (added.length) await sql`delete from plays where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify(added.map(a => a.lvl))}::jsonb))`;
-      await tally(sql, pid); const [p] = await sql`select points, levels from players where pid = ${pid}`; return { ok: true, counted: added.length, later, missed, points: p.points, levels: p.levels };
+      await tally(sql, pid); if (added.length) await reviews.check(pid); const [p] = await sql`select points, levels from players where pid = ${pid}`; return { ok: true, counted: added.length, later, missed, points: p.points, levels: p.levels };
     },
+    review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
       const keep = dayKey(Math.floor(now() / DAY) - 1);
       await sql`delete from scores where pid = ${pid} and day < ${keep}::date`; await sql`delete from runs where pid = ${pid} and day < ${keep}::date`;

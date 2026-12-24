@@ -1,0 +1,44 @@
+// Looking after the leaderboard: which overall scores wait for a look, and the private page where they are let in or taken off.
+import { DAY, Refuse, tally } from './shared.js';
+
+const LOOK = 30; // levels it takes to see a pace
+/** Does a row of levels look like a person played it? Each: { ms, n } with n the board's size. Returns why not, or null. */
+export function pace(list) {
+  if (list.length < LOOK) return null; const per = list.map(v => v.ms / v.n).sort((a, b) => a - b), mean = per.reduce((a, b) => a + b, 0) / per.length;
+  if (per[per.length >> 1] < 1200) return 'fast'; // half of them quicker than anybody reads a board
+  if (Math.sqrt(per.reduce((a, b) => a + (b - mean) ** 2, 0) / per.length) < mean * .15) return 'even'; // people speed up and slow down
+  return null;
+}
+
+export function review({ sql, levels, now }) {
+  const stamp = t => new Date(t).toISOString();
+  /** Looks at a player's newest levels and holds the overall score when they look scripted. Levels from before an approval are never looked at again. */
+  async function check(pid) {
+    const all = await levels(), rows = await sql`select s.lvl, s.ms from solves s join players p on p.pid = s.pid where s.pid = ${pid} and p.odd is null and s.at > coalesce(p.okay, 'epoch') order by s.at desc, s.lvl desc limit ${LOOK}::int`;
+    const why = pace(rows.map(r => ({ ms: r.ms, n: all[r.lvl]?.length || 8 }))); if (why) await sql`update players set odd = ${why} where pid = ${pid} and odd is null`; return why;
+  }
+  const only = account => { if (!account?.boss) throw new Refuse('bad request'); }; // nobody else learns that the page exists
+  async function list() {
+    const all = await levels(), day = stamp(now() - DAY);
+    const players = await sql`select p.pid as id, p.name, p.points, p.levels, p.odd, coalesce(d.c, 0)::int as today from players p join accounts a on a.pid = p.pid left join (select pid, count(*) as c from solves where at > ${day}::timestamptz group by pid) d on d.pid = p.pid
+      where p.odd is not null or p.points > 0 order by (p.odd is not null and p.odd <> 'hidden') desc, (p.odd = 'hidden') desc nulls last, p.at desc limit 200`;
+    const newest = await sql`select pid, lvl, ms from (select pid, lvl, ms, row_number() over (partition by pid order by at desc) as k from solves where pid in (select value from jsonb_array_elements_text(${JSON.stringify(players.map(p => p.id))}::jsonb))) x where k <= ${LOOK}::int`;
+    for (const p of players) { const per = newest.filter(s => s.pid === p.id).map(s => s.ms).sort((a, b) => a - b); p.typical = per[per.length >> 1] || 0; p.size = Math.max(0, ...newest.filter(s => s.pid === p.id).map(s => all[s.lvl]?.length || 0)); }
+    const times = await sql`select s.pid as id, p.name, s.day::text as day, s.ms, s.total, s.misses, s.hints, s.finds, s.odd from scores s join players p on p.pid = s.pid join accounts a on a.pid = s.pid where s.odd is not null order by (s.odd = 'hidden'), s.day desc limit 100`;
+    return { ok: true, players, times };
+  }
+  return {
+    check,
+    async list({ account }) { only(account); return list(); },
+    /** act: 'ok' lets a score in, 'hide' takes it off, 'name' takes the nickname away. With a day it is about that day's time, without one about the player. */
+    async act({ account, id, act, day }) {
+      only(account); if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) throw new Refuse('bad request');
+      if (day != null) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !['ok', 'hide'].includes(act)) throw new Refuse('bad request'); await sql`update scores set odd = ${act === 'ok' ? null : 'hidden'} where pid = ${id} and day::text = ${day}`; await tally(sql, id); }
+      else if (act === 'ok') await sql`update players set odd = null, okay = ${stamp(now())}::timestamptz where pid = ${id}`;
+      else if (act === 'hide') await sql`update players set odd = 'hidden' where pid = ${id}`;
+      else if (act === 'name') await sql`update players set name = null where pid = ${id}`;
+      else throw new Refuse('bad request');
+      return list();
+    },
+  };
+}

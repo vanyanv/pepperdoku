@@ -1,5 +1,6 @@
 // Everything that needs the website's server: the leaderboard, signing in, and keeping progress on an account.
 // The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
+import { createReview } from './review.js';
 import { SEED, bookOf, favourite } from './cards.js';
 import { DEAR, RULE, WEEK_BEST, levelPoints, pointsBy } from './points.js';
 
@@ -13,14 +14,18 @@ export function createAccount(g) {
 
   /* ---------- talking to the server ---------- */
   const myKey = () => S().me.key ||= [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-  async function talk(url, body) { // refusals carry .no, anything else is worth trying again later
+  async function talk(url, body, extra) { // refusals carry .no, anything else is worth trying again later
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 14000), key = S().me.key;
     try {
-      const r = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body), signal: stop.signal } : { headers: key ? { 'x-pepper-key': key } : {}, signal: stop.signal }), j = await r.json();
+      const r = await fetch(url, body ? { method: 'POST', headers: extra, body: JSON.stringify(body), signal: stop.signal } : { headers: key ? { 'x-pepper-key': key } : {}, signal: stop.signal }), j = await r.json();
       if (!r.ok) { if (r.status === 401 && on()) lapsed(); throw Object.assign(new Error(j.error || ''), { no: r.status >= 400 && r.status < 500 && r.status !== 429, told: r.status < 503 && !!j.error, status: r.status }); } return j;
     } finally { clearTimeout(t); }
   }
-  const board = body => talk(API, { ...body, key: myKey() }), account = body => talk(ACCOUNT, body);
+  const board = body => talk(API, { ...body, key: myKey() }), account = (body, extra) => talk(ACCOUNT, body, extra);
+  // Before a sign-in email goes out, the browser shows that it isn't a script. Without a ticket the server still sends a few a day.
+  const HUMAN = document.querySelector('meta[name="pd-human"]')?.content; let guard = null;
+  const human = () => HUMAN ? guard ??= import(new URL(HUMAN, document.baseURI).href).catch(() => { guard = null; }) : null;
+  async function mailCode(email) { const slow = new Promise(r => setTimeout(r, 5000)), h = HUMAN && await Promise.race([(async () => (await human())?.ticket())().catch(() => { }), slow]); return account({ do: 'code', email }, h || undefined); }
   const why = e => e.told ? e.message : ONLINE;
   function lapsed() { S().acct.on = false; saveNow(); show(); toast('You are signed out on this device. Your progress is still here.', 4500); }
 
@@ -87,7 +92,8 @@ export function createAccount(g) {
   })().catch(() => { }).finally(() => { syncing = null; });
   const changed = (wait = 1200) => { if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
-  function take(j) { const A = S().acct; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  let boss = false; // may this account look after the leaderboard? Asked anew on every visit
+  function take(j) { const A = S().acct; boss = !!j.boss; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   async function refresh() { if (!on()) return; try { await post(); await count(); take(await account({ do: 'me', rev: S().acct.rev })); await sync(); saveNow(); show(); g.labels(); } catch { } }
   const all = () => { post(); if (on()) { count(); sync(); } };
 
@@ -106,7 +112,7 @@ export function createAccount(g) {
   function mine(j) {
     const A = S().acct, b = $('rankMe'), btn = $('rankGo'), wait = Object.keys(S().wins).length; let head, line; btn.hidden = on();
     if (!on()) { head = sums() ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + worthOf(i, w), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign up or log in to join the leaderboard and keep your progress.'; }
-    else if (sums()) { head = j?.me ? `Number ${num(j.me.rank)}` : tab === 'best' ? 'No points this week' : 'No points yet'; line = j?.me ? `${num(j.me.points)} points, ${num(j.me.levels)} ${j.me.levels === 1 ? 'level' : 'levels'} ${tab === 'best' ? 'counted' : 'solved'}` : 'Solve a level to get on the board.'; if (wait) line += `, ${num(wait)} more to count`; }
+    else if (sums()) { head = j?.me ? `Number ${num(j.me.rank)}` : tab === 'best' ? 'No points this week' : 'No points yet'; line = j?.me?.held ? 'Pepper is double-checking your score. Until then only you can see it.' : j?.me ? `${num(j.me.points)} points, ${num(j.me.levels)} ${j.me.levels === 1 ? 'level' : 'levels'} ${tab === 'best' ? 'counted' : 'solved'}` : 'Solve a level to get on the board.'; if (wait) line += `, ${num(wait)} more to count`; }
     else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? j.me.held ? 'Pepper is double-checking your time. Until then only you can see it.' : `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
     $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
   }
@@ -127,6 +133,9 @@ export function createAccount(g) {
       $('boardT').textContent = sums() ? (tab === 'best' ? `Your best ${WEEK_BEST} levels this week and all your dailies. It starts fresh every Monday. ` : 'Every level you have ever solved, and every daily. ') + 'Bigger boards are worth more. Each hint or wrong guess halves a level’s points, and the 8-ball leaves a quarter. Only your first solve counts. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (k < DEAR ? 'Each wrong guess, hint or find adds 20 seconds.' : 'Each wrong guess or hint adds 2 minutes, and the 8-ball 4.') + ' Time away from the puzzle counts too, up to 5 minutes.';
     } catch { clearTimeout(slow); if (live()) box.replaceChildren(wide('box', 'The leaderboard needs a connection. Everything else works without one.')); }
   }
+
+  const looks = createReview({ $, audio, toast, clock, board, why });
+  tap('meR', () => { close(); g.quit(); g.show('review'); looks(); });
 
   /* ---------- signing in ---------- */
   // One patch of quilt per step, and Pepper reacts to what is being typed.
@@ -151,7 +160,7 @@ export function createAccount(g) {
     $('steps').hidden = to === 'me' || (at > 1 && !isNew); $('steps').innerHTML = order.map((_, i) => `<i class="${i < at ? 'y' : i === at ? 'at' : ''}"></i>`).join('');
     $('meAsk').hidden = !asks; $('meL').textContent = T.label || ''; $('digits').hidden = to !== 'code'; input.value = to === 'email' ? email : to === 'name' ? S().me.name : '';
     Object.assign(input, { type: to === 'email' ? 'email' : 'text', inputMode: to === 'email' ? 'email' : to === 'code' ? 'numeric' : 'text', autocomplete: to === 'email' ? 'email' : to === 'code' ? 'one-time-code' : 'nickname', maxLength: to === 'email' ? 200 : to === 'code' ? 7 : 14, autocapitalize: to === 'name' ? 'words' : 'off', placeholder: to === 'email' ? 'you@example.com' : '' });
-    $('meMore').hidden = !['code', 'me'].includes(to); $('meA').hidden = false; $('meC').hidden = to !== 'me'; sure = 0;
+    $('meMore').hidden = !['code', 'me'].includes(to); $('meA').hidden = false; $('meC').hidden = to !== 'me'; $('meR').hidden = to !== 'me' || !boss; sure = 0;
     if (to === 'code') { $('meA').textContent = 'Use another email'; $('meB').textContent = 'Send a new code'; }
     if (to === 'me') { $('meA').textContent = 'Change nickname'; $('meB').textContent = 'Sign out'; $('meC').textContent = 'Delete my account'; }
     digits(); pose(cat, T.cat); if (!calm.matches) stage.animate([{ transform: 'rotateX(80deg) scale(.94)' }, { transform: 'rotateX(-10deg) scale(1.02)', offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
@@ -171,7 +180,7 @@ export function createAccount(g) {
     if (!v) return wrong(to === 'email' ? 'Type your email first.' : to === 'code' ? 'Type the 6 digits from the email.' : 'Type a nickname first.');
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
-      if (to === 'email') { await account({ do: 'code', email: v }); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
+      if (to === 'email') { await mailCode(v); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
       else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
     } catch (e) { wrong(why(e)); }
@@ -179,13 +188,13 @@ export function createAccount(g) {
   }
   $('meForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
   const close = () => { if ($('dMe').open) $('dMe').close(); };
-  function open(then, whatever) { if (!API) return; after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh(); } }
+  function open(then, whatever) { if (!API) return; after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); if (!on()) human(); go(on() ? S().me.name ? 'me' : 'name' : 'email'); if (on()) { if (!S().me.name) isNew = true; refresh().then(() => { $('meR').hidden = step !== 'me' || !boss; }); } }
   $('dMe').addEventListener('close', () => { step = ''; input.blur(); show(); if (g.screen === 'leaders') standings(); const f = either; either = null; f?.(); });
   tap('meA', () => { if (step === 'code') go('email'); else { isNew = false; go('name'); } });
   tap('meB', async () => {
     if (busy) return; busy = true;
     try {
-      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await account({ do: 'code', email }); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
+      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await mailCode(email); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
       else { await post(); await count(); S().acct.dirty = true; await sync(); if (S().acct.dirty) throw new Error(); await account({ do: 'out' }); leave('Signed out. Your progress is waiting on your account.'); }
     } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });
@@ -193,7 +202,7 @@ export function createAccount(g) {
     if (busy) return; if (!sure) { sure = 1; $('meC').textContent = 'Tap again to delete everything for good'; face('puzzled'); return; } busy = true;
     try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.', true); } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });
-  function leave(t, gone) { clearTimeout(soon); seen.clear(); S().acct.on = false; close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
+  function leave(t, gone) { boss = false; clearTimeout(soon); seen.clear(); S().acct.on = false; close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
   // Phones draw the keyboard over the page, so the sheet follows the part that is still visible.
   const vv = window.visualViewport; function fit() { if (!vv || !$('dMe').open) return; const s = $('dMe').style; s.height = vv.height + 'px'; s.top = vv.offsetTop + 'px'; $('dMe').classList.toggle('small', vv.height < 560); }
   vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
