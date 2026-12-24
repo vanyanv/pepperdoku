@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.6.0 (2026-12-23)
+- Letters from Pepper: when an update has something new, she brings returning players a letter. Tap anything in it to try it. She never interrupts a game, and the latest letter can be read again from Settings.
+- Pepper says hello to new players: she peeks over the menu, asks for a pat and shows them where to play.
+- Fixed: Pepper's tail no longer gets cut off while she holds a letter.
+
 ## 1.5.0 (2026-12-23)
 - Pepper Rush: three minutes, small boards that keep getting harder, five extra seconds for each one you clear. One wrong guess ends the run. Your best stays on this device.
 - Pet Pepper: stroke her on the home screen. She purrs for her cheeks, chin and back, and has opinions about her belly and tail.
