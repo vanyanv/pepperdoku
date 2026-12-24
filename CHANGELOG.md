@@ -6,6 +6,9 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - PepperDoku can now be built as an iPhone app. It holds the whole game, so levels open without a connection, and it has real taps you can feel, the iPhone's own share sheet, a daily nap reminder you can switch on, and a second copy of your progress that iOS never clears.
 - Report a nickname, or hide a player from your leaderboard. Tap a name to do either. Hidden players can be brought back in Settings.
 - The chance of each kind of card is shown next to the chest.
+- Before signing up, players say which month and year they were born. Under 13 there is no account and nothing goes on the leaderboard, and the whole game stays open. The month and year are never kept.
+- New players pick plain or patterned quilts. The patterns help when some colors look alike.
+- In the iPhone app: Game Center, with two leaderboards and 12 achievements.
 - Privacy and Support pages, linked from Settings.
 - A nickname that was taken away can't be picked again.
 - Saving a card as a picture no longer says it worked when it didn't.

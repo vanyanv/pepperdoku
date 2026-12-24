@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Lets the app ask iOS whether the player is under 13. Free Apple accounts can't have it either. -->
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
+	<key>com.apple.developer.game-center</key>
+	<true/>
+</dict>
+</plist>

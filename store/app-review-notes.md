@@ -1,6 +1,6 @@
 # Notes for App Review
 
-Paste the box into "Notes" in App Store Connect. It is 2,505 of the 4,000 bytes Apple allows, before the two placeholders are filled in.
+Paste the box into "Notes" in App Store Connect. It is 2,961 of the 4,000 bytes Apple allows, before the two placeholders are filled in.
 
 - `{{REVIEW_EMAIL}}` and `{{REVIEW_CODE}}` must match the server settings `REVIEW_EMAIL` and `REVIEW_CODE`. Never write the real values in this repository.
 - Also turn on "Sign-in required" and enter the email as the user name and the code as the password. Apple says the account must not expire, so leave both settings on after approval.
@@ -15,8 +15,9 @@ There are no passwords. Players get a 6-digit code by email. For review, this ad
 Email: {{REVIEW_EMAIL}}
 Code: {{REVIEW_CODE}}
 1. On the home screen, tap "Sign up or log in".
-2. Type the email address and tap "Send my code".
-3. Type the code. The first time, the game asks for a nickname.
+2. If asked, pick a birth month and year that make you 13 or older. This comes once, and not when Apple's age range already answers it.
+3. Type the email address and tap "Send my code".
+4. Type the code. The first time, the game asks for a nickname.
 To delete the account: tap the nickname on the home screen, then "Account", "Delete my account", and tap again. You can sign in again afterward with the same code and get a new, empty account.
 
 WHAT TO TRY
@@ -34,6 +35,9 @@ The only thing players write that others can see is a nickname of 2 to 14 charac
 - Report: open the leaderboard, tap another player's name, then "Report or hide this player" (on "Today" the name opens it directly). A person looks at each report and can take the name away or take the player off the leaderboard.
 - Hide: in the same place. The player disappears from the leaderboard on that device. Settings lists hidden players, with "Show again".
 - Contact: Settings, then "Support".
+
+AGE
+Accounts are for players of 13 and older. The app asks Apple's Declared Age Range, or for a birth month and year if that has no answer. Under 13 there is no account, but everything else can be played. That answer stays for a year, so to try both, delete the app in between. The birth date is never stored or sent.
 
 OFFLINE
 Levels, Endless and Rush work in airplane mode. So does a daily that was already opened, and the next chests, once the app has been online. Signing in, the leaderboard and opening a new daily need a connection. A level earns leaderboard points only when it was opened online.

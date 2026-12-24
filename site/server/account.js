@@ -7,6 +7,7 @@ import { troubleKey } from './mail.js';
 import { chests } from './chests.js';
 
 const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 800_000, REVIEWER = 'app-review'; // the account App Review signs in to. It has no record at Neon Auth
+const RELOAD = 'Signing up has changed a little. Please load the page again, then try once more.'; // a page from before the age question. It says so itself, since only it can't ask
 const cookie = (v, age) => `${COOKIE}=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
 
 /** Other players' pages are worked out from these parts of a save, so they hold only what the game itself writes there. The rest passes as it is. */
@@ -50,6 +51,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       const box = inbox(email); await limit(req, 'code', 10 * MINUTE, 6); await limit(req, 'code:day', DAY, 15); await limit(req, 'code:wide', DAY, 40, { parts: 3 }); if (guest && email === guest.email) return { ok: true };
       await limit(req, 'code:' + box, DAY, 5);
       const [known] = await sql`select 1 from accounts where email = ${email}`; // players who already have an account keep their own share of the day's mail
+      if (!known && b.over13 !== true) throw new Refuse(RELOAD); // a new account needs the page's word that the player is 13 or older. Older pages don't give it, and can go on signing in to accounts that exist
       const full = { why: 'Pepper’s mailbag is full for today. Please try again tomorrow.' };
       if (isApp(req)) { // the app can't take the bot check, and anybody can claim to be the app. So it has its own small share, and its own count for each mailbox: whatever happens there, the website keeps all of its mail
         await limit(req, 'code:app', DAY, 6, { parts: 3 }); await limit(null, 'code:app:' + box, DAY, 6); await limit(null, known ? 'codes:app:known' : 'codes:app', DAY, known ? MAILS.appKnown : MAILS.app, full);
@@ -71,6 +73,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       if (!r.ok || !r.data?.user?.id) { if (r.status >= 500) { console.error('account enter', r.status, r.code); throw new Refuse('The sign-in is napping. Please try again in a minute.', 502); } throw new Refuse(/EXPIRED|TOO_MANY/.test(r.code) ? 'That code has run out. Ask for a new one.' : 'That’s not the code. Check the newest email.'); }
       const uid = String(r.data.user.id), fresh = hash('account:' + randomBytes(24).toString('hex'));
       let [a] = await sql`select uid, pid, email, rev, boss from accounts where uid = ${uid}`; const isNew = !a;
+      if (isNew && b.over13 !== true) { if (uid !== REVIEWER) await sql`select forget_user(${uid}::uuid)`; throw new Refuse(RELOAD); } // said only to whoever has the right code, so nobody learns from it who has an account. The address goes again
       if (!a) {
         await sql`insert into players (pid) values (${fresh})`;
         await sql`insert into accounts (uid, pid, email) values (${uid}, ${fresh}, ${email}) on conflict do nothing`;

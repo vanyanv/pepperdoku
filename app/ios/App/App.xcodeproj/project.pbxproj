@@ -19,6 +19,8 @@
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		9E99D0C000000000000000A1 /* PepperPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E99D0C000000000000000B1 /* PepperPlugin.swift */; };
 		9E99D0C000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9E99D0C000000000000000B2 /* PrivacyInfo.xcprivacy */; };
+		9E99D0C000000000000000A4 /* GameCenterPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E99D0C000000000000000B4 /* GameCenterPlugin.swift */; };
+		9E99D0C000000000000000A6 /* AgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E99D0C000000000000000B6 /* AgePlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +38,9 @@
 		9E99D0C000000000000000B1 /* PepperPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PepperPlugin.swift; sourceTree = "<group>"; };
 		9E99D0C000000000000000B2 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		9E99D0C000000000000000B3 /* Pepper.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Pepper.xcconfig; sourceTree = "<group>"; };
+		9E99D0C000000000000000B4 /* GameCenterPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterPlugin.swift; sourceTree = "<group>"; };
+		9E99D0C000000000000000B5 /* Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Release.entitlements; sourceTree = "<group>"; };
+		9E99D0C000000000000000B6 /* AgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgePlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,6 +81,9 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				9E99D0C000000000000000B1 /* PepperPlugin.swift */,
+				9E99D0C000000000000000B6 /* AgePlugin.swift */,
+				9E99D0C000000000000000B4 /* GameCenterPlugin.swift */,
+				9E99D0C000000000000000B5 /* Release.entitlements */,
 				9E99D0C000000000000000B2 /* PrivacyInfo.xcprivacy */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -172,6 +180,8 @@
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				9E99D0C000000000000000A1 /* PepperPlugin.swift in Sources */,
+				9E99D0C000000000000000A6 /* AgePlugin.swift in Sources */,
+				9E99D0C000000000000000A4 /* GameCenterPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -320,6 +330,7 @@
 			baseConfigurationReference = 9E99D0C000000000000000B3 /* Pepper.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Release.entitlements;
 				ID_SUFFIX = "";
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;

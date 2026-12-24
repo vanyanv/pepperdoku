@@ -29,7 +29,7 @@ A free Apple account is enough. You need a Mac.
 
    Then press Play in Xcode again.
 
-With a free account the app stops opening after 7 days. Press Play again to renew it. This test copy has `.dev` at the end of its id, so it sits next to the real app and has its own progress.
+With a free account the app stops opening after 7 days. Press Play again to renew it. This test copy has `.dev` at the end of its id, so it sits next to the real app and has its own progress. Apple keeps Game Center and age ranges for paid accounts, so this copy leaves them out: only Release builds ask for them (`ios/App/App/Release.entitlements`).
 
 After changing the game, run `npm run sync` in `app` and press Play again.
 
@@ -37,7 +37,7 @@ After changing the game, run `npm run sync` in `app` and press Play again.
 
 This needs the paid Apple Developer Program. Do this first, once:
 
-1. At [developer.apple.com/account](https://developer.apple.com/account), under **Identifiers**, add an App ID with the bundle id `app.vercel.pepperdoku`.
+1. At [developer.apple.com/account](https://developer.apple.com/account), under **Identifiers**, add an App ID with the bundle id `app.vercel.pepperdoku`, and make sure **Game Center** and **Declared Age Range** are ticked in its list of capabilities.
 2. At [appstoreconnect.apple.com](https://appstoreconnect.apple.com), under **Apps**, add a new iOS app with that id.
 
 Then pick one way and stay with it. Both number their builds, and Apple refuses a number that is not higher than the last one for the same version.
@@ -60,7 +60,7 @@ Then pick one way and stay with it. Both number their builds, and Apple refuses 
 | --- | --- |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | App Store Connect > **Users and Access > Integrations > Team Keys**. Make a key with the **App Manager** role. Copy its Key ID and the Issuer ID, download the `.p8` file (Apple lets you do that only once), open it in TextEdit and copy all of its text. |
 | `DIST_CERT_P12`, `DIST_CERT_PASSWORD` | Xcode > **Settings > Accounts > Manage Certificates**, then **+ > Apple Distribution**. In the Keychain Access app, find it under **My Certificates**, right-click, **Export**, and choose a password. The password is the second secret. For the first, run `base64 -i Certificates.p12 \| pbcopy` in Terminal and paste. |
-| `DIST_PROFILE` | developer.apple.com > **Profiles > +**, choose **App Store Connect**, the app's id and that certificate, then download it. Run `base64 -i NAME.mobileprovision \| pbcopy` and paste. |
+| `DIST_PROFILE` | developer.apple.com > **Profiles > +**, choose **App Store Connect**, the app's id (with Game Center and Declared Age Range ticked, or the build can't be signed) and that certificate, then download it. Run `base64 -i NAME.mobileprovision \| pbcopy` and paste. |
 
 Delete the downloaded files afterwards, or keep them somewhere safe. Never put them in this folder's history: the repository is public.
 

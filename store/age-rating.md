@@ -10,7 +10,7 @@ For the questionnaire in App Store Connect. Questions and results from Apple's d
 | Question | Answer | Reason |
 | --- | --- | --- |
 | Parental Controls | No | The game has none of its own. |
-| Age Assurance | No | It never asks for or checks an age. |
+| Age Assurance | Yes. **Confirm** | Before an account can be made, the app asks Apple's Declared Age Range, or the player's birth month and year. Apple names the Declared Age Range API as an example here. |
 
 ## Capabilities
 | Question | Answer | Reason |
@@ -62,5 +62,6 @@ For the questionnaire in App Store Connect. Questions and results from Apple's d
 
 ## Also
 - Do not choose Made for Kids.
-- The privacy page asks players under 13 to check with a parent before making an account. The game itself does not ask for an age. **Confirm** with somebody who knows the law on children's data where the app will be sold.
+- Accounts are for players of 13 and older. Younger players can play everything but get no account, no nickname and no invitation to sign up. **Confirm** with somebody who knows the law on children's data where the app will be sold.
+- A later change to this rating, to the data the app collects, or the first purchase or ad can count as a "significant change" under the Texas law. Parents of players under 18 may then have to agree again. The app has no such step yet, so check before you release one.
 - Answer again if chat, ads, purchases or player pictures are ever added.

@@ -77,12 +77,14 @@ if (app) { // the save has to be there before the game reads it. With one here a
 }
 
 export const native = {
-  app, saved, flush, buzz, share, remind, mayRemind, visit, session, keep,
+  app, call, on, saved, flush, buzz, share, remind, mayRemind, visit, session, keep,
   /** Runs when the copy answered too late for the start and turned out newer. */
   set late(fn) { late = fn; },
   /** The app went to the background, or came back. Notifications and calls that only cover it don't count. */
   watch(rest, wake) { on('App', 'pause', rest); on('App', 'resume', wake); },
   tapped(fn) { on('LocalNotifications', 'localNotificationActionPerformed', fn); },
+  /** Is the player under 13? What iOS knows: { known, under }. It may show a sheet of its own, so this takes as long as it likes. launch: only where the law asks for it. */
+  age: launch => call('Age', 'range', { launch: !!launch }, 0),
   ready: () => { quiet('SplashScreen', 'hide'); },
   review: () => { quiet('Pepper', 'askReview'); },
 };

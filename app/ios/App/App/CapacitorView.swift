@@ -13,6 +13,8 @@ struct CapacitorView: UIViewControllerRepresentable {
 class PepperViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(PepperPlugin())
+        bridge?.registerPluginInstance(AgePlugin())
+        bridge?.registerPluginInstance(GameCenterPlugin())
         // A web view is white until its page has drawn. Seen through, it is the launch screen's teal.
         webView?.isOpaque = false
     }
