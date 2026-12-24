@@ -8,7 +8,7 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const num = n => (n || 0).toLocaleString('en-US');
 
 export function createAccount(g) {
-  const { $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap } = g;
+  const { $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, native = {} } = g;
   const API = document.querySelector('meta[name="pd-api"]')?.content || '', ACCOUNT = API.replace(/board$/, 'account');
   const S = () => g.state, on = () => !!API && S().acct.on, ONLINE = 'That did not go through. Check your connection and try again.';
 
@@ -17,17 +17,20 @@ export function createAccount(g) {
   async function talk(url, body, extra) { // refusals carry .no, anything else is worth trying again later
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 14000), key = S().me.key;
     try {
-      const r = await fetch(url, body ? { method: 'POST', headers: extra, body: JSON.stringify(body), signal: stop.signal } : { headers: key ? { 'x-pepper-key': key } : {}, signal: stop.signal }), j = await r.json();
-      if (!r.ok) { if (r.status === 401 && on()) lapsed(); throw Object.assign(new Error(j.error || ''), { no: r.status >= 400 && r.status < 500 && r.status !== 429, told: r.status < 503 && !!j.error, status: r.status }); } return j;
+      const pass = native.app && on() ? await native.session() : null, own = native.app && { 'x-pepper-app': g.version, ...(pass && { authorization: 'Bearer ' + pass }) }, more = own && { credentials: 'omit' }; // the app has no cookies. A keychain that doesn't answer is like no connection
+      const r = await fetch(url, body ? { method: 'POST', headers: own ? { ...own, ...extra } : extra, body: JSON.stringify(body), signal: stop.signal, ...more } : { headers: { ...own, ...(key && { 'x-pepper-key': key }) }, signal: stop.signal, ...more }), j = await r.json();
+      if (r.status === 426) old();
+      if (!r.ok) { if (r.status === 401 && on() && (!native.app || pass === await native.session())) lapsed(); throw Object.assign(new Error(j.error || ''), { no: r.status >= 400 && r.status < 500 && r.status !== 429 && r.status !== 426, told: r.status < 503 && !!j.error, status: r.status }); } return j;
     } finally { clearTimeout(t); }
   }
   const board = body => talk(API, { ...body, key: myKey() }), account = (body, extra) => talk(ACCOUNT, body, extra);
   // Before a sign-in email goes out, the browser shows that it isn't a script. Without a ticket the server still sends a few a day.
-  const HUMAN = document.querySelector('meta[name="pd-human"]')?.content; let guard = null;
+  const HUMAN = !native.app && document.querySelector('meta[name="pd-human"]')?.content; let guard = null;
   const human = () => HUMAN ? guard ??= import(new URL(HUMAN, document.baseURI).href).catch(() => { guard = null; }) : null;
   async function mailCode(email) { const slow = new Promise(r => setTimeout(r, 5000)), h = HUMAN && await Promise.race([(async () => (await human())?.ticket())().catch(() => { }), slow]); return account({ do: 'code', email }, h || undefined); }
+  let aged = false; const old = () => { if (!aged) { aged = true; toast('There’s a newer PepperDoku in the App Store. Until you update, you can play on and your progress stays right here.', 8000); } }; // once a visit is enough
   const why = e => e.told ? e.message : ONLINE;
-  function lapsed() { S().acct.on = false; saveNow(); show(); toast('You are signed out on this device. Your progress is still here.', 4500); }
+  function lapsed() { S().acct.on = false; if (native.app) native.keep(null); saveNow(); show(); toast('You are signed out on this device. Your progress is still here.', 4500); }
 
   /* ---------- the daily time ---------- */
   // From the day in "pd-dealt" on, the server deals the daily and hears every guess as it is made. The board never waits for an answer.
@@ -128,8 +131,8 @@ export function createAccount(g) {
     else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? j.me.held ? 'Pepper is double-checking your time. Until then only you can see it.' : `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
     $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
   }
-  function person(r) { // a name on the overall board opens that player's cards
-    if (!sums()) return el('span', r.name, 'who'); const b = el('button', null, 'who'), c = r.fav && g.card(r.fav); if (c) b.append(c); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, see how they’re doing`);
+  function person(r) { // a name on the overall board opens that player's cards, and one on today's the sheet to report or hide them
+    if (!sums()) { if (r.me) return el('span', r.name, 'who'); const b = el('button', null, 'who'); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, report or hide`); b.onclick = () => { audio.play('button'); about(r.name); }; return b; } const b = el('button', null, 'who'), c = r.fav && g.card(r.fav); if (c) b.append(c); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, see how they’re doing`);
     b.onclick = async () => { audio.play('button'); if (b.disabled) return; b.disabled = true; const my = asks; try { const j = await talk(`${API}?book=${encodeURIComponent(r.name)}`); if (my === asks && g.screen === 'leaders') g.visit(j); } catch (e) { if (my === asks && g.screen === 'leaders') toast(why(e), 4000); } b.disabled = false; }; return b;
   }
   async function standings() {
@@ -137,13 +140,26 @@ export function createAccount(g) {
     try {
       if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count(); if (!live()) return;
       const j = await talk(`${API}?day=${k}&span=${tab}`); clearTimeout(slow); if (!live()) return; mine(j); if (on() && !j.me) refresh(); if (on() && tab === 'all') { Object.assign(S().acct, { rank: j.me?.rank || 0 }); show(); }
-      box.replaceChildren(...j.rows.map(r => {
+      const rows = j.rows.filter(r => r.me || !S().blocked.includes(r.name)); box.replaceChildren(...rows.map(r => {
         const li = el('li', null, (sums() ? 'pts' : '') + (r.me ? ' me' : '')), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, person(r));
         if (sums()) li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', r.helps ? `+${clock(r.helps * 20000)}` : ''), el('span', clock(r.total))); return li;
       }));
-      if (!j.rows.length) box.replaceChildren(wide('yarn', sums() ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
+      if (!rows.length) box.replaceChildren(wide('yarn', sums() ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
       $('boardT').textContent = sums() ? (tab === 'best' ? `Your best ${WEEK_BEST} levels this week and all your dailies. It starts fresh every Monday. ` : 'Every level you have ever solved, and every daily. ') + 'Bigger boards are worth more. Each hint or wrong guess halves a level’s points, and the 8-ball leaves a quarter. Only your first solve counts. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (k < DEAR ? 'Each wrong guess, hint or find adds 20 seconds.' : 'Each wrong guess or hint adds 2 minutes, and the 8-ball 4.') + ' Time away from the puzzle counts too, up to 5 minutes.';
     } catch { clearTimeout(slow); if (live()) box.replaceChildren(wide('box', 'The leaderboard needs a connection. Everything else works without one.')); }
+  }
+
+  /* ---------- a player who shouldn't be up there ---------- */
+  let whom = ''; // reports go to whoever looks after the leaderboard; hiding somebody stays on this device
+  function about(name) { whom = name; $('whoH').textContent = name; $('dWho').returnValue = ''; $('dWho').showModal(); }
+  async function report(what) {
+    const name = whom, both = [$('whoName'), $('whoElse')]; for (const b of both) b.disabled = true;
+    try { await board({ do: 'report', who: name, what }); $('dWho').close(); toast('Thank you. Pepper will take a good look.', 4000); } catch (e) { toast(why(e), 4000); $('dWho').close(); } for (const b of both) b.disabled = false;
+  }
+  tap('whoName', () => report('name')); tap('whoElse', () => report('other'));
+  tap('whoHide', () => { const s = S(); if (!s.blocked.includes(whom)) s.blocked = [...s.blocked, whom].slice(-500); saveNow(); $('dWho').close(); if (g.screen === 'leaders') standings(); else leaders(tab); toast(`${whom} is hidden. You can undo that in Settings.`, 4000); });
+  function hidden() { // in Settings: who is hidden, and the way back
+    const box = $('hid'), list = API ? S().blocked : []; box.hidden = !list.length; box.replaceChildren(el('b', 'Hidden from your leaderboard'), ...list.map(name => { const r = el('div', null, 'row'), b = el('button', 'Show again', 'link'); b.type = 'button'; b.setAttribute('aria-label', `Show ${name} again`); b.onclick = () => { audio.play('tap'); S().blocked = S().blocked.filter(n => n !== name); saveNow(); hidden(); }; r.append(el('span', name), b); return r; }));
   }
 
   const looks = createReview({ $, audio, toast, clock, board, why });
@@ -193,7 +209,7 @@ export function createAccount(g) {
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
       if (to === 'email') { await mailCode(v); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
-      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); filledFor = ''; fill(); next = j.name ? 'party' : 'name'; }
+      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); if (native.app) native.keep(j.token); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); filledFor = ''; fill(); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
     } catch (e) { wrong(why(e)); }
     busy = false; b.disabled = false; b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
@@ -214,7 +230,7 @@ export function createAccount(g) {
     if (busy) return; if (!sure) { sure = 1; $('meC').textContent = 'Tap again to delete everything for good'; face('puzzled'); return; } busy = true;
     try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.', true); } catch (e) { $('meErr').textContent = why(e); } busy = false;
   });
-  function leave(t, gone) { boss = false; clearTimeout(soon); seen.clear(); S().acct.on = false; close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
+  function leave(t, gone) { boss = false; clearTimeout(soon); seen.clear(); S().acct.on = false; if (native.app) native.keep(null); close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
   // Phones draw the keyboard over the page, so the sheet follows the part that is still visible.
   const vv = window.visualViewport; function fit() { if (!vv || !$('dMe').open) return; const s = $('dMe').style; s.height = vv.height + 'px'; s.top = vv.offsetTop + 'px'; $('dMe').classList.toggle('small', vv.height < 560); }
   vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
@@ -224,5 +240,5 @@ export function createAccount(g) {
     $('rankTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tab = v; tabs(); } };
     addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500); setTimeout(refill, 2500);
   }
-  return { api: !!API, on, fill, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+  return { api: !!API, on, fill, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, about, hidden, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
 }
