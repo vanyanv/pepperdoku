@@ -115,7 +115,7 @@ try {
   await p.click('#bLead'); ok(await p.waitForFunction(() => /Mochi/.test(document.querySelector('#rows').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the leaderboard shows'); await shot(p, 'daily'); await p.click('#leaders .back');
   { // the sign-in email is asked for with a ticket from the bot check, and without one when the check is out of order
     for (const [g, name] of [['fine', 'signing in shows that this is a browser'], ['gone', 'signing in works when the bot check cannot load'], ['silent', 'or never answers']]) {
-      guard = g; asked = []; const c3 = await browser.newContext(phone), q = await tab(c3, 'online'); await q.goto(URL_); await q.click('#bMe'); await q.fill('#meIn', 'nia@example.com'); await q.click('#meGo');
+      guard = g; asked = []; const c3 = await browser.newContext(phone), q = await tab(c3, 'online'); await q.goto(URL_); await q.click('#bMe'); await q.selectOption('#bornM', '0'); await q.selectOption('#bornY', '1990'); await q.click('#meGo'); await q.fill('#meIn', 'nia@example.com'); await q.click('#meGo');
       const there = await q.waitForFunction(() => document.querySelector('#dMe').dataset.step === 'code', null, { timeout: 9000 }).then(() => true, () => false), h = asked[0] || {};
       ok(there && asked.length === 1 && (g === 'fine' ? /ticket/.test(h['x-is-human']) && h['x-path'] === '/api/account' && h['x-method'] === 'POST' : !h['x-is-human']), name); ok(await q.evaluate(() => /native/.test(String(fetch)) && /native/.test(String(XMLHttpRequest.prototype.send))), 'and leaves the page alone'); await c3.close();
     } guard = 'fine';
