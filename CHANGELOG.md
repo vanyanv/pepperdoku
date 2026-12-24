@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.12.0 (2026-12-24)
+- Fairer level scores: the server now notes when a level is opened and checks that there was time to play it. From December 29 a level earns points only when it was opened with a connection.
+- Levels still play offline, and the win screen says so when one brings no points. Play it again online and the points count.
+- Up to 120 levels a day count for the leaderboard. The rest count the next day.
+
 ## 1.11.0 (2026-12-24)
 - Pepper asks players without an account to join: once after level 3, with what she would be guarding, and after a chest with a new rare, legendary or shiny card. The card question comes once a day and three times at most, and "Not now" always goes straight on with the game.
 - The home button says "Sign up or log in", and so do the leaderboard and the win screen. Playing without an account works as before.

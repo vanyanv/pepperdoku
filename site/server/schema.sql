@@ -17,4 +17,7 @@ revoke all on function public.forget_user(uuid) from public;
 create table if not exists dailies (day date primary key, n int not null, r text not null, s text not null, t int not null);
 alter table runs add column if not exists turn int not null default 0, add column if not exists trail jsonb not null default '[]'; -- trail: every guess and hint with the moment it arrived
 alter table scores add column if not exists odd text; -- why a time is held back until somebody has looked at it
--- The site signs in as board_app, which only needs: grant select, insert on dailies to board_app;
+-- Levels: when each one was opened, by the server's clock. A solve takes its mark along.
+create table if not exists plays (pid text not null references players on delete cascade, lvl int not null, at timestamptz not null, primary key (pid, lvl));
+alter table solves add column if not exists opened timestamptz;
+-- The site signs in as board_app, which only needs: grant select, insert on dailies to board_app; grant select, insert, delete on plays to board_app;
