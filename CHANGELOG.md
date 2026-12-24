@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.10.0 (2026-12-24)
+- A new treasure chest: painted, gold, with cat ears. Every tap makes it glow and rattle more, the third one bursts it open, and three cards fly out of the light. A rare one already glows before you turn it over.
+- New card backs, and a flash of light for legendary and shiny cards.
+- Lists now run to the bottom edge of the screen on iPhones.
+
 ## 1.7.1 (2026-12-24)
 - Fixed: on iPhones the chest on the cards screen was drawn far too large, over its own button.
 

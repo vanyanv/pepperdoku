@@ -16,7 +16,7 @@ let bad = 0;
 const ok = (pass, name, extra = '') => { if (!pass) bad++; console.log(`${pass ? '  ok  ' : ' FAIL '} ${name}${extra ? `  (${extra})` : ''}`); };
 
 /* ---------- a stand-in for Vercel's static hosting ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 let dir, rules, stall = 0, port = 0, server, missing = [], retired = 0; const sockets = new Set(), zipped = new Map();
 const site = (d, conf) => { dir = d; rules = JSON.parse(readFileSync(conf, 'utf8')).headers.map(h => [new RegExp(`^${h.source}$`), h.headers]); };
 const start = () => new Promise(done => {
