@@ -8,6 +8,10 @@
 
 export const EMPTY = 0, CROSS = 1, PEPPER = 2;
 
+/** Answers are text, one character per row: Pepper's column as 0-9, then a for column 10. */
+export const colOf = (s, row) => parseInt(s[row], 36);
+export const answerText = (cols) => Array.from(cols, (c) => c.toString(36)).join('');
+
 /** Technique id -> { tier, weight }. Weights add up to the difficulty score d. */
 export const TECHNIQUES = {
   'wrong-pepper':   { tier: 1, weight: 0 },
@@ -100,7 +104,7 @@ export function countSolutions(n, r, limit = 2) {
 /** The answer to a board as text, one column per row, or '' when there is none. */
 export function solve(n, r) {
   let s = '';
-  eachSolution(n, patchNumbers(r), (cols) => { s = Array.from(cols).join(''); return true; });
+  eachSolution(n, patchNumbers(r), (cols) => { s = answerText(cols); return true; });
   return s;
 }
 
@@ -363,7 +367,7 @@ function whatIf(board, cand, open, rounds) {
  *   (a wrongly crossed square, or a wrongly placed Pepper).
  */
 export function nextStep({ n, r, s, state }) {
-  const isHome = (i) => +s[Math.floor(i / n)] === i % n;
+  const isHome = (i) => colOf(s, Math.floor(i / n)) === i % n;
   const wrongPeppers = [], wrongCrosses = [];
   let placed = 0;
   for (let i = 0; i < n * n; i++) {
@@ -385,8 +389,8 @@ export function nextStep({ n, r, s, state }) {
   const found = deduce(makeBoard(n, patchNumbers(r)), state, 4);
   if (found) return found;
   // Only reachable on boards that did not come from generate().
-  const row = [...s].findIndex((c, y) => state[y * n + +c] !== PEPPER);
-  return step('place', 'reveal', [row * n + +s[row]], [], 'This one is tricky, so here is a treat: Pepper goes here.');
+  const row = [...s].findIndex((_, y) => state[y * n + colOf(s, y)] !== PEPPER);
+  return step('place', 'reveal', [row * n + colOf(s, row)], [], 'This one is tricky, so here is a treat: Pepper goes here.');
 }
 
 /** Apply a step to a state in place. Handy for auto-play and tests. */
@@ -550,7 +554,7 @@ function patchLetters(patch) {
  * the closest one found is returned (check .t).
  */
 export function generate({ n, seed = 1, tier, tries = 1500 }) {
-  if (!(n >= 5 && n <= 10)) throw new RangeError('n must be 5..10');
+  if (!(n >= 5 && n <= 11)) throw new RangeError('n must be 5..11');
   const want = tier && Math.max(tier, n >= 7 ? 2 : 1);
   const rand = rng(`${n}/${want || 0}/${seed}`);
   const nextTo = Array.from({ length: n * n }, (_, i) => neighbours(n, i));
@@ -563,7 +567,7 @@ export function generate({ n, seed = 1, tier, tries = 1500 }) {
     const g = grade(n, r); // on the final letters, since patch order can sway d a little
     if (!g) continue;
     const gap = want ? Math.abs(g.t - want) : 0;
-    if (!best || gap < best.gap) best = { gap, puzzle: { n, r, s: sol.join(''), d: g.d, t: g.t } };
+    if (!best || gap < best.gap) best = { gap, puzzle: { n, r, s: answerText(sol), d: g.d, t: g.t } };
     if (gap === 0) break;
   }
   return best.puzzle;

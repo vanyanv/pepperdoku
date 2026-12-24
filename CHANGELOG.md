@@ -2,9 +2,14 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 1.7.2 (2026-12-24)
+## 1.9.1 (2026-12-24)
 - Pepper's letter about new features now waits for you: she brings it every visit until you open it. Closing her note only puts it away until next time.
 - A News button on the home screen opens her latest news whenever you like, with a red dot while there is something you haven't read.
+
+## 1.9.0 (2026-12-24)
+- Levels 50 to 200 have new boards that grow in waves: small, quick ones in between and a big one every fifth level. 9x9 at level 50, 10x10 at level 100, and the first 11x11 board at level 200.
+- They also need harder reasoning than before, most of all every fifth level. Still one answer each, and never a guess.
+- Finished levels, treats, points and best times stay. A board left half done in levels 50 to 200 starts fresh.
 
 ## 1.7.1 (2026-12-24)
 - Fixed: on iPhones the chest on the cards screen was drawn far too large, over its own button.

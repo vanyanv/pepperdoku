@@ -1,7 +1,7 @@
 // Checks every level and fuzzes the hint engine. Usage: node test-logic.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TECHNIQUES, applyStep, countSolutions, generate, grade, nextStep, rng } from './logic.js';
+import { TECHNIQUES, applyStep, colOf, countSolutions, generate, grade, nextStep, rng } from './logic.js';
 
 const { journey, daily } = JSON.parse(readFileSync(new URL('./levels.json', import.meta.url)));
 const levels = [...journey, ...daily];
@@ -12,7 +12,7 @@ function checkBoard({ n, r, s }) {
   assert.equal(s.length, n);
   const cells = {};
   [...r].forEach((p, i) => (cells[p] ||= []).push(i));
-  assert.deepEqual(Object.keys(cells).sort(), [...'abcdefghij'].slice(0, n));
+  assert.deepEqual(Object.keys(cells).sort(), [...'abcdefghijk'].slice(0, n));
   let singles = 0;
   for (const [p, list] of Object.entries(cells)) {
     if (list.length === 1) singles++;
@@ -25,7 +25,7 @@ function checkBoard({ n, r, s }) {
     assert.equal(seen.size, list.length, `patch ${p} is in pieces`);
   }
   assert(singles <= (n >= 7 ? 0 : 1), 'too many one-square patches');
-  const cols = [...s].map(Number);
+  const cols = [...s].map((_, y) => colOf(s, y));
   assert.equal(new Set(cols).size, n);
   assert.equal(new Set(cols.map((c, y) => r[y * n + c])).size, n);
   cols.forEach((c, y) => assert(c < n && (!y || Math.abs(c - cols[y - 1]) > 1)));
@@ -63,21 +63,21 @@ function autoSolve(level, state) {
     assert(why.every((i) => i >= 0 && i < n * n));
     if (kind !== 'fix') assert(why.length, `${tech} gives no reason`);
     for (const i of cells) {
-      const home = +s[Math.floor(i / n)] === i % n;
+      const home = colOf(s, Math.floor(i / n)) === i % n;
       if (kind === 'place') assert(home && state[i] === 0 && cells.length === 1);
       else if (kind === 'mark') assert(!home && state[i] === 0, `${tech} is wrong or a no-op`);
       else assert(home ? state[i] === 1 : state[i] === 2);
     }
     if (kind === 'fix') {
       for (let i = 0; i < n * n; i++) {
-        const home = +s[Math.floor(i / n)] === i % n;
+        const home = colOf(s, Math.floor(i / n)) === i % n;
         if (tech === 'wrong-cross' && home && state[i] === 1) assert(cells.includes(i));
       }
     }
     tier = Math.max(tier, TECHNIQUES[tech].tier);
     applyStep(state, move);
   }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) assert.equal(state[y * n + x] === 2, +s[y] === x);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) assert.equal(state[y * n + x] === 2, colOf(s, y) === x);
   return tier;
 }
 
@@ -94,6 +94,7 @@ for (const [name, list] of Object.entries({ journey, daily })) {
 assert.equal(journey.length, 200);
 assert.equal(daily.length, 420);
 assert.equal(new Set(levels.map((l) => l.r)).size, levels.length, 'duplicate boards');
+assert.deepEqual([50, 100, 105, 150, 200].map((L) => journey[L - 1].n), [9, 10, 10, 10, 11]);
 journey.forEach(({ n }, i) => { if (i < 30) assert.equal(n, i < 3 ? 5 : i < 10 ? 6 : 7); });
 console.log(`ok  ${levels.length} levels: connected, unique, correct, solvable by hints, no duplicates`);
 
@@ -106,7 +107,7 @@ for (const level of levels) {
     const pCross = rand(), pPepper = rand() * 0.7;
     const pWrongCross = k % 3 === 1 ? 0.3 : 0, pWrongPepper = k % 6 === 2 ? 0.05 : 0;
     for (let i = 0; i < n * n; i++) {
-      const home = +s[Math.floor(i / n)] === i % n;
+      const home = colOf(s, Math.floor(i / n)) === i % n;
       if (home) state[i] = rand() < pPepper ? 2 : rand() < pWrongCross ? 1 : 0;
       else state[i] = rand() < pWrongPepper ? 2 : rand() < pCross ? 1 : 0;
     }
@@ -130,7 +131,7 @@ for (let k = 0; k < 400; k++) {
 console.log(`ok  countSolutions agrees with a naive solver (${many} boards had several solutions)`);
 
 // 4. Fresh puzzles: deterministic and valid.
-for (let n = 5; n <= 10; n++) {
+for (let n = 5; n <= 11; n++) {
   for (let tier = 1; tier <= 4; tier++) {
     const a = generate({ n, seed: 7, tier });
     assert.deepEqual(a, generate({ n, seed: 7, tier }));
@@ -148,5 +149,5 @@ console.log('hint techniques seen:', JSON.stringify(usedTechs));
 
 // A turned board is the same puzzle: one answer, and every square maps back to its own place.
 const { cellOf, nextTurn, turned } = await import('./turn.js');
-for (const l of levels) { let turn = 0; for (let k = 0; k < 4; k++) { const last = turn; turn = nextTurn(turn, l.n); assert.notEqual(turn % 8, last % 8); const v = turned(l, turn); checkBoard(v); assert.equal(new Set([...Array(l.n ** 2).keys()].map(i => cellOf(turn, l.n, i))).size, l.n ** 2); for (let y = 0; y < l.n; y++) { const c = cellOf(turn, l.n, y * l.n + +v.s[y]); assert.equal(+l.s[c / l.n | 0], c % l.n); } } }
+for (const l of levels) { let turn = 0; for (let k = 0; k < 4; k++) { const last = turn; turn = nextTurn(turn, l.n); assert.notEqual(turn % 8, last % 8); const v = turned(l, turn); checkBoard(v); assert.equal(new Set([...Array(l.n ** 2).keys()].map(i => cellOf(turn, l.n, i))).size, l.n ** 2); for (let y = 0; y < l.n; y++) { const c = cellOf(turn, l.n, y * l.n + colOf(v.s, y)); assert.equal(colOf(l.s, c / l.n | 0), c % l.n); } } }
 console.log('turned boards: all passed');
