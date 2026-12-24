@@ -5,7 +5,7 @@ import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, readBody, 
 
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
-import { DEAR, FIND, HINT, SLIP, penalty, pointsBy } from '../../game/points.js';
+import { DEAR, FIND, HINT, RULE, SLIP, penalty, pointsBy } from '../../game/points.js';
 import { bookOf, earned, favourite } from '../../game/cards.js';
 
 const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120;
@@ -152,7 +152,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       for (const v of [...list].sort((a, b) => a?.i - b?.i)) try { // one bad entry doesn't hold up the others
         if (!Number.isInteger(v?.i) || !answers[v.i] || good.has(v.i)) continue; if (v.i >= c + good.size + AHEAD) { later.push(v.i); continue; } // levels open one after another, so the far ones can't come first
         const r = either(v), points = pointsBy(v.rule, v.i, r);
-        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: answers[v.i].length, misses: r.misses, hints: r.hints, finds: r.finds });
+        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: answers[v.i].length, r, misses: r.misses, hints: r.hints, finds: r.finds });
       } catch (e) { if (!(e instanceof Refuse)) throw e; }
       if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
       const missed = []; if (good.size) { // the server's clock: opened here, and time enough for all of them
@@ -160,7 +160,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
         const done = (await sql`select ms, extract(epoch from opened)::float8 * 1000 as from from solves where pid = ${pid} and opened is not null and at > ${stamp(at - DAY)}::timestamptz`);
         for (const [i, v] of good) {
           const t = from.get(i), wall = t == null ? 0 : at - t; if (wall < 500 * v.n) { if (stamp(at).slice(0, 10) >= watched) { good.delete(i); missed.push(i); } continue; }
-          v.ms = Math.min(v.ms, wall); const me = { from: t, ms: v.ms }; if (!fits([...done, me], at)) { good.delete(i); later.push(i); continue; } done.push(me); v.opened = stamp(t);
+          v.ms = Math.min(v.ms, wall); const me = { from: t, ms: v.ms }; if (!fits([...done, me], at)) { good.delete(i); later.push(i); continue; } done.push(me); v.opened = stamp(t); if (v.opened.slice(0, 10) >= DEAR) v.points = pointsBy(RULE, i, v.r); // opened since the new prices, whatever the phone says
         }
       }
       const asked = good.size; if (good.size) { // counted before saving, so many requests at once can't slip past

@@ -44,7 +44,7 @@ export function createAccount(g) {
   // Each solve waits here with its moves until the server has checked it, also while signed out or offline.
   // From the day in "pd-watched" on, only levels the server saw being opened earn points, so its clock can tell how long they took.
   const WATCH = document.querySelector('meta[name="pd-watched"]')?.content || '9999', seen = new Set(); let opening = null, rest = 0;
-  const watch = i => { if (API && !opening && navigator.onLine && !seen.has(i) && Date.now() > rest) opening = board({ do: 'open', lvl: i }).then(() => { seen.add(i); }, () => { rest = Date.now() + 4000; }).finally(() => { opening = null; }); };
+  const watch = i => { if (API && !opening && navigator.onLine && !seen.has(i) && Date.now() > rest) opening = board({ do: 'open', lvl: i }).then(() => { seen.add(i); g.opened?.(i); }, () => { rest = Date.now() + 4000; }).finally(() => { opening = null; }); };
   const scores = i => seen.has(i) || dayKey() < WATCH;
   const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return pointsBy(w.rule, +i, { misses: w.miss || 0, hints: n('h'), finds: n('f') }); };
   function solved(i, ms, log, miss) {

@@ -269,7 +269,7 @@ function put(i, v, ev, delay = 0, bad = 0) {
   ev.push([i, G.st[i], G.bad[i]]); if (G.st[i] === 1 && v === 0) G.fade[i] = now() + 90;
   G.st[i] = v; G.bad[i] = bad; G.at[i] = now() + delay;
 }
-function commit(ev) { if (ev.length) { G.hist.push(ev); if (G.hist.length > 300) G.hist.shift(); } $('bUndo').disabled = !G.hist.length; save(); }
+function commit(ev) { if (ev.length) { G.hist.push(ev); if (G.hist.length > 300) G.hist.shift(); } tools(); save(); }
 function mark(i, v, ev, step) { if (G.st[i] === 2 || G.bad[i] || G.st[i] === v) return false; put(i, v, ev); audio.play(v ? 'tap' : 'untap', { step }); wake(200); return true; }
 
 function place(i, ev = [], sure) {
@@ -290,7 +290,7 @@ function place(i, ev = [], sure) {
   pepper.feel('happy', .9); commit(ev); say(`Pepper is at row ${y + 1}, column ${x + 1}. ${n - G.found} to find.`); wake(900);
   if (G.found === n) win(); else { message(); coach(); }
 }
-function undo() { if (over() || !G.hist.length) return; clearHint(); const ev = G.hist.pop(); for (const [i, v, b] of ev.reverse()) { if (G.bad[i]) continue; if (G.st[i] === 2) G.found--; if (G.st[i] === 1 && v !== 1) G.fade[i] = now() + 90; G.st[i] = v; G.bad[i] = b; G.at[i] = 0; } paws(); audio.play('untap'); $('bUndo').disabled = !G.hist.length; message(); coach(); wake(200); save(); }
+function undo() { if (over() || !G.hist.length) return; clearHint(); const ev = G.hist.pop(); for (const [i, v, b] of ev.reverse()) { if (G.bad[i]) continue; if (G.st[i] === 2) G.found--; if (G.st[i] === 1 && v !== 1) G.fade[i] = now() + 90; G.st[i] = v; G.bad[i] = b; G.at[i] = 0; } paws(); audio.play('untap'); tools(); message(); coach(); wake(200); save(); }
 /* Perfect Paws: one print for every Pepper found before the first miss, hint or find. What was spent stays with the level, so a slip does too. */
 const slipped = () => G.treats < 3 || G.losses || G.hints || G.finds;
 const rowOf = i => cellOf(G.turn, G.n, i) / G.n | 0; // in the level's own rows, so a turned board keeps them
@@ -309,8 +309,10 @@ function paws() {
 function treats() { [...$('treats').children].forEach((e, i) => e.classList.toggle('gone', i >= G.treats)); $('treats').setAttribute('aria-label', `${G.treats} treats left`); }
 // What this level still pays, or what the daily adds, so the price of help is on the button before it is pressed.
 const spent = () => ({ misses: 3 * G.losses + 3 - G.treats, hints: G.hints, finds: G.finds });
-const pays = () => !!people.api && !!G.log && G.mode === 'j' && G.slot === 'j' && G.id < total();
+const pays = () => !!people.api && !!G.log && G.mode === 'j' && G.slot === 'j' && G.id < total() && people.scores(G.id);
+const spotKey = () => G.st.join('').replaceAll(MAYBE, 0), freeHint = () => !!G.hint || G.asked === spotKey(); // asking again about the same position is free
 function price(k) {
+  if (k === 'hints' && freeHint()) return null;
   const was = spent(), then = { ...was, [k]: was[k] + 1 };
   if (pays()) { const p = levelPoints(G.id, was) - levelPoints(G.id, then); return p ? [`−${p} pts`, `costs ${p} ${p === 1 ? 'point' : 'points'}`] : null; }
   if (people.api && G.mode === 'd' && !S.daily[G.id]) { const s = (penalty(G.id, then) - penalty(G.id, was)) / 1000; return s < 60 ? [`+${s} s`, `adds ${s} seconds`] : [`+${s / 60} min`, `adds ${s / 60} minutes`]; }
@@ -322,7 +324,7 @@ const where = c => c.length > 4 ? ` ${c.length} squares.` : c.map(i => ` Row ${(
 function card(t, b, fn) { $('msg').classList.remove('card'); void $('msg').offsetWidth; $('msg').classList.add('card'); $('msgT').textContent = t; $('msgB').hidden = !b; $('msgB').textContent = b || ''; $('msgB').onclick = fn; say(t + (G.hint ? where(G.hint.cells) : '')); }
 
 /* hints */
-function clearHint() { if (G && G.hint) { G.hint = null; message(); wake(); } }
+function clearHint() { if (G && G.hint) { G.hint = null; tools(); message(); wake(); } }
 function step(teach) {
   const st = nextStep({ n: G.n, r: G.r, s: G.s, state: G.st.map(v => v === MAYBE ? 0 : v) }); if (!st) return null;
   if (st.kind === 'fix') {
@@ -331,11 +333,10 @@ function step(teach) {
   }
   return st;
 }
-function spot(st) { G.hint = { ...st, on: new Set([...st.why, ...st.cells]) }; wake(); }
+function spot(st) { G.hint = { ...st, on: new Set([...st.why, ...st.cells]) }; tools(); wake(); }
 function hint() {
   if (over() || R) return; if (G.hint && !G.hint.coach) return doHint(); const st = step(); if (!st) return;
-  const key = G.st.join('').replaceAll(MAYBE, 0); // asking again about the same position is free
-  if (!G.hint && G.asked !== key) { if (!left('hints')) return none('hints'); S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = key; tools(); paws(); people.changed(); }
+  if (!freeHint()) { if (!left('hints')) return none('hints'); S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); tools(); paws(); people.changed(); }
   spot(st); audio.play('hint'); card(st.text, 'Do it', doHint); save();
 }
 const none = what => { audio.play('untap'); message(S[what] ? what === 'hints' ? 'That’s every hint for this try. You can do it.' : 'The 8-ball only helps once per try.' : what === 'hints' ? 'No hints left. A daily nap or three new levels earns one.' : 'No finds left. A daily nap earns one.'); };
@@ -613,7 +614,7 @@ function rules() {
 }
 
 /* ---------- the website's extras ---------- */
-const people = createAccount({
+const people = createAccount({ opened: i => { if (G?.mode === 'j' && G.id === i && !over()) tools(); }, // it counts now, so help has a price
   $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
   reset(who) { quit(); const { seen, join, set, cur, parked, held, wins, rush } = S; S = fresh(); if (who) S.rush = rush; Object.assign(S, { seen, join: { ...join, lvl: true }, set, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); home(); }, // open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try
