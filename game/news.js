@@ -5,8 +5,8 @@ const $ = id => document.getElementById(id);
 /* What each version brought, newest first. For a new version, add an entry on top: the button is what "try it" presses on the
    home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper. */
 export const NEWS = [
-  { v: '1.14.0', title: 'No peeking!', items: [
-    { name: 'Find me by yourself', text: 'A hint now halves a level’s points, and the 8-ball leaves just a quarter. The buttons show the cost first.', go: 'Play a level', button: 'bPlay', color: '#f7b32f', pic: 'trophy.webp' }] },
+  { v: '1.16.0', title: 'No peeking!', items: [
+    { name: 'A new race every week', text: 'Your best 40 levels and your dailies count, from Monday to Sunday. Bigger beds pay more. Hints and wrong guesses halve the points.', go: 'See the leaderboard', button: 'bLead', color: '#f7b32f', pic: 'trophy.webp' }] },
   { v: '1.13.0', title: 'I’ve been keeping score', items: [
     { name: 'How you’re doing', text: 'I have a title for you, and a paw that fills up when you find me without help.', go: 'See my page', button: 'bStats', color: '#ab9df0', pic: 'trophy.webp' }] },
   { v: '1.9.0', title: 'I found bigger beds', items: [

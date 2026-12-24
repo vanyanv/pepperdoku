@@ -11,7 +11,7 @@ import { createStats } from './stats.js';
 import { NEWS, news, putAway, since } from './news.js';
 import { endHello, welcome } from './hello.js';
 
-const VERSION = '1.14.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.16.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -27,7 +27,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ seen: '', join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, parked: {}, held: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ seen: '', join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -315,7 +315,7 @@ const spotKey = () => G.st.join('').replaceAll(MAYBE, 0), freeHint = () => !!G.h
 function price(k) {
   if (k === 'hints' && freeHint()) return null;
   const was = spent(), then = { ...was, [k]: was[k] + 1 };
-  if (pays()) { const p = levelPoints(G.id, was) - levelPoints(G.id, then); return p ? [`−${p} pts`, `costs ${p} ${p === 1 ? 'point' : 'points'}`] : null; }
+  if (pays()) { const p = levelPoints(G.n, was) - levelPoints(G.n, then); return p ? [`−${p} pts`, `costs ${p} ${p === 1 ? 'point' : 'points'}`] : null; }
   if (people.api && G.mode === 'd' && !S.daily[G.id]) { const s = (penalty(G.id, then) - penalty(G.id, was)) / 1000; return s < 60 ? [`+${s} s`, `adds ${s} seconds`] : [`+${s / 60} min`, `adds ${s / 60} minutes`]; }
   return null; // nothing is counted here, so help is free
 }
@@ -471,7 +471,7 @@ let winT = 0;
 function win() {
   if (R) return cleared();
   G.won = now(); runClock(false); const ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)), g = G; let pic = null, best = false; const had = cards.worth(); let earn = '', fresh7 = false, pts = 0, away = false;
-  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length; people.solved(G.id, ms, G.log, miss); if (people.api && G.log && G.slot === 'j') { if (people.scores(G.id)) pts = levelPoints(G.id, { misses: miss, hints: G.hints, finds: G.finds }); else away = true; } }
+  if (G.mode === 'j' && G.id < total()) { const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length; const p = people.solved(G.id, G.n, ms, G.log, { misses: miss, hints: G.hints, finds: G.finds }); if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else pts = p; } }
   if (G.mode === 'j') { best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0); if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; } }
   if (G.mode === 'd' && !S.daily[G.id]) {
     const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak(); // a day already solved from the calendar has no time to hand in
@@ -501,7 +501,7 @@ function winSheet(ms, stars, pic, best, earn, fresh7, pts, got, away) {
   if ($('dWin').open) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); const big = G.mode === 'j' && G.slot === 'j' && S.lvl % 50 === 0; pose($('winCat'), fresh7 ? 'berries' : big ? 'hat' : stars > 2 ? 'joy' : stars > 1 ? 'blep' : 'huff');
   $('winH').textContent = big ? `${S.lvl.toLocaleString('en-US')} levels${slipped() ? '!' : ', Perfect Paws'}` : !slipped() ? 'Perfect Paws' : G.mode === 'd' || G.mode === 'l' ? 'Daily nap found' : stars > 1 ? 'Nap located' : 'Found, eventually';
   $('winS').innerHTML = [0, 1, 2].map(i => `<i class="treat ${i < stars ? '' : 'no'}" style="--i:${i}"></i>`).join(''); for (let i = 0; i < stars; i++) setTimeout(() => audio.play('star', { step: i }), 170 + i * 140);
-  const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (pts) f.push([`+${pts}`, pts < worth(G.id) ? `of ${worth(G.id)} points` : 'Points']); else if (away) f.push(['0', 'Points offline']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
+  const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (pts) f.push([`+${pts}`, pts < worth(G.n) ? `of ${worth(G.n)} points` : 'Points']); else if (away) f.push(['0', 'Points offline']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
   $('winF').innerHTML = f.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   cards.row($('winJar'), got); const np = $('newPic'); np.hidden = pic == null; if (pic != null) { np.innerHTML = `<img src="photos/${pic + 1}.jpg" alt="Pepper"><span>New picture in the album: ${PICS[pic][1]}</span>`; setTimeout(() => audio.play('unlock'), 700); }
   $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; const asks = G.mode === 'j' && G.slot === 'j' && join.due(); $('winSign').hidden = asks || !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0));

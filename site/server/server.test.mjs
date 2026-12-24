@@ -57,16 +57,21 @@ for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await hand([{ i: 0,
   await as({ do: 'delete' }, jar);
   const run = lg(wide, 12000), short = [...run]; short[5] = [short[5][0], 'p', 5 * 11 + 9]; ok('an 11 by 11 board is read right', judge(wide, 12000, run, Infinity).misses === 0); let why = ''; try { judge(wide, 12000, short, Infinity); } catch (e) { why = e.message; } ok('its last column too', why === 'not solved', why);
 }
-{ // the price of help since 1.14.0
-  const { levelPoints, penalty } = await import('../../game/points.js'), p = (misses, hints, finds, i = 0) => levelPoints(i, { misses, hints, finds });
-  ok('a hint halves, the 8-ball leaves a quarter', p(0, 0, 0) === 30 && p(0, 1, 0) === 15 && p(0, 2, 0) === 8 && p(0, 0, 1) === 8 && p(0, 0, 0, 200) === 34 && p(0, 1, 0, 200) === 17);
-  ok('wrong guesses cost what they did', p(1, 0, 0) === 23 && p(2, 0, 0) === 15 && p(6, 0, 0) === 3); ok('a tenth is always left', p(9, 9, 3) === 3);
-  ok('dailies charge more from December 26', penalty('2026-12-25', { misses: 1, hints: 1, finds: 1 }) === 60000 && penalty('2026-12-26', { misses: 1, hints: 1, finds: 1 }) === 380000);
+{ // the price of help since 1.16.0
+  const { levelPoints, penalty, worth } = await import('../../game/points.js'), p = (misses, hints, finds, n = 6) => levelPoints(n, { misses, hints, finds });
+  ok('bigger boards pay more', [5, 6, 7, 8, 9, 10, 11].map(worth).join() === '30,30,40,50,60,70,80');
+  ok('a hint halves, the 8-ball leaves a quarter', p(0, 0, 0) === 30 && p(0, 1, 0) === 15 && p(0, 2, 0) === 8 && p(0, 0, 1) === 8 && p(0, 1, 0, 11) === 40);
+  ok('a guess costs what a hint does', p(1, 0, 0) === 15 && p(2, 0, 0) === 8 && p(6, 0, 0) === 3); ok('a tenth is always left', p(9, 9, 3) === 3);
+  ok('dailies charge more from December 26', penalty('2026-12-25', { misses: 1, hints: 1, finds: 1 }) === 60000 && penalty('2026-12-26', { misses: 1, hints: 1, finds: 1 }) === 480000);
   const jar = {}; await as({ do: 'enter', email: 'help@example.com', otp: '123456' }, jar); const log = run('1302', [[10, 'h']]);
   ok('a level finished under the new prices pays them', (await hand([{ i: 0, ms: 4000, log, rule: 2 }], jar)).points === 15); const old = await hand([{ i: 2, ms: 4000, log }], jar); ok('one that waited since before keeps its points', old.points === 15 + 23, old);
   ok('a solve keeps what it took', JSON.stringify((await sql`select misses, hints, finds from solves where lvl = 2 and pid = (select pid from accounts where email = 'help@example.com')`)[0]) === '{"misses":0,"hints":1,"finds":0}');
   await sql`insert into players (pid, name) values ('helped', 'Helped')`; for (const d of ['2027-03-01', '2026-01-06']) await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values ('helped', ${d}::date, 1000, 1, 1, 1, 9000, now())`;
-  ok('the list adds up what help cost, by the day', (await get('day=2027-03-01')).rows[0].helps === 19 && (await get('day=2026-01-06')).rows[0].helps === 3); await sql`delete from scores where pid = 'helped'`; await sql`delete from players where pid = 'helped'`;
+  ok('the list adds up what help cost, by the day', (await get('day=2027-03-01')).rows[0].helps === 24 && (await get('day=2026-01-06')).rows[0].helps === 3); await sql`delete from scores where pid = 'helped'`; await sql`delete from players where pid = 'helped'`;
+  ok('a replay of a level finished offline pays no more than the first go', (await hand([{ i: 3, ms: 4000, log: run('1302'), rule: 2, prior: { misses: 0, hints: 2, finds: 0 } }], jar)).points === 15 + 23 + 8);
+  { const key = 'best@example.com', J = {}; await as({ do: 'enter', email: key, otp: '123456' }, J); await as({ do: 'name', name: 'Best' }, J); const [{ pid }] = await sql`select pid from accounts where email = ${key}`, W = new Date(T), day = W.toISOString().slice(0, 10), mon = new Date(T - (W.getUTCDay() + 6) % 7 * 864e5).toISOString().slice(0, 10);
+    for (let i = 0; i < 45; i++) await sql`insert into solves (pid, lvl, points, ms, at) values (${pid}, ${i}, ${i < 5 ? 80 : 10}, 1000, ${W.toISOString()}::timestamptz)`; await sql`insert into solves (pid, lvl, points, ms, at) values (${pid}, 99, 500, 1000, ${mon}::date - interval '1 minute')`; await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values (${pid}, ${mon}::date, 60000, 0, 0, 0, 60000, now())`;
+    const r = (await get('day=' + day + '&span=best')).rows.find(x => x.name === 'Best'); ok('the week counts the best 40 levels and the dailies, not last week', r.points === 5 * 80 + 35 * 10 + 90 && r.levels === 40, r); await as({ do: 'delete' }, J); }
   await as({ do: 'delete' }, jar);
 }
 ok('too many at once refused', (await hand(Array(41).fill({ i: 0, ms: 4000, log: run('1302') }), one)).s === 400);
@@ -136,8 +141,8 @@ ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: '
   ok('a guess cannot be ahead of the clock', (await say({ do: 'move', from: 0, moves: [[60000, 'h']] })).error === 'clock'); T += 1000; let r = await say({ do: 'move', from: 0, moves: path.slice(0, 1) }); ok('a guess is heard', r.have === 1, r);
   ok('and cannot be changed', (await say({ do: 'move', from: 0, moves: [[900, 'p', spots[0]]] })).error === 'changed'); ok('a gap asks for the rest', (await say({ do: 'move', from: 5, moves: [[950, 'h']] })).have === 1); ok('another phone goes on from it', JSON.stringify((await say({ do: 'deal' })).trail) === JSON.stringify(path.slice(0, 1)));
   for (let i = 1; i < path.length - 1; i++) { T += path[i][0] - path[i - 1][0]; await say({ do: 'move', from: i, moves: [path[i]] }); } T += end - path.at(-2)[0] + 300;
-  ok('leaving out a wrong guess is refused', (await say({ do: 'finish', ms: end, log: path.slice(1) })).error === 'changed'); r = await say({ do: 'finish', ms: end, log: path }); ok('a fair run counts', r.me?.total === end + 20000 && !r.me.held, r);
-  T += 1000; r = await say({ do: 'finish', ms: end, log: path }); ok('sending it twice is fine', r.me.total === end + 20000, r);
+  ok('leaving out a wrong guess is refused', (await say({ do: 'finish', ms: end, log: path.slice(1) })).error === 'changed'); r = await say({ do: 'finish', ms: end, log: path }); ok('a fair run counts', r.me?.total === end + 120000 && !r.me.held, r);
+  T += 1000; r = await say({ do: 'finish', ms: end, log: path }); ok('sending it twice is fine', r.me.total === end + 120000, r);
   const other = async (key, wait, make, tell = true) => { const q = await say({ do: 'deal' }, key), a = solve(q.n, q.r), log = make([...a].map((c, y) => y * N + +c)); T += wait; if (tell) await say({ do: 'move', from: 0, moves: log.slice(0, -1) }, key); return say({ do: 'finish', ms: log.at(-1)[0], ago: 1e9, log }, key); };
   const human = c => c.map((x, i) => [2000 + 1500 * i + i * i * 90, 'p', x]);
   r = await other(K('6'), 100000, human); ok('time spent solving elsewhere counts, whatever the phone says', r.me.total === 100000 - 5000, r);
