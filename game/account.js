@@ -1,5 +1,7 @@
 // Everything that needs the website's server: the leaderboard, signing in, and keeping progress on an account.
 // The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
+import { SEED } from './cards.js';
+
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = n => (n || 0).toLocaleString('en-US');
 export const levelPoints = (i, slips) => Math.round((30 + Math.floor(i / 50)) * (slips ? slips > 1 ? slips > 5 ? .1 : .5 : .75 : 1)); // same sum as the server's
@@ -55,12 +57,13 @@ export function createAccount(g) {
   })().catch(() => { }).finally(() => { counting = null; show(); });
 
   /* ---------- progress ---------- */
-  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds });
+  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, cards: s.cards });
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
     s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (_, b) => b); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
+    s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); const C = obj(k.cards); if (SEED.test(C.seed) && typeof C.log === 'string' && C.log.length >= s.cards.log.length) s.cards = { seed: C.seed, log: C.log, fav: String(C.fav || '') }; // the fuller book stays. Treats spent on the other one come back by themselves
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
     for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
   }
@@ -97,13 +100,17 @@ export function createAccount(g) {
     else { head = j?.me ? `Number ${num(j.me.rank)}` : 'Not on this one yet'; line = j?.me ? j.me.held ? 'Pepper is double-checking your time. Until then only you can see it.' : `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
     $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
   }
+  function person(r) { // a name on the overall board opens that player's cards
+    if (tab !== 'all') return el('span', r.name, 'who'); const b = el('button', null, 'who'), c = r.fav && g.card(r.fav); if (c) b.append(c); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, see their Pepper cards`);
+    b.onclick = async () => { audio.play('button'); if (b.disabled) return; b.disabled = true; try { const j = await talk(`${API}?book=${encodeURIComponent(r.name)}`); if (g.screen === 'leaders') g.visit(j); } catch (e) { toast(why(e), 4000); } b.disabled = false; }; return b;
+  }
   async function standings() {
     const my = ++asks, k = dayKey(), box = $('rows'), live = () => my === asks && g.screen === 'leaders', slow = setTimeout(() => { if (live()) box.replaceChildren(wide('sleep', 'Waking Pepper up…')); }, 250); $('boardT').textContent = ''; mine();
     try {
       if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count(); if (!live()) return;
       const j = await talk(`${API}?day=${k}&span=${tab}`); clearTimeout(slow); if (!live()) return; mine(j); if (on() && !j.me) refresh(); if (on() && tab === 'all') { Object.assign(S().acct, { rank: j.me?.rank || 0 }); show(); }
       box.replaceChildren(...j.rows.map(r => {
-        const li = el('li', null, r.me ? 'me' : ''), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, el('span', r.name, 'who'));
+        const li = el('li', null, r.me ? 'me' : ''), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, person(r));
         if (tab === 'all') li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', tab === 'week' ? r.days === 1 ? '1 day' : `${r.days} days` : r.helps ? `+${r.helps * 20} s` : ''), el('span', clock(r.total))); return li;
       }));
       if (!j.rows.length) box.replaceChildren(wide('yarn', tab === 'all' ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
@@ -115,7 +122,7 @@ export function createAccount(g) {
   // One patch of quilt per step, and Pepper reacts to what is being typed.
   let step = '', email = '', isNew = false, busy = false, resend = 0, after = null, sure = 0;
   const STEPS = {
-    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign in and your levels, points and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New here? This makes your account too. No password, and other players only ever see your nickname.' },
+    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign in and your levels, points and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New here? This makes your account too. No password, and other players only ever see your nickname and your Pepper cards.' },
     code: { f: '#7fcbed', cat: 'mail', h: 'You’ve got mail', p: () => `Pepper carried 6 digits to ${email}`, label: 'The 6 digits', go: 'Let me in', note: 'Nothing there? Check the junk folder.' },
     name: { f: '#f7aecb', cat: 'hat', h: 'What should we call you?', p: 'This is the name on the leaderboard.', label: 'Your nickname', go: 'That’s me' },
     party: { f: '#bfda4b', cat: 'party', h: () => `Hi, ${S().me.name}!`, p: () => isNew ? 'Your progress is safe with Pepper now.' : 'Welcome back. Everything you’ve done is here.', go: 'Let’s play' },

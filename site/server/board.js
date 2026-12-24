@@ -5,6 +5,7 @@ import { DAY, MINUTE, Refuse, goneKey, handler, hash, levelPoints, limiter, read
 
 import { generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
+import { bookOf, earned, favourite } from '../../game/cards.js';
 
 const PENALTY = 20000, MAX_BODY = 90000, BATCH = 40, A_DAY = 250, AHEAD = 300;
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
@@ -66,12 +67,24 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
   }
   const who = key => { if (typeof key !== 'string' || !/^[0-9a-f]{32}$/.test(key)) throw new Refuse('bad key'); return hash('player:' + key); };
   const near = k => { const d = dayNo(k) - Math.floor(now() / DAY); if (!(Math.abs(d) <= 1)) throw new Refuse('not today'); return k; }; // it is "today" somewhere
+  // A card book is replayed from the player's own save, so it can only hold what a seed and enough treats would have given.
+  // Levels work offline and the save comes from the phone, so the treats are capped by what this server has seen of the player.
+  const treats = a => 500 + 3 * a.levels + 60 * Math.max(0, Math.ceil((now() - a.at) / DAY));
+  async function cardbook(name) {
+    if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
+    const [a] = await sql`select p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
+    const s = a.save && typeof a.save === 'object' ? a.save : {}, b = bookOf(s.cards || {}, Math.min(treats(a), earned(s))); return { name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(s.cards?.fav, b) };
+  }
+  async function favourites(rows) { // the card next to each name. Very large saves are skipped to keep the leaderboard quick
+    const all = await sql`select p.name, p.levels, a.save->'cards' as cards, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 100000`;
+    return new Map(all.map(a => [a.name, a.cards?.fav ? favourite(a.cards.fav, bookOf(a.cards, treats(a))) : '']));
+  }
   async function overall(pid) {
     const rows = await sql`
       with r as (select p.pid, p.name, p.points, p.levels, row_number() over (order by p.points desc, p.levels desc, p.at)::int as rank, count(*) over ()::int as of from players p join accounts a on a.pid = p.pid where p.points > 0 and (p.name is not null or p.pid = ${pid}))
       select rank, of, name, points, levels, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
-    const me = rows.find(r => r.me);
-    return { rows: rows.filter(r => r.name).map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name } : null, of: rows[0]?.of || 0 };
+    const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named);
+    return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...(fav.get(name) && { fav: fav.get(name) }) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name } : null, of: rows[0]?.of || 0 };
   }
   async function table(day, span, pid) {
     if (span === 'all') return overall(pid);
@@ -144,7 +157,7 @@ export function board({ sql, days, levels = async () => [], salt = '', now = () 
   };
   const span = q => ['week', 'all'].includes(q) ? q : 'day';
   return {
-    GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = await session(req); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }),
+    GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = q.has('book') ? null : await session(req); if (q.has('book')) return cardbook(q.get('book')); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }),
     POST: handler(async req => {
       const b = await readBody(req, MAX_BODY); if (!Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); await (b.do === 'move' ? limit(req, 'move', MINUTE, 200) : limit(req, 'write', MINUTE, 40)); // a guess is a request of its own
       const a = b.do === 'leave' ? null : await session(req); return doing[b.do]({ ...b, account: a, pid: a ? a.pid : who(b.key) }); // leaving only ever touches the device's own key, never an account

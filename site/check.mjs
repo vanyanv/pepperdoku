@@ -44,7 +44,8 @@ const sent = () => { let n = retired; for (const s of sockets) n += s.bytesWritt
 const gripes = [];
 async function tab(ctx, name) {
   const p = await ctx.newPage();
-  p.on('console', m => { if (m.type() === 'error' || /content.security|permissions.policy|violat/i.test(m.text())) gripes.push(`${name}: ${m.text()} ${m.location().url}`); });
+  p.on('console', m => { if (/ERR_(FAILED|INTERNET_DISCONNECTED)/.test(m.text()) && /-loop\.webp$/.test(m.location().url)) return; // offline, an animation never seen before stays a still
+    if (m.type() === 'error' || /content.security|permissions.policy|violat/i.test(m.text())) gripes.push(`${name}: ${m.text()} ${m.location().url}`); });
   p.on('pageerror', e => gripes.push(`${name}: ${e.message}`));
   await p.addInitScript(() => { // counts what each worker sends back, so a silent main-thread fallback shows up
     if (sessionStorage.fresh) { delete sessionStorage.fresh; localStorage.clear(); }
@@ -106,7 +107,8 @@ try {
   ok(await p.waitForFunction(async () => { for (const k of await caches.keys()) if (k.includes('album') && (await (await caches.open(k)).keys()).length >= 23) return true; }, null, { timeout: 8000, polling: 200 }).then(() => true, () => false), 'the rest of the album is stored after the first photo');
   console.log(`        everything, for full offline play: ${kb(sent() - from)}`);
 
-  await p.click('#bBack'); await p.click('#bLead'); ok(await p.waitForFunction(() => /Mochi/.test(document.querySelector('#rows').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the leaderboard shows'); await shot(p, 'daily'); await p.click('#leaders .back');
+  await p.click('#bBack'); await p.click('#bCards'); ok(await p.waitForFunction(async () => { for (const k of await caches.keys()) if (k.includes('levels') && (await (await caches.open(k)).keys()).filter(r => /\/cards-/.test(r.url)).length === 32) return true; }, null, { timeout: 8000, polling: 200 }).then(() => true, () => false), 'every card scene is stored after the first look at the cards'); await p.click('#cards .back');
+  await p.click('#bLead'); ok(await p.waitForFunction(() => /Mochi/.test(document.querySelector('#rows').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the leaderboard shows'); await shot(p, 'daily'); await p.click('#leaders .back');
   { // levels past 200 come in packs
     const c2 = await browser.newContext(phone), q = await tab(c2, 'later levels'); await q.addInitScript(() => { if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = '{"lvl":4321}'; });
     await q.goto(URL_); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForFunction(() => navigator.serviceWorker.controller); await q.click('#bPlay'); ok(await inGame(q) && await q.textContent('#name') === 'Level 4322', 'level 4,322 starts'); await wait(500);
@@ -120,7 +122,10 @@ try {
   await p.reload(); ok(await title(p), 'reload works and the title art animates'); ok(await fonts(p), 'fonts still there'); await shot(p, 'offline-home');
   await p.click('#bPlay'); ok(await inGame(p) && await solve(p, levels[0]), 'a level starts and can be solved'); await p.click('#winHome');
   const [on2, gen2] = await endless(p); ok(on2 && gen2?.sent === 1 && !gen2.failed, 'endless still comes from its worker'); ok(await audioDone(p), 'audio worker still runs'); await shot(p, 'offline-endless');
-  await p.click('#bBack'); await p.click('#bAlbum');
+  await p.click('#bBack'); await p.click('#bCards'); await p.click('#shopGo'); for (let i = 0; i < 3; i++) { await p.click('#chest', { force: true }); await wait(150); }
+  await p.waitForSelector('.flip'); for (let i = 0; i < 3; i++) { await p.click('.flip', { force: true }); await p.waitForSelector('.flip .big'); await wait(500); await p.click('.flip', { force: true }); await wait(150); }
+  ok(await p.waitForFunction(() => { const i = [...document.querySelectorAll('#tray img')]; return i.length === 6 && i.every(x => x.complete && x.naturalWidth); }, null, { timeout: 4000 }).then(() => true, () => false), 'a chest opens offline, with its pictures'); await shot(p, 'offline-cards'); await p.click('#chestDone'); await p.click('#cards .back');
+  await p.click('#bAlbum');
   ok(await p.waitForFunction(() => { const i = document.querySelector('#album img'); return i && i.naturalWidth > 0; }, null, { timeout: 4000 }).then(() => true, () => false), 'album photo still shows');
   await ctx.setOffline(false); await start();
 
