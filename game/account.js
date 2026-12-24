@@ -1,7 +1,7 @@
 // Everything that needs the website's server: the leaderboard, signing in, and keeping progress on an account.
 // The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
 import { createReview } from './review.js';
-import { SEED, bookOf, favourite } from './cards.js';
+import { SEED, bookOf, favourite, hasSeeds } from './cards.js';
 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const num = n => (n || 0).toLocaleString('en-US');
@@ -70,9 +70,13 @@ export function createAccount(g) {
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
-    if (typeof theirs.seed !== 'string' || !SEED.test(theirs.seed) || typeof theirs.log !== 'string' || !theirs.log) return mine; const C = bookOf(theirs).spent >= bookOf(mine).spent ? theirs : mine, O = C === mine ? theirs : mine, F = whole(theirs.at, 0) > mine.at ? theirs : mine;
-    if (O.log && !(O.seed === C.seed && C.log.startsWith(O.log))) toast('You had two card books, so the fuller one stayed. The treats spent on the other are back in your jar.', 6000);
-    const b = bookOf(C); return { seed: C.seed, log: C.log, fav: F.at && !F.fav ? '' : favourite(F.fav, b) || favourite(C.fav, b), at: F.at || 0 }; // the favorite picked, or taken away, last
+    if (typeof theirs.seed !== 'string' || !SEED.test(theirs.seed) || typeof theirs.log !== 'string' || !theirs.log) return mine;
+    const known = hasSeeds, first = b => String(b.keys).slice(0, 16), same = mine.seed === theirs.seed && (!known(mine) || !known(theirs) || mine.from === theirs.from && first(mine) === first(theirs)), long = (a, b) => String(b.keys).length > String(a.keys).length ? b : a;
+    const seeds = same ? (known(mine) && known(theirs) ? long(mine, theirs) : known(mine) ? mine : theirs) : null; if (seeds) { mine = { ...mine, from: seeds.from, keys: seeds.keys }; theirs = { ...theirs, from: seeds.from, keys: seeds.keys }; }
+    const C = !same && (known(mine) || known(theirs)) || bookOf(theirs).spent >= bookOf(mine).spent ? theirs : mine, // the server fills the account's chests, so a book from elsewhere can't take their place
+      O = C === mine ? theirs : mine, F = whole(theirs.at, 0) > mine.at ? theirs : mine;
+    if (O.log && !(O.seed === C.seed && C.log.startsWith(O.log))) toast('You had two card books, so one of them stayed. The treats spent on the other are back in your jar.', 6000);
+    const b = bookOf(C); return { seed: C.seed, log: C.log, from: known(C) ? C.from : -1, keys: known(C) && typeof C.keys === 'string' ? C.keys : '', fav: F.at && !F.fav ? '' : favourite(F.fav, b) || favourite(C.fav, b), at: F.at || 0 }; // the favorite picked, or taken away, last
   }
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
@@ -81,6 +85,14 @@ export function createAccount(g) {
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
     for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
   }
+  // The server decides what is in the chests. It hands out the seeds for the next ones ahead of time, so they open offline too.
+  let filling = null, filledFor = '';
+  const fill = () => filling ??= (async () => {
+    if (!API) return; const C = S().cards, who = S().acct.email, sent = C.log; const j = await board({ do: 'chest', seed: C.seed, log: sent, own: !hasSeeds(C) });
+    if (S().cards !== C || S().acct.email !== who || typeof j.seed !== 'string' || !SEED.test(j.seed) || !hasSeeds(j) || !Array.isArray(j.keys)) return;
+    if (j.log.startsWith(C.log)) C.log = j.log; Object.assign(C, { seed: j.seed, from: j.from, keys: j.keys.join(' ') }); filledFor = who + C.log.length; saveNow(); g.labels(); changed();
+  })().catch(() => { }).finally(() => { filling = null; });
+  const refill = () => { const C = S().cards; if (API && navigator.onLine && filledFor !== S().acct.email + C.log.length && (C.log || !hasSeeds(C) && g.full())) fill(); }; // only for players who have a chest, or treats enough for one
   let syncing = null, soon = 0;
   const sync = () => syncing ??= (async () => {
     for (let tries = 0; tries < 4 && on() && S().acct.dirty; tries++) {
@@ -89,12 +101,12 @@ export function createAccount(g) {
       A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; A.sent = {}; } saveNow();
     }
   })().catch(() => { }).finally(() => { syncing = null; });
-  const changed = (wait = 1200) => { if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
+  const changed = (wait = 1200) => { refill(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   let boss = false; // may this account look after the leaderboard? Asked anew on every visit
   function take(j) { const A = S().acct; boss = !!j.boss; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0 }); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   async function refresh() { if (!on()) return; try { await post(); await count(); take(await account({ do: 'me', rev: S().acct.rev })); await sync(); saveNow(); show(); g.labels(); } catch { } }
-  const all = () => { post(); if (on()) { count(); sync(); } };
+  const all = () => { post(); refill(); if (on()) { count(); sync(); } };
 
   /* ---------- home ---------- */
   function show() {
@@ -180,7 +192,7 @@ export function createAccount(g) {
     busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
     try {
       if (to === 'email') { await mailCode(v); email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
-      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); next = j.name ? 'party' : 'name'; }
+      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, key: S().me.key || undefined }); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); filledFor = ''; fill(); next = j.name ? 'party' : 'name'; }
       else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
     } catch (e) { wrong(why(e)); }
     busy = false; b.disabled = false; b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
@@ -209,7 +221,7 @@ export function createAccount(g) {
   if (API) {
     $('bMe').hidden = $('bLead').hidden = false; $('menu').classList.add('api'); tap('bMe', () => on() && S().me.name ? g.stats() : open()); tap('bLead', () => leaders('all')); tap('rankGo', () => open(() => leaders(tab)));
     $('rankTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tab = v; tabs(); } };
-    addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500);
+    addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500); setTimeout(refill, 2500);
   }
-  return { api: !!API, on, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+  return { api: !!API, on, fill, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
 }

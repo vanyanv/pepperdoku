@@ -25,3 +25,5 @@ alter table solves add column if not exists misses int, add column if not exists
 -- Looking after the leaderboard. odd: why a player is kept off it. okay: when somebody last looked and found nothing wrong. boss: may open the review page, set by hand.
 alter table players add column if not exists odd text, add column if not exists okay timestamptz;
 alter table accounts add column if not exists boss boolean not null default false;
+-- Chests. luck: the secret a player's chests are made from. old: the book as it was when the server took over. steps: how long the card log was at most while Christmas chests could still arrive.
+alter table players add column if not exists luck text, add column if not exists old jsonb, add column if not exists steps int not null default 0;

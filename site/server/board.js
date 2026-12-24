@@ -6,8 +6,9 @@ import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, levelPoints, limite
 import { review } from './review.js';
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
-import { bookOf, earned, favourite } from '../../game/cards.js';
+import { earned, favourite } from '../../game/cards.js';
 import { longest } from '../../game/ranks.js';
+import { chests } from './chests.js';
 
 const PENALTY = 20000, MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120;
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
@@ -53,7 +54,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
 
 export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31' }) {
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
-  const reviews = review({ sql, levels, now });
+  const reviews = review({ sql, levels, now }), box = chests({ sql, now });
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
     const have = async () => (await sql`select n, r, s, t from dailies where day = ${day}::date`)[0]; let p = await have(); if (p) return p;
     const [n, tier] = plan(dayNo(day)); for (let i = 0; i < 40 && p?.t !== tier; i++) p = generate({ n, tier, seed: randomBytes(16).toString('hex') });
@@ -77,17 +78,17 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   // A card book is replayed from the player's own save, so it can only hold what a seed and enough treats would have given.
   // Levels work offline and the save comes from the phone, so the treats are capped by what this server has seen of the player.
   const treats = a => 150 + 3 * a.levels + 60 * Math.max(0, Math.ceil((now() - a.at) / DAY));
-  const shelf = a => bookOf(a.save.cards || {}, Math.min(treats(a), earned(a.save)));
+  const shelf = a => box.shown(a, Math.min(treats(a), earned(a.save)));
   async function cardbook(name) {
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
-    const [a] = await sql`select p.pid, p.name, p.points, p.levels, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
+    const [a] = await sql`select p.pid, p.name, p.points, p.levels, p.luck, p.old, p.steps, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
     a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a), whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), most) : 0;
     const [{ rank }] = await sql`select count(*)::int + 1 as rank from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > ${a.points}`, days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
     // naps and Rush are counted on the phone, so they are capped at what somebody could have done
     return { how: await solvedHow(sql, a.pid), rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * Math.ceil((now() - a.at) / DAY)), rush: whole(a.save.rushBest, 60), name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
   }
   async function favourites(rows) { // the card next to each name. Very large saves are skipped to keep the leaderboard quick
-    const all = await sql`select p.name, p.levels, jsonb_build_object('cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;
+    const all = await sql`select p.name, p.levels, p.luck, p.old, p.steps, jsonb_build_object('cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;
     return new Map(all.map(a => { try { return [a.name, a.save.cards?.fav ? favourite(a.save.cards.fav, shelf(a)) : '']; } catch { return [a.name, '']; } })); // one damaged save can't take the leaderboard down
   }
   async function overall(pid) {
@@ -177,6 +178,10 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       if (asked > added.length) await quota(added.length - asked); // give back what another request had already saved, or didn't fit
       if (added.length) await sql`delete from plays where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify(added.map(a => a.lvl))}::jsonb))`;
       await tally(sql, pid); if (added.length) await reviews.check(pid); const [p] = await sql`select points, levels from players where pid = ${pid}`; return { ok: true, counted: added.length, later, missed, points: p.points, levels: p.levels };
+    },
+    async chest({ pid, seed, log, own, account }, req) { // seeds for the next chests
+      if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
+      return box.hand(pid, seed, log, own === true);
     },
     review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
