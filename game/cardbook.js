@@ -95,7 +95,7 @@ export function createCards(g) {
   }
 
   /* ---------- opening a chest ---------- */
-  let hand = [], k = 0, stage = '', knocks = 0, wait = 0; const after = (ms, fn) => { clearTimeout(wait); wait = setTimeout(fn, calm.matches ? Math.min(ms, 60) : ms); };
+  let prize = null, hand = [], k = 0, stage = '', knocks = 0, wait = 0; const after = (ms, fn) => { clearTimeout(wait); wait = setTimeout(fn, calm.matches ? Math.min(ms, 60) : ms); };
   const COLS = [['#fff6e0', '#f1dcb8'], ['#7fcbed', '#fff', '#bfe6ff'], ['#f7b32f', '#fff6e0', '#ffe27a']], SHINE = ['#ff9fc6', '#ffe98a', '#a8f0c6', '#9fd4ff', '#d3b3ff', '#fff'];
   function burst(n, cols) {
     if (calm.matches) return; const box = $('pop1'); n = g.slow ? n / 2 | 0 : n;
@@ -144,14 +144,16 @@ export function createCards(g) {
         $('chestT').textContent = c.name; $('chestS').innerHTML = `<b class="tag r${c.r}${shiny ? ' shiny' : ''}">${kind(c, shiny)}</b> ${h.fresh ? '<b class="tag new">New</b>' : `You have it, so ${plural(h.back, 'treat')} back`}`; g.say(`${kind(c, shiny)} card: ${c.name}. ${h.fresh ? 'New.' : `A double, ${plural(h.back, 'treat')} back.`}`); after(260, () => { stage = 'up'; }); });
     } else if (stage === 'up') { audio.play('tap', { step: k * 3 }); if (++k < 3) deal(); else sum(); }
   };
+  const worthOf = h => h.card.r + (h.shiny ? 3 : 0);
   function sum() {
+    for (const h of hand) if (h.fresh && worthOf(h) > (prize ? worthOf(prize) : 0)) prize = h; // the best new one of this sitting, for Pepper's question afterwards
     stage = 'sum'; $('dChest').dataset.stage = 'sum'; $('rays').className = ''; $('dealt').innerHTML = ''; const n = jar(), fresh = hand.filter(h => h.fresh).length, b = hand.reduce((s, h) => s + h.back, 0);
     $('tray').innerHTML = hand.map((h, i) => `<div style="--i:${i}"><div class="pcard">${face(h.card, h.shiny)}</div>${h.fresh ? '<b class="tag new">New</b>' : `<b class="tag">+${h.back} <i class="treat"></i></b>`}</div>`).join('');
     $('chestT').textContent = fresh === 3 ? 'Three new cards!' : fresh ? plural(fresh, 'new card') : 'All doubles'; $('chestS').textContent = `${b ? `${plural(b, 'treat')} came back. ` : ''}${plural(n, 'treat')} in your jar.`; $('chestMore').hidden = n < PRICE; $('chestMore').innerHTML = `Open another for ${PRICE} <i class="treat"></i>`; $('chestDone').hidden = false; $(n < PRICE ? 'chestDone' : 'chestMore').focus({ preventScroll: true });
   }
   for (const [ev, on] of [['keydown', true], ['pointerdown', false]]) addEventListener(ev, () => document.documentElement.classList.toggle('keys', on), true); // only a keyboard needs to see what is in focus here
   tap('shopGo', begin); tap('chestMore', begin); tap('chestDone', () => $('dChest').close());
-  $('dChest').addEventListener('close', () => { clearTimeout(wait); still(); $('dealt').innerHTML = $('tray').innerHTML = $('pop1').innerHTML = ''; stage = ''; if ($('dChest').returnValue === 'ok') return; if (g.screen !== 'cards') open(); else { if (hand.length) tab = hand.at(-1).card.ed; draw(); } });
+  $('dChest').addEventListener('close', () => { clearTimeout(wait); still(); $('dealt').innerHTML = $('tray').innerHTML = $('pop1').innerHTML = ''; stage = ''; if ($('dChest').returnValue === 'ok') return; if (g.screen !== 'cards') open(); else { if (hand.length) tab = hand.at(-1).card.ed; draw(); } const p = prize; prize = null; if (p) g.treasure(p.card.id + (p.shiny ? '*' : '')); });
 
   /* ---------- somebody else's book ---------- */
   function visit(j) { guest = { ...j, own: j.own || {}, shiny: j.shiny || {} }; tab = EDITIONS.map(e => e.id).sort((a, b) => found(guest, b) - found(guest, a))[0]; g.show('cards'); draw(); $('cardsIn').parentNode.scrollTop = 0; }
@@ -159,5 +161,5 @@ export function createCards(g) {
   const thumb = fav => { const c = CARDS.find(c => c.id === String(fav).replace('*', '')); if (!c) return null; const d = document.createElement('span'); d.className = 'pcard mini'; d.innerHTML = face(c, String(fav).endsWith('*')); return d; };
   /** The line on the win sheet: what this level brought, and how far the next chest is. */
   function row(b, n) { const j = jar(), full = j >= PRICE; b.hidden = !n && !full; b.classList.toggle('ready', full); b.innerHTML = `<i class="treat"></i><span>${n ? `+${plural(n, 'treat')}` : 'Your jar is full'}</span><span>${full ? 'Open a chest' : `${j} of ${PRICE}`}</span><span class="bar"><i style="transform:scaleX(${Math.min(1, j / PRICE)})"></i></span>`; }
-  return { row, label, open, begin, visit, thumb, worth, jar, get guest() { return !!guest; }, ready: () => jar() >= PRICE };
+  return { row, label, open, begin, visit, thumb, worth, jar, get guest() { return !!guest; }, ready: () => jar() >= PRICE, count: () => CARDS.filter(c => has(book(), c)).length };
 }

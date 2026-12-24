@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.11.0 (2026-12-24)
+- Pepper asks players without an account to join: once after level 3, with what she would be guarding, and after a chest with a new rare, legendary or shiny card. The card question comes once a day and three times at most, and "Not now" always goes straight on with the game.
+- The home button says "Sign up or log in", and so do the leaderboard and the win screen. Playing without an account works as before.
+
 ## 1.10.0 (2026-12-24)
 - A new treasure chest: painted, gold, with cat ears. Every tap makes it glow and rattle more, the third one bursts it open, and three cards fly out of the light. A rare one already glows before you turn it over.
 - New card backs, and a flash of light for legendary and shiny cards.
