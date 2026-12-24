@@ -57,7 +57,7 @@ for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await hand([{ i: 0,
   await as({ do: 'delete' }, jar);
   const run = lg(wide, 12000), short = [...run]; short[5] = [short[5][0], 'p', 5 * 11 + 9]; ok('an 11 by 11 board is read right', judge(wide, 12000, run, Infinity).misses === 0); let why = ''; try { judge(wide, 12000, short, Infinity); } catch (e) { why = e.message; } ok('its last column too', why === 'not solved', why);
 }
-{ // the price of help since 1.12.0
+{ // the price of help since 1.13.0
   const { levelPoints, penalty } = await import('../../game/points.js'), p = (misses, hints, finds, i = 0) => levelPoints(i, { misses, hints, finds });
   ok('a hint halves, the 8-ball leaves a quarter', p(0, 0, 0) === 30 && p(0, 1, 0) === 15 && p(0, 2, 0) === 8 && p(0, 0, 1) === 8 && p(0, 0, 0, 200) === 34 && p(0, 1, 0, 200) === 17);
   ok('wrong guesses cost what they did', p(1, 0, 0) === 23 && p(2, 0, 0) === 15 && p(6, 0, 0) === 3); ok('a tenth is always left', p(9, 9, 3) === 3);

@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 1.12.0 (2026-12-24)
+## 1.13.0 (2026-12-24)
 - Help costs more, so a level solved alone is worth far more. Each hint halves a level's points, and the 8-ball leaves a quarter. A wrong guess still takes off a quarter, and a tenth is always left.
 - The Hint and Find buttons show what they cost before you press them, and the end of a level shows how many of its points you earned.
 - From the daily of December 26, a hint adds 2 minutes and the 8-ball 4. A wrong guess still adds 20 seconds.
