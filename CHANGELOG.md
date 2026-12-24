@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.18.0 (2026-12-24)
+- Looking after the leaderboard: the private page now also reads how each player finds their Peppers, and points out who may be copying answers from somewhere else. It never holds a score back by itself, because a very good player can look unusual too.
+- For this the server keeps when and where each Pepper was found, next to the time it already kept.
+
 ## 1.16.1 (2026-12-24)
 - iPhone: the sheet at the end of a level, and every other one, slides in from below again. In Safari it jumped to the top of the screen first.
 - Smallest phones: the prices on the Hint and Find buttons no longer touch, and nicknames on the leaderboard have more room.

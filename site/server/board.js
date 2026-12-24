@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, readBody, solvedHow, tally } from './shared.js';
 
 import { review } from './review.js';
+import { wayOf } from './signs.js';
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
 import { DEAR, FIND, HINT, RULE, SLIP, WEEK_BEST, levelPoints, penalty, pointsBy } from '../../game/points.js';
@@ -54,9 +55,9 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
 }
 
 const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
-export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31' }) {
+export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [] }) {
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
-  const reviews = review({ sql, levels, now }), box = chests({ sql, now });
+  const reviews = review({ sql, levels, now, depths }), box = chests({ sql, now });
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
     const have = async () => (await sql`select n, r, s, t from dailies where day = ${day}::date`)[0]; let p = await have(); if (p) return p;
     const [n, tier] = plan(dayNo(day)); for (let i = 0; i < 40 && p?.t !== tier; i++) p = generate({ n, tier, seed: randomBytes(16).toString('hex') });
@@ -147,7 +148,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
         const r = judge(p.s, ms, log, now() - run.at, 800, day); run = await follow(pid, day, 0, log);
         const end = run.trail.at(-1)[3]; r.total += Math.round(Math.max(0, Math.min(AWAY, end - run.at - ms - LAG))); // our clock, from the deal to the last guess
         const others = (await sql`select s.total from scores s join accounts a on a.pid = s.pid where s.day = ${day}::date and s.odd is null`).map(s => s.total), odd = oddity({ sol: p.s, ms, log, total: r.total, seen, others });
-        await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at, odd) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${stamp(end)}::timestamptz, ${odd}) on conflict do nothing`;
+        await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at, odd, way) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${stamp(end)}::timestamptz, ${odd}, ${JSON.stringify(wayOf(p.s, log, colOf))}::jsonb) on conflict do nothing`;
         await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
       }
       const wall = now() - run.at, r = judge(answer(await days(), day), ms, log, wall, 800, day);
@@ -164,11 +165,11 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     async solve({ pid, account, list }) { // finished levels: [{ i, ms, log }]
       if (!account) throw new Refuse('signed out', 401); if (!Array.isArray(list) || !list.length || list.length > BATCH) throw new Refuse('bad run'); const at = now(); // one moment for the whole request, also around midnight
       const answers = await levels(), run = (sol, v) => judge(sol, v.ms, v.log, Infinity), good = new Map(), later = [], quota = by => limit(null, 'solves:' + inbox(account.email), DAY, Infinity, { by, at }), [{ c }] = await sql`select count(*)::int as c from solves where pid = ${pid}`;
-      const either = v => { try { return run(answers[v.i], v); } catch (e) { if (!(e instanceof Refuse) || !before.has(v.i)) throw e; return run(before.get(v.i), v); } }; // 1.9.0 gave levels 50 to 200 new boards. A solve of the old one still counts: it may have waited for a connection, or come from an older copy of the game
+      const one = (sol, v) => ({ ...run(sol, v), way: wayOf(sol, v.log, colOf) }), either = v => { try { return one(answers[v.i], v); } catch (e) { if (!(e instanceof Refuse) || !before.has(v.i)) throw e; return one(before.get(v.i), v); } }; // 1.9.0 gave levels 50 to 200 new boards. A solve of the old one still counts: it may have waited for a connection, or come from an older copy of the game
       for (const v of [...list].sort((a, b) => a?.i - b?.i)) try { // one bad entry doesn't hold up the others
         if (!Number.isInteger(v?.i) || !answers[v.i] || good.has(v.i)) continue; if (v.i >= c + good.size + AHEAD) { later.push(v.i); continue; } // levels open one after another, so the far ones can't come first
         const r = either(v), pay = rule => Math.min(pointsBy(rule, v.i, r.n, r), slips(v.prior) ? levelPoints(r.n, v.prior) : Infinity), points = pay(v.rule); // prior: how it went the first time, when that was offline and brought nothing
-        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: answers[v.i].length, pay, misses: r.misses, hints: r.hints, finds: r.finds });
+        good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: answers[v.i].length, pay, misses: r.misses, hints: r.hints, finds: r.finds, way: r.way });
       } catch (e) { if (!(e instanceof Refuse)) throw e; }
       if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
       const missed = []; if (good.size) { // the server's clock: opened here, and time enough for all of them
@@ -183,7 +184,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
         const over = await quota(good.size) - A_DAY; if (over >= good.size) { await quota(-good.size); throw new Refuse('That is a lot of levels for one day. The rest will count tomorrow.', 429); }
         if (over > 0) for (const i of [...good.keys()].slice(-over)) { good.delete(i); later.push(i); }
       }
-      const added = await sql`insert into solves (pid, lvl, points, ms, misses, hints, finds, at, opened) select ${pid}, x.lvl, x.points, x.ms, x.misses, x.hints, x.finds, ${stamp(at)}::timestamptz, x.opened from jsonb_to_recordset(${JSON.stringify([...good.values()])}::jsonb) as x(lvl int, points int, ms int, misses int, hints int, finds int, opened timestamptz)
+      const added = await sql`insert into solves (pid, lvl, points, ms, misses, hints, finds, at, opened, way) select ${pid}, x.lvl, x.points, x.ms, x.misses, x.hints, x.finds, ${stamp(at)}::timestamptz, x.opened, x.way from jsonb_to_recordset(${JSON.stringify([...good.values()])}::jsonb) as x(lvl int, points int, ms int, misses int, hints int, finds int, opened timestamptz, way jsonb)
                 on conflict (pid, lvl) do nothing returning lvl`; // the first solve counts: by the second, the answer is known
       if (asked > added.length) await quota(added.length - asked); // give back what another request had already saved, or didn't fit
       if (added.length) await sql`delete from plays where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify(added.map(a => a.lvl))}::jsonb))`;
