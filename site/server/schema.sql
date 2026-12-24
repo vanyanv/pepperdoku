@@ -22,3 +22,6 @@ create table if not exists plays (pid text not null references players on delete
 alter table solves add column if not exists opened timestamptz;
 alter table solves add column if not exists misses int, add column if not exists hints int, add column if not exists finds int; -- how the first solve went; empty for solves from before 1.13.0
 -- The site signs in as board_app, which only needs: grant select, insert on dailies to board_app; grant select, insert, delete on plays to board_app;
+-- Looking after the leaderboard. odd: why a player is kept off it. okay: when somebody last looked and found nothing wrong. boss: may open the review page, set by hand.
+alter table players add column if not exists odd text, add column if not exists okay timestamptz;
+alter table accounts add column if not exists boss boolean not null default false;

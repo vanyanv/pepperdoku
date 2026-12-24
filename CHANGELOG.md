@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.14.0 (2026-12-24)
+- The leaderboard is looked after. An overall score made at a pace no person plays waits until somebody has had a look, as daily times already did. Its player still sees it, with a note that Pepper is double-checking.
+- Nicknames that don't belong on the leaderboard can be taken away. The player is then asked for a new one and keeps everything else.
+
 ## 1.13.1 (2026-12-24)
 - Sign-in emails are protected from scripts. Before a code goes out, the browser shows that a person is using it, without a puzzle to solve or a box to tick.
 

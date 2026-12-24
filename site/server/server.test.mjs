@@ -7,6 +7,7 @@ import { inbox, network, nickname } from './shared.js';
 import { board, answer, fits, judge, oddity } from './board.js';
 import { solve } from '../../game/logic.js';
 import { bookOf, earned } from '../../game/cards.js';
+import { pace } from './review.js';
 import { mailer, neonKeys } from './mail.js';
 import { generateKeyPairSync, sign } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
@@ -137,6 +138,19 @@ ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: '
     const fresh = K('1'), jar2 = {}; await other(fresh, 40000, human); await as({ do: 'enter', email: 'new@example.com', otp: '123456', key: fresh }, jar2); ok('a guest who signs up keeps the time', (await sql`select 1 from scores s join accounts a using (pid) where a.email = 'new@example.com'`).length === 1); ip = was; }
   T += 3 * 24 * hour; const old = await say({ do: 'deal' }, K('3')); ok('a missed day can still be played, off the board', old.ok && (await say({ do: 'finish', ms: 1e4, log: [] }, K('3'))).s === 400);
 }
+// looking after the leaderboard
+{ T += 864e5; const jar = {}, cheat = {}, fan = {}, ask = async (o, j) => { const r = await b.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': '31.0.0.1', cookie: j.c || '' }, body: JSON.stringify({ key: K('9'), ...o }) })); return { s: r.status, ...await r.json() }; };
+  for (const [j, e, n] of [[jar, 'boss@example.com', 'Boss'], [cheat, 'cheat@example.com', 'Cheat'], [fan, 'fan@example.com', 'Fan']]) { ip = '31.0.1.' + n.length; await as({ do: 'enter', email: e, otp: '123456' }, j); await as({ do: 'name', name: n }, j); }
+  await sql`update accounts set boss = true where email = 'boss@example.com'`; ok('only the boss is told', (await as({ do: 'me' }, jar)).boss === true && !('boss' in await as({ do: 'me' }, cheat)));
+  ok('nobody else gets the page', (await ask({ do: 'review' }, cheat)).s === 400 && (await ask({ do: 'review' }, {})).s === 400 && (await ask({ do: 'judge', id: 'a'.repeat(64), act: 'hide' }, cheat)).s === 400);
+  const play = (j, from, wait) => ask({ do: 'solve', list: Array.from({ length: 35 }, (_, k) => ({ i: 20 + from + k, ms: wait(k), log: lg('1302', wait(k)) })) }, j), names = async () => (await get('day=2026-12-23&span=all')).rows.map(r => r.name);
+  await play(fan, 0, k => 9000 + 1700 * (k * 7 % 11)); await play(cheat, 0, () => 3500); let l = await ask({ do: 'review' }, jar); const of = n => l.players.find(p => p.name === n);
+  ok('a scripted pace is held back', of('Cheat').odd === 'fast' && !of('Fan').odd, l.players); let on = await names(); ok('and off the board', on.includes('Fan') && !on.includes('Cheat'), on); ok('no address in the list', !JSON.stringify(l).includes('@'));
+  r = await (await b.GET(new Request('http://x/api/board?day=2026-12-23&span=all', { headers: { 'x-forwarded-for': '31.0.0.2', cookie: cheat.c } }))).json(); ok('its player still sees it', r.me.held && r.rows.some(x => x.me), r.me);
+  const id = of('Cheat').id; l = await ask({ do: 'judge', id, act: 'ok' }, jar); ok('letting it in', !of('Cheat').odd && (await names()).includes('Cheat')); await play(cheat, 35, () => 3500).then(() => {}); l = await ask({ do: 'review' }, jar);
+  l = await ask({ do: 'judge', id, act: 'hide' }, jar); ok('taking it off', of('Cheat').odd === 'hidden' && !(await names()).includes('Cheat')); l = await ask({ do: 'judge', id, act: 'name' }, jar); ok('taking the nickname', !of('Cheat') && l.players.some(p => p.id === id && !p.name));
+  await sql`insert into scores (pid, day, ms, misses, hints, finds, total, odd) values (${of('Fan').id}, '2026-02-02', 5000, 0, 0, 0, 5000, 'fast')`; l = await ask({ do: 'review' }, jar); ok('held times are listed', l.times.length === 1 && l.times[0].day === '2026-02-02', l.times);
+  l = await ask({ do: 'judge', id: of('Fan').id, day: '2026-02-02', act: 'ok' }, jar); ok('and let in', !l.times.length && (await get('day=2026-02-02')).rows.some(x => x.name === 'Fan')); for (const x of [{ act: 'zap' }, { act: 'name', day: '2026-02-02' }, { act: 'ok', id: 5 }, { act: 'ok', day: "'" }]) ok('junk refused', (await ask({ do: 'judge', id, ...x }, jar)).s === 400); }
 // the bot check
 { T += 864e5; let sure = false; const A = accounts({ sql, auth, now: () => T, rude: () => false, daily: 8, unsure: 3, person: async () => sure }); let n = 0;
   const ask = async email => { const r = await A.POST(new Request('http://x/api/account', { method: 'POST', headers: { 'x-forwarded-for': '30.0.0.' + ++n }, body: JSON.stringify({ do: 'code', email: email || `bot${n}@example.com` }) })); return r.status; };
@@ -167,6 +181,7 @@ ip = '3.3.3.3'; let last; for (let i = 0; i < 42; i++) last = await post({ do: '
   await say({ do: 'open', lvl: 2 }, jar.c); T += 1000; r = await say({ do: 'solve', list: [win(2)] }, jar.c); ok('nor one solved a second after opening', !r.counted && r.missed.join() === '2', r); T += 5000; r = await say({ do: 'solve', list: [win(2)] }, jar.c); ok('played properly it counts', r.counted === 1, r); await say({ do: 'open', lvl: 2 }, jar.c); ok('a counted level leaves no mark', !(await sql`select 1 from plays p join accounts a using (pid) where a.email = 'seen@example.com'`).length);
   T += 864e5 * 2; for (let i = 10; i < 20; i++) await say({ do: 'open', lvl: i }, jar.c); T += 61000; r = await say({ do: 'solve', list: Array.from({ length: 10 }, (_, k) => win(10 + k, 20000)) }, jar.c); ok('ten levels of 20 seconds do not fit in one minute', r.counted === 3 && r.later.length === 7, r); T += 140000; r = await say({ do: 'solve', list: r.later.map(i => win(i, 20000)) }, jar.c); ok('and do once the time has passed', r.counted === 7, r);
   ok('one after another fits', fits([{ from: 0, ms: 60000 }, { from: 60000, ms: 30000 }], 95000) && !fits([{ from: 0, ms: 60000 }, { from: 100, ms: 60000 }], 61000)); }
+ok('pace: like a person', pace(Array.from({ length: 30 }, (_, k) => ({ ms: 20000 + 3000 * (k * 7 % 11), n: 6 }))) === null); ok('pace: fast', pace(Array(30).fill({ ms: 5000, n: 6 })) === 'fast'); ok('pace: even', pace(Array.from({ length: 30 }, (_, k) => ({ ms: 60000 + k * 100, n: 6 }))) === 'even'); ok('pace: too few to say', pace(Array(29).fill({ ms: 5000, n: 6 })) === null);
 ok('odd: fast', oddity({ sol: '13024', ms: 4500, log: [[4500, 'p', 1]], total: 4500, seen: 1 }) === 'fast'); ok('odd: far ahead of everyone', oddity({ sol: '1302', ms: 9000, log: [[1000, 'p', 1], [5000, 'p', 7], [6000, 'p', 8], [9000, 'p', 14]], total: 9000, seen: 4, others: Array(10).fill(60000) }) === 'ahead');
 { // how a player's levels went, for the stats page: new solves keep their slips, older ones are read back from their points
   const { solvedHow } = await import('./shared.js'), put = (lvl, points, m = null, h = null, f = null) => sql`insert into solves (pid, lvl, points, ms, misses, hints, finds) values ('how', ${lvl}, ${points}, 1, ${m}::int, ${h}::int, ${f}::int)`; await sql`insert into players (pid) values ('how')`;
