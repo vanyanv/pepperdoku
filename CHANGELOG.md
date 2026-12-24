@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.16.1 (2026-12-24)
+- iPhone: the sheet at the end of a level, and every other one, slides in from below again. In Safari it jumped to the top of the screen first.
+- Smallest phones: the prices on the Hint and Find buttons no longer touch, and nicknames on the leaderboard have more room.
+- Long nicknames on today's leaderboard end in dots instead of in the middle of a letter.
+
 ## 1.16.0 (2026-12-24)
 - A new main leaderboard, This week: your best 40 levels and all your dailies, with a fresh start every Monday. Playing well beats playing a lot. The all-time list stays, one tab further.
 - Bigger boards are worth more: 30 points for the smallest, 50 for 8 by 8 and 80 for 11 by 11.
