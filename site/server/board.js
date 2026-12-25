@@ -1,7 +1,7 @@
 // The daily leaderboard. Players are a random key kept in their browser; only its hash is stored.
 // A time counts when the run was started here, the moves replay to the right answer, and the clock adds up.
 import { randomBytes } from 'node:crypto';
-import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, readBody, solvedHow, tally } from './shared.js';
+import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, options, readBody, solvedHow, tally } from './shared.js';
 
 import { review } from './review.js';
 import { wayOf } from './signs.js';
@@ -55,7 +55,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
 }
 
 const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
-export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [] }) {
+export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [], min }) {
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
   const reviews = review({ sql, levels, now, depths }), box = chests({ sql, now });
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
@@ -194,6 +194,12 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
       return box.hand(pid, seed, log, own === true);
     },
+    async report({ pid, account, who: name, what }, req) { // a player is known to others by nickname, so that is what comes in. Nothing happens by itself: somebody looks at it
+      if (typeof name !== 'string' || !name || name.length > 40 || !['name', 'other'].includes(what)) throw new Refuse('bad request'); await limit(req, 'report', DAY, 10, { parts: 3 }); await limit(null, 'report:' + pid, DAY, 10);
+      const [p] = await sql`select p.pid from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!p) throw new Refuse('Pepper can’t find that player any more.', 404); if (p.pid === pid) throw new Refuse('That’s you!');
+      if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
+      await sql`insert into reports (pid, by, what, name, at) values (${p.pid}, ${pid}, ${what}, ${name}, ${stamp()}::timestamptz) on conflict (pid, by) do update set what = excluded.what, name = excluded.name, at = excluded.at, done = false where reports.name <> excluded.name`; return { ok: true }; // the same one again changes nothing, a new nickname can be reported anew
+    },
     review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
       const keep = dayKey(Math.floor(now() / DAY) - 1);
@@ -203,10 +209,11 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   };
   const span = q => ['best', 'week', 'all'].includes(q) ? q : 'day';
   return {
-    GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = q.has('book') ? null : await session(req); if (q.has('book')) return cardbook(q.get('book')); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }),
+    GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = q.has('book') ? null : await session(req); if (q.has('book')) return cardbook(q.get('book')); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }, min),
     POST: handler(async req => {
       const b = await readBody(req, MAX_BODY); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); await (b.do === 'move' ? limit(req, 'move', MINUTE, 200) : limit(req, 'write', MINUTE, 40)); // a guess is a request of its own
       const a = b.do === 'leave' ? null : await session(req); return doing[b.do]({ ...b, account: a, pid: a ? a.pid : who(b.key) }, req); // leaving only ever touches the device's own key, never an account
-    }),
+    }, min),
+    OPTIONS: options,
   };
 }

@@ -1,6 +1,6 @@
 // The sign-in email. Neon Auth makes the code and hands it over here, signed; this sends it in Pepper's own design.
 import { createPublicKey, verify } from 'node:crypto';
-import { DAY, MINUTE, Refuse, hash, limiter } from './shared.js';
+import { DAY, MAILS, MINUTE, Refuse, hash, limiter } from './shared.js';
 
 const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const FACE = "Gabarito,'Trebuchet MS','Avenir Next',Verdana,sans-serif";
@@ -48,7 +48,7 @@ export const neonKeys = base => {
 
 export const troubleKey = (email, salt) => hash(`${salt}:mail trouble:${email}`).slice(0, 32);
 
-export function mailer({ sql, keys, send, site, salt = '', now = () => Date.now(), daily = 80 }) {
+export function mailer({ sql, keys, send, site, salt = '', now = () => Date.now(), daily = MAILS.all }) {
   const limit = limiter({ sql, salt, now }), b64 = t => Buffer.from(t).toString('base64url'), done = (status = 200) => new Response(null, { status });
   /** Checks that Neon Auth signed exactly this body, a moment ago. */
   async function genuine(raw, h) {

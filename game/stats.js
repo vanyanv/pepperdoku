@@ -30,7 +30,7 @@ export function createStats(g) {
 
   function draw() {
     const p = guest ? theirs(guest) : own(), [a, b, c] = p.how, all = a + b + c, q = all ? a / all : 0, t = titleOf(a), up = nextTitle(a), quick = guest ? [] : quickest();
-    $('statsH').textContent = guest ? 'How they’re doing' : 'How you’re doing'; $('statsMe').hidden = !!guest || !people.api; $('statsMe').textContent = p.on ? 'Account' : 'Sign up'; $('stWho').textContent = p.name; $('stWho').hidden = !p.name;
+    $('statsH').textContent = guest ? 'How they’re doing' : 'How you’re doing'; $('statsMe').hidden = !!guest || !people.api || people.young(); $('statsMe').textContent = p.on ? 'Account' : 'Sign up'; $('stWho').textContent = p.name; $('stWho').hidden = !p.name;
     $('stHero').style.setProperty('--f', t.f); $('stTitle').textContent = t.name; pose($('stPep'), t.pose); lines = remarks(p, quick); said = 0; $('stSays').textContent = lines[0];
     $('stPawT').textContent = all ? `${num(a)} of ${num(all)} ${p.some ? 'counted ' : ''}${all === 1 ? 'level' : 'levels'} solved with no slips, hints or finds` : 'Solve a level with no slips, hints or finds and the paw starts to fill.';
     const pc = Math.floor(q * 100); $('stPct').textContent = pc + '%'; $('stPaw').setAttribute('aria-label', `${pc}% perfect`); $('stFill').style.transform = `translateY(${184 * (1 - q)}px)`;
@@ -39,7 +39,7 @@ export function createStats(g) {
     const N = [[8, num(p.naps), p.naps === 1 ? 'nap found' : 'naps found', '#7fcbed', 'hi'], p.on ? [4, p.rank ? '#' + num(p.rank) : '–', 'place', '#f9d44c'] : [4, num(p.levels), 'levels done', '#f9d44c'], p.on ? [4, num(p.points), 'points', '#bfda4b'] : [4, num(p.quilts), 'endless quilts', '#bfda4b'], [4, num(p.streak), 'best day streak', '#f57c6e'], [4, num(p.rush), 'best Rush', '#7ed6a5']];
     $('stQuilt').innerHTML = N.map(([w, n, s, f, h]) => `<div class="${h || ''}" style="--w:${w};--f:${f}"><b>${n}</b>${s}</div>`).join('') + `<button style="--w:12;--f:#f7aecb"><b>${p.cards} of 32</b><u>${guest ? 'See their Pepper cards' : 'See my Pepper cards'}</u></button>`;
     $('stQuilt').lastChild.onclick = () => { audio.play('button'); if (guest) cards.visit(guest); else cards.open(); };
-    $('stDays').hidden = !!guest; $('stFast').hidden = !!guest || !quick.length; if (guest) return; days();
+    $('stAbout').hidden = !guest || guest.name === S().me.name; $('stDays').hidden = !!guest; $('stFast').hidden = !!guest || !quick.length; if (guest) return; days();
     $('stSizes').innerHTML = quick.map(([n, ms], i) => `<li style="--n:${n};--f:${COLORS[i]}"><i></i><b>${clock(ms)}</b>${n} by ${n}</li>`).join('');
   }
 
@@ -57,6 +57,6 @@ export function createStats(g) {
   const top = () => { $('statsIn').parentNode.scrollTop = 0; };
   function open() { guest = null; g.quit(); g.show('stats'); draw(); top(); people.refresh().then(() => { if (g.screen === 'stats' && !guest) draw(); }); }
   function visit(j) { guest = j; g.show('stats'); draw(); top(); }
-  tap('statsMe', () => people.open()); $('dMe').addEventListener('close', () => { if (g.screen === 'stats' && !guest) draw(); });
+  tap('stAbout', () => people.about(guest.name)); tap('statsMe', () => people.open()); $('dMe').addEventListener('close', () => { if (g.screen === 'stats' && !guest) draw(); });
   return { open, visit, back: () => { g.show('stats'); draw(); }, get guest() { return !!guest; } };
 }

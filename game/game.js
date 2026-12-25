@@ -10,8 +10,10 @@ import { createJoin } from './join.js';
 import { createStats } from './stats.js';
 import { NEWS, news, putAway, since } from './news.js';
 import { endHello, welcome } from './hello.js';
+import { native } from './native.js'; // the iPhone app; asleep on the website
+import { createCenter } from './center.js';
 
-const VERSION = '1.18.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.19.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -27,25 +29,26 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ seen: '', join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
-const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
+const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (Array.isArray(a)) { if (Array.isArray(b)) out[k] = b.filter(v => typeof v === 'string').slice(-500); } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
 let disk = null; // what this tab last read or wrote; anything else there came from another tab
 function load() { S = fresh(); try { disk = localStorage.getItem(KEY); S = merge(S, JSON.parse(disk)); } catch { } S.lvl = Math.floor(S.lvl); const e = S.endless, d = fresh().endless; if (![6, 7, 8, 9, 10].includes(e.n)) e.n = d.n; if (![2, 3, 4].includes(e.tier)) e.tier = d.tier; }
 load();
+const center = createCenter({ native, $, audio, saveNow, state: () => S, cards: () => cards.count(), points: () => people.on() ? S.acct.points : 0, busy: () => screen === 'game' && !over() }); // Game Center
 let saveT = 0;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); };
 function saveNow() {
   clearTimeout(saveT); stash();
-  try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = JSON.stringify(S); localStorage.setItem(KEY, s); disk = s; return true; } catch { return false; }
+  try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = JSON.stringify(S); localStorage.setItem(KEY, s); disk = s; native.saved(); center.look(); return true; } catch { return false; }
 }
 // Two tabs must not overwrite each other, or treats and hints spent in one would come back in the other. The last one used wins.
-function adopt() { const had = G; clearTimeout(saveT); letGo(); clockOn = false; G = null; load(); document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); if (had) toast('PepperDoku was used in another tab, so this one caught up.', 4500); }
+function adopt(why) { const had = G; clearTimeout(saveT); letGo(); clockOn = false; G = null; load(); document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); if (why || had) toast(why || 'PepperDoku was used in another tab, so this one caught up.', 4500); }
 addEventListener('storage', e => { if (e.key === KEY && e.newValue !== null && e.newValue !== disk) adopt(); });
 addEventListener('pagehide', saveNow);
 
-const buzz = p => { if (S.set.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch { } };
+const buzz = p => { if (!S.set.buzz) return; if (native.app) return void native.buzz(p); if (navigator.vibrate) try { navigator.vibrate(p); } catch { } };
 const say = t => { $('say').textContent = t; };
 
 /* ---------- levels ---------- */
@@ -123,8 +126,9 @@ function layout() {
   const d = dpr(); size = Math.round(b * d); cv.width = cv.height = size; pad = Math.round(size * .032);
   if (G) dress();
 }
+const fabric = () => S.set.bold ? 'bold' : S.set.prints ? 'print' : 'plain';
 function dress() { // paint everything that never changes during a level
-  const n = G.n, inner = size - pad * 2; u = inner / n; quilt = paintQuilt(n, G.r, inner, S.set.bold ? 'bold' : S.set.prints ? 'print' : 'plain');
+  const n = G.n, inner = size - pad * 2; u = inner / n; quilt = paintQuilt(n, G.r, inner, fabric());
   frame = document.createElement('canvas'); frame.width = frame.height = size; const c = frame.getContext('2d');
   c.fillStyle = '#fff6e0'; c.beginPath(); c.roundRect(0, 0, size, size, pad * 1.7); c.fill();
   c.strokeStyle = '#dc2f45'; c.lineWidth = Math.max(1.5, pad * .13); c.setLineDash([pad * .55, pad * .42]); c.lineCap = 'round'; c.beginPath(); c.roundRect(pad * .42, pad * .42, size - pad * .84, size - pad * .84, pad * 1.3); c.stroke();
@@ -504,15 +508,15 @@ function winSheet(ms, stars, pic, best, earn, fresh7, pts, got, away) {
   const f = [[clock(ms), best ? 'New best time' : 'Time'], [G.hints, G.hints === 1 ? 'Hint' : 'Hints']]; if (G.finds) f.push([G.finds, G.finds === 1 ? 'Find' : 'Finds']); if (pts) f.push([`+${pts}`, pts < worth(G.n) ? `of ${worth(G.n)} points` : 'Points']); else if (away) f.push(['0', 'Points offline']); if (G.mode === 'd') f.push([streak(), 'Day streak']); if (G.mode === 'e') f.push([S.endless.won, 'Quilts done']);
   $('winF').innerHTML = f.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   cards.row($('winJar'), got); const np = $('newPic'); np.hidden = pic == null; if (pic != null) { np.innerHTML = `<img src="photos/${pic + 1}.jpg" alt="Pepper"><span>New picture in the album: ${PICS[pic][1]}</span>`; setTimeout(() => audio.play('unlock'), 700); }
-  $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = 'Copy result'; const asks = G.mode === 'j' && G.slot === 'j' && join.due(); $('winSign').hidden = asks || !people.api || people.on() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0));
-  const offer = G.slot === 'j' && S.lvl > 2 && S.lvl < 7 && pic == null && !S.set.music && !S.set.offered && $('winSign').hidden && !asks; $('winMusic').hidden = !offer; $('winMusic').disabled = false; $('winMusic').textContent = 'Play with music'; if (offer) { S.set.offered = true; save(); } ask('dWin');
+  $('winNext').textContent = G.mode === 'j' ? 'Next level' : G.mode === 'e' ? 'Another quilt' : G.mode === 'l' ? 'Back to the calendar' : people.api ? 'See the leaderboard' : 'Play levels'; $('winShare').hidden = G.mode !== 'd'; $('winShare').textContent = native.app ? 'Share result' : 'Copy result'; const asks = G.mode === 'j' && G.slot === 'j' && join.due(); $('winSign').hidden = asks || !people.api || people.on() || people.young() || !(G.mode === 'd' || G.mode === 'j' && (S.lvl === 3 || S.lvl % 10 === 0));
+  const offer = G.slot === 'j' && S.lvl > 2 && S.lvl < 7 && pic == null && !S.set.music && !S.set.offered && $('winSign').hidden && !asks; $('winMusic').hidden = !offer; $('winMusic').disabled = false; $('winMusic').textContent = 'Play with music'; if (offer) { S.set.offered = true; save(); } ask('dWin'); if (native.app && G.mode === 'j' && !slipped() && !asks && S.lvl >= 15 && S.set.rated !== VERSION) { const g = G; setTimeout(() => { if (G !== g || !$('dWin').open || document.hidden) return; S.set.rated = VERSION; save(); native.review(); }, 1600); } // once a version, when things went well. Apple decides whether it shows
 }
 function lose() { if (!G || $('dLose').open) return; if (R) return rushSheet(); G.lost = true; runClock(false); audio.play('lose'); pose($('loseCat'), 'huff'); $('loseP').textContent = G.mode === 'e' ? 'Pepper has moved to a new quilt. Use the clues: tapping around won’t find her.' : 'Next time the board is turned around. Use the clues: tapping around won’t find her.'; ask('dLose'); }
 $('winNext').onclick = () => { $('dWin').close('ok'); if (G.mode === 'j' && G.slot === 'j' && join.level(() => play(S.lvl))) return; if (G.mode === 'l') return daily(); if (G.mode === 'd' && people.api) return people.leaders('day'); G.mode === 'e' ? playEndless(true) : play(G.mode === 'j' ? G.id + 1 : S.lvl); };
 $('winSign').onclick = () => { audio.play('button'); $('dWin').close('ok'); home(); people.open(); };
 $('winMusic').onclick = () => { S.set.music = true; sound(); audio.play('button'); $('winMusic').textContent = 'Music is on'; $('winMusic').disabled = true; $('winNext').focus(); save(); };
 $('winHome').onclick = () => { const mine = G.mode === 'j' && G.slot === 'j'; $('dWin').close('ok'); home(); if (mine) join.level(); };
-$('winShare').onclick = async () => { const r = S.daily[G.id], t = `PepperDoku daily nap, ${G.id}: ${clock(r.ms)}, ${r.stars} of 3 treats, ${r.hints ? r.hints + (r.hints > 1 ? ' hints' : ' hint') : 'no hints'}${r.finds ? `, ${r.finds} ${r.finds > 1 ? 'finds' : 'find'}` : ''}`; try { await navigator.clipboard.writeText(t); $('winShare').textContent = 'Copied'; } catch { $('winShare').textContent = t; } };
+$('winShare').onclick = async () => { const r = S.daily[G.id], t = `PepperDoku daily nap, ${G.id}: ${clock(r.ms)}, ${r.stars} of 3 treats, ${r.hints ? r.hints + (r.hints > 1 ? ' hints' : ' hint') : 'no hints'}${r.finds ? `, ${r.finds} ${r.finds > 1 ? 'finds' : 'find'}` : ''}`; if (native.app) try { return await native.share({ text: t }); } catch { } try { await navigator.clipboard.writeText(t); $('winShare').textContent = 'Copied'; } catch { $('winShare').textContent = t; } };
 // Starting over clears the board and nothing else: treats, help, time and mistakes stay with the level.
 // Only losing brings new treats, and then the board comes back turned.
 function restart() {
@@ -596,11 +600,23 @@ tap('bEndless', () => { leave(); pose($('endCat'), 'yarn'); $('dEnd').returnValu
 $('endGo').onclick = async () => { const b = $('endGo'); b.textContent = 'Stitching…'; const had = G; await playEndless(true); b.textContent = 'Make a quilt'; if ($('dEnd').open && (G !== had || !$('toast').hidden)) $('dEnd').close('ok'); };
 $('endOn').onclick = () => { audio.play('button'); $('dEnd').close('ok'); playEndless(); };
 $('dEnd').addEventListener('close', () => { if (screen === 'home' && $('dEnd').returnValue !== 'ok') leave(); });
-const SETS = [['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', 'On phones that support it'], ['fill', 'Easier: cross off for me', 'When you find Pepper, cross off every square she rules out'], ['prints', 'Quilt prints', 'Fabric patterns and stitching on the board'], ['bold', 'Extra bold prints', 'Easier to tell patches apart without colour'], ['clock', 'Show the timer']];
-tap('bSet', () => { leave(); $('sets').innerHTML = SETS.map(([k, t, d]) => `<label class="row"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input class="sw" type="checkbox" id="s-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); $('wipe').textContent = 'Erase my progress'; $('wipe').hidden = people.on(); $('ver').textContent = `PepperDoku ${VERSION}`; $('dSet').showModal(); });
-$('sets').onchange = e => { S.set[e.target.id.slice(2)] = e.target.checked; if (e.target.id === 's-music') S.set.offered = true; sound(); audio.play('tap'); save(); };
-$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const { seen, join, set, hints, finds, daily, late, cur, me, post } = S, k = dayKey(); people.forget(); S = fresh(); Object.assign(S, { seen, join, set, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) }); // erasing is not a second go at today's puzzle, or a refill
+const SETS = [['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', native.app ? '' : 'On phones that support it'], ['fill', 'Easier: cross off for me', 'When you find Pepper, cross off every square she rules out'], ['prints', 'Patterned quilts', 'Each fabric gets its own pattern, so you don’t need colors to tell them apart'], ['bold', 'Extra bold patterns', 'Stronger lines, for when some colors look alike to you'], ['clock', 'Show the timer']];
+tap('bSet', () => { leave(); $('sets').innerHTML = SETS.map(([k, t, d]) => `<label class="row"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input class="sw" type="checkbox" id="s-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); $('wipe').textContent = 'Erase my progress'; $('wipe').hidden = people.on(); napRow(); if (native.app) center.label(); people.hidden(); $('pages').hidden = !people.api; $('ver').textContent = `PepperDoku ${VERSION}`; $('dSet').showModal(); });
+$('sets').onchange = e => { const k = e.target.id.slice(2), v = S.set[k] = e.target.checked, also = k === 'bold' && v ? 'prints' : k === 'prints' && !v ? 'bold' : ''; if (also) $('s-' + also).checked = S.set[also] = v; /* bold patterns are patterns too */ if (e.target.id === 's-music') S.set.offered = true; sound(); audio.play('tap'); save(); };
+$('wipe').onclick = () => { if ($('wipe').textContent !== 'Tap again to erase everything') { $('wipe').textContent = 'Tap again to erase everything'; return; } const { seen, age, join, set, hints, finds, daily, late, cur, me, post, blocked } = S, k = dayKey(); people.forget(); S = fresh(); Object.assign(S, { seen, age, join, set, blocked, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) }); // erasing is not a second go at today's puzzle, or a refill
   if (daily[k]) S.daily[k] = daily[k]; if (late[k]) S.late[k] = late[k]; if (cur.d?.id === k) S.cur.d = cur.d; if (cur['l' + k]) S.cur['l' + k] = cur['l' + k]; saveNow(); $('dSet').close(); home(); };
+/* only in the app: a call once a day. iOS asks for permission the first time it is switched on, and never before */
+const NAPS = [[9, '9 am'], [13, '1 pm'], [19, '7 pm']], remind = () => native.remind(S.set.nap ? S.set.napAt : null, !!S.daily[dayKey()]);
+function napRow() {
+  if (!native.app) return; $('nap').hidden = false; $('napOn').checked = S.set.nap; $('napAt').hidden = !S.set.nap;
+  $('napAt').innerHTML = NAPS.map(([v, t]) => `<button data-v="${v}" aria-pressed="${S.set.napAt === v}">${t}</button>`).join('');
+}
+$('napOn').onchange = async () => {
+  audio.play('tap'); const on = $('napOn').checked, yes = on && await native.mayRemind(); if (on !== $('napOn').checked) return; // switched back while iOS was asking
+  S.set.nap = yes; saveNow(); napRow(); remind(); if (on && !yes) toast('Notifications are off for PepperDoku. You can allow them in your iPhone’s Settings.', 5000);
+};
+$('napAt').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; audio.play('tap'); S.set.napAt = +v; save(); napRow(); remind(); };
+$('pages').onclick = e => { const a = e.target.closest('a'); if (!a) return; audio.play('button'); if (native.app) { e.preventDefault(); native.visit(a.getAttribute('href')); } };
 const sound = () => { audio.setSound(S.set.sound); audio.setMusic(S.set.music); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { audio.play('button'); b.closest('dialog').close(); });
 document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { if (screen === 'game' && !over() && !document.hidden) runClock(true); }); d.addEventListener('pointerdown', e => { if (e.target === d && !['dWin', 'dLose', 'dRushEnd', 'dChest'].includes(d.id)) d.close(); }); });
@@ -609,22 +625,22 @@ function rules() {
   const R = [['aabaabccb', [0, 8], 'One Pepper in every fabric patch.'], ['aaabbbccc', [1], 'One Pepper in every row and every column.'], ['aabcabccb', [4], 'Peppers never touch, not even at the corners.']];
   $('rl').innerHTML = R.map(r => `<li><canvas></canvas><span>${r[2]}</span></li>`).join(''); $('dRules').showModal();
   painted.then(() => R.forEach(([r, cats], k) => {
-    const c = $('rl').children[k].firstChild, w = 84 * dpr(); c.width = c.height = w; const x = c.getContext('2d'), q = w / 3; x.drawImage(paintQuilt(3, r, w, S.set.prints ? 'print' : 'plain'), 0, 0);
+    const c = $('rl').children[k].firstChild, w = 84 * dpr(); c.width = c.height = w; const x = c.getContext('2d'), q = w / 3; x.drawImage(paintQuilt(3, r, w, fabric()), 0, 0);
     for (let i = 0; i < 9; i++) { x.save(); x.translate((i % 3 + .5) * q, ((i / 3 | 0) + .5) * q); const y = i / 3 | 0, X = i % 3; if (cats.includes(i)) { drawPose(x, k ? 'sit' : 'blep', '', q * .88); } else if (cats.some(j => k === 0 ? r[j] === r[i] : k === 1 ? (j / 3 | 0) === y || j % 3 === X : true)) { x.strokeStyle = '#fffaf0'; x.lineWidth = q * .1; x.lineCap = 'round'; x.beginPath(); x.moveTo(-q * .16, -q * .16); x.lineTo(q * .16, q * .16); x.moveTo(q * .16, -q * .16); x.lineTo(-q * .16, q * .16); x.stroke(); } x.restore(); }
   }));
 }
 
 /* ---------- the website's extras ---------- */
 const people = createAccount({ opened: i => { if (G?.mode === 'j' && G.id === i && !over()) tools(); }, // it counts now, so help has a price
-  $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
+  native, version: VERSION, $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
-  reset(who) { quit(); const { seen, join, set, cur, parked, held, wins } = S; S = fresh(); Object.assign(S, { seen, join: { ...join, lvl: true }, set, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); home(); }, // open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try
+  reset(who) { quit(); const { seen, age, join, set, blocked, cur, parked, held, wins } = S; S = fresh(); Object.assign(S, { seen, age, join: { ...join, lvl: true }, set, blocked, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); home(); }, // open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try
   full: () => cards.ready(), card: fav => cards.thumb(fav), visit: j => stats.visit(j), stats: () => stats.open(),
   unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } if (S.held[who]) { S.wins = { ...S.wins, ...S.held[who] }; delete S.held[who]; } },
 });
 
 const cards = createCards({
-  $, audio, toast, saveNow, pose, calm, tap, buzz, ask, say, dayKey, show, FABRIC, changed: () => people.changed(), server: () => !!people.api, fill: () => people.fill(), treasure: id => join.card(id),
+  native, $, audio, toast, saveNow, pose, calm, tap, buzz, ask, say, dayKey, show, FABRIC, changed: () => people.changed(), server: () => !!people.api, fill: () => people.fill(), treasure: id => join.card(id),
   get state() { return S; }, get screen() { return screen; }, get slow() { return slow; },
 });
 const join = createJoin({ $, audio, pose, calm, tap, buzz, dayKey, saveNow, people, cards, get state() { return S; } }); // Pepper asks players without an account to join
@@ -661,13 +677,16 @@ setInterval(() => { // a slow timer, so an untouched board costs no frames
   if (s !== lastSec) { lastSec = s; showTime(); if (R) rushTick(s); else if (s % 5 === 0) save(); }
   if (t > blinkAt && !calm.matches) { if (G.blink >= 0) { G.blink = -1; blinkAt = t + 700 + Math.random() * 1800; } else { const c = []; for (let i = 0; i < G.st.length; i++) if (G.st[i] === 2) c.push(i); G.blink = c.length ? c[Math.random() * c.length | 0] : -1; blinkAt = t + 60; } if (G.found) wake(); }
 }, 120);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { runClock(false); saveNow(); } else if (screen === 'home') labels(); else if (screen === 'game' && !over() && !document.querySelector('dialog[open]')) runClock(true); });
+const rest = () => { runClock(false); saveNow(); native.flush(); remind(); }, wakeUp = () => { remind(); if (screen === 'home') labels(); else if (screen === 'game' && !over() && !document.querySelector('dialog[open]')) runClock(true); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); else wakeUp(); });
+native.watch(() => { audio.rest(true); rest(); }, () => { audio.rest(false); wakeUp(); }); // the app hears it from iOS as well, which is surer
 let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layout); }).observe(document.body);
 
 $('logo').innerHTML = ['Pepper', 'Doku'].map((w, r) => `<div>${[...w].map((ch, i) => `<span style="--i:${r * 6 + i};--f:${FABRIC[[0, 2, 1, 7, 3, 4, 5, 6, 0, 2][r * 6 + i]]};--r:${[-5, 3, -2, 4, -3, 5, 3, -4, 5, -3][r * 6 + i]}deg">${ch}</span>`).join('')}</div>`).join('');
-sound(); layout(); home();
+sound(); layout(); home(); remind(); requestAnimationFrame(() => native.ready()); setTimeout(center.start, 1200);
+native.late = () => { adopt('Welcome back. Everything you’ve done is here.'); center.again(); sound(); remind(); people.show(); people.refresh(); }; native.tapped(() => { if (screen === 'home' && !document.querySelector('dialog[open]')) daily(); });
 /* Pepper says hello to a new player, and brings a returning one a letter when an update has something new. Neither ever covers a game. */
-const mail = { audio, pose, get calm() { return calm.matches; }, get slow() { return slow; } }, read = () => { S.seen = VERSION; saveNow(); flag(); }, keeps = () => { try { return JSON.parse(localStorage.getItem(KEY)).seen === S.seen; } catch { return false; } };
+const mail = { audio, pose, get calm() { return calm.matches; }, get slow() { return slow; }, quilts: v => { S.set.prints = S.set.bold = v !== 'plain'; saveNow(); } }, read = () => { S.seen = VERSION; saveNow(); flag(); }, keeps = () => { try { return JSON.parse(localStorage.getItem(KEY)).seen === S.seen; } catch { return false; } };
 // The News button is always there. Its dot, and the letter Pepper brings, stay visit after visit until the news has been opened.
 const played = () => S.lvl || S.naps || S.endless.won || S.rush.runs || S.cards.log || Object.keys(S.daily).length || Object.keys(S.cur).length || S.acct.on;
 const unread = () => S.seen || played() ? since(S.seen) : null, flag = () => { const on = !!unread(); $('bNews').classList.toggle('new', on); $('bNews').setAttribute('aria-label', on ? 'News from Pepper, not read yet' : 'News from Pepper'); };

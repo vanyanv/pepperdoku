@@ -1,0 +1,13 @@
+// The app's id and version come from app/capacitor.config.json and game/game.js. "npm run sync" writes them to App.generated.xcconfig.
+#include "App.generated.xcconfig"
+
+// ID_SUFFIX is ".dev" for builds run from Xcode, so they sit next to the real app on a phone,
+// and a free Apple account never claims the real id.
+PRODUCT_BUNDLE_IDENTIFIER = $(PEPPER_APP_ID)$(ID_SUFFIX)
+MARKETING_VERSION = $(PEPPER_VERSION)
+// Each upload to Apple needs a higher number. The TestFlight workflow sets it.
+CURRENT_PROJECT_VERSION = 1
+
+CODE_SIGN_STYLE = Automatic
+// Written only by the TestFlight workflow: its certificate, profile and build number.
+#include? "Signing.xcconfig"
