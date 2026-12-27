@@ -1,7 +1,7 @@
 // The frame of 2.0: home, menus, sheets, the way back, every screen size, large text and the start-up.
 // Needs the page server on 8123, or U=address. SHOTS=folder keeps pictures. Browser: Chrome.
 const { ok, run } = require('./lib.cjs'), fs = require('fs'), D = process.env.SHOTS; if (D) fs.mkdirSync(D, { recursive: true });
-const SAVE = { seen: '2.0.0', lvl: 24, stars: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, i % 5 ? 3 : 2])), rush: { best: 11, runs: 4 }, naps: 200 };
+const SAVE = { seen: '99.0.0', lvl: 24, stars: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, i % 5 ? 3 : 2])), rush: { best: 11, runs: 4 }, naps: 200 };
 const SIZES = [[280, 653], [280, 480], [320, 568], [375, 667], [402, 874], [430, 932], [844, 390], [667, 375], [768, 1024], [1024, 1366], [1440, 900]], SCREENS = ['settings', 'privacy', 'hidden', 'levels', 'month', 'endless', 'pictures'];
 const root = px => p => p.addInitScript(px => { new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.style.fontSize = px + 'px'; o.disconnect(); } }).observe(document, { childList: true }); }, px);
 const cur = p => p.evaluate(async () => (await import('./ui.js')).cur.id), wait = (p, ms = 450) => p.waitForTimeout(ms), go = async (p, id, ...a) => { await p.evaluate(async ([id, a]) => { await (await import('./ui.js')).go(id, ...a); }, [id, a]); await wait(p); };
