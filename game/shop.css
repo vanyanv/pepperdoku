@@ -153,3 +153,19 @@
 .rail img{width:88px;height:88px;max-width:none;margin:-4px 0 0 -8px}
 .rail button[aria-current=true]::before{content:"";position:absolute;inset:0;border:6px solid var(--paper);z-index:1}
 .rail button.own::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;background:var(--k) var(--tick) center/16px no-repeat;z-index:1}
+#wardrobe .zoom{right:auto;left:0;bottom:calc(var(--slab) + var(--rail))}
+/* All outfits at once. The rows share the height, and scroll when that is too little. */
+#app:not(.large) #wardrobe.grid{--slab:calc(46px + 40px*var(--tx) + var(--more,0px) + var(--sb))}
+.suits{position:absolute;inset:0 0 var(--slab);padding-top:var(--st);background:var(--k);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(max(60px,17cqw),1fr);gap:3px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.suits::-webkit-scrollbar{display:none}
+.suits button{position:relative;background:var(--c);overflow:hidden;contain:strict}
+.suits img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.suits .wide img{width:50%}
+.suits em{position:absolute;left:52%;right:2px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:900;font-size:min(calc(19px*var(--tx)),4.7cqw);font-stretch:58%;line-height:1.05;color:var(--k)}
+.suits small{display:none}
+.suits .no img{opacity:.62}.suits .no{background:#3a3638}
+.suits .own::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;background:var(--k) var(--tick) center/16px no-repeat}
+.suits button:focus-visible::after{outline:0}
+.suits.ghost{z-index:3}.suits.ghost.floor{z-index:0;display:block}
+@container (min-width:520px){.suits small{display:block;position:absolute;left:0;bottom:0;max-width:calc(100% - 24px);padding:3px 7px;background:var(--k);color:var(--paper);font-size:15px;font-weight:800;font-stretch:64%;white-space:nowrap}.suits .no small{max-width:100%}}
+@container (min-aspect-ratio:1/1){.suits{grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(60px,1fr)}.suits em{font-size:15px;font-stretch:50%}}
