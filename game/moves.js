@@ -18,17 +18,29 @@ export const go = (e, frames, duration, easing = SOFT, delay = 0, o = {}) => {
   if (frames.length === 2 && !o.fill && frames.every(f => f.offset == null && !f.easing)) { [frames, duration] = late(frames, duration, easing, delay); delay = 0; easing = 'linear'; }
   return e.animate(frames, { duration, easing, delay, fill: 'backwards', ...o });
 };
+/** Everything of one moment, by the clock: every frame says at which millisecond it is, and all of them last T. So the page has one start and one end, and nothing to do in between. It stands at its first frame until somebody plays it. */
+export const hold = (e, T, frames) => { const l = [...frames[0].at ? [{ ...frames[0], at: 0, easing: 'linear' }] : [], ...frames, ...frames.at(-1).at < T ? [{ ...frames.at(-1), at: T }] : []].map(({ at, ...f }) => ({ ...f, offset: at / T })), a = e.animate(e.ownerSVGElement === null ? l.map(whole) : l, { duration: T, fill: 'backwards' }); a.pause(); return a; };
 
-/* ---------- one canvas for everything that flies ---------- */
+/* ---------- one canvas for what flies now and then ---------- */
 export const fx = (() => {
   const c = Object.assign(document.createElement('canvas'), { id: 'fx' }), g = c.getContext('2d'); let live = [], raf = 0, half = false, W = 0, H = 0, d = 1; c.hidden = true; app.append(c);
   const tick = now => { if (!fx.chip && (half = !half)) { raf = requestAnimationFrame(tick); return; } g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); live = live.filter(p => { const k = (now - p.t) / p.ms; if (k >= 1) { p.end?.(); return false; } if (k >= 0) { g.save(); p.draw(g, k, now); g.restore(); } return true; }); if (live.length) raf = requestAnimationFrame(tick); else { raf = 0; c.hidden = true; } };
-  return { chip: false, /* set by alive.js: without a graphics chip every picture of the canvas is copied by the page, so it has fewer dots and every second picture */ add(ms, draw, delay = 0, end) { if (!moves.on) return; if (!raf) { W = app.clientWidth; H = app.clientHeight; d = fx.chip ? Math.min(1.5, devicePixelRatio || 1) : 1; c.width = W * d; c.height = H * d; c.hidden = false; raf = requestAnimationFrame(tick); } live.push({ t: performance.now() + delay, ms, draw, end }); }, clear() { live = []; } };
+  return { chip: false, /* set by alive.js: without a graphics chip every picture of the canvas is copied by the page, so it has fewer dots and every second picture */ add(ms, draw, delay = 0, end) { if (!moves.on) return; if (!raf) { W = app.clientWidth; H = app.clientHeight; d = fx.chip ? Math.min(1.5, devicePixelRatio || 1) : 1; c.width = W * d; c.height = H * d; c.hidden = false; raf = requestAnimationFrame(tick); } live.push({ t: performance.now() + delay, ms, draw, end }); }, clear() { live = []; loose?.stop(); } };
 })();
-export const FISH = new Path2D('M2 11L10 3h9l5 5 5-5v16l-5-5-5 5h-9z'), HEART = new Path2D('M14 25L3 13V7l4-4h4l3 3 3-3h4l4 4v6z'), STAR = new Path2D('M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z');
-const INKC = ['#ff5a36', '#4f7dff', '#ffbe14', '#ff8cbe', '#2fbf6b', '#a578ff', '#8fc7ff'];
-/** Little shapes thrown out of a point. */
-export function burst(x, y, { n = 10, colors = ['#fff'], size = 9, far = 70, shape, up = 0, ms = 520, fall = 0 } = {}) {
-  for (let i = 0; i < n; i++) { const a = (i + rnd(-.3, .3)) / n * 6.283, r = far * rnd(.6, 1.1), s = size * rnd(.7, 1.25), col = colors[i % colors.length], spin = rnd(-5, 5), vx = Math.cos(a) * r, vy = Math.sin(a) * r - up * rnd(.5, 1);
-    fx.add(ms * rnd(.8, 1.15), (g, k) => { const o = 1 - (1 - k) ** 3; g.translate(x + vx * o, y + vy * o + fall * k * k); g.rotate(spin * k); const z = s * (k < .15 ? k / .15 : k > .65 ? (1 - k) / .35 : 1); g.fillStyle = col; g.strokeStyle = '#0f0d0e'; if (shape) { g.scale(z / 10, z / 10); g.translate(-10, -10); g.lineWidth = 3; g.stroke(shape); g.fill(shape); } else { g.lineWidth = 2.5; g.fillRect(-z / 2, -z / 2, z, z); g.strokeRect(-z / 2, -z / 2, z, z); } }); }
+export const HEART = new Path2D('M14 25L3 13V7l4-4h4l3 3 3-3h4l4 4v6z'), STAR = 'M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z';
+/** Little shapes thrown out of points, inside `host`. Each is a thing of its own that the browser moves by itself, so a hundred of them cost the page one start and one end.
+    add() can happen long before, while nothing else is going on; play() then only sets them off. T: how long all of it lasts. */
+const AT = [0, .15, .3, .45, .65, .82, 1], drawn = new Map, shaped = (d, c) => { const k = d + c; if (!drawn.has(k)) drawn.set(k, `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 24 24"><path d="${d}" fill="${c}" stroke="#0f0d0e" stroke-width="3" paint-order="stroke"/></svg>`)}")`); return drawn.get(k); };
+export function thrower(host) {
+  const b = document.createElement('div'), all = []; b.className = 'scraps'; b.inert = true; b.hidden = true; let on = [], set = [];
+  const stop = () => { const l = on; on = []; set = []; b.hidden = true; l.forEach(a => a.cancel()); };
+  return { stop, get full() { return set.length; }, add(x, y, T, { n = 10, colors = ['#fff'], size = 9, far = 70, d, up = 0, ms = 520, fall = 0, wait = 0 } = {}) {
+    if (on.length) stop(); if (!b.isConnected) host().append(b); b.hidden = false;
+    for (let i = 0; i < n; i++) { const a = (i + rnd(-.3, .3)) / n * 6.283, r = far * rnd(.6, 1.1), s = rnd(.7, 1.25), spin = rnd(-5, 5), vx = Math.cos(a) * r, vy = Math.sin(a) * r - up * rnd(.5, 1), last = Math.min(ms * rnd(.8, 1.15), T - wait), e = all[set.length] ||= b.appendChild(document.createElement('i')), c = colors[i % colors.length];
+      e.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px;` + (d ? `background:${shaped(d, c)};outline:0` : `background:${c}`);
+      const at = k => { const o = 1 - (1 - k) ** 3, z = s * (k < .15 ? k / .15 : k > .65 ? (1 - k) / .35 : 1); return { transform: `translate(${(x + vx * o).toFixed(1)}px,${(y + vy * o + fall * k * k).toFixed(1)}px) rotate(${(spin * k).toFixed(2)}rad) scale(${Math.max(.01, z).toFixed(3)})`, offset: Math.min(1, (wait + k * last) / T) }; }, l = AT.map(at);
+      if (wait) l.unshift({ ...l[0], offset: 0 }); if (l.at(-1).offset < 1) l.push({ ...l.at(-1), offset: 1 }); set.push(new Animation(new KeyframeEffect(e, l, { duration: T }), document.timeline)); }
+  }, play() { if (!set.length) return; on = set; set = []; for (const a of on) a.play(); on[0].onfinish = stop; } };
 }
+/** The same at once, over whatever is there. */
+let loose = null; export function burst(x, y, o) { if (!moves.on) return; loose ||= thrower(() => app); loose.stop(); loose.add(x, y, (o.ms || 520) * 1.15, o); loose.play(); }

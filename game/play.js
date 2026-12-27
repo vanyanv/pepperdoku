@@ -314,8 +314,7 @@ function hop() { if (calm.matches) return; if (ui.moves.on) return ui.moves.hop(
 function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G === g && E.G === g && ui.cur === play) fn(); }; endT = wait(run, calm.matches ? Math.min(ms, 500) : ms); wait(() => { if (endT && G === g) addEventListener('pointerdown', skip = run, true); }, 380); }
 E.on('win', d => {
   if (!G) return; letGo(); plain(); found(); hop(); time(true); say(d.perfect ? 'Perfect paws! No slips, no hints.' : 'That’s all of them.', true); ui.feel('success'); wait(() => d.perfect ? audio.finish() : audio.play('win'), 140);
-  if (d.perfect) { stamp.textContent = 'Perfect paws'; stamp.hidden = false; if (!calm.matches) stamp.animate([{ transform: 'translate(-50%,-50%) scale(2.2) rotate(-9deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.92) rotate(-3deg)', opacity: 1, offset: .5 }, { transform: 'translate(-50%,-50%) rotate(-4deg)', opacity: 1 }], { duration: 260, delay: 260, easing: 'steps(6)', fill: 'backwards' }); }
-  after(d.perfect ? 1250 : 850, () => won(d));
+  const g = G; let show = null; wait(() => { if (!show && endT && G === g && ui.moves.on) show = won(d, true); }, d.perfect ? 700 : 480); after(d.perfect ? 1250 : 850, () => (show || won(d))());
 });
 E.on('lose', () => { if (!G) return; letGo(); after(0, lost); });
 E.on('rushend', d => { letGo(); if (G) { if (d.why === 'time') ticks.nodeValue = '0:00'; } after(0, () => rushed(d)); });
@@ -340,10 +339,12 @@ const canJoin = () => !!people.api && !people.on() && !people.young() && navigat
 /** Pepper asks once, after level 3, and never on the day she already asked about a card. True when she does. */
 function joins(next) { const j = S().join; if (!canJoin() || j.lvl || S().lvl < 3 || j.day === E.dayKey()) return false; j.lvl = true; E.save(); go('guard', 'level', next); return true; }
 const packReady = () => !!cards.free || cards.treats >= PACK, shop = () => { E.quit(); G = null; go('packs'); };
-function won(d) {
+/** Puts the poster together and gives back what shows it. soon: there is still time to have it drawn before. */
+function won(d, soon) {
   const mine = d.mode === 'j' && d.first, lvl = S().lvl, first = mine && d.id === 0 && cards.free > 0, day = d.mode === 'd', paid = d.treats || 0, ask = mine && canJoin() && !S().join.lvl && lvl >= 3 && S().join.day !== E.dayKey();
   const ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold', hit = mine && lvl % 50 === 0 && d.id === lvl - 1;
-  wide(false); if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
+  const ready = (o, then) => { if (soon) ui.soon(o); return () => { wide(false); const s = end(o); then?.(s); }; };
+  if (first) return ready({ ink: 'marigold', art: cheer(), numb: HIGH, big: clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
@@ -358,10 +359,11 @@ function won(d) {
     d.best && ['New best time'],
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
   ]);
-  const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: earned(paid, day && paid) + labels(list), go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => ui.share(result(d))], ['Home', away]] });
+  return ready({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: earned(paid, day && paid) + labels(list), go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => ui.share(result(d))], ['Home', away]] }, s => {
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows
+  });
 }
 /** The words that are shared: never where she was. */
 function result(d) {

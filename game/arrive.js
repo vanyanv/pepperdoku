@@ -75,7 +75,7 @@ export function enter(b, a, back) {
   if (b.id === 'open' || b.id === 'haul') { rig.stop(); return b.animate([{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.7,.1,1)' }); } // an opening moves by itself, and so does what was in it: nothing of ours comes near them
   awake(); const off = () => { if (rig.host && !ui.cur.contains(rig.host)) rig.stop(); };
   if (b.id === 'play' && a.id === 'home') { then(b, [b], () => carry(b, a)); return once(rise(b, 190, true), off); }
-  air = null; const an = change(b, a, y, z, back), more = air; then(b, back ? [] : b.id === 'play' ? b.children : b.querySelector(':scope>.in')?.children || [], () => { more?.(); if (!back) parts(b); const m = mine(); if (m) rig.mount(m); else rig.stop(); });
+  air = null; const an = change(b, a, y, z, back), more = air; then(b, back || b.id === 'end' ? [] : b.id === 'play' ? b.children : b.querySelector(':scope>.in')?.children || [], () => { more?.(); if (!back) parts(b); const m = b.id !== 'end' && mine(); /* there she comes alive once she has landed: prize.js */ if (m) rig.mount(m); else rig.stop(); });
   return once(an, off); // she doesn't go on breathing on a screen that is away
 }
 /** y and z: how far below their places the screen that leaves and the one that comes are now, 0 to 1. */
