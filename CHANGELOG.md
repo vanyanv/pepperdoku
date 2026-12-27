@@ -14,7 +14,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Signing in with packs opened as a guest says beforehand what happens to them, and the message about packs from two places names the free packs, too.
 - The tour's words are whole, the message about seven naps comes when the 60 treats do, and the tile of the next level is there at levels 100, 200, 300 and so on.
 - The quickest times count first finds without help only. Secret cards keep their names on the Stars page. The leaderboard starts with Friends for whoever has some.
-- Search engines may list the game: a title that says what it is, robots.txt, a site map, and a few words for browsers without scripts.
+- Search engines may list the game: a title that says what it is, robots.txt, a site map, and a few words for browsers without scripts. The pictures stay out of image search.
 
 ## 2.8.0 (2026-12-27)
 - What you own is plain to see. On the home screen, Cards shows your own number and your own cards, and Outfits what she has. Each has a button to look at them and one to find more.

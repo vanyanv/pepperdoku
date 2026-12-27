@@ -173,7 +173,7 @@ function createPeople() {
   async function refresh() { if (!on()) return; const my = mark(); try { await post(); await count(); if (!on() || my !== mark()) return; const j = await account({ do: 'me', rev: S().acct.rev }); if (!on() || my !== mark()) return; take(j); await sync(); saveNow(); show(); pals.tidy(); } catch { } }
   /** A browser that lost its saved game may still be signed in: only the server knows. Answers true when a player came back, with everything they had. */
   async function recall() {
-    if (!API || native.app || on() || navigator.onLine === false) return false; const my = mark(), j = await account({ do: 'me', rev: -1 }).catch(() => null); if (!j?.email || my !== mark()) return false;
+    if (!API || native.app || on() || navigator.onLine === false) return false; const my = mark(), j = await account({ do: 'me', rev: -1 }).catch(() => null); if (!j?.email || my !== mark() || young()) return false;
     era++; ids.clear(); Object.assign(S(), { age: { ok: true, under: 0 }, seen: E.VERSION, dealt: {}, shut: {} }); S().me.key = ''; S().acct.rev = -1; take(j); S().acct.dirty = true; saveNow(); show(); sync(); count(); filledFor = ''; fill(); return true;
   }
   const all = () => { post(); refill(); repack(); if (on()) { count(); sync(); } };

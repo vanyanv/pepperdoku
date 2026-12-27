@@ -346,8 +346,14 @@ function price(k) {
   return null; // nothing is counted here, so help is free
 }
 /** The next thing a player could work out. teach: for the first lesson, which may name the wrong cross itself. */
+/** What a Pepper on the board still rules out. Looked for before anything else, and without the answer: were it only given when no cross is wrong, it would tell for free that none is. */
+function reminder() {
+  const n = G.n, sees = (p, i) => { const y = p / n | 0, x = p % n, Y = i / n | 0, X = i % n; return Y === y || X === x || G.r[i] === G.r[p] || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2; };
+  for (let p = 0; p < G.st.length; p++) if (G.st[p] === FOUND) { const cells = [...G.st.keys()].filter(i => (!G.st[i] || G.st[i] === MAYBE) && sees(p, i)); if (cells.length) return { kind: 'mark', tech: 'seen-by-pepper', cells, why: [p], text: 'Pepper is already napping here, so these squares are ruled out.' }; }
+  return null;
+}
 function nextHint(teach) {
-  const st = nextStep({ n: G.n, r: G.r, s: G.s, state: G.st.map(v => v === MAYBE ? 0 : v) }); if (!st) return null; st.why ||= [];
+  const st = (!teach && !freeHint() && reminder()) || nextStep({ n: G.n, r: G.r, s: G.s, state: G.st.map(v => v === MAYBE ? 0 : v) }); if (!st) return null; st.why ||= [];
   if (st.kind === 'fix') {
     if (teach) { st.cells = st.cells.slice(0, 1); st.text = 'This cross is in the wrong place. Clear it.'; }
     else { const y = st.cells[0] / G.n | 0; st.cells = [...Array(G.n).keys()].map(x => y * G.n + x).filter(i => G.st[i] === CROSS && !G.bad[i]); st.text = 'One of the crosses in this row is wrong. Clear them and look again.'; } // the row only: naming the square would give Pepper away
