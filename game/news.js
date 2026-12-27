@@ -3,8 +3,13 @@
 const $ = id => document.getElementById(id);
 
 /* What each version brought, newest first. For a new version, add an entry on top: the button is what "try it" presses on the
-   home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper. */
+   home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper.
+   Something that is still being made has `soon: true` and no button: its pic is a wide file in art/, and it can only be looked at. */
 export const NEWS = [
+  { v: '1.20.1', title: 'Psst, a sneak peek', items: [
+    { soon: true, name: 'I’m redecorating', text: 'A big new look, with me on every page. Your levels, cards and streak all come along.', color: '#f7b32f', pic: 'soon-look.webp' },
+    { soon: true, name: 'Pick your own board', text: 'The new one is easier to see, also if you’re color-blind. Or choose another style you like better.', color: '#7ed6a5', pic: 'soon-boards.webp' },
+    { soon: true, name: 'New cards and outfits', text: 'Packs to tear open, and I dress up now. If you’re very lucky, there’s an outfit inside.', color: '#9db6f7', pic: 'soon-cards.webp' }] },
   { v: '1.20.0', title: 'Bring your friends!', items: [
     { name: 'Friends', text: 'Send your link, or ask by nickname. Once you both say yes, you get a leaderboard of your own.', go: 'Find my friends', button: 'bLead', color: '#f7aecb', pic: 'party.webp' }] },
   { v: '1.16.0', title: 'No peeking!', items: [
@@ -24,8 +29,8 @@ export const NEWS = [
 ];
 const MOST = 4; // more than this and the letter gets long
 const newer = (a, b) => { const x = a.split('.'), y = b.split('.'); for (let i = 0; i < 3; i++) if (+x[i] !== +y[i]) return (+x[i] || 0) > (+y[i] || 0); return false; };
-/** The news since `seen`, as one letter, or null. Somebody who has been away for several versions gets the newest things first. */
-export function since(seen, list = NEWS) { const l = list.filter(n => newer(n.v, seen || '0')); return l.length ? { title: l[0].title, items: l.flatMap(n => n.items).slice(0, MOST) } : null; }
+/** The news since `seen`, as one letter, or null. Somebody who has been away for several versions gets the newest things first. What is still coming never pushes out something they can use. */
+export function since(seen, list = NEWS) { const l = list.filter(n => newer(n.v, seen || '0')), all = l.flatMap(n => n.items); return l.length ? { title: l[0].title, items: [...all.filter(i => i.soon), ...all.filter(i => !i.soon).slice(0, MOST)] } : null; }
 
 const toes = '<ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5" transform="rotate(-23 -17 -5)"/><ellipse cx="-6.500" cy="-15" rx="5.5" ry="8" transform="rotate(-6 -6.5 -15)"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8" transform="rotate(6 6.5 -15)"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5" transform="rotate(23 17 -5)"/>';
 const paw = (x, y, k, fill = '#24121f', r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})" fill="${fill}">${toes}</g>`;
@@ -174,8 +179,8 @@ export function news(ctx, { title, items }, how) {
   deliver(ctx, {
     ...how, label: 'Open the letter from Pepper', call: ['You have mail.', 'Open it.<br>My mouth is full.'],
     letter: [
-      `<h2 id="awh" tabindex="-1" autofocus>${esc(title)}</h2><p>You nap, I work. ${items.length === 1 ? 'Tap it and try it.' : 'Tap one and try it.'}</p>`,
-      `<ul class="a-news">${items.map((it, i) => `<li style="--r:${[-.8, .7, -.5][i % 3]}deg"><button class="a-item" data-go="${esc(it.button)}" style="--f:${esc(it.color)}">${picture(it.pic || '')}<span><b>${esc(it.name)}</b>${esc(it.text)}</span><span class="a-tag">${esc(it.go)}</span></button></li>`).join('')}</ul>`,
+      `<h2 id="awh" tabindex="-1" autofocus>${esc(title)}</h2><p>${items.every(i => i.soon) ? 'I’m still working on these, so for now you can only look.' : items[0].soon ? 'You nap, I work. First what’s coming, then what you can try today.' : items.length === 1 ? 'You nap, I work. Tap it and try it.' : 'You nap, I work. Tap one and try it.'}</p>`,
+      `<ul class="a-news">${items.map((it, i) => it.soon ? `<li style="--r:${[-.8, .7, -.5][i % 3]}deg"><div class="a-item a-soon" style="--f:${esc(it.color)}">${picture(it.pic)}<span><b>${esc(it.name)}</b>${esc(it.text)}</span><span class="a-tag">Coming soon</span></div></li>` : `<li style="--r:${[-.8, .7, -.5][i % 3]}deg"><button class="a-item" data-go="${esc(it.button)}" style="--f:${esc(it.color)}">${picture(it.pic || '')}<span><b>${esc(it.name)}</b>${esc(it.text)}</span><span class="a-tag">${esc(it.go)}</span></button></li>`).join('')}</ul>`,
       `${sign}<button class="btn" data-go="home">Thanks, Pepper</button>`]
   });
 }
