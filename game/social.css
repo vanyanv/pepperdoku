@@ -128,6 +128,7 @@ button.acchead{display:block;width:100%}
 .split>.num{z-index:3;left:calc(50% - 30cqw);width:60cqw;top:calc(50% - 9cqh);height:18cqh}
 
 /* The tour */
+.mx #home:not([hidden]) #tour .slab>*{animation:none} /* the depth of a swiped poster (motion.css) took hold of the tour's words, too, and pushed them out on the left */
 #home #tour .slab{padding-right:16px;padding-bottom:calc(var(--nav) + var(--sb) + var(--act) + 6px);z-index:4}#tour .slab b{width:calc(100% - 124px)}#tour .acts{z-index:5}
 .pips2{position:absolute;right:16px;bottom:calc(var(--slab) - 38px);display:flex;gap:5px;z-index:5}.pips2 i{width:13px;height:13px;border:2px solid var(--paper)}.pips2 i.on{background:var(--marigold);border-color:var(--marigold)}
 .touring #letterTab,.touring #more{display:none}
