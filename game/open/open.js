@@ -206,7 +206,8 @@ if(kind===1){const[a,b]=WRAP[r];x.fillStyle=a;x.fillRect(0,0,500,700);if(r===7)f
 else{x.fillStyle='#000';x.fillRect(0,0,500,700);x.fillStyle='#fff';for(let j=0;j<9;j++)for(let i=0;i<6;i++)paw(40+i*92+(j%2)*46-20,40+j*80,30,(i*5+j*3)%4*.25-.35)}return o}
 /* fewer dots when frames get slow: the picture stays, and so does the pace. by: that part of the way in a 60th of a second, the same on every screen */
 const pace=pacer('gl','fx');let then=0,step=1;const by=f=>1-(1-f)**step;
-function draw(now){pace.frame(now,'gl');const gap=now-then;then=now;step=gap<200?gap*.06:1;const d=pace.dots('gl'),w=Math.round(S.cw*1.17*d),h=Math.round(S.cw*1.638*d);/* as in open.css */if(!w)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+const room=()=>{const d=pace.dots('gl'),w=Math.round(S.cw*1.17*d),h=Math.round(S.cw*1.638*d);/* as in open.css */if(w&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}return w};
+function draw(now){pace.frame(now,'gl');const gap=now-then;then=now;step=gap<200?gap*.06:1;if(!room())return;const w=cv.width,h=cv.height;
 const t=now/1000;if(!drag&&!calm)kt=[Math.sin(t*.9)*.62,Math.sin(t*.63+1)*.5];for(const i of[0,1])k[i]+=(kt[i]-k[i])*by(drag?.22:.06);frost+=(frostTo-frost)*by(.09);if(frostTo===0&&frost<.01)frost=0;
 cv.style.transform=`rotateX(${-k[1]*13}deg) rotateY(${k[0]*17}deg)`;G.viewport(0,0,w,h);const o=cur.o,v=o.v&&o.v.readyState>=2&&!o.v.paused;[o.B,o.F,o.T,v?o.V:blank,zt,ct].forEach((x,i)=>{G.activeTexture(G.TEXTURE0+i);G.bindTexture(G.TEXTURE_2D,x)});
 if(v){G.activeTexture(G.TEXTURE3);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(fresh(o)){G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,o.v)}}
@@ -499,7 +500,7 @@ const go=()=>{if(S.go)return;S.go=1;S.gt=0;S.auto=0;S.p=1;buzz([20,30,50]);say(S
 async function begin(p,hand){const me=++run;left=false;up=true;AC?.resume?.();hush();N?.purr.stop();N=null;S.s?.stop();bits.length=0;big();shiny=false;ink(p.ink);resetBg(p);cur=null;slam.an?.cancel();stage('fx');say(p.name,'');bar();mode='';
 Object.assign(S,{p0:p,hand,i:-1,t:0,p:0,go:0,gt:0,x:0,sh:0,auto:0,at:0,adown:0,idle:0,used:0,s:null,glow:hex(GLOW[rank(hand.at(-1))]),fan:0,in:0});
 await new Promise(r=>requestAnimationFrame(r));if(me!==run)return;tell('playing');if(!FX||!init())return leave();
-let ar;try{ar=await late(covers(p),1500)}catch{return me===run&&leave()}if(me!==run)return;S.ar=ar;for(const c of hand)load(c).catch(()=>{});dark().catch(()=>dark.lost());FX.same('pack','p'+p.i);size();FX.begin();FX.end();S.b=box0();
+let ar;try{ar=await late(covers(p),1500)}catch{return me===run&&leave()}if(me!==run)return;S.ar=ar;for(const c of hand)load(c).catch(()=>{});dark().catch(()=>dark.lost());FX.same('pack','p'+p.i);size();room();/* before anything moves, not when the first card turns */FX.begin();FX.end();S.b=box0();
 if(calm){say(p.name,SC[p.i].verb);bar(['Open it',()=>one(0)],['Skip',leave]);mode='still';loopFx();return}
 SC[p.i].init();say(p.name,SC[p.i].say);bar(['Do it for me',()=>{if(S.go||S.auto)return;SC[p.i].up?.();S.auto=1;S.at=0;S.adown=0}],['Skip',leave]);mode='scene';SND.whoosh();loopFx()}
 /* one clock for all of it */
