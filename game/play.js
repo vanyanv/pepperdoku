@@ -36,7 +36,9 @@ play.style.setProperty('--paw', `url("data:image/svg+xml,${encodeURIComponent(`<
 let G = null, n = 0, cells = [], shown = [], patch = []; // shown: the class each square has now, so an unchanged one is never touched
 let mode = 'cross', cur = 0, lesson = 0, slipped = false, readyAt = 0, geo = { x: 0, y: 0, w: 1 }, wearing = '';
 const over = () => !G || G !== E.G || !!G.won || !!G.lost, rushing = () => !!E.R;
-const say = (t, loud) => { if (msg.textContent !== t) msg.textContent = t; msg.className = `${loud ? 'loud' : ''}${t.length > 58 ? ' long' : ''}`; };
+let sayT = 0; const say = (t, loud) => { clearTimeout(sayT); if (msg.textContent !== t) msg.textContent = t; msg.className = `${loud ? 'loud' : ''}${t.length > 58 ? ' long' : ''}`; };
+/** The same two frames later. Setting type is the dearest thing a move does, and what the finger asked for goes first. The last words win, whichever way they came. */
+const saySoon = (t, loud) => { clearTimeout(sayT); sayT = wait(() => say(t, loud), 16); };
 const row = i => i / n | 0, col = i => i % n;
 
 const classOf = (i, st = G.st[i]) => `c k${patch[i]}${st === CROSS ? G.bad[i] ? ' x no' : ' x' : st === PEPPER ? ' p' : st === MAYBE ? ' m' : ''}`;
@@ -145,7 +147,7 @@ let hinting = false; const spoken = msg.parentNode.appendChild(Object.assign(doc
 /** For ears only: what a glance at the board already tells. */
 let asideT = 0; const aside = t => { clearTimeout(asideT); asideT = wait(() => { spoken.textContent = t; }, 90); }; // in a frame of its own: setting type is the dearest thing a move does
 function onHint(h) {
-  if (!G) return; if (!h) { if (!hinting) return; hinting = false; plain(); const had = bars[0].contains(document.activeElement); hintbar(false); if (had) $('#hint').focus({ preventScroll: true }); if (!over()) say(left()); return; }
+  if (!G) return; if (!h) { if (!hinting) return; hinting = false; plain(); const had = bars[0].contains(document.activeElement); hintbar(false); if (had) wait(() => { if (!hinting && ui.cur === play && !play.inert && (document.activeElement === document.body || bars[0].contains(document.activeElement))) $('#hint').focus({ preventScroll: true }); }, 60); /* not inside the tap: moving the focus makes the browser work out the whole board at once */ if (!over()) saySoon(left()); return; }
   hinting = true; const t = new Set(h.cells), w = new Set(h.why); wait(() => { if (hinting && G.hint === h) light(i => t.has(i) ? ` tgt${h.kind === 'place' ? ' gp' : h.kind === 'mark' ? ' gx' : ''}` : w.has(i) ? '' : ' dim'); }, 16); // the words first, the squares one frame later: both at once are too much for one
   say(h.text, true); aside(where(h.cells)); hintbar(true); wait(() => { if (hinting) $('#doit').focus({ preventScroll: true }); }, 60); audio.play('hint'); ui.feel('light');
 }
@@ -298,7 +300,7 @@ E.on('found', i => {
 E.on('slip', onSlip);
 E.on('hint', onHint);
 E.on('tools', () => { if (G && G === E.G) { if (hinting) wait(tools, 60); else tools(); found(); lives(); } }); // a hint covers the tools: their new numbers get a frame of their own
-E.on('say', t => { if (G && ui.cur === play && !coached) say(t, true); });
+E.on('say', t => { if (G && ui.cur === play && !coached) saySoon(t, true); });
 E.on('second', () => { if (ui.cur === play && !over()) time(); });
 /** An open hint and the marks of a wrong guess end with their board, or the next board would think they are still there. */
 const shut = () => { letGo(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
