@@ -7,9 +7,9 @@ import { E } from './engine.js';
 import * as ui from './ui.js';
 import { awake, mine, rig } from './alive.js';
 import { enter, home } from './arrive.js';
-import { hop, land, sew } from './sewn.js';
+import { hop, land } from './sewn.js';
 import { dress, ended, sheet } from './prize.js';
-import { $$, fx, later } from './moves.js';
+import { $$, fx } from './moves.js';
 const { calm, moves } = ui;
 
 Object.assign(moves, { enter, land, hop, ended, dress, sheet, set });
@@ -19,6 +19,5 @@ function set(on = !calm.matches) {
   if (on) { home(); rig.mount(mine()); awake(); } else { rig.stop(); fx.clear(); $$('.fit,.pep,.cat').forEach(e => { e.style.translate = ''; }); }
 }
 E.on('start', () => { if (moves.on && ui.cur.id === 'play') queueMicrotask(() => rig.mount(mine())); });
-E.on('rushclear', () => later(sew, 0));
 calm.addEventListener?.('change', () => set());
 set();
