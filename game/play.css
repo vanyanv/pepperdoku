@@ -70,16 +70,19 @@
 .c.p::before{background:var(--hd) center/100% 100% no-repeat}
 [data-b=c] .c.p{outline:0;z-index:3}
 .c.m.m.m.m::after,.c.gm.gm.gm::after{clip-path:none}.c.m::after,#press.gm::after,.c.gm::after{background:var(--paw) center/66% no-repeat}
-/* Sewn boards: a cross is a white stitch on the fabric, and Pepper lies on a round patch of it. */
+/* Sewn boards: a cross is a white stitch on the fabric, and Pepper lies on a round patch of it. The cross is two cut-out shapes, a dark
+   one under a white one: a picture in every square takes twice as long to paint, which a hint on a big board can't afford. */
 .sewn #board{background:#2a1524;outline-color:#2a1524}
-.sewn .c.x:not(.no):not(.bad)::after,.sewn #pop.x:not(.no){clip-path:none;background:var(--sewnx) center/70% no-repeat}
+.sewn .c{--x:polygon(28.43% 36.64%,26.73% 32.53%,28.43% 28.43%,32.53% 26.73%,36.64% 28.43%,50% 41.8%,63.36% 28.43%,67.47% 26.73%,71.57% 28.43%,73.27% 32.53%,71.57% 36.64%,58.2% 50%,71.57% 63.36%,73.27% 67.47%,71.57% 71.57%,67.47% 73.27%,63.36% 71.57%,50% 58.2%,36.64% 71.57%,32.53% 73.27%,28.43% 71.57%,26.73% 67.47%,28.43% 63.36%,41.8% 50%);--y:polygon(25.11% 39.96%,22.03% 32.53%,25.11% 25.11%,32.53% 22.03%,39.96% 25.11%,50% 35.15%,60.04% 25.11%,67.47% 22.03%,74.89% 25.11%,77.97% 32.53%,74.89% 39.96%,64.85% 50%,74.89% 60.04%,77.97% 67.47%,74.89% 74.89%,67.47% 77.97%,60.04% 74.89%,50% 64.85%,39.96% 74.89%,32.53% 77.97%,25.11% 74.89%,22.03% 67.47%,25.11% 60.04%,35.15% 50%)}
+.sewn .c.x:not(.no):not(.bad)::before{inset:0;background:#2a1524;clip-path:var(--y)}
+.sewn #pop.x:not(.no){clip-path:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg opacity='1' stroke-linecap='round'%3E%3Cpath d='M10 10l20 20M30 10L10 30' stroke='%232a1524' stroke-width='12'/%3E%3Cpath d='M10 10l20 20M30 10L10 30' stroke='%23fff' stroke-width='6.6'/%3E%3C/g%3E%3C/svg%3E") center/70% no-repeat}
 .sewn .c.p{outline:0;background:none}.sewn .c.p::before{z-index:1}.sewn .c.p::after{inset:7%;border-radius:17%;clip-path:none;background:var(--h)}
 .sewn #lens .c.p{background:var(--h)}
 .sewn #lens .c.x:not(.no){background:var(--c)}
 /* What a hint, a wrong guess or the first lesson points at. The rest steps back. */
 .c.dim:not(.p):not(.x):not(.m):not(.no)::after{background:var(--paper);opacity:.8;clip-path:none}
 .c.dim.m{background:rgba(255,255,255,.8)}[data-b=c] .c.dim.m{background:rgba(15,13,14,.74)}
-.c.dim.x::after{opacity:.3}.c.dim.m::after{opacity:.3}
+.c.dim.x::after{opacity:.3}.sewn .c.dim.x:not(.no):not(.bad)::before{opacity:.3}.c.dim.m::after{opacity:.3}
 [data-b=a] .c.dim.x:not(.no),[data-b=b] .c.dim.x:not(.no),.sewn .c.dim.x:not(.no){background:var(--f)}
 [data-b=c] .c.dim:not(.p):not(.x):not(.m)::after{background:var(--k);opacity:.74}
 [data-b=c] .c.dim.p:not(.no):not(.bad)::after{clip-path:none;background:var(--k);opacity:.5}

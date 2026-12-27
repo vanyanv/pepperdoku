@@ -30,7 +30,6 @@ play.innerHTML = `<div class="desk">
 const [board, box, press, pop, lens, msg, foundEl, watch, timeEl, livesEl, nameEl, stamp, artEl, linesEl] = ['board', 'cells', 'press', 'pop', 'lens', 'msg', 'found', 'watch', 'time', 'lives', 'name', 'stamp', 'art', 'lines'].map(id => $('#' + id));
 const panes = [...lens.children], modes = [...play.querySelectorAll('#mode button')];
 
-play.style.setProperty('--sewnx', `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M10 10l20 20M30 10L10 30" stroke="#2a1524" stroke-width="12" stroke-linecap="round"/><path d="M10 10l20 20M30 10L10 30" stroke="#fff" stroke-width="6.6" stroke-linecap="round"/></svg>')}")`);
 play.style.setProperty('--paw', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 42 38"><path fill="#0f0d0e" stroke="#fff" stroke-width="5" paint-order="stroke" d="${PAWS}"/></svg>`)}")`);
 
 /* ---------- the state of the picture ---------- */
