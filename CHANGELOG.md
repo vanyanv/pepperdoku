@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## Next
+- All packs stand in one grid, by price, with how many of their cards you have. A tap zooms in on one, and "All packs" zooms back out.
+- The X on a pack leads back to the card, album page or outfit you came from.
+
 ## 2.0.1 (2026-12-27)
 - A double tap places Pepper again. It is one step for Undo.
 - Sliding across squares crosses them off in every mode, also when the slide starts on Pepper or after a short wait.
