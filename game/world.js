@@ -3,26 +3,28 @@
 // own with only its own effects in it, so it is ready soon and costs little. The numbers are those of the cards thread's list.json:
 // `world` is the place (0: none, she stands on flat ink), `fx` how her clothes move, `glow` the color of her light.
 
-/** Small shapes and noises. t is the time, k how the card is tilted. */
+import { pacer } from './pace.js';
+
+/** Small shapes and noises. t is the time, k how the card is tilted. Most cells of a pattern are empty: those are left at once. */
 export const SHAPES = `float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec2 h2(vec2 p){float n=h1(p);return vec2(n,h1(p+n+3.1));}
 vec3 hue(float x){return .55+.45*cos(6.2832*(x+vec3(0.,.33,.67)));}
-float spark(vec2 p,float s){vec2 g=floor(p*s),f=fract(p*s)-.5;vec2 h=h2(g);f-=(h-.5)*.7;float on=pow(max(0.,sin(h.x*40.+dot(k,vec2(9.,7.))*(h.y+.4)+t*.7)),18.);float d=length(f);return on*(smoothstep(.16,0.,d)+.8*smoothstep(.45,0.,abs(f.x)+abs(f.y)*9.)+.8*smoothstep(.45,0.,abs(f.y)+abs(f.x)*9.))*step(.45,h.y);}
-float flakes(vec2 p,float s,float v){p.x+=sin(p.y*3.+t*.6)*.03;p.y-=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);f-=(h-.5)*.6;return smoothstep(.02+.09*h.x,0.,length(f))*step(.62,h.y);}
+float spark(vec2 p,float s){vec2 g=floor(p*s),f=fract(p*s)-.5;vec2 h=h2(g);if(h.y<.45)return 0.;f-=(h-.5)*.7;float on=pow(max(0.,sin(h.x*40.+dot(k,vec2(9.,7.))*(h.y+.4)+t*.7)),18.);if(on<.001)return 0.;float d=length(f);return on*(smoothstep(.16,0.,d)+.8*smoothstep(.45,0.,abs(f.x)+abs(f.y)*9.)+.8*smoothstep(.45,0.,abs(f.y)+abs(f.x)*9.))*step(.45,h.y);}
+float flakes(vec2 p,float s,float v){p.x+=sin(p.y*3.+t*.6)*.03;p.y-=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);if(h.y<.62)return 0.;f-=(h-.5)*.6;return smoothstep(.02+.09*h.x,0.,length(f))*step(.62,h.y);}
 float vn(vec2 p){vec2 g=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(g),h1(g+vec2(1.,0.)),f.x),mix(h1(g+vec2(0.,1.)),h1(g+1.),f.x),f.y);}
-float mots(vec2 p,float s,float v,float sw,float z){p.x+=sin(p.y*4.+t*.8)*sw;p.y+=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);f-=(h-.5)*.6;return smoothstep(z*(.4+h.x),0.,length(f))*step(.55,h.y)*(.6+.4*sin(t*3.+h.x*40.));}
-float petal(vec2 p,float s,float v){p.x+=sin(p.y*3.+t*.7)*.06+t*.03;p.y-=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);f-=(h-.5)*.5;float a=t*(h.x+.4)*2.+h.y*6.;f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;f.y*=1.8+1.2*sin(t*2.+h.x*9.);return smoothstep(.15,.11,length(f))*step(.6,h.y);}
-float ring(vec2 p,float s,float v){p.x+=sin(p.y*5.+t)*.02;p.y+=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);f-=(h-.5)*.45;float R=.1+.14*h.x,d=length(f);return (smoothstep(.03,0.,abs(d-R))*.7+smoothstep(R,0.,d)*.12+smoothstep(.06,0.,length(f+R*.4))*.9)*step(.62,h.y);}
+float mots(vec2 p,float s,float v,float sw,float z){p.x+=sin(p.y*4.+t*.8)*sw;p.y+=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);if(h.y<.55)return 0.;f-=(h-.5)*.6;return smoothstep(z*(.4+h.x),0.,length(f))*step(.55,h.y)*(.6+.4*sin(t*3.+h.x*40.));}
+float petal(vec2 p,float s,float v){p.x+=sin(p.y*3.+t*.7)*.06+t*.03;p.y-=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);if(h.y<.6)return 0.;f-=(h-.5)*.5;float a=t*(h.x+.4)*2.+h.y*6.;f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;f.y*=1.8+1.2*sin(t*2.+h.x*9.);return smoothstep(.15,.11,length(f))*step(.6,h.y);}
+float ring(vec2 p,float s,float v){p.x+=sin(p.y*5.+t)*.02;p.y+=t*v;vec2 g=floor(p*s),f=fract(p*s)-.5,h=h2(g);if(h.y<.62)return 0.;f-=(h-.5)*.45;float R=.1+.14*h.x,d=length(f);return (smoothstep(.03,0.,abs(d-R))*.7+smoothstep(R,0.,d)*.12+smoothstep(.06,0.,length(f+R*.4))*.9)*step(.62,h.y);}
 float bolt(vec2 s,float sd,float x0){float y=s.y;float x=x0+(vn(vec2(y*7.,sd))-.5)*.22*smoothstep(0.,.25,y+.05)+(vn(vec2(y*26.,sd+9.))-.5)*.05;float d=abs(s.x-x);return (.0022/(d+.0006)+smoothstep(.09,0.,d)*.4)*smoothstep(.66,.5,y);}
 float flash(float o){float x=mod(t+o,3.7);return x<.7?pow(1.-x/.7,2.)*(.55+.45*sin(x*60.)):0.;}
 float gold(vec3 b){return clamp((min(b.r,b.g*1.25)-b.b)*2.2-.25,0.,1.);}
 float cape(vec2 u,float x0,float x1){return smoothstep(x0,x1,abs(u.x-.5));}`;
-const MORE = `float fire(vec2 s,float h){float y=max(0.,.86-s.y);float n=vn(vec2(s.x*8.+sin(s.y*7.+t*1.3)*.45,s.y*4.2+t*1.9))*.6+vn(vec2(s.x*19.+sin(s.y*13.-t*2.)*.3,s.y*8.+t*3.3))*.4;float d=vn(vec2(s.x*38.,s.y*17.+t*5.));return clamp((n-.5)*2.5+(d-.5)*.55+.66-y/h,0.,1.);}
+const MORE = `float fire(vec2 s,float h){float y=max(0.,.86-s.y);if(y>h*2.19)return 0.;float n=vn(vec2(s.x*8.+sin(s.y*7.+t*1.3)*.45,s.y*4.2+t*1.9))*.6+vn(vec2(s.x*19.+sin(s.y*13.-t*2.)*.3,s.y*8.+t*3.3))*.4;float d=vn(vec2(s.x*38.,s.y*17.+t*5.));return clamp((n-.5)*2.5+(d-.5)*.55+.66-y/h,0.,1.);}
 float fl(float f){return smoothstep(.03,.2,f);}
 vec3 heat(float f){return f<.45?mix(vec3(.62,.04,.01),vec3(1.,.36,.03),f/.45):mix(vec3(1.,.36,.03),vec3(1.,.93,.5),(f-.45)/.4);}
 float fan(vec2 e,float n,float v){float a=atan(e.y,e.x);return pow(.5+.5*sin(a*n+t*v),5.);}
 float cone(vec2 s,vec2 o,float a,float w){vec2 e=s-o;float d=atan(e.x,abs(e.y))-a;return smoothstep(w,0.,abs(d))*smoothstep(1.15,.1,length(e));}
-float wing(vec2 s,float n,float v){vec2 g=vec2(s.x*n,s.y*n+t*v*n);vec2 i=floor(g),p=fract(g)-.5;float h=h1(i+3.);p+=vec2(sin(t*.9+h*20.),cos(t*.7+h*31.))*.2;p.x=abs(p.x)/(.3+.7*abs(sin(t*7.+h*9.)));float d=min(length((p-vec2(.09,-.05))*vec2(1.,1.3))-.085,length(p-vec2(.07,.06))-.055);return smoothstep(.02,-.02,d)*step(.6,h);}
+float wing(vec2 s,float n,float v){vec2 g=vec2(s.x*n,s.y*n+t*v*n);vec2 i=floor(g),p=fract(g)-.5;float h=h1(i+3.);if(h<.6)return 0.;p+=vec2(sin(t*.9+h*20.),cos(t*.7+h*31.))*.2;p.x=abs(p.x)/(.3+.7*abs(sin(t*7.+h*9.)));float d=min(length((p-vec2(.09,-.05))*vec2(1.,1.3))-.085,length(p-vec2(.07,.06))-.055);return smoothstep(.02,-.02,d)*step(.6,h);}
 float bat(vec2 s,float y,float v,float z){vec2 p=s-vec2(mod(t*v+z,1.5)-.35,y+sin(t*1.3+z*7.)*.03);p/=.06;p.x=abs(p.x);float f=sin(t*9.+z*5.)*.35;float w=smoothstep(.12,.0,abs(p.y+p.x*f)-.32*(1.-p.x)*step(p.x,1.)*(.7+.3*abs(sin(p.x*9.))))*step(p.x,1.);return max(w,smoothstep(.3,.2,length(p)));}`;
 /** The place, around her: b is the painting, o light on top of it. */
 const PLACE = {
@@ -62,22 +64,22 @@ const BEND = {
 const NEAR = {
   1: `float f=fire(vec2(s.x+3.,s.y),.2*(.5+abs(u.x-.5)*1.6));return vec4(heat(f),1.)*fl(f)*.85;`,
   2: `float f=min(1.,flakes(s+7.,5.,.13))*(.3+.7*fc2);return vec4(f)*.9;`,
-  3: `float w=wing(s+9.,5.5,.07)*fc2;return vec4(hue(t*.05+u.y*.4+.5)*.6+.45,1.)*w*.9;`,
+  3: `if(fc2==0.)return vec4(0.);float w=wing(s+9.,5.5,.07)*fc2;return vec4(hue(t*.05+u.y*.4+.5)*.6+.45,1.)*w*.9;`,
   4: `float f=min(1.,mots(s+5.,5.,.05,.05,.05)*1.5);return vec4(1.,.85,.45,1.)*f*.8;`,
-  5: `float f=min(1.,ring(s+2.,5.5,.2))*fc2;return vec4(.8,1.,1.,1.)*f*.75;`,
+  5: `if(fc2==0.)return vec4(0.);float f=min(1.,ring(s+2.,5.5,.2))*fc2;return vec4(.8,1.,1.,1.)*f*.75;`,
   6: `float f=fire(s+vec2(3.,0.),.13);return vec4(heat(f),1.)*fl(f)*.7;`,
   7: `float f=min(1.,flakes(s+7.,5.,.13))*(.3+.7*fc2);return vec4(f)*.9;`,
-  8: `float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(.9,.1,.14),1.)*f*.9;`,
+  8: `if(fc2==0.)return vec4(0.);float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(.9,.1,.14),1.)*f*.9;`,
   9: `float f=min(1.,mots(s+5.,5.,.05,.05,.05)*1.5);return vec4(1.,.85,.45,1.)*f*.8;`,
   10: `float f=bat(s*.55,.42,.1,.4);return vec4(.05,.02,.12,1.)*f;`,
-  13: `float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(1.,.72,.84),1.)*f*.9;`,
-  14: `float f=petal(s+2.,8.,.18)*fc2;return vec4(hue(h1(floor(s*4.)))*.7+.35,1.)*f*.9;`,
+  13: `if(fc2==0.)return vec4(0.);float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(1.,.72,.84),1.)*f*.9;`,
+  14: `if(fc2==0.)return vec4(0.);float f=petal(s+2.,8.,.18)*fc2;return vec4(hue(h1(floor(s*4.)))*.7+.35,1.)*f*.9;`,
   15: `if(u.x<.4){float f=fire(s+vec2(3.,0.),.13);return vec4(heat(f),1.)*fl(f)*.7;}`,
-  17: `float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(.9,.1,.14),1.)*f*.9;`,
-  18: `float f=petal(s+2.,8.,.18)*fc2;return vec4(hue(h1(floor(s*4.)))*.7+.35,1.)*f*.9;`,
+  17: `if(fc2==0.)return vec4(0.);float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(.9,.1,.14),1.)*f*.9;`,
+  18: `if(fc2==0.)return vec4(0.);float f=petal(s+2.,8.,.18)*fc2;return vec4(hue(h1(floor(s*4.)))*.7+.35,1.)*f*.9;`,
   19: `float f=min(1.,mots(s+5.,5.,.05,.05,.05)*1.5);return vec4(1.,.85,.45,1.)*f*.8;`,
   21: `float f=fire(s+vec2(3.,0.),.2*(.5+abs(u.x-.5)*1.6));return vec4(mix(vec3(.4,.05,.9),vec3(.9,.6,1.),f),1.)*fl(f)*.75;`,
-  23: `float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(1.,.8,.25),1.)*f*.9;`,
+  23: `if(fc2==0.)return vec4(0.);float f=petal(s+2.,6.5,.17)*fc2;return vec4(vec3(1.,.8,.25),1.)*f*.9;`,
   24: `float f=min(1.,flakes(s+7.,5.,.13))*(.3+.7*fc2);return vec4(f)*.9;`,
 };
 /** How her clothes move. */
@@ -133,31 +135,42 @@ vec3 place(vec2 u,vec3 b){vec2 s=u*vec2(.75,1.);vec2 e=s-vec2(.375,.45);float l=
 vec4 near(vec2 u){vec2 s=u*vec2(.75,1.);float fc2=smoothstep(.24,.33,length((u-vec2(.5,.4))*vec2(.75,1.)));${NEAR[w] || ''}return vec4(0.);}` : ''}`;
 /** Where her picture l/o_<id>-f.webp has the point u of the space the effects were made in. */
 export const HER = 'vec4 her(vec2 u){return texture2D(F,(u-.5)*1.22+vec2(.5,.5956));}';
-/** The light around her, for legendary and better. o: how rare, 3 to 5 (2: a trace). */
-export const AURA = o => o < 2 ? '' : `float aura(vec2 u,float a){float g=0.;for(int i=0;i<7;i++){float n=float(i)*.8976;vec2 o=vec2(cos(n),sin(n));g+=her(u+o*.026).a+her(u+o*.06).a*.7;}return pow(g/11.9,1.25)*(1.-a)*(.95+.3*sin(t*1.9));}
+/** The light around her, for legendary and better. o: how rare, 3 to 5 (2: a trace). Her outline, made soft, is in V: see light(). */
+export const AURA = o => o < 2 ? '' : `float aura(vec2 u,float a){return a<1.?pow(texture2D(V,(u+.1)/1.2).a,1.25)*(1.-a)*(.95+.3*sin(t*1.9)):0.;}
 vec3 halo(vec2 u){return ${o > 3 ? `mix(gc,hue(u.x*.8+u.y*.6-t*.16)*.7+.35,${o > 4 ? '.55' : '.28'})` : 'gc'};}`;
+/** Her outline made soft takes 14 looks at her picture for every dot. It never changes, so it is made once, small, and kept as a picture.
+ *  lamp(g) starts building the program for it, light(g, F, at) makes the picture. at: where F has the point u, as in HER: u * at.xy + at.zw. */
+const lamps = new WeakMap(), LAMP = `precision highp float;varying vec2 q;uniform sampler2D F;uniform vec4 h;void main(){vec2 u=q*1.2-.1;float g=0.;for(int i=0;i<7;i++){float n=float(i)*.8976;vec2 o=vec2(cos(n),sin(n));g+=texture2D(F,(u+o*.026)*h.xy+h.zw).a+texture2D(F,(u+o*.06)*h.xy+h.zw).a*.7;}gl_FragColor=vec4(g/11.9);}`;
+const link = (g, vs, fs) => { const P = g.createProgram(); for (const [type, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const o = g.createShader(type); g.shaderSource(o, s); g.compileShader(o); g.attachShader(P, o); g.deleteShader(o); } g.bindAttribLocation(P, 0, 'p'); g.linkProgram(P); return P; };
+export const lamp = g => { let P = lamps.get(g); if (!P) lamps.set(g, P = link(g, 'attribute vec2 p;varying vec2 q;void main(){q=p*.5+.5;gl_Position=vec4(p,0,1);}', LAMP)); return P; };
+export function light(g, F, at = [1.22, 1.22, -.11, -.0144]) {
+  const P = lamp(g), x = g.createTexture(), b = g.createFramebuffer(), W = 384, H = 512; g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, x); smooth(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, W, H, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+  g.bindFramebuffer(g.FRAMEBUFFER, b); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, x, 0); g.bindTexture(g.TEXTURE_2D, F); g.useProgram(P); g.uniform1i(g.getUniformLocation(P, 'F'), 3); g.uniform4fv(g.getUniformLocation(P, 'h'), at); g.viewport(0, 0, W, H); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+  g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(b); g.viewport(0, 0, g.canvas.width, g.canvas.height); return x;
+}
+const smooth = g => { for (const [a, b] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, a, b); };
 export const VS = 'attribute vec2 p;varying vec2 cc0;void main(){cc0=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}';
 
 /* ---------- one living picture on the page: on a card, or on what she wears in the wardrobe ---------- */
 // There is never more than one, and it gives the graphics memory back soon after the last one. What it covers is complete without it,
 // so whenever it can't be drawn, or shouldn't move, nobody misses anything.
-const HEAD = 'precision highp float;varying vec2 cc0;uniform sampler2D B,F;uniform vec2 k;uniform float t;';
+const HEAD = 'precision highp float;varying vec2 cc0;uniform sampler2D B,F,V;uniform vec2 k;uniform float t;';
 /** On a card. The canvas is 1.24 x 1.18 frames large. p: 0 to 1 over the frame. She may step out of it on three sides. */
 const CARD = (t, o) => `${HEAD}${SHAPES}${HER}${outfit(t)}${AURA(o)}
 void main(){vec2 p=cc0*vec2(1.24,1.18)-vec2(.12,.14),a=p*.87+vec2(.065,0.),uf=((a-.5)/.93+vec2(0.,.04))*.8+.5-k*vec2(.03,.026);float in_=step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.);
-uf=sway(uf);vec4 f=her(uf)*step(p.y,1.);f.rgb=cloth(uf,f);vec3 au=vec3(0.);${o > 1 ? 'float ag=aura(uf,f.a);vec2 q=min(cc0,1.-cc0);ag*=smoothstep(0.,.07,min(q.x,q.y))*step(p.y,1.);au=halo(uf)*ag;' : 'float ag=0.;'}
+uf=sway(uf);vec4 f=her(uf)*step(p.y,1.);if(f.a>0.)f.rgb=cloth(uf,f);vec3 au=vec3(0.);${o > 1 ? 'float ag=aura(uf,f.a);vec2 q=min(cc0,1.-cc0);ag*=smoothstep(0.,.07,min(q.x,q.y))*step(p.y,1.);au=halo(uf)*ag;' : 'float ag=0.;'}
 if(in_<.5){gl_FragColor=f+vec4(au,ag*.75)*.8;return;}
-vec2 ub=clamp(a+k*vec2(.026,.022),0.,1.);vec3 b=place(ub,texture2D(B,bend(ub)).rgb);float sh=her(uf+vec2(-.012,-.02)-k*.02).a*(1.-f.a);b*=1.-.42*sh;b+=.6*spark(p*vec2(.75,1.),16.)*(1.-f.a);
-${o > 3 ? 'b+=au/max(ag,.001)*(pow(.5+.5*sin(atan(uf.y-.6,(uf.x-.5)*.75)*9.+t*.5),4.)*.16+mots(uf*vec2(.75,1.),11.,.07,.05,.07)*.9)*.35*(1.-f.a);' : ''}
+vec3 b=vec3(0.);if(f.a<.999){vec2 ub=clamp(a+k*vec2(.026,.022),0.,1.);b=place(ub,texture2D(B,bend(ub)).rgb);float sh=her(uf+vec2(-.012,-.02)-k*.02).a*(1.-f.a);b*=1.-.42*sh;b+=.6*spark(p*vec2(.75,1.),16.)*(1.-f.a);
+${o > 3 ? 'b+=au/max(ag,.001)*(pow(.5+.5*sin(atan(uf.y-.6,(uf.x-.5)*.75)*9.+t*.5),4.)*.16+mots(uf*vec2(.75,1.),11.,.07,.05,.07)*.9)*.35*(1.-f.a);' : ''}}
 b=1.-(1.-clamp(b,0.,1.))*(1.-clamp(au*1.15,0.,1.));b=b*(1.-f.a)+f.rgb;vec4 n=near(a-k*.05);b=b*(1.-n.a)+n.rgb;gl_FragColor=vec4(clamp(b,0.,1.),1.);}`;
 /** In the wardrobe: only light on top of her picture. The poster behind her keeps its ink. */
 const POSTER = (t, o) => `${HEAD}${SHAPES}vec4 her(vec2 u){return texture2D(F,(u*vec2(1000.,1333.)-vec2(56.,-4.))/vec2(918.,1154.));}${outfit(t)}${AURA(o)}
-void main(){vec2 u=(cc0*vec2(918.,1154.)+vec2(56.,-4.))/vec2(1000.,1333.);vec4 f=her(u);vec3 c=max(cloth(u,f)-f.rgb,0.);float e=smoothstep(0.,.06,min(min(cc0.x,1.-cc0.x),min(cc0.y,1.-cc0.y)));
-vec4 r=vec4(c,0.);${o > 1 ? 'float ag=aura(u,f.a)*e;r+=vec4(halo(u)*ag,ag*.75)*.8;' : ''}${o > 3 ? 'float m=mots(u*vec2(.75,1.),11.,.07,.05,.07)*(1.-f.a)*e;r+=vec4((halo(u)*.5+.5)*m,m);' : ''}
+void main(){vec2 u=(cc0*vec2(918.,1154.)+vec2(56.,-4.))/vec2(1000.,1333.);vec4 f=her(u);vec3 c=f.a>0.?max(cloth(u,f)-f.rgb,0.):vec3(0.);float e=smoothstep(0.,.06,min(min(cc0.x,1.-cc0.x),min(cc0.y,1.-cc0.y)));
+vec4 r=vec4(c,0.);${o > 1 ? 'float ag=aura(u,f.a)*e;r+=vec4(halo(u)*ag,ag*.75)*.8;' : ''}${o > 3 ? 'float m=f.a<1.?mots(u*vec2(.75,1.),11.,.07,.05,.07)*(1.-f.a)*e:0.;r+=vec4((halo(u)*.5+.5)*m,m);' : ''}
 gl_FragColor=min(r,1.);}`;
 
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-let G = null, cv = null, dead = false, now = null, resting = 0, Q = 1; const made = new Map(), pics = new Map();
+let G = null, cv = null, dead = false, now = null, resting = 0; const made = new Map(), pics = new Map();
 function chip() {
   if (G) return true; if (dead) return false; cv = document.createElement('canvas'); cv.className = 'living'; cv.setAttribute('aria-hidden', 'true');
   G = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); if (!G) { dead = true; return false; }
@@ -165,43 +178,58 @@ function chip() {
   G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), G.STATIC_DRAW); G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0); return true;
 }
 /** Gives everything back. */
-function empty() { if (now || !G) return; const g = G; G = null; made.clear(); pics.clear(); cv.width = cv.height = 1; g.getExtension('WEBGL_lose_context')?.loseContext(); cv = null; }
+function empty() { if (now) return; hand?.terminate(); hand = null; waiting.clear(); if (!G) return; const g = G; G = null; made.clear(); pics.clear(); cv.width = cv.height = 1; g.getExtension('WEBGL_lose_context')?.loseContext(); cv = null; }
 /** Waits for a moment when the page has nothing to do: getting ready must not get in the way of a finger. */
 const rest = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30));
 const program = async (key, code) => {
-  if (made.has(key)) { const m = made.get(key); made.delete(key); made.set(key, m); return m; } const g = G, P = g.createProgram(), put = (type, s) => { const o = g.createShader(type); g.shaderSource(o, s); g.compileShader(o); g.attachShader(P, o); g.deleteShader(o); };
-  put(g.VERTEX_SHADER, VS); put(g.FRAGMENT_SHADER, code); g.bindAttribLocation(P, 0, 'p'); g.linkProgram(P); const x = g.getExtension('KHR_parallel_shader_compile');
+  if (made.has(key)) { const m = made.get(key); made.delete(key); made.set(key, m); return m; } const g = G, x = g.getExtension('KHR_parallel_shader_compile'); lamp(g); await rest(); if (G !== g) throw Error('gone'); const P = link(g, VS, code);
+  if (!x) await new Promise(r => setTimeout(r, 400)); // nobody can say when it is done, and asking too early would hold up the page
   for (let i = 0; x && i < 200 && G === g && !g.getProgramParameter(P, x.COMPLETION_STATUS_KHR); i++) await new Promise(r => setTimeout(r, 25)); // built next to the page, not in its way
-  if (G !== g) throw Error('gone'); if (!g.getProgramParameter(P, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(P) || 'no program'); g.useProgram(P); const m = { P, k: g.getUniformLocation(P, 'k'), t: g.getUniformLocation(P, 't') }; g.uniform1i(g.getUniformLocation(P, 'B'), 0); g.uniform1i(g.getUniformLocation(P, 'F'), 1); made.set(key, m); if (made.size > 8) { const [old, q] = made.entries().next().value; made.delete(old); g.deleteProgram(q.P); } return m;
+  if (G !== g) throw Error('gone'); if (!g.getProgramParameter(P, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(P) || 'no program'); g.useProgram(P); const m = { P, k: g.getUniformLocation(P, 'k'), t: g.getUniformLocation(P, 't') }; g.uniform1i(g.getUniformLocation(P, 'B'), 0); g.uniform1i(g.getUniformLocation(P, 'F'), 1); g.uniform1i(g.getUniformLocation(P, 'V'), 2); made.set(key, m); if (made.size > 8) { const [old, q] = made.entries().next().value; made.delete(old); g.deleteProgram(q.P); } return m;
 };
-/** A picture as a texture. w, h: smaller than it is. It is decoded and made smaller away from the page's own thread where that can be done. */
+/** Pictures are decoded, made smaller and cut into strips next to the page (pics.js). Gives null where that can't be done. */
+let hand = null, asked = 0; const waiting = new Map(), STRIP = 240;
+const strips = (blob, w, h) => new Promise(done => {
+  const lost = () => { hand?.terminate(); hand = null; for (const f of waiting.values()) f(null); waiting.clear(); };
+  try {
+    if (!hand) { hand = new Worker('pics.js'); hand.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); f?.(e.data.strips ? e.data : null); }; hand.onerror = lost; }
+    waiting.set(++asked, done); hand.postMessage({ id: asked, blob, w, h, strip: STRIP });
+  } catch { waiting.delete(asked); done(null); }
+});
+/** A picture as a texture. w, h: smaller than it is. It goes to the chip a strip at a time, so that no frame waits for the whole. */
 const texture = async (src, w, h) => {
-  if (pics.has(src)) { const x = pics.get(src); pics.delete(src); pics.set(src, x); return x; } const g = G, r = await fetch(src); if (!r.ok) throw Error(r.status); const blob = await r.blob(); let i;
-  try { i = await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', ...(w && { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }) }); } catch { i = new Image(); const u = i.src = URL.createObjectURL(blob); try { await i.decode(); } finally { URL.revokeObjectURL(u); } }
-  await rest(); if (G !== g) throw Error('gone'); const x = g.createTexture(), bitmap = 'close' in i; g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, x); for (const [a, b] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, a, b);
-  g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !bitmap); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i); i.close?.(); pics.set(src, x); while (pics.size > 6) { const [old, y] = pics.entries().next().value; pics.delete(old); g.deleteTexture(y); } return x;
+  if (pics.has(src)) { const x = pics.get(src); pics.delete(src); pics.set(src, x); return x; } const g = G, r = await fetch(src); if (!r.ok) throw Error(r.status); const blob = await r.blob(), cut = await strips(blob, w, h); let i;
+  if (!cut) { i = new Image(); const u = i.src = URL.createObjectURL(blob); try { await i.decode(); } finally { URL.revokeObjectURL(u); } }
+  await rest(); if (G !== g) throw Error('gone'); const x = g.createTexture(), bind = () => { g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !cut); }; bind(); smooth(g);
+  if (cut) { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, cut.W, cut.H, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const [n, s] of cut.strips.entries()) { await rest(); if (G !== g) throw Error('gone'); bind(); g.texSubImage2D(g.TEXTURE_2D, 0, 0, n * STRIP, g.RGBA, g.UNSIGNED_BYTE, s); s.close(); } }
+  else g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i);
+  pics.set(src, x); while (pics.size > 6) { const [old, y] = pics.entries().next().value; pics.delete(old); g.deleteTexture(y); if (y.glow) g.deleteTexture(y.glow); } return x;
 };
+const pace = pacer('living');
 /**
  * Brings an outfit to life inside `host`: { card: true } on a card's picture, otherwise on the poster in the wardrobe. o: how rare, 0 to 5.
  * It stops by itself when the host leaves the page. Gives back { stop, tilt } or null when there is nothing to move.
  */
 export function live(host, t, { card = false, o = t.kind - 10 } = {}) {
-  now?.stop(); if (!t.world || calm.matches || navigator.connection?.saveData || !chip()) return null; clearTimeout(resting);
-  const id = t.id, g = G, me = { stop, tilt: (x, y) => { hold = x || y ? [x, y] : null; } }; now = me; let hold = null, k = [0, 0], P, tx, on = false, raf = 0, seen = true, last = 0, slow = 0, was = 0, W = 0, H = 0;
+  now?.stop(); if (!t.world || calm.matches || navigator.connection?.saveData || dead) return null; clearTimeout(resting);
+  const id = t.id, me = { stop, tilt: (x, y) => { hold = x || y ? [x, y] : null; } }; now = me; let hold = null, k = [0, 0], g, P, tx, on = false, raf = 0, seen = true, last = 0, W = 0, H = 0;
   const size = new ResizeObserver(([e]) => { W = e.contentRect.width; H = e.contentRect.height; }), eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); });
-  const wake = () => { if (on && !raf && now === me && seen && !document.hidden) { was = 0; raf = requestAnimationFrame(draw); } };
-  function stop() { if (now === me) now = null; cancelAnimationFrame(raf); raf = 0; on = false; size.disconnect(); eye.disconnect(); document.removeEventListener('visibilitychange', wake); host.classList.remove('alive'); if (cv?.parentNode === host) cv.remove(); if (!now) { clearTimeout(resting); resting = setTimeout(empty, 6000); } }
+  const page = host.closest('.scr'), cover = new MutationObserver(() => wake()), away = () => !seen || document.hidden || page?.inert; // under a sheet it stands still
+  const wake = () => { if (on && !raf && now === me && !away()) { raf = requestAnimationFrame(draw); } };
+  function stop() { if (now === me) now = null; cancelAnimationFrame(raf); raf = 0; on = false; size.disconnect(); eye.disconnect(); cover.disconnect(); document.removeEventListener('visibilitychange', wake); host.classList.remove('alive'); if (cv?.parentNode === host) cv.remove(); if (!now) { clearTimeout(resting); resting = setTimeout(empty, 6000); } }
   function draw(n) {
-    raf = 0; if (now !== me) return; if (!host.isConnected || calm.matches) return stop(); if (!seen || document.hidden) return; raf = requestAnimationFrame(draw); if (n - last < 12 || !W) return; // no more than 60 a second
-    if (was && n - was < 200) { slow = slow * .9 + (n - was) * .1; if (slow > 23 && Q > .5) { Q = Math.max(.5, Q - .12); slow = 12; } } was = last = n; // a slow phone gets fewer dots, not fewer pictures
-    const d = Math.min(2, devicePixelRatio || 1) * Q * (card ? 1 : .6), w = Math.max(1, Math.round(W * d)), h = Math.max(1, Math.round(H * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    raf = 0; if (now !== me) return; if (!host.isConnected || calm.matches) return stop(); if (away()) return; raf = requestAnimationFrame(draw); if (n - last < 9 || !W) return; // 120 a second would be twice the work for nothing; 90 and 100 stay as they are, half of that is under 60
+    pace.frame(last = n, 'living'); // a slow phone gets fewer dots, not fewer pictures
+    const most = card ? 1 : .6, d = Math.min(pace.dots('living', most), Math.sqrt((card ? 1e6 : 7.5e5) / (W * H))), w = Math.max(1, Math.round(W * d)), h = Math.max(1, Math.round(H * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const s = n / 1000, to = hold || [Math.sin(s * .9) * .62, Math.sin(s * .63 + 1) * .5]; for (const i of [0, 1]) k[i] += (to[i] - k[i]) * (hold ? .22 : .06);
     g.viewport(0, 0, w, h); g.useProgram(P.P); tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); }); g.uniform2f(P.k, k[0], k[1]); g.uniform1f(P.t, s % 600); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!host.classList.contains('alive')) host.classList.add('alive');
   }
   (async () => {
+    await rest(); if (now !== me) return; if (!chip()) return stop(); g = G; await rest(); if (now !== me || G !== g) return stop();
     const her = card ? texture(`l/o_${id}-f.webp`) : texture(`fit/${id}.webp`, 496, 624), place = card ? texture(`l/o_${id}-b.webp`) : null; her.catch(() => { }); place?.catch(() => { });
-    P = await program((card ? 'c' : 'p') + id, (card ? CARD : POSTER)(t, o)); tx = [await place, await her]; await rest(); if (now !== me || !host.isConnected) return stop();
-    cv.width = cv.height = 1; host.append(cv); size.observe(cv); eye.observe(host); document.addEventListener('visibilitychange', wake); on = true; wake();
+    P = await program((card ? 'c' : 'p') + id, (card ? CARD : POSTER)(t, o)); const F = await her; tx = [await place, F]; await rest(); if (now !== me || !host.isConnected || G !== g) return stop();
+    if (o > 1) { tx.push(F.glow ||= light(g, F, card ? undefined : [1000 / 918, 1333 / 1154, -56 / 918, 4 / 1154])); await rest(); if (now !== me || !host.isConnected || G !== g) return stop(); }
+    cv.width = cv.height = 1; host.append(cv); size.observe(cv); eye.observe(host); if (page) cover.observe(page, { attributes: true, attributeFilter: ['inert'] }); document.addEventListener('visibilitychange', wake); on = true; wake();
   })().catch(e => { if (e.message?.includes('ERROR')) console.warn(e.message); stop(); });
   return me;
 }
