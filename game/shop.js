@@ -84,13 +84,13 @@ function all() {
 }
 /* The way in and out: the color of the tapped pack grows over the grid, and the pack with it. Going back, it shrinks to its place. */
 const small_ = p => `background:url(open/a/s${LOOKS[p].file}.webp) 0 0/100% 100%`; // the grid's picture, until the large one is there
-const ZOOM = { duration: 280, easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' };
+const ZOOM = { duration: 280, delay: -16, /* the first picture has moved already */ easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' };
 /** From where a pack lies on one screen to where it lies on the other, as a transform for the second. */
 const between = (from, to, k) => `translateX(-50%) translate(${from.x + from.width / 2 - to.x - to.width / 2}px,${from.y + from.height / 2 - to.y - to.height / 2}px) scale(${k}) rotate(-3deg)`;
 const hole = (r, box) => `inset(${r.top - box.top}px ${box.right - r.right}px ${box.bottom - r.bottom}px ${r.left - box.left}px)`;
 function closer(e) {
   const p = +e.dataset.p, tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), grid = e.closest('.pick'), y = grid.scrollTop, w0 = e.querySelector('img').offsetWidth, size = `inset:0 auto auto 0;width:${grid.offsetWidth}px;height:${grid.offsetHeight}px`, s = go('packs', p); if (ui.calm.matches || !s?.querySelector) return;
-  const side = s.querySelector('.side'), card = side.querySelector(`[data-n="${p}"]`), img = card.querySelector('.w'), box = side.getBoundingClientRect(), big = img.getBoundingClientRect(); ui.hush(ZOOM.duration);
+  const side = s.querySelector('.side'), card = side.querySelector(`[data-n="${p}"]`), img = card.querySelector('.w'), box = side.getBoundingClientRect(), big = img.getBoundingClientRect(); ui.hush(180);
   grid.classList.add('ghost'); grid.inert = true; grid.style.cssText = size; s.prepend(grid); grid.scrollTop = y;
   img.animate([{ transform: between(small, big, w0 / img.offsetWidth) }, { transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }], ZOOM).onfinish = a => a.target.cancel();
   card.querySelectorAll('.fit,.tag').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], ZOOM));
@@ -98,7 +98,7 @@ function closer(e) {
 }
 function back() {
   const s = $('#packs'), p = last, card = s.querySelector(`.side>[data-n="${p}"]`); go('packs');
-  const e = s.querySelector(`[data-p="${p}"]`); e.scrollIntoView({ block: 'nearest' }); e.focus({ preventScroll: true }); if (!card || ui.calm.matches) return; ui.hush(ZOOM.duration);
+  const e = s.querySelector(`[data-p="${p}"]`); e.scrollIntoView({ block: 'nearest' }); e.focus({ preventScroll: true }); if (!card || ui.calm.matches) return; ui.hush(180);
   const tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), g = Object.assign(document.createElement('div'), { className: 'side ghost' }); g.inert = true; g.append(card); s.querySelector('.in').append(g); const w = card.querySelector('.w'), gb = g.getBoundingClientRect(); card.querySelectorAll('.fit,.tag').forEach(e => e.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], ZOOM));
   w.animate([{ transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }, { transform: between(small, w.getBoundingClientRect(), e.querySelector('img').offsetWidth / w.offsetWidth) }], ZOOM);
   g.animate([{ clipPath: 'inset(0)' }, { clipPath: hole(tile, gb) }], ZOOM).onfinish = () => g.remove();
