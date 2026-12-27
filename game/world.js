@@ -124,13 +124,13 @@ const GLEAM = [
 ], GLEAMS = `float cl=smoothstep(.36,.46,u.y),lm=max(b.r,max(b.g,b.b));b+=(gc*.7+.3)*g2*cl*smoothstep(.2,.55,lm)*.34*f.a+vec3(1.)*spark(s,22.)*cl*smoothstep(.3,.6,lm)*.9*f.a;`;
 
 const vec = v => `vec3(${v.map(x => (+x).toFixed(3)).join(',')})`;
-/** The functions for one outfit: sway(u), cloth(u, f), and in a place also bend(u), place(u, b) and near(u). u: 0 to 1 over her picture or the painting. gc is the color of her light. */
-export const outfit = ({ world: w = 0, fx = 0, glow }) => `${w ? MORE : ''}
+/** The functions for one outfit: sway(u), cloth(u, f), and in a place also bend(u), place(u, b) and near(u). u: 0 to 1 over her picture or the painting. Without `place` only the first two: less to build. gc is the color of her light. */
+export const outfit = ({ world: w = 0, fx = 0, glow }, place = true) => `${w && place ? MORE : ''}
 const vec3 gc=${vec(glow || [1, .8, .4])};
 vec2 sway(vec2 u){vec2 v=u-.5;float lo=smoothstep(.45,.9,u.y);${SWAY[fx] || ''}return u;}
 vec3 cloth(vec2 u,vec4 f){vec3 b=f.rgb;${fx > 40 ? `vec2 s=u*vec2(.75,1.);float bl=clamp((b.b-b.g*.9-.03)*3.5,0.,1.),sa=clamp((max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)))*2.4-.35,0.,1.);
 {${CLOTH[fx] || ''}}${w ? `{float g2;${GLEAM[w % 4]}${GLEAMS}}` : ''}` : ''}return min(b,vec3(f.a));}
-${w ? `vec2 bend(vec2 u){vec2 e=(u-vec2(.5,.47))*vec2(.75,1.);${BEND[w] || ''}return u;}
+${w && place ? `vec2 bend(vec2 u){vec2 e=(u-vec2(.5,.47))*vec2(.75,1.);${BEND[w] || ''}return u;}
 vec3 place(vec2 u,vec3 b){vec2 s=u*vec2(.75,1.);vec2 e=s-vec2(.375,.45);float l=length(e);vec3 o=vec3(0.);${PLACE[w]}return b+o;}
 vec4 near(vec2 u){vec2 s=u*vec2(.75,1.);float fc2=smoothstep(.24,.33,length((u-vec2(.5,.4))*vec2(.75,1.)));${NEAR[w] || ''}return vec4(0.);}` : ''}`;
 /** Where her picture l/o_<id>-f.webp has the point u of the space the effects were made in. */
@@ -164,28 +164,47 @@ vec3 b=vec3(0.);if(f.a<.999){vec2 ub=clamp(a+k*vec2(.026,.022),0.,1.);b=place(ub
 ${o > 3 ? 'b+=au/max(ag,.001)*(pow(.5+.5*sin(atan(uf.y-.6,(uf.x-.5)*.75)*9.+t*.5),4.)*.16+mots(uf*vec2(.75,1.),11.,.07,.05,.07)*.9)*.35*(1.-f.a);' : ''}}
 b=1.-(1.-clamp(b,0.,1.))*(1.-clamp(au*1.15,0.,1.));b=b*(1.-f.a)+f.rgb;vec4 n=near(a-k*.05);b=b*(1.-n.a)+n.rgb;gl_FragColor=vec4(clamp(b,0.,1.),1.);}`;
 /** In the wardrobe: only light on top of her picture. The poster behind her keeps its ink. */
-const POSTER = (t, o) => `${HEAD}${SHAPES}vec4 her(vec2 u){return texture2D(F,(u*vec2(1000.,1333.)-vec2(56.,-4.))/vec2(918.,1154.));}${outfit(t)}${AURA(o)}
+const POSTER = (t, o) => `${HEAD}${SHAPES}vec4 her(vec2 u){return texture2D(F,(u*vec2(1000.,1333.)-vec2(56.,-4.))/vec2(918.,1154.));}${outfit(t, false)}${AURA(o)}
 void main(){vec2 u=(cc0*vec2(918.,1154.)+vec2(56.,-4.))/vec2(1000.,1333.);vec4 f=her(u);vec3 c=f.a>0.?max(cloth(u,f)-f.rgb,0.):vec3(0.);float e=smoothstep(0.,.06,min(min(cc0.x,1.-cc0.x),min(cc0.y,1.-cc0.y)));
 vec4 r=vec4(c,0.);${o > 1 ? 'float ag=aura(u,f.a)*e;r+=vec4(halo(u)*ag,ag*.75)*.8;' : ''}${o > 3 ? 'float m=f.a<1.?mots(u*vec2(.75,1.),11.,.07,.05,.07)*(1.-f.a)*e:0.;r+=vec4((halo(u)*.5+.5)*m,m);' : ''}
 gl_FragColor=min(r,1.);}`;
 
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-let G = null, cv = null, dead = false, now = null, resting = 0; const made = new Map(), pics = new Map();
+let G = null, cv = null, dead = false, now = null, resting = 0, stay = null, aim = [], line = 0, rush = ''; const made = new Map(), pics = new Map();
+const key = (t, card) => (card ? 'c' : 'p') + t.id;
+const off = () => calm.matches || navigator.connection?.saveData || dead;
 function chip() {
   if (G) return true; if (dead) return false; cv = document.createElement('canvas'); cv.className = 'living'; cv.setAttribute('aria-hidden', 'true');
   G = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); if (!G) { dead = true; return false; }
   const mine = G; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G === mine) { G = null; made.clear(); pics.clear(); now?.stop(); } });
   G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), G.STATIC_DRAW); G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0); return true;
 }
-/** Gives everything back. */
-function empty() { if (now) return; hand?.terminate(); hand = null; waiting.clear(); if (!G) return; const g = G; G = null; made.clear(); pics.clear(); cv.width = cv.height = 1; g.getExtension('WEBGL_lose_context')?.loseContext(); cv = null; }
-/** Waits for a moment when the page has nothing to do: getting ready must not get in the way of a finger. */
+/** Gives everything back, unless something moves or a page that asked for it (see ready) is still there. */
+function empty() {
+  if (now) return; if (stay?.()) { resting = setTimeout(empty, 6000); return; } stay = null; aim = []; line++; const g = G; G = null; made.clear(); pics.clear(); hand?.terminate(); hand = null; for (const f of waiting.values()) f(null); waiting.clear();
+  if (g) { cv.width = cv.height = 1; g.getExtension('WEBGL_lose_context')?.loseContext(); cv = null; }
+}
+const later = () => { clearTimeout(resting); resting = setTimeout(empty, 6000); };
+const nap = ms => new Promise(r => setTimeout(r, ms));
+/** Waits for a moment when the page has nothing to do: getting ready for what may come must not get in the way of a finger. */
 const rest = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30));
-const program = async (key, code) => {
-  if (made.has(key)) { const m = made.get(key); made.delete(key); made.set(key, m); return m; } const g = G, x = g.getExtension('KHR_parallel_shader_compile'); lamp(g); await rest(); if (G !== g) throw Error('gone'); const P = link(g, VS, code);
-  if (!x) await new Promise(r => setTimeout(r, 400)); // nobody can say when it is done, and asking too early would hold up the page
-  for (let i = 0; x && i < 200 && G === g && !g.getProgramParameter(P, x.COMPLETION_STATUS_KHR); i++) await new Promise(r => setTimeout(r, 25)); // built next to the page, not in its way
-  if (G !== g) throw Error('gone'); if (!g.getProgramParameter(P, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(P) || 'no program'); g.useProgram(P); const m = { P, k: g.getUniformLocation(P, 'k'), t: g.getUniformLocation(P, 't') }; g.uniform1i(g.getUniformLocation(P, 'B'), 0); g.uniform1i(g.getUniformLocation(P, 'F'), 1); g.uniform1i(g.getUniformLocation(P, 'V'), 2); made.set(key, m); if (made.size > 8) { const [old, q] = made.entries().next().value; made.delete(old); g.deleteProgram(q.P); } return m;
+/** For what somebody waits for: the start of the next frame, after it was drawn. A hidden page has no frames. */
+const frame = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });
+/** Waits until a program is built, next to the page, not in its way. quick(): is somebody waiting for it? */
+const built = async (g, P, quick) => {
+  const x = g.getExtension('KHR_parallel_shader_compile'), from = performance.now();
+  if (!x) while (G === g && performance.now() - from < (quick() ? 120 : 400)) await nap(20); // nobody can say when it is done, and asking too early would hold up the page
+  for (let i = 0; x && i < 600 && G === g && !g.getProgramParameter(P, x.COMPLETION_STATUS_KHR); i++) await nap(quick() ? 6 : 25);
+  if (G !== g) throw Error('gone');
+};
+/** The program of that name, built once. Gives a promise, the same one to everybody who asks. */
+const program = (id, code) => {
+  let m = made.get(id); if (m) { made.delete(id); made.set(id, m); return m; } const g = G, quick = () => rush === id; let P;
+  m = (async () => {
+    P = link(g, VS, code()); await built(g, P, quick); if (!quick()) { await rest(); if (G !== g) throw Error('gone'); } if (!g.getProgramParameter(P, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(P) || 'no program');
+    g.useProgram(P); const m = { P, k: g.getUniformLocation(P, 'k'), t: g.getUniformLocation(P, 't') }; for (const [i, n] of ['B', 'F', 'V'].entries()) g.uniform1i(g.getUniformLocation(P, n), i); return m;
+  })(); made.set(id, m); m.catch(() => { if (made.get(id) === m) made.delete(id); });
+  if (made.size > 40) { const [old, q] = made.entries().next().value; made.delete(old); q.then(q => { if (G === g) g.deleteProgram(q.P); }, () => { }); } return m; // all outfits in the wardrobe, and the last few cards
 };
 /** Pictures are decoded, made smaller and cut into strips next to the page (pics.js). Gives null where that can't be done. */
 let hand = null, asked = 0; const waiting = new Map(), STRIP = 240;
@@ -196,40 +215,76 @@ const strips = (blob, w, h) => new Promise(done => {
     waiting.set(++asked, done); hand.postMessage({ id: asked, blob, w, h, strip: STRIP });
   } catch { waiting.delete(asked); done(null); }
 });
-/** A picture as a texture. w, h: smaller than it is. It goes to the chip a strip at a time, so that no frame waits for the whole. */
-const texture = async (src, w, h) => {
-  if (pics.has(src)) { const x = pics.get(src); pics.delete(src); pics.set(src, x); return x; } const g = G, r = await fetch(src); if (!r.ok) throw Error(r.status); const blob = await r.blob(), cut = await strips(blob, w, h); let i;
-  if (!cut) { i = new Image(); const u = i.src = URL.createObjectURL(blob); try { await i.decode(); } finally { URL.revokeObjectURL(u); } }
-  await rest(); if (G !== g) throw Error('gone'); const x = g.createTexture(), bind = () => { g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !cut); }; bind(); smooth(g);
-  if (cut) { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, cut.W, cut.H, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const [n, s] of cut.strips.entries()) { await rest(); if (G !== g) throw Error('gone'); bind(); g.texSubImage2D(g.TEXTURE_2D, 0, 0, n * STRIP, g.RGBA, g.UNSIGNED_BYTE, s); s.close(); } }
-  else g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i);
-  pics.set(src, x); while (pics.size > 6) { const [old, y] = pics.entries().next().value; pics.delete(old); g.deleteTexture(y); if (y.glow) g.deleteTexture(y.glow); } return x;
+const ROOM = 16e6; // bytes of textures that are kept: eight outfits in the wardrobe, or three cards
+/** A picture as a texture: a promise, the same one to everybody who asks. w, h: smaller than it is. It goes to the chip a strip at a time, so that no frame waits
+ *  for the whole. When nobody wants it any more (it left `aim`) the work stops half-way. id: whose it is; the one in `rush` is waited for. */
+const texture = (src, id, w, h) => {
+  let e = pics.get(src); if (e) { pics.delete(src); pics.set(src, e); return e.p; } const g = G, quick = () => rush === id; e = { size: 0, x: null };
+  const go = () => { if (G !== g) throw Error('gone'); if (!aim.includes(src)) { if (pics.get(src) === e) pics.delete(src); if (e.x) g.deleteTexture(e.x); throw Error('gone'); } };
+  e.p = (async () => {
+    const r = await fetch(src); if (!r.ok) throw Error(r.status); const blob = await r.blob(); go(); const cut = await strips(blob, w, h); go(); let i;
+    if (!cut) { i = new Image(); const u = i.src = URL.createObjectURL(blob); try { await i.decode(); } finally { URL.revokeObjectURL(u); } go(); }
+    if (!quick()) { await rest(); go(); } const x = e.x = g.createTexture(), bind = () => { g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !cut); }; bind(); smooth(g);
+    if (cut) { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, cut.W, cut.H, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const [n, s] of cut.strips.entries()) { if (n) { await (quick() ? n % 2 ? nap(0) : frame() : rest()); go(); bind(); } g.texSubImage2D(g.TEXTURE_2D, 0, 0, n * STRIP, g.RGBA, g.UNSIGNED_BYTE, s); s.close(); } }
+    else g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i);
+    e.size = (cut?.W || i.width) * (cut?.H || i.height) * 4; const all = q => q.size && q.size + (q.x.glow ? 786432 : 0); let sum = 0; for (const q of pics.values()) sum += all(q);
+    for (const [old, q] of pics) { if (sum <= ROOM) break; if (!q.size || aim.includes(old)) continue; pics.delete(old); sum -= all(q); g.deleteTexture(q.x); if (q.x.glow) g.deleteTexture(q.x.glow); } return x;
+  })(); pics.set(src, e); e.p.catch(() => { if (pics.get(src) === e) pics.delete(src); }); return e.p;
 };
+const files = (t, card) => card ? [`l/o_${t.id}-f.webp`, `l/o_${t.id}-b.webp`] : [`fit/${t.id}.webp`];
+const build = (t, card, o) => program(key(t, card), () => (card ? CARD : POSTER)(t, o));
+const FIT = [1000 / 918, 1333 / 1154, -56 / 918, 4 / 1154], softs = new WeakMap(), soft = g => { let p = softs.get(g); if (!p) { softs.set(g, p = built(g, lamp(g), () => true)); p.catch(() => { }); } return p; }; // the program behind light(), built
+/** All an outfit needs to move: its program, its pictures, and the light around her. What is there already comes at once. */
+async function kit(t, card, o) {
+  const g = G, L = o > 1 && soft(g), [f, b] = files(t, card), id = key(t, card), her = card ? texture(f, id) : texture(f, id, 496, 624), place = b && texture(b, id), P = build(t, card, o); for (const p of [her, place, P]) p?.catch(() => { });
+  const F = await her, tx = [await place, F], p = await P; if (!o || o < 2) return { P: p, tx };
+  if (!F.glow) { await L; if (G !== g) throw Error('gone'); F.glow ||= light(g, F, card ? undefined : FIT); } tx.push(F.glow); return { P: p, tx };
+}
+/**
+ * The wardrobe says early what it is about to show, so that it moves the moment it is there. t: the outfit somebody just asked for; near: the ones next to it, whose
+ * pictures are on the way anyway; all: every outfit it has, for their programs; here(): true while the page is there, the chip is kept that long. Only t is hurried.
+ */
+export async function ready(t, near, all, here) {
+  if (off()) return; const my = ++line, on = q => q.world && my === line && here(), hers = q => files(q)[0], o = q => q.kind - 10; stay = here; rush = key(t); later(); aim = [...(now ? files(now.t, now.card) : []), ...[t, ...near].filter(q => q.world).map(hers)];
+  try {
+    if (!G) { await frame(); if (my !== line || !here() || !chip()) return; }
+    if (t.world) await kit(t, false, o(t)).catch(() => { }); await rest(); for (const q of near) if (on(q)) await kit(q, false, o(q)).catch(() => { });
+    if (on(t)) build(t, true, o(t)).catch(() => { }); // for the card in the corner
+    const l = all.filter(q => q.world && !made.has(key(q))); await Promise.all([1, 2, 3].map(async () => { while (l.length) { await rest(); const q = l.shift(); if (!q || !on(q) || !G) return; await build(q, false, o(q)); } })); // three at a time: most of it is waiting
+  } catch (e) { if (e.message?.includes('ERROR')) console.warn(e.message); }
+}
 const pace = pacer('living');
 /**
  * Brings an outfit to life inside `host`: { card: true } on a card's picture, otherwise on the poster in the wardrobe. o: how rare, 0 to 5.
  * It stops by itself when the host leaves the page. Gives back { stop, tilt } or null when there is nothing to move.
  */
 export function live(host, t, { card = false, o = t.kind - 10 } = {}) {
-  now?.stop(); if (!t.world || calm.matches || navigator.connection?.saveData || dead) return null; clearTimeout(resting);
-  const id = t.id, me = { stop, tilt: (x, y) => { hold = x || y ? [x, y] : null; } }; now = me; let hold = null, k = [0, 0], g, P, tx, on = false, raf = 0, seen = true, last = 0, W = 0, H = 0;
-  const size = new ResizeObserver(([e]) => { W = e.contentRect.width; H = e.contentRect.height; }), eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); });
-  const page = host.closest('.scr'), cover = new MutationObserver(() => wake()), away = () => !seen || document.hidden || page?.inert; // under a sheet it stands still
+  now?.stop(); if (!t.world || off()) return null; clearTimeout(resting);
+  const me = { stop, t, card, tilt: (x, y) => { hold = x || y ? [x, y] : null; } }; now = me; let hold = null, k = [0, 0], g, P, tx, on = false, shown = false, raf = 0, seen = true, last = 0, W = 0, H = 0;
+  const size = new ResizeObserver(([e]) => { W = e.contentRect.width; H = e.contentRect.height; if (on && !shown && now === me) { cancelAnimationFrame(raf); draw(performance.now()); } }), eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); });
+  const page = host.closest('.scr'), cover = new MutationObserver(() => { wake(); if (page.hidden) setTimeout(() => { if (page.hidden && now === me) stop(); }, 6000); }), away = () => !seen || document.hidden || page?.inert; // under a sheet it stands still; on a page that was left it ends
   const wake = () => { if (on && !raf && now === me && !away()) { raf = requestAnimationFrame(draw); } };
-  function stop() { if (now === me) now = null; cancelAnimationFrame(raf); raf = 0; on = false; size.disconnect(); eye.disconnect(); cover.disconnect(); document.removeEventListener('visibilitychange', wake); host.classList.remove('alive'); if (cv?.parentNode === host) cv.remove(); if (!now) { clearTimeout(resting); resting = setTimeout(empty, 6000); } }
+  function stop() { if (now === me) now = null; cancelAnimationFrame(raf); raf = 0; on = false; size.disconnect(); eye.disconnect(); cover.disconnect(); document.removeEventListener('visibilitychange', wake); host.classList.remove('alive'); if (cv?.parentNode === host) cv.remove(); if (!now) later(); }
   function draw(n) {
     raf = 0; if (now !== me) return; if (!host.isConnected || calm.matches) return stop(); if (away()) return; raf = requestAnimationFrame(draw); if (n - last < 9 || !W) return; // 120 a second would be twice the work for nothing; 90 and 100 stay as they are, half of that is under 60
     pace.frame(last = n, 'living'); // a slow phone gets fewer dots, not fewer pictures
     const most = card ? 1 : .6, d = Math.min(pace.dots('living', most), Math.sqrt((card ? 1e6 : 7.5e5) / (W * H))), w = Math.max(1, Math.round(W * d)), h = Math.max(1, Math.round(H * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const s = n / 1000, to = hold || [Math.sin(s * .9) * .62, Math.sin(s * .63 + 1) * .5]; for (const i of [0, 1]) k[i] += (to[i] - k[i]) * (hold ? .22 : .06);
-    g.viewport(0, 0, w, h); g.useProgram(P.P); tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); }); g.uniform2f(P.k, k[0], k[1]); g.uniform1f(P.t, s % 600); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!host.classList.contains('alive')) host.classList.add('alive');
+    g.viewport(0, 0, w, h); g.useProgram(P.P); tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); }); g.uniform2f(P.k, k[0], k[1]); g.uniform1f(P.t, s % 600); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!shown) { shown = true; host.classList.add('alive'); last = n + 60; } // her picture is new on the screen, too: a second frame right behind it would make the page wait for it
   }
+  function start() {
+    g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); // the last outfit is still on it. The first picture is drawn as soon as the size is known, in this same frame
+    host.append(cv); size.observe(cv); eye.observe(host); if (page) cover.observe(page, { attributes: true, attributeFilter: ['inert', 'hidden'] }); document.addEventListener('visibilitychange', wake); on = true; wake();
+  }
+  rush = key(t, card); if (card || !aim.includes(files(t)[0])) aim = files(t, card); if (card) line++; // on a card nobody waits for the wardrobe any more
   (async () => {
-    await rest(); if (now !== me) return; if (!chip()) return stop(); g = G; await rest(); if (now !== me || G !== g) return stop();
-    const her = card ? texture(`l/o_${id}-f.webp`) : texture(`fit/${id}.webp`, 496, 624), place = card ? texture(`l/o_${id}-b.webp`) : null; her.catch(() => { }); place?.catch(() => { });
-    P = await program((card ? 'c' : 'p') + id, (card ? CARD : POSTER)(t, o)); const F = await her; tx = [await place, F]; await rest(); if (now !== me || !host.isConnected || G !== g) return stop();
-    if (o > 1) { tx.push(F.glow ||= light(g, F, card ? undefined : [1000 / 918, 1333 / 1154, -56 / 918, 4 / 1154])); await rest(); if (now !== me || !host.isConnected || G !== g) return stop(); }
-    cv.width = cv.height = 1; host.append(cv); size.observe(cv); eye.observe(host); if (page) cover.observe(page, { attributes: true, attributeFilter: ['inert'] }); document.addEventListener('visibilitychange', wake); on = true; wake();
+    if (!G) { await frame(); if (now !== me) return; if (!chip()) return stop(); } g = G; const mine = () => now === me && host.isConnected && G === g, full = kit(t, card, o); let done = false; full.then(() => { done = true; }, () => { done = true; }); await Promise.race([full, frame()]);
+    // On a slow line the page shows a small picture of her first: then that one moves until the sharp one is here
+    for (let i; !card && !done && mine(); await Promise.race([full, nap(50)])) if (i = [...host.querySelectorAll('img')].find(i => i.complete && i.naturalWidth && i.naturalWidth < 500)) {
+      const p = await build(t, card, o); if (o > 1) await soft(g); if (done || !mine()) break; const x = g.createTexture(); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); smooth(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i);
+      P = p; tx = [null, x]; if (o > 1) tx.push(light(g, x, FIT)); const own = tx; start(); full.catch(() => { }).then(() => { if (G === g) for (const y of own) if (y) g.deleteTexture(y); }); break;
+    }
+    ({ P, tx } = await full); if (!mine()) return stop(); if (!on) start();
   })().catch(e => { if (e.message?.includes('ERROR')) console.warn(e.message); stop(); });
   return me;
 }

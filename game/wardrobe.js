@@ -16,6 +16,8 @@ function tiny(id, first) { let p = small.get(id); if (!p) small.set(id, p = load
 /** What was on its way and nobody waits for any more makes room on a slow line. (decode() of a picture that is taken back never ends in Chrome, and then it leaks: so load first.) */
 const drop = id => { for (const [k, p] of kept) if (k !== id && !p.i.complete) { p.i.removeAttribute('src'); p.no(); } };
 
+/** What makes the finest outfits move. Fetched when nothing else is going on, so nobody waits for it later. */
+let moves = null; const world = () => moves ||= import('./world.js').catch(e => { moves = null; throw e; }); (window.requestIdleCallback || setTimeout)(() => world().catch(() => { }));
 /** The outfit as a card, in the corner. It opens the card. */
 const mini = o => o.id === 'none' ? '' : `<button class="mini kard ${look(o)}" aria-label="${o.name} as a card">${stamp(o)}</button>`;
 const facts = id => {
@@ -33,7 +35,9 @@ VIEW.wardrobe = (id = cards.wear, now = '') => {
       const rail = s.querySelector('.rail'), by = new Map([...rail.children].map(b => [b.dataset.o, b])), word = s.querySelector('.fit'), note = s.querySelector('.slab i'), title = s.querySelector('.slab b'), acts = s.querySelector('.acts'); let turn = 0;
       const corner = () => { const e = s.querySelector('.mini'); if (e) e.onclick = () => { feel('light', 1); const id = st.at; go('one', id, () => go('wardrobe', id)); }; }; corner();
       /** On the poster only what she wears moves and glows. Its ink stays as it is. */
-      let glows = 0; const glow = wait => { clearTimeout(glows); const o = item(st.at); if (o.world && !ui.calm.matches) glows = setTimeout(() => import('./world.js').then(m => { const p = s.querySelector('.pep'); if (p?.isConnected && ui.cur === s && item(st.at) === o) m.live(p, o); }).catch(() => { }), wait); }; glow(700);
+      const glow = () => { const o = item(st.at); if (o.world && !ui.calm.matches) world().then(m => { const p = s.querySelector('.pep'); if (p?.isConnected && ui.cur === s && item(st.at) === o) m.live(p, o); }).catch(() => { }); };
+      /** Called with the tap, before her picture is there: what moves gets ready next to it. */
+      const wake = id => { const i = L.findIndex(o => o.id === id); if (!ui.calm.matches) world().then(m => { if (ui.cur === s && st.at === id) return m.ready(L[i], [1, -1].map(d => L[(i + d + L.length) % L.length]), L, () => ui.cur === s && s.isConnected); }).catch(() => { }); }; wake(id); glow();
       let way = 1, dice = ''; st.luck = () => { while (!dice || dice === st.at) dice = L[Math.random() * L.length | 0].id; return dice; }; // rolled before the tap, so that one is ready, too
       /** Reads ahead, two at a time so a tap never queues behind it: the small ones around her, the sharp ones that come next (first the way she is going), then every other small one. */
       let plan = 0; const near = async () => {
@@ -43,12 +47,12 @@ VIEW.wardrobe = (id = cards.wear, now = '') => {
       const middle = (b, smooth) => rail.scrollTo({ left: b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2, behavior: smooth && !ui.calm.matches ? 'smooth' : 'instant' });
       /** Everything but the picture changes at once; the picture, too: the small one when the sharp one is not there yet. The old outfit only stays while neither is. */
       st.to = async to => {
-        if (to === st.at) return; const my = ++turn; plan++; const was = by.get(st.at), b = by.get(to), f = facts(to), q = tiny(to, true); if (!kept.get(to)?.ready) drop(to); const p = picture(to, true), a = L.findIndex(o => o.id === st.at), z = L.findIndex(o => o.id === to), k = (z - a + L.length) % L.length; way = k * 2 > L.length ? -1 : 1; st.at = to; feel('selection', 1);
+        if (to === st.at) return; const my = ++turn; plan++; const was = by.get(st.at), b = by.get(to), f = facts(to), q = tiny(to, true); if (!kept.get(to)?.ready) drop(to); const p = picture(to, true), a = L.findIndex(o => o.id === st.at), z = L.findIndex(o => o.id === to), k = (z - a + L.length) % L.length; way = k * 2 > L.length ? -1 : 1; st.at = to; feel('selection', 1); wake(to);
         const box = [word.clientWidth, word.clientHeight]; if (box[0]) middle(b, true); // reads first
         was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.o.ink)); ui.around(f.o.ink); note.textContent = f.note; head(title, f.title); fit(word, f.o.name);
         acts.replaceChildren(...f.acts.map(([t, fn, c = '']) => { const e = document.createElement('button'); e.textContent = t; e.className = c; e.onclick = () => { feel('light', 1); fn(st); }; return e; })); s.style.setProperty('--an', f.acts.length); ui.roomy(s);
         if (!p.ready && !q.ready) await new Promise(r => { for (const w of [p.wait, q.wait]) w.then(ok => ok && r()); Promise.all([p.wait, q.wait]).then(r); }); if (my !== turn || !s.isConnected) return;
-        const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow(1000);
+        const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();
         if (!await p.wait || my !== turn) return; if (p.i.parentNode !== e) q.i.after(p.i); await p.i.decode().catch(() => { }); requestAnimationFrame(() => { if (my === turn) { q.i.remove(); near(); } }); // the small one leaves when the sharp one covers it
       };
       rail.onclick = e => { const b = e.target.closest('button'); if (b) st.to(b.dataset.o); }; middle(by.get(id));
