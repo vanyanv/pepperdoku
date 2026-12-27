@@ -29,7 +29,7 @@ run('shell', async open => {
   const p = await open(SAVE), txt = s => p.locator(s).innerText();
   /* the tabs, and swiping */
   await p.click('#index button:nth-child(4)'); await wait(p, 600); ok('a tab moves the posters', await p.evaluate(() => { const g = document.querySelector('#pager'); return Math.round(g.scrollLeft / g.clientWidth); }) === 3);
-  ok('only the poster in view can be tabbed to', await p.locator('#pager .poster[tabindex="0"]').count() === 1); await p.click('#index button:nth-child(1)'); await wait(p, 600);
+  ok('only the poster in view can be tabbed to', await p.evaluate(() => [...document.querySelectorAll('#pager button')].every(b => (b.tabIndex === 0) === !!b.closest('.poster.on')))); await p.click('#index button:nth-child(1)'); await wait(p, 600);
   /* the menu: focus in, focus back, Escape, tap outside */
   await p.click('#more'); await wait(p); ok('the focus goes into the menu', await p.evaluate(() => document.querySelector('#panel').contains(document.activeElement))); for (let i = 0; i < 12; i++) await p.keyboard.press('Tab'); ok('and stays there', await p.evaluate(() => document.querySelector('#panel').contains(document.activeElement)));
   await p.keyboard.press('Escape'); await wait(p); ok('Escape closes it and gives the focus back', await p.evaluate(() => document.querySelector('#sheet').hidden && document.activeElement.id === 'more'));
