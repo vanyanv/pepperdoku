@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## Next
+## 2.3.1 (2026-12-27)
 - Boards and the win screen drop fewer frames on devices without a graphics chip.
 
 ## 2.3.0 (2026-12-27)
