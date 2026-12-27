@@ -158,7 +158,9 @@ let tt = 0; /** A line at the top. ms 0 keeps it until the next one; an empty te
 export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt); e.textContent = t || ''; e.style.visibility = t ? 'visible' : 'hidden'; if (t && ms) tt = setTimeout(() => { e.style.visibility = 'hidden'; }, ms); };
 
 /* ---------- the modules that are not needed on the home screen ---------- */
-const MODS = { play: () => import('./play.js'), shop: () => import('./shop.js'), album: () => import('./album.js'), wardrobe: () => import('./wardrobe.js'), signin: () => import('./signin.js'), social: () => import('./social.js'), tour: () => import('./tour.js'), news: () => import('./news.js'), menus: () => import('./menus.js') };
+/** A module, and what it needs: asked for together and not one after the other. */
+const both = (...l) => Promise.all(l).then(m => m[0]);
+const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), news: () => import('./news.js'), menus: () => import('./menus.js') };
 const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table who asks find stats review', tour: 'hello gift update', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
