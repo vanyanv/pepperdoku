@@ -12,7 +12,7 @@
 .kard.big.held .cat{transition:none}
 .kard.big .near{--out:1.03;-webkit-mask-size:100% 100%;mask-size:100% 100%;transform-origin:50% 70%}
 .kard.big:is(.edge,:has(.near)) .pic{overflow:hidden}
-.kard.big.pop .cat:not(.near){animation:pop2 .3s steps(1)}
+.kard.big.pop .cat:not(.near){animation:pop2 .3s steps(1)}.kard.big.wait :is(.back,.cat,.wall img){visibility:hidden;animation:none}
 @keyframes pop2{0%{transform:scale(.6)}25%{transform:scale(1.3) rotate(-4deg)}50%{transform:scale(1) rotate(3deg)}75%{transform:scale(1.14)}}
 .kard.big .film{opacity:0;z-index:4}.kard.big.live .film{opacity:1}
 /* Outfits as cards: her place on the wall (.wall), her in front of it (.her), and .living, the picture that moves, over both. Regular and rare ones stand on flat ink. */

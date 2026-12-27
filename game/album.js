@@ -54,8 +54,17 @@ function film(k, t) {
 }
 /** The finest outfits are alive: their place, their light and their clothes move. */
 export async function alive(k, t) { if (!t.world || calm.matches) return; try { const { live } = await import('./world.js'); if (k.isConnected) k.moves = live(k.querySelector('.pic'), t, { card: true }); } catch { } }
+/** The room and Pepper come together: until both are here the small picture stands. Else a slow phone shows a room without her, or an empty card. */
+function together(k, t) {
+  const l = [...k.querySelectorAll('.pic img')]; let s; if (l.length < 2 && !t.outfit) return; if (t.outfit && !t.world) { s = new Image(); s.src = `t/o_${t.id}.webp`; s.alt = ''; k.querySelector('.pic').prepend(s); }
+  k.classList.add('wait'); Promise.allSettled(l.map(i => i.decode())).then(() => { k.classList.remove('wait'); s?.remove(); });
+}
+const got = new Set(); /** Fetches the large pictures of a card that is likely to be next. */
+function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.connection?.saveData) return; got.add(id); for (const x of t.outfit ? [t.world && 'o_%-b', 'o_%-f'] : ['%-b', /[ef]/.test(t.art) && '%-f', t.art === 'd' && '%-d']) if (x) new Image().src = `l/${x.replace('%', id)}.webp`; }
+/** The one behind "Next", once this one is there. */
+const then = (k, id) => id && Promise.allSettled([...k.querySelectorAll('img')].map(i => i.decode())).then(() => setTimeout(() => k.isConnected && ahead(id), 300));
 /** A large card that tilts, and moves if it can: an element for a .deal box. */
-export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
+export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); together(k, t); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
 
 /** A title that is too long even at its narrowest gets smaller, and so does the name on a card. */
 const shrink = e => { for (let i = 0; e && i < 4; i++) { const W = e.clientWidth, w = e.scrollWidth; if (!W || w <= W + 1) return; e.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(e).fontSize) * W / w * 9.8) / 10}px`; } };
@@ -82,7 +91,7 @@ VIEW.album = (at = 0) => {
 VIEW.one = function (id, back = () => go('album', Math.max(0, item(id)?.pack ?? 0))) {
   const t = item(id); if (!t || t.pack < 0 && !cards.own(id) && !cards.prizes) { queueMicrotask(() => go('album')); return null; } if (t.outfit) return suit(t, arguments[1]);
   const r = t.kind, p = t.pack, n = cards.own(id), hid = secret(t), from = p < 0 ? 'Won by playing' : LOOKS[p].name, cost = cards.price(id), wish = cards.wish(id);
-  const next = () => { const l = [...CARDS, ...WON].filter(c => cards.own(c.id)), i = l.findIndex(c => c.id === id); if (l.length < 2) return toast('This is your only card so far.'); wipe('var(--k)', () => go('one', l[(i + 1) % l.length].id, back)); };
+  const following = () => { const l = [...CARDS, ...WON].filter(c => cards.own(c.id)), i = l.findIndex(c => c.id === id); return l.length < 2 ? null : l[(i + 1) % l.length].id; }, next = () => { const to = following(); if (!to) return toast('This is your only card so far.'); wipe('var(--k)', () => go('one', to, back)); };
   const shelf = cards.fav().includes(id), put = b => { if (cards.fav().includes(id)) return toast('She’s on your shelf.'); cards.setFav([id, ...cards.fav()].slice(0, 3)); feel('success', 1); toast('On your shelf. Friends see your three best.'); b.textContent = 'On your shelf'; };
   const make = () => { if (cards.treats < cost) return toast(`You have ${some(cards.treats, 'treat')}. ${cost - cards.treats} to go.`); if (cards.make(id)) { feel('success', 1); go('one', id, back); } };
   return {
@@ -91,20 +100,20 @@ VIEW.one = function (id, back = () => go('album', Math.max(0, item(id)?.pack ?? 
     body: `<span class="fit rword"><span>${hid ? kindOf(t).split(' ')[0] : p < 0 ? 'Earned' : `No. ${t.n}`}</span></span><div class="deal">${n ? '' : `<div class="kard no r${r}" style="--pi:${INK(p < 0 ? 'paper' : LOOKS[p].ink)}" role="img" aria-label="A card face down"><span class="pic"><img class="turned" src="open/a/back${Math.max(0, p)}.webp" alt=""></span><span class="band"><span>${hid ? kindOf(t) : 'Not found yet'}</span>${marks(r)}</span></div>`}</div>`,
     acts: n ? [['Next', next, 'go'], [shelf ? 'On your shelf' : 'Put on shelf', put], ['Share', () => share(`${t.name}, ${kindOf(t)}. My PepperDoku card.`)]]
       : p < 0 ? [['Go play', () => home(0), 'go']] : hid ? [['Open a pack', () => go('packs', p, () => go('one', id, back)), 'go'], [`${wish} stars`, () => go('stars')]] : [[`Make her, ${cost} treats`, make, cards.treats >= cost ? 'go' : 'off'], ['Find in packs', () => go('packs', p, () => go('one', id, back))]],
-    wire: s => { tight(s); if (n) s.querySelector('.deal').replaceChildren(bigCard(id)); },
+    wire: s => { tight(s); if (n) { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); then(k, following()); } },
   };
 };
 /** An outfit as a card. */
 const SUITS = [...LIST, ...PRIZES].filter(t => t.outfit), INKS = ['leaf', 'cobalt', 'tomato', 'leaf', 'marigold', 'marigold', 'pink', 'paper', 'violet', 'marigold'];
 function suit(t, back = () => go('wardrobe', t.id)) {
   const id = t.id, n = cards.own(id), won = t.pack < 0, wish = cards.wish(id), on = cards.wear === id, try_ = () => go('wardrobe', id);
-  const next = () => { const l = SUITS.filter(c => cards.own(c.id)), i = l.indexOf(t); if (l.length < 2) return toast('This is her only outfit so far.'); wipe('var(--k)', () => go('one', l[(i + 1) % l.length].id, back)); };
+  const following = () => { const l = SUITS.filter(c => cards.own(c.id)); return l.length < 2 ? null : l[(l.indexOf(t) + 1) % l.length].id; }, next = () => { const to = following(); if (!to) return toast('This is her only outfit so far.'); wipe('var(--k)', () => go('one', to, back)); };
   return {
     ink: INKS[t.r], back, title: t.name, note: n ? `${kindOf(t)}, ${won ? 'won by playing' : LOOKS[t.pack].name}.${on ? ' She’s wearing it.' : n > 1 ? ` You have ${n}.` : ''}` : won ? `${t.by}, and it’s yours.` : `${kindOf(t)}. Hiding in ${LOOKS[t.pack].name}, or yours for ${wish} stars.`,
     body: `<span class="fit rword"><span>${kindOf(t).replace(' outfit', '')}</span></span><div class="deal"></div>`,
     acts: n ? [on ? ['Her wardrobe', try_, 'go'] : ['Wear it', () => ui.need('wardrobe').then(m => m?.wear(id)), 'go'], ['Next', next], ['Share', () => share(`${t.name}, ${kindOf(t)}. Pepper’s wearing it in PepperDoku.`)]]
       : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= wish ? [`${wish} stars`, () => go('stars'), 'go'] : ['Find in packs', () => go('packs', t.pack, () => go('one', id, back)), 'go'], ['Try it on', try_]],
-    wire: s => { tight(s); s.querySelector('.deal').replaceChildren(bigCard(id)); },
+    wire: s => { tight(s); const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); if (n) then(k, following()); },
   };
 }
 E.on('adopt', () => { for (const i of ['album', 'one']) if (ui.cur.id !== i) $('#' + i)?.replaceChildren(); }); // another player's album doesn't linger
