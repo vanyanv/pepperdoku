@@ -56,66 +56,68 @@ const purse = () => { const t = cards.treats, s = cards.stars, f = cards.free; r
 /** The next packs come from the server, 20 or more at a time. */
 const off = () => navigator.onLine === false, wait = () => off() ? 'You’ve opened every pack on this phone. Go online for a moment and Pepper fetches the next ones. Your treats are safe.' : 'Pepper is fetching your next packs. Give her a few seconds, then tap again.';
 /** What the big button says for a pack: [text, look]. */
-const offer = p => { const w = cards.why(p), n = PACKS[p].price; return w === 'free' ? ['Open one free', 'go'] : w === 'yes' ? [`Open, ${n} treats`, 'go'] : w === 'wait' ? [off() ? 'Go online for more' : 'Fetching packs…', 'off'] : w === 'closed' ? [PACKS[p].season ? opens(p) : 'Not yet', 'off'] : [`${n - cards.treats} treats to go`, 'off']; };
+const offer = p => { const w = cards.why(p), n = PACKS[p].price; return w === 'free' ? ['Open one free', 'go'] : w === 'yes' ? [`Open, ${n} treats`, 'go'] : w === 'wait' ? [off() ? 'Go online for more' : 'Fetching packs…', 'off'] : w === 'closed' ? [PACKS[p].season ? opens(p) : 'Not yet', 'off'] : [`${some(n - cards.treats, 'treat')} to go`, 'off']; };
 const press = p => { const w = cards.why(p); if (w === 'free' || w === 'yes') tear(p); else if (w === 'empty') go('treats'); else toast(w === 'wait' ? wait() : `${LOOKS[p].name} packs aren’t sold right now.${PACKS[p].season ? ` ${opens(p)}.` : ''} What you found stays yours.`, 4000); };
 /** All packs in the order they stand in, on the grid and when swiping: by price, what is only here for a while first, what isn't sold today last. */
 const shelf = () => { const shut = p => cards.why(p) === 'closed', k = p => PACKS[p].price * 4 + (shut(p) ? 2 : PACKS[p].season ? 0 : 1); return LOOKS.map((_, p) => p).sort((a, b) => k(a) - k(b) || a - b); };
 const found = p => { const { have, all } = cards.set(p); return `${have} of ${all} found`; };
 const when = p => cards.why(p) === 'closed' ? opens(p) : LOOKS[p].when;
 let last = 0, zoomed = null; // the pack that is seen up close, or null on the grid
-/** Every pack at once: go('packs'). One of them up close: go('packs', 4). */
-VIEW.packs = p => p == null ? all() : one(p);
+/** Every pack at once: go('packs'). One of them up close: go('packs', 4). from: what the X does there, for whoever sent the player to that pack. Without it, it leads to the grid. */
+VIEW.packs = (p, from) => p == null ? all() : one(p, from);
 
 /* All packs on one screen, by price. The grid is always whole: when a row would have a gap, its first pack is wide. */
 /** What a price means for this player right now. */
-const enough = price => { const t = cards.treats, n = Math.floor(t / price), f = price <= 15 ? cards.free : 0; return f ? `${f} free${n ? `, then enough for ${n}` : ''}` : n ? `Enough for ${n}` : `${price - t} more to go`; };
+const enough = price => { const t = cards.treats, n = Math.floor(t / price).toLocaleString('en-US'), f = price <= 15 ? cards.free : 0; if (PACKS.some((P, p) => P.price === price && cards.why(p) === 'wait')) return off() ? 'Go online for more' : 'Fetching packs…'; return f ? `${f} free${t >= price ? `, then enough for ${n}` : ''}` : t >= price ? `Enough for ${n}` : `${price - t} more to go`; };
 function all() {
   zoomed = null; const order = shelf(), prices = [...new Set(order.map(p => PACKS[p].price))];
   return {
-    ink: 'k', cls: 'grid', title: 'Pick a pack', note: 'Five cards in each. Tap one to see it up close.', back: () => home(3),
-    body: `<div class="pick">${purse()}${prices.map(n => { const l = order.filter(p => PACKS[p].price === n), rest = l.length % 3; return `<h2>${n} treats<small>${enough(n)}</small></h2>${l.map((p, i) => { const w = rest === 2 && l.length === 2 ? 3 : i ? 2 : rest === 2 ? 4 : rest ? 6 : 2, shut = cards.why(p) === 'closed'; return `<button class="${w > 2 ? 'wide' : ''} ${shut ? 'shutp' : ''}" style="--c:${INK(LOOKS[p].ink)};grid-column:span ${w}" data-p="${p}" aria-label="${LOOKS[p].name}, ${n} treats. ${when(p)}. ${found(p)}"><span class="art"><img decoding="async" width="400" height="690" src="open/a/s${LOOKS[p].file}.webp" alt="">${w > 2 || shut ? `<em>${when(p).replace(/ (\d+)$/, '\u00a0$1')}</em>` : ''}</span><b>${LOOKS[p].name}</b><small>${found(p)}</small></button>`; }).join('')}`; }).join('')}</div>`,
+    ink: 'k', cls: 'grid', title: 'Pick a pack', note: 'Five cards each. Tap one to look closer.', back: () => home(3),
+    body: `<div class="pick">${purse()}${prices.map(n => { const l = order.filter(p => PACKS[p].price === n), rest = l.length % 3; return `<h2>${n} treats<small>${enough(n)}</small></h2>${l.map((p, i) => { const w = rest === 2 && l.length === 2 ? 3 : i ? 2 : rest === 2 ? 4 : rest ? 6 : 2, shut = cards.why(p) === 'closed'; return `<button class="${w > 2 ? 'wide' : ''} ${w === 4 ? 'first' : ''} ${shut ? 'shutp' : ''}" style="--c:${INK(LOOKS[p].ink)};grid-column:span ${w}" data-p="${p}" aria-label="${LOOKS[p].name}, ${n} treats. ${when(p)}. ${found(p)}"><span class="art"><img decoding="async" width="400" height="690" src="open/a/s${LOOKS[p].file}.webp" alt="">${w > 2 || shut ? `<em>${when(p).replace(/ (\d+)$/, '\u00a0$1')}</em>` : ''}</span><b>${LOOKS[p].name}</b><small>${w > 2 ? found(p) : found(p).replace(' found', '')}</small></button>`; }).join('')}`; }).join('')}</div>`,
     wire: s => {
       s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); };
       each(s, '[data-p]', e => { feel('light', 1); closer(e); });
-      s.sized = null; s.again = () => { const y = s.querySelector('.pick').scrollTop, on = document.activeElement?.dataset?.p; go('packs'); s.querySelector('.pick').scrollTop = y; if (on) s.querySelector(`[data-p="${on}"]`)?.focus({ preventScroll: true }); };
+      s.sized = null; s.again = () => { if (s.querySelector('.ghost')) return; const y = s.querySelector('.pick').scrollTop, on = document.activeElement?.dataset?.p; go('packs'); s.querySelector('.pick').scrollTop = y; if (on) s.querySelector(`[data-p="${on}"]`)?.focus({ preventScroll: true }); };
     },
   };
 }
 /* The way in and out: the color of the tapped pack grows over the grid, and the pack with it. Going back, it shrinks to its place. */
+const small_ = p => `background:url(open/a/s${LOOKS[p].file}.webp) 0 0/100% 100%`; // the grid's picture, until the large one is there
 const ZOOM = { duration: 280, easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' };
 /** From where a pack lies on one screen to where it lies on the other, as a transform for the second. */
-const between = (from, to) => `translateX(-50%) translate(${from.x + from.width / 2 - to.x - to.width / 2}px,${from.y + from.height / 2 - to.y - to.height / 2}px) scale(${from.height / to.height}) rotate(-3deg)`;
+const between = (from, to, k) => `translateX(-50%) translate(${from.x + from.width / 2 - to.x - to.width / 2}px,${from.y + from.height / 2 - to.y - to.height / 2}px) scale(${k}) rotate(-3deg)`;
 const hole = (r, box) => `inset(${r.top - box.top}px ${box.right - r.right}px ${box.bottom - r.bottom}px ${r.left - box.left}px)`;
 function closer(e) {
-  const p = +e.dataset.p, tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), grid = e.closest('.pick'), y = grid.scrollTop, s = go('packs', p); if (ui.calm.matches || !s?.querySelector) return;
-  const side = s.querySelector('.side'), card = side.children[shelf().indexOf(p)], img = card.querySelector('.w'), box = side.getBoundingClientRect(), big = img.getBoundingClientRect(); ui.hush(ZOOM.duration);
-  grid.classList.add('ghost'); grid.inert = true; s.prepend(grid); grid.scrollTop = y;
-  img.animate([{ transform: between(small, big) }, { transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }], ZOOM).onfinish = a => a.target.cancel();
+  const p = +e.dataset.p, tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), grid = e.closest('.pick'), y = grid.scrollTop, w0 = e.querySelector('img').offsetWidth, size = `inset:0 auto auto 0;width:${grid.offsetWidth}px;height:${grid.offsetHeight}px`, s = go('packs', p); if (ui.calm.matches || !s?.querySelector) return;
+  const side = s.querySelector('.side'), card = side.querySelector(`[data-n="${p}"]`), img = card.querySelector('.w'), box = side.getBoundingClientRect(), big = img.getBoundingClientRect(); ui.hush(ZOOM.duration);
+  grid.classList.add('ghost'); grid.inert = true; grid.style.cssText = size; s.prepend(grid); grid.scrollTop = y;
+  img.animate([{ transform: between(small, big, w0 / img.offsetWidth) }, { transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }], ZOOM).onfinish = a => a.target.cancel();
+  card.querySelectorAll('.fit,.tag').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], ZOOM));
   side.animate([{ clipPath: hole(tile, box) }, { clipPath: 'inset(0)' }], ZOOM).onfinish = a => { a.target.cancel(); grid.remove(); };
 }
 function back() {
-  const s = $('#packs'), p = last, card = s.querySelector('.side')?.children[shelf().indexOf(p)], big = card?.querySelector('.w').getBoundingClientRect(), box = card?.getBoundingClientRect(); go('packs');
+  const s = $('#packs'), p = last, card = s.querySelector(`.side>[data-n="${p}"]`); go('packs');
   const e = s.querySelector(`[data-p="${p}"]`); e.scrollIntoView({ block: 'nearest' }); e.focus({ preventScroll: true }); if (!card || ui.calm.matches) return; ui.hush(ZOOM.duration);
-  const tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), g = Object.assign(document.createElement('div'), { className: 'side ghost' }); g.inert = true; g.append(card); s.querySelector('.in').after(g);
-  card.querySelector('.w').animate([{ transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }, { transform: between(small, big) }], ZOOM);
-  g.animate([{ clipPath: 'inset(0)' }, { clipPath: hole(tile, box) }], ZOOM).onfinish = () => g.remove();
+  const tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), g = Object.assign(document.createElement('div'), { className: 'side ghost' }); g.inert = true; g.append(card); s.querySelector('.in').append(g); const w = card.querySelector('.w'), gb = g.getBoundingClientRect(); card.querySelectorAll('.fit,.tag').forEach(e => e.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], ZOOM));
+  w.animate([{ transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }, { transform: between(small, w.getBoundingClientRect(), e.querySelector('img').offsetWidth / w.offsetWidth) }], ZOOM);
+  g.animate([{ clipPath: 'inset(0)' }, { clipPath: hole(tile, gb) }], ZOOM).onfinish = () => g.remove();
 }
 
-function one(p) {
+function one(p, from) {
   const order = shelf(); let i = Math.max(0, order.indexOf(p)); last = zoomed = p = order[i];
   const note = p => { const n = LIST.filter(t => t.outfit && t.pack === p).length; return `${when(p)}. ${cards.set(p).all} cards to find${n ? `, and ${n} outfits` : ''}. Five in each pack.`; };
   return {
-    ink: LOOKS[p].ink, title: LOOKS[p].name, note: note(p), back,
-    body: `<div class="side" tabindex="0" role="group" aria-label="Packs, swipe sideways">${order.map((p, k) => { return `<div style="--ink:${INK(LOOKS[p].ink)}"><span class="fit"><span>${LOOKS[p].does}</span></span><img class="w" ${Math.abs(k - i) < 2 ? '' : 'loading="lazy"'} decoding="async" width="640" height="1130" src="open/a/w${LOOKS[p].file}.webp" alt="${LOOKS[p].name} pack"><small class="tag">${found(p)}</small></div>`; }).join('')}</div>${purse()}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All packs</button><span class="pips" aria-hidden="true">${order.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button class="arr l" aria-label="Pack before"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M17 3L5 16l12 13" fill="none" stroke="currentColor" stroke-width="6"/></svg></button><button class="arr r" aria-label="Next pack"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M3 3l12 13L3 29" fill="none" stroke="currentColor" stroke-width="6"/></svg></button>`,
+    ink: LOOKS[p].ink, title: LOOKS[p].name, note: note(p), back: from || back,
+    body: `<div class="side" tabindex="0" role="group" aria-label="Packs, swipe sideways">${order.map((p, k) => { return `<div data-n="${p}" style="--ink:${INK(LOOKS[p].ink)}"><span class="fit"><span>${LOOKS[p].does}</span></span><img class="w" ${Math.abs(k - i) < 2 ? '' : 'loading="lazy"'} decoding="async" width="640" height="1130" style="${small_(p)}" src="open/a/w${LOOKS[p].file}.webp" alt="${LOOKS[p].name} pack"><small class="tag">${found(p)}</small></div>`; }).join('')}</div>${purse()}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All packs</button><span class="pips" aria-hidden="true">${order.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button class="arr l" aria-label="Pack before"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M17 3L5 16l12 13" fill="none" stroke="currentColor" stroke-width="6"/></svg></button><button class="arr r" aria-label="Next pack"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M3 3l12 13L3 29" fill="none" stroke="currentColor" stroke-width="6"/></svg></button>`,
     acts: [[offer(p)[0], () => press(order[i]), offer(p)[1]], ['Album', () => go('album', order[i])], ['Odds', () => odds(order[i])]],
     wire: s => {
       const d = s.querySelector('.side'), title = s.querySelector('.slab b'), says = s.querySelector('.slab i'), b = s.querySelector('.acts button'), pips = [...s.querySelectorAll('.pips i')], arr = s.querySelectorAll('.arr'); let wide = [], W = 0;
       const measure = () => { W = d.clientWidth; wide = ui.heads(title, order.map(p => LOOKS[p].name)); }; measure(); // once, so nothing is measured while a finger moves
+      const mine = () => { s.querySelector('.purse').outerHTML = purse(); s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); }; d.querySelectorAll('[data-n]').forEach(e => { e.querySelector('.tag').textContent = found(+e.dataset.n); }); };
       const facts = () => { const p = last = zoomed = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); if (ui.cur === s) ui.around(LOOKS[p].ink); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => e.classList.toggle('on', k === i)); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
       const to = k => { d.scrollTo({ left: k * d.clientWidth, behavior: ui.calm.matches ? 'instant' : 'smooth' }); };
-      arr[0].onclick = () => { feel('light', 1); to(i - 1); }; arr[1].onclick = () => { feel('light', 1); to(i + 1); }; s.querySelector('[data-all]').onclick = () => { feel('light', 1); back(); }; s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); };
-      d.scrollLeft = i * W; d.onscroll = () => { const k = Math.max(0, Math.min(order.length - 1, Math.round(d.scrollLeft / W))); if (k !== i) { i = k; facts(); feel('selection'); } else soon(order[i], 500); };
-      s.again = facts; s.sized = () => { measure(); d.scrollLeft = i * W; facts(); }; facts();
+      arr[0].onclick = () => { feel('light', 1); to(i - 1); }; arr[1].onclick = () => { feel('light', 1); to(i + 1); }; s.querySelector('[data-all]').onclick = () => { feel('light', 1); back(); }; d.scrollLeft = i * W; d.onscroll = () => { if (d.clientWidth !== W) return; const k = Math.max(0, Math.min(order.length - 1, Math.round(d.scrollLeft / W))); if (k !== i) { i = k; facts(); feel('selection'); } else soon(order[i], 500); };
+      s.again = () => { mine(); facts(); }; s.sized = () => { measure(); d.scrollLeft = i * W; facts(); }; facts();
     },
   };
 }
@@ -146,7 +148,7 @@ function boot() { // the frame loads, and gets its shaders ready
 function drop() { clearTimeout(due); clearTimeout(late); if (!frame) return; post({ do: 'free' }); const f = frame; frame = null; readyFor = ''; if (state !== 'plain') state = 'off'; setTimeout(() => f.remove(), 60); }
 const idle = fn => window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60);
 /** A while after the last move on the pack screen: the frame, then the next pack's pictures. */
-function soon(p, wait = 350) { clearTimeout(due); due = setTimeout(() => idle(() => { if (!NEAR.has(ui.cur.id) || ui.cur.id === 'open' || !cards.can(p)) return; if (state === 'off') boot(); else if (state === 'ready') warm(p); }), wait); }
+function soon(p, wait = 350) { clearTimeout(due); due = setTimeout(() => idle(() => { if (!NEAR.has(ui.cur.id) || ui.cur.id === 'open' || ui.cur.id === 'packs' && zoomed == null || !cards.can(p)) return; if (state === 'off') boot(); else if (state === 'ready') warm(p); }), wait); }
 function warm(p) { if (navigator.connection?.saveData) return; const l = cards.peek(p); if (!l) return; const k = p + l.map(c => c.id).join(); if (k === readyFor) return; readyFor = k; post({ do: 'warm', p, cards: l.map(told) }); }
 addEventListener('message', e => {
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return; const m = e.data?.pack;
@@ -165,7 +167,7 @@ function tear(p) {
 }
 /** The five cards. Also where every opening ends that couldn't be shown, or that somebody skipped. */
 function haul() { if (!deck) return; clearTimeout(late); const was = opening; opening = null; if (was) post({ do: 'stop' }); go('haul'); }
-document.addEventListener('visibilitychange', () => { if (document.hidden && !opening) drop(); else if (!document.hidden && NEAR.has(ui.cur.id)) soon(last); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !opening) drop(); else if (!document.hidden && NEAR.has(ui.cur.id)) { if (ui.cur.id === 'packs' && zoomed == null) $('#packs').again?.(); /* it may be another day */ soon(last); } });
 onShow(id => { if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, 700); });
 
 /* ---------- what was in it ---------- */
@@ -180,7 +182,7 @@ VIEW.haul = () => {
     ink: LOOKS[p].ink, title: `${set.have} of ${set.all}`, note: `${fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
     body: `<span class="fit rword"><span>Yours</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard ${look(t)}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
     acts: guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['Album', () => go('album', p)]]
-      : [[w === 'free' ? `Next free one, ${cards.free} left` : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['Album', () => go('album', p)]],
+      : [[w === 'free' ? `Next free one, ${cards.free} left` : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['All packs', () => go('packs')], ['Album', () => go('album', p)]],
     wire: s => { each(s, '.haul .kard', (e, i) => go('one', got[i].id, () => go('haul'))); tight(s); lively(s, got); },
   };
 };

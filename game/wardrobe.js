@@ -16,7 +16,7 @@ const mini = o => o.id === 'none' ? '' : `<button class="mini kard ${look(o)}" a
 const facts = id => {
   const o = item(id), own = !!cards.own(id), on = cards.wear === id, cost = cards.wish(id);
   return { o, own, on, title: on ? 'Wearing it' : own ? 'Yours' : 'Not found yet', note: on ? 'On every screen, and on the board.' : own ? 'Wear it and the whole game changes ink.' : o.by ? `${o.by}, and it’s yours.` : `${kindOf(o).replace(' outfit', '')}. Hiding in ${LOOKS[o.pack].name}, or yours for ${cost} stars.`,
-    acts: [on ? ['Go play', () => home(0), 'go'] : own ? ['Wear it', () => wear(id), 'go'] : o.by ? ['Go play', () => home(0), 'go'] : ['Find it in packs', () => go('packs', o.pack), 'go'], ...(own || o.by ? [] : [[`${cost} stars`, () => go('stars')]]), ['Random', s => { const l = shown().filter(q => q.id !== s.at); s.to(l[Math.random() * l.length | 0].id); }]] };
+    acts: [on ? ['Go play', () => home(0), 'go'] : own ? ['Wear it', () => wear(id), 'go'] : o.by ? ['Go play', () => home(0), 'go'] : ['Find it in packs', () => go('packs', o.pack, () => go('wardrobe', id)), 'go'], ...(own || o.by ? [] : [[`${cost} stars`, () => go('stars')]]), ['Random', s => { const l = shown().filter(q => q.id !== s.at); s.to(l[Math.random() * l.length | 0].id); }]] };
 };
 VIEW.wardrobe = (id = cards.wear, now = '') => {
   const L = shown(); if (!L.some(o => o.id === id)) id = 'none'; const f = facts(id), st = { at: id, to: null };

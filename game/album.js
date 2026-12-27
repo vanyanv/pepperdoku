@@ -73,7 +73,7 @@ VIEW.album = (at = 0) => {
   return {
     ink: 'k', title: `${all.have} of ${all.all}`, note: `And ${SECRETS} secrets nobody can see until they find one.`, back: () => home(3),
     body: `<div class="list">${LOOKS.map((k, p) => { const { have, all } = cards.set(p); return `<section style="--c:${INK(k.ink)}"><div class="set"><h2 class="fit"><span>${k.name}</span></h2><small>${have} of ${all} found</small><img loading="lazy" decoding="async" src="t/w${k.file}.webp" alt=""></div>${rows(PACK[p])}</section>`; }).join('')}${won.length ? `<section style="--c:var(--paper)"><div class="set"><h2 class="fit"><span>Earned</span></h2><small>${won.filter(t => cards.own(t.id)).length} of ${won.length} won by playing</small></div>${rows(won)}</section>` : ''}</div>`,
-    acts: [['Open a pack', () => go('packs', at), 'go'], ['Stars', () => go('stars')]],
+    acts: [['Open a pack', () => go('packs', at, () => go('album', at)), 'go'], ['Stars', () => go('stars')]],
     wire: s => { const l = s.querySelector('.list'); l.onclick = e => { const b = e.target.closest('.kard'); if (b) go('one', b.dataset.id, () => { const now = item(b.dataset.id); if (b.isConnected) { if (cards.own(now.id) && b.classList.contains('no')) b.outerHTML = small(now); show('album', true); s.querySelector(`[data-id="${now.id}"]`)?.focus({ preventScroll: true }); } else go('album', now.pack); }); }; if (at > 0) l.scrollTop = l.children[at]?.offsetTop || 0; },
   };
 };
@@ -90,7 +90,7 @@ VIEW.one = function (id, back = () => go('album', Math.max(0, item(id)?.pack ?? 
     note: n ? `${kindOf(t)}, ${from}.${n > 1 ? ` You have ${n}.` : ''}` : p < 0 ? `${t.by}, and she’s yours.` : hid ? `A secret. Find her in a pack, or wish for her with ${wish} stars.` : `Not found yet. ${kindOf(t)}, ${from}.${cards.why(p) === 'closed' && PACKS[p].season ? ` ${opens(p)}.` : ''}`,
     body: `<span class="fit rword"><span>${hid ? kindOf(t).split(' ')[0] : p < 0 ? 'Earned' : `No. ${t.n}`}</span></span><div class="deal">${n ? '' : `<div class="kard no r${r}" style="--pi:${INK(p < 0 ? 'paper' : LOOKS[p].ink)}" role="img" aria-label="A card face down"><span class="pic"><img class="turned" src="open/a/back${Math.max(0, p)}.webp" alt=""></span><span class="band"><span>${hid ? kindOf(t) : 'Not found yet'}</span>${marks(r)}</span></div>`}</div>`,
     acts: n ? [['Next', next, 'go'], [shelf ? 'On your shelf' : 'Put on shelf', put], ['Share', () => share(`${t.name}, ${kindOf(t)}. My PepperDoku card.`)]]
-      : p < 0 ? [['Go play', () => home(0), 'go']] : hid ? [['Open a pack', () => go('packs', p), 'go'], [`${wish} stars`, () => go('stars')]] : [[`Make her, ${cost} treats`, make, cards.treats >= cost ? 'go' : 'off'], ['Find in packs', () => go('packs', p)]],
+      : p < 0 ? [['Go play', () => home(0), 'go']] : hid ? [['Open a pack', () => go('packs', p, () => go('one', id, back)), 'go'], [`${wish} stars`, () => go('stars')]] : [[`Make her, ${cost} treats`, make, cards.treats >= cost ? 'go' : 'off'], ['Find in packs', () => go('packs', p, () => go('one', id, back))]],
     wire: s => { tight(s); if (n) s.querySelector('.deal').replaceChildren(bigCard(id)); },
   };
 };
@@ -103,7 +103,7 @@ function suit(t, back = () => go('wardrobe', t.id)) {
     ink: INKS[t.r], back, title: t.name, note: n ? `${kindOf(t)}, ${won ? 'won by playing' : LOOKS[t.pack].name}.${on ? ' She’s wearing it.' : n > 1 ? ` You have ${n}.` : ''}` : won ? `${t.by}, and it’s yours.` : `${kindOf(t)}. Hiding in ${LOOKS[t.pack].name}, or yours for ${wish} stars.`,
     body: `<span class="fit rword"><span>${kindOf(t).replace(' outfit', '')}</span></span><div class="deal"></div>`,
     acts: n ? [on ? ['Her wardrobe', try_, 'go'] : ['Wear it', () => ui.need('wardrobe').then(m => m?.wear(id)), 'go'], ['Next', next], ['Share', () => share(`${t.name}, ${kindOf(t)}. Pepper’s wearing it in PepperDoku.`)]]
-      : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= wish ? [`${wish} stars`, () => go('stars'), 'go'] : ['Find in packs', () => go('packs', t.pack), 'go'], ['Try it on', try_]],
+      : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= wish ? [`${wish} stars`, () => go('stars'), 'go'] : ['Find in packs', () => go('packs', t.pack, () => go('one', id, back)), 'go'], ['Try it on', try_]],
     wire: s => { tight(s); s.querySelector('.deal').replaceChildren(bigCard(id)); },
   };
 }

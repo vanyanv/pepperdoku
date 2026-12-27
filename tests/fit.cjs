@@ -22,7 +22,7 @@ const GAME_ROUTES = {
   menu: 'ui.home(0); document.querySelector("#more").click()',
   ...Object.fromEntries('packs treats stars album wardrobe table stats month levels endless pictures settings privacy hidden news update hello age young email code nick hi account who gone guard asks gift review'.split(' ').map(v => [v, `ui.go("${v}")`])),
   stranger: 'people.book("WWWWWWWWWWWWWW").then(j => ui.go("who", { ...j, name: "WWWWWWWWWWWWWW" }))',
-  card: 'ui.go("one", cards.LIST?.[0]?.id ?? "angel")', locked: 'ui.go("one", "dragon")', odds: 'Promise.resolve(ui.go("packs")).then(async () => { await wait(300); [...document.querySelectorAll("#packs .acts button")].find(b => /odds/i.test(b.textContent)).click(); })',
+  card: 'ui.go("one", cards.LIST?.[0]?.id ?? "angel")', locked: 'ui.go("one", "dragon")', odds: 'Promise.resolve(ui.go("packs", 0)).then(async () => { await wait(300); [...document.querySelectorAll("#packs .acts button")].find(b => /odds/i.test(b.textContent)).click(); })',
 };
 const MEANT = { big: 'play', daily: 'play', rush: 'play', hint: 'play', pause: 'play', win: 'end', lose: 'end', menu: 'home', stranger: 'who', card: 'one', locked: 'one', odds: 'packs' }, SHEETS = new Set(['pause', 'menu', 'odds']);
 const names = ['WWWWWWWWWWWWWW', 'Mochi', 'BlanketThief99', 'Nova', 'MidnightMochi7', 'illililiilil', 'Captain Nap', 'Ö'], person = (name, i) => ({ rank: i ? i * 137 : 1, name, days: 12, total: 3723000 - i * 9e4, helps: i % 3, levels: 14999 - i * 1500, points: 1234567 - i * 154320, me: i === 4, fav: 'northern', wear: 'astronaut' });
