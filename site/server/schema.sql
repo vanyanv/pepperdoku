@@ -43,3 +43,5 @@ alter table players add column if not exists friend text unique, add column if n
 create table if not exists reports (pid text not null references players on delete cascade, by text not null references players on delete cascade, what text not null, name text not null, at timestamptz not null default now(), done boolean not null default false, primary key (pid, by));
 create index if not exists reports_by on reports (by);
 alter table players add column if not exists barred jsonb not null default '[]'; -- nicknames taken away from this player, as lookOf writes them
+-- Five-card packs. jar: { was, from }, the treats an account had when it first met them and that day. Nothing before that day is counted again.
+alter table players add column if not exists jar jsonb;

@@ -4,6 +4,7 @@ import './native.js'; // the iPhone app may put a newer save back, and that has 
 import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { levelPoints, penalty, worth } from './points.js';
+import { freshPurse } from './purse.js';
 
 const VERSION = '2.0.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
@@ -26,7 +27,7 @@ const pay = (...a) => Math.max(0, Number(cards.pay?.(...a)) || 0);
 const KEY = 'pepperdoku1', LOOKS = 'dcab';
 const fresh = () => ({
   seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
-  cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 },
+  cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
   set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, look: 'd', large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [],
   acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} },

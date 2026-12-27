@@ -28,7 +28,7 @@ export function friends({ sql, now, limit, favourites }) {
       from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`;
     const yes = all.filter(f => f.state === 'yes'), fav = await favourites(yes);
     // a no looks like still waiting, and after a month either is gone from the list
-    return { ok: true, shy: (await sql`select shy from players where pid = ${pid}`)[0].shy, friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...(fav.get(name) && { fav: fav.get(name) }) })), asks: all.filter(f => f.state === 'asked' && !f.mine).map(f => f.name), sent: all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY).map(f => f.name) };
+    return { ok: true, shy: (await sql`select shy from players where pid = ${pid}`)[0].shy, friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...fav.get(name) })), asks: all.filter(f => f.state === 'asked' && !f.mine).map(f => f.name), sent: all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY).map(f => f.name) };
   }
   /** One row for each pair, whoever asked, so two people asking each other at once become friends. */
   async function ask(me, you) {
@@ -52,7 +52,7 @@ export function friends({ sql, now, limit, favourites }) {
       },
       async inviter({ account, code }, req) { // whose link is this? Also asked before signing up
         await limit(req, 'friend:look', 10 * MINUTE, 30); const p = await byCode(code), already = account && (await sql`select 1 from friends where state = 'yes' and least(a, b) = least(${account.pid}::text, ${p.pid}) and greatest(a, b) = greatest(${account.pid}::text, ${p.pid})`).length > 0;
-        return { ok: true, name: p.name, fav: (await favourites([p])).get(p.name) || '', ...(account?.pid === p.pid && { me: true }), ...(already && { friends: true }) };
+        return { ok: true, name: p.name, fav: '', ...(await favourites([p])).get(p.name), ...(account?.pid === p.pid && { me: true }), ...(already && { friends: true }) };
       },
       async befriend({ account, code }) { // a link can end up anywhere, so opening it only asks. Its owner still has to say yes
         const { pid } = need(account), p = await byCode(code); if (p.pid === pid) throw new Refuse('That’s your own link. Send it to a friend.'); return request(pid, p);

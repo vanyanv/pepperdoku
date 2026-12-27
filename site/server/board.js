@@ -43,7 +43,7 @@ export function fits(list, now) {
 /** The week's rhythm: size and kind of clue, with a tiny or a jumbo quilt now and then. */
 const plan = d => { const i = d - FIRST; return i % 28 === 13 ? [10, 2] : i % 28 === 0 ? [6, 1] : [[7, 2], [7, 2], [8, 2], [7, 3], [8, 3], [9, 2], [9, 3]][i % 7]; };
 const isMove = e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && (e.length === 2 && (e[1] === 'h' || e[1] === 'f') || e.length === 3 && e[1] === 'p' && Number.isInteger(e[2]) && e[2] >= 0 && e[2] < 100);
-const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+const same = (a, b) => a[0] === b[0] && a[1] === b[1] && (a[2] ?? null) === (b[2] ?? null); // a hint has no square, and the database keeps that as null
 /** Does a run look like a person's? Returns why not, or null. Odd runs are kept, but only their player sees them. `seen`: how many moves came in before the finish. */
 export function oddity({ sol, ms, log, total, seen, others = [] }) {
   const n = sol.length, at = new Map(); for (const [t, k, c] of log) if (k === 'p' && colOf(sol, Math.floor(c / n)) === c % n && !at.has(c)) at.set(c, t);
@@ -56,9 +56,9 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
 }
 
 const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
-export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [], min }) {
+export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [], list = [], min }) {
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
-  const reviews = review({ sql, levels, now, depths }), box = chests({ sql, now });
+  const reviews = review({ sql, levels, now, depths }), box = chests({ sql, now, list });
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
     const have = async () => (await sql`select n, r, s, t from dailies where day = ${day}::date`)[0]; let p = await have(); if (p) return p;
     const [n, tier] = plan(dayNo(day)); for (let i = 0; i < 40 && p?.t !== tier; i++) p = generate({ n, tier, seed: randomBytes(16).toString('hex') });
@@ -83,17 +83,19 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   // Levels work offline and the save comes from the phone, so the treats are capped by what this server has seen of the player.
   const treats = a => 150 + 3 * a.levels + 60 * Math.max(0, Math.ceil((now() - a.at) / DAY));
   const shelf = a => box.shown(a, Math.min(treats(a), earned(a.save)));
+  // Five-card packs, once there is a list of what they hold. Playing by their rules pays up to 90 treats a day.
+  const newer = (a, old) => { if (!list.length || !a.jar) return {}; const own = box.found(a, old, 150 + 3 * a.levels + 90 * Math.max(0, Math.ceil((now() - a.at) / DAY))).own, P = a.save.picks || {}, has = id => own[id] ? id : ''; return { found: own, wear: has(P.wear), card: String(P.card || '').split(' ').filter(has).join(' ') }; };
   async function cardbook(name) {
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
-    const [a] = await sql`select p.pid, p.name, p.points, p.levels, p.luck, p.old, p.steps, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
+    const [a] = await sql`select p.pid, p.name, p.points, p.levels, p.luck, p.old, p.steps, p.jar, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
     a.save = a.save && typeof a.save === 'object' ? a.save : {}; const b = shelf(a), whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), most) : 0;
     const [{ rank }] = await sql`select count(*)::int + 1 as rank from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > ${a.points}`, days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
     // naps and Rush are counted on the phone, so they are capped at what somebody could have done
-    return { how: await solvedHow(sql, a.pid), rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * Math.ceil((now() - a.at) / DAY)), rush: whole(a.save.rushBest, 60), name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b) };
+    return { how: await solvedHow(sql, a.pid), rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * Math.ceil((now() - a.at) / DAY)), rush: whole(a.save.rushBest, 60), name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b), ...newer(a, b) };
   }
-  async function favourites(rows) { // the card next to each name. Very large saves are skipped to keep the leaderboard quick
-    const all = await sql`select p.name, p.levels, p.luck, p.old, p.steps, jsonb_build_object('cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;
-    return new Map(all.map(a => { try { return [a.name, a.save.cards?.fav ? favourite(a.save.cards.fav, shelf(a)) : '']; } catch { return [a.name, '']; } })); // one damaged save can't take the leaderboard down
+  async function favourites(rows) { // the card next to each name, and what Pepper wears. Very large saves are skipped to keep the leaderboard quick
+    const all = await sql`select p.name, p.levels, p.luck, p.old, p.steps, p.jar, jsonb_build_object('jar', a.save->'jar', 'packs', a.save->'packs', 'picks', a.save->'picks', 'cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;
+    return new Map(all.map(a => { try { const old = shelf(a), n = newer(a, old), fav = n.card?.split(' ')[0] || (a.save.cards?.fav ? favourite(a.save.cards.fav, old) : ''); return [a.name, { ...(fav && { fav }), ...(n.wear && { wear: n.wear }) }]; } catch { return [a.name, {}]; } })); // one damaged save can't take the leaderboard down
   }
   const circle = friends({ sql, now, limit, favourites });
   // ring: only these players, or null for everybody. Places are counted among them
@@ -103,7 +105,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       select rank, of, name, points, levels, held, pid = ${pid} as me from r where rank <= ${ring ? ALL : TOP}::int or pid = ${pid} order by rank`;
     return listed(rows);
   }
-  const listed = async rows => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...(fav.get(name) && { fav: fav.get(name) }) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 }; };
+  const listed = async rows => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...fav.get(name) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 }; };
   async function weekly(from, to, pid, ring) { // the best levels first solved from Monday to Sunday, and the week's dailies. Even points share a place, and the one who needed fewer levels goes first
     return listed(await sql`
       with l as (select pid, sum(points)::int as points, count(*)::int as n from (select pid, points, row_number() over (partition by pid order by points desc, at) as k from solves where at >= ${from}::date and at < ${to}::date + 1) x where k <= ${WEEK_BEST} group by pid),
@@ -196,6 +198,10 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     async chest({ pid, seed, log, own, account }, req) { // seeds for the next chests
       if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
       return box.hand(pid, seed, log, own === true);
+    },
+    async packs({ pid, log, account }, req) { // seeds for the next five-card packs, free packs, and the treats brought along
+      if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
+      return box.deal(pid, log);
     },
     async report({ pid, account, who: name, what }, req) { // a player is known to others by nickname, so that is what comes in. Nothing happens by itself: somebody looks at it
       if (typeof name !== 'string' || !name || name.length > 40 || !['name', 'other'].includes(what)) throw new Refuse('bad request'); await limit(req, 'report', DAY, 10, { parts: 3 }); await limit(null, 'report:' + pid, DAY, 10);

@@ -37,7 +37,7 @@ export const setOf = ed => CARDS.filter(c => c.ed === ed);
 export const onSale = day => (EDITIONS.find(e => e.from && day >= e.from && day <= e.to) || EDITIONS.at(-1)).id;
 
 /** Four 32-bit mixes, seeded with text: the same text always gives the same numbers from 0 to 1. */
-function dice(text) {
+export function dice(text) {
   let h = 1779033703 ^ text.length; for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
   let a = Math.imul(h ^ h >>> 16, 2246822507) >>> 0; a = (Math.imul(a ^ a >>> 13, 3266489909) ^ 0) >>> 0;
   return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

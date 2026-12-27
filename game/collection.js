@@ -12,7 +12,8 @@ let known = null;
 /** The saved game, with the parts of purse.js in it, also when it comes from before there were any or from a damaged save. */
 function save() {
   const s = E.S; if (s === known && s.jar && s.packs && s.picks) return s; const f = freshPurse();
-  for (const k in f) { if (!plain(s[k])) s[k] = f[k]; else for (const i in f[k]) if (typeof s[k][i] !== typeof f[k][i] || Array.isArray(s[k][i])) s[k][i] = f[k][i]; } return known = s;
+  for (const k in f) { if (!plain(s[k])) s[k] = f[k]; else for (const i in f[k]) if (typeof s[k][i] !== typeof f[k][i] || Array.isArray(s[k][i])) s[k][i] = f[k][i]; }
+  if (!s.picks.cardAt && s.cards.fav) Object.assign(s.picks, { card: s.cards.fav.replace('*', ''), cardAt: s.cards.at || 1 }); return known = s; // the favorite from the old card book
 }
 const mine = createCollection({ list: LIST, state: save, today: () => E.dayKey(), saveNow: () => E.saveNow() !== false, changed: () => { people.changed?.(); }, fill: () => people.packs?.(), server: !!people.api, won: () => cards.won });
 const PACK = p => typeof p === 'number' ? PACKS[p]?.id : p, tell = r => { if (r) E.emit('cards'); return r; }, own = id => id === 'none' ? 1 : mine.own(id);

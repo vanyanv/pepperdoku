@@ -2,6 +2,7 @@
 // game and the link to the player's leaderboard entry. Only the nickname is ever shown to others.
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { DAY, MAILS, MINUTE, Refuse, goneKey, handler, hash, inbox, isApp, limiter, lookOf, nickname, options, readBody, solvedHow, tally } from './shared.js';
+import { tidyJar } from '../../game/packs.js';
 import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
 import { troubleKey } from './mail.js';
 import { chests } from './chests.js';
@@ -17,6 +18,8 @@ export function tidy(save) {
   const only = (o, most, key, good) => { const out = {}; let n = 0; if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) { if (n >= most) break; if (key.test(k) && good(o[k])) { out[k] = o[k]; n++; } } return out; };
   for (const [f, most, key, good] of [['stars', 40000, /^\d{1,6}$/, count], ['daily', 4000, /^\d{4}-\d\d-\d\d$/, small], ['late', 4000, /^\d{4}-\d\d-\d\d$/, small]]) if (f in s) s[f] = only(s[f], most, key, good);
   for (const f of ['won', 'rushed']) if (f in s && !count(s[f])) s[f] = 0;
+  if ('jar' in s) s.jar = tidyJar(s.jar); if ('packs' in s) s.packs = typeof s.packs?.log === 'string' && s.packs.log.length <= 60000 ? { log: s.packs.log, of: /^[0-9a-f]{16}$/.test(s.packs.of) ? s.packs.of : '' } : { log: '' };
+  if ('picks' in s) { const p = s.picks || {}, id = v => typeof v === 'string' && /^[\w-]{1,40}( [\w-]{1,40}){0,5}$/.test(v) ? v : ''; s.picks = { wear: id(p.wear), wearAt: count(p.wearAt) ? p.wearAt : 0, card: id(p.card), cardAt: count(p.cardAt) ? p.cardAt : 0 }; }
   if ('cards' in s && JSON.stringify(s.cards ?? null).length > 61000) s.cards = {}; return s;
 }
 
@@ -89,7 +92,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
         await sql`with s as (delete from scores where pid = ${dev} returning *) insert into scores (pid, day, ms, misses, hints, finds, total, at, odd, way)
                   select ${a.pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at, s.odd, s.way from s left join runs r on r.pid = ${a.pid} and r.day = s.day left join runs o on o.pid = ${dev} and o.day = s.day
                   where r.at is null or r.at = o.at or jsonb_array_length(r.trail) = 0 on conflict do nothing`; // guesses the account already made that day stand: a fresh start as a guest can't replace them
-        await sql`update players p set luck = d.luck, old = d.old, steps = d.steps from players d where p.pid = ${a.pid} and d.pid = ${dev} and d.luck is not null and not exists (select 1 from accounts where pid = ${a.pid} and coalesce(save->'cards'->>'log', '') <> '')`; // the chests a guest opened move along, unless the account already has a card book
+        await sql`update players p set luck = d.luck, old = d.old, steps = d.steps from players d where p.pid = ${a.pid} and d.pid = ${dev} and d.luck is not null and not exists (select 1 from accounts where pid = ${a.pid} and (coalesce(save->'cards'->>'log', '') <> '' or coalesce(save->'packs'->>'log', '') <> ''))`; // the chests and packs a guest opened move along, unless the account already has a card book
         await sql`insert into reports (pid, by, what, name, at, done) select pid, ${a.pid}, what, name, at, done from reports where by = ${dev} and pid <> ${a.pid} on conflict (pid, by) do update set what = excluded.what, name = excluded.name, at = excluded.at, done = excluded.done where reports.name <> excluded.name and reports.at <= excluded.at`;
         await sql`update players set name = coalesce(name, (select name from players where pid = ${dev})) where pid = ${a.pid}`;
         await sql`delete from players where pid = ${dev}`; await tally(sql, a.pid);

@@ -2,6 +2,19 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.0.0 (2026-12-27)
+- The whole game looks new: six posters on the home screen, one swipe apart, and every screen in the same style.
+- Four boards to pick from. The new standard one, Clear, has a pattern on every patch, thick borders and colors chosen for color-blind players.
+- Packs hold five cards now. There are seven packs, each with its own way to open it, and 172 cards.
+- 28 outfits for Pepper, from packs or for stars.
+- Treats pay by the day: 15 for the daily nap, 60 more for every seventh one, and up to 60 from levels, endless quilts and Rush. Treats and cards from before stay.
+- Every pack brings stars, to pick the outfit or card you want.
+- 10 free packs for every account made by January 1, 2027 (Pacific).
+- A short tour for players who already know the game, and a letter from Pepper.
+- Everything works without a mouse, with a screen reader, with large text and with reduced motion.
+- A daily nap that used a hint or the 8-ball counts on the leaderboard again.
+- Code: the rules live in engine.js without any page, and each screen has its own file.
+
 ## 1.21.0 (2026-12-27)
 - PepperDoku can now be built as an iPhone app. It holds the whole game, so levels open without a connection, and it has real taps you can feel, the iPhone's own share sheet, a daily nap reminder you can switch on, and a second copy of your progress in case iOS clears the first. Deleting the app deletes both, so sign up to keep it.
 - Report a nickname, or hide a player from your leaderboard. Tap a name to do either. Hidden players can be brought back in Settings.
@@ -13,6 +26,9 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Hiding a player also takes them off your friends, and turns down what they ask.
 - A nickname that was taken away can't be picked again.
 - Saving a card as a picture no longer says it worked when it didn't.
+## 1.20.2 (2026-12-26)
+- A letter from Pepper: everyone with an account by the end of January 1 (Pacific time) gets 10 free packs when the new cards come out. She also says so when she asks a new player to join. Both stop by themselves after that day.
+
 ## 1.20.1 (2026-12-26)
 - A letter from Pepper with a sneak peek of what's coming: a new look, a board that is easier to see with styles to pick from, and packs with new cards and outfits. It only shows pictures. Nothing in the game itself changes yet.
 

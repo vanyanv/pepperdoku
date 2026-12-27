@@ -9,7 +9,9 @@ import { E } from './engine.js';
 import { native } from './native.js';
 import { createReview } from './review.js';
 import { createFriends } from './friends.js';
-import { PRICE, SEED, bookOf, earned, favourite, hasSeeds } from './cards.js';
+import { BATCH, PRICE, SEED, bookOf, earned, favourite, hasSeeds } from './cards.js';
+import { packsIn } from './packs.js';
+import * as purse from './purse.js';
 import { RULE, levelPoints, pointsBy } from './points.js';
 
 const meta = name => document.querySelector(`meta[name="${name}"]`)?.content || '';
@@ -108,7 +110,7 @@ function createPeople() {
   })().catch(() => { }).finally(() => { counting = null; show(); });
 
   /* ---------- progress ---------- */
-  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, rushBest: s.rush.best, fast: s.fast, cards: s.cards });
+  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, rushBest: s.rush.best, fast: s.fast, cards: s.cards, ...purse.packed(s) });
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
@@ -124,6 +126,7 @@ function createPeople() {
     const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
     s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
     s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.rush.best = Math.max(s.rush.best, whole(k.rushBest, 0)); s.fast = join(s.fast, obj(k.fast), (a, b) => Math.min(whole(a, 1e12), whole(b, 1e12))); s.cards = books(s.cards, obj(k.cards));
+    if (purse.absorb(s, k)) toast('You had opened packs in two places, so one set stayed. The treats spent on the other are back in your jar.', 6000);
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
     for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
   }
@@ -135,21 +138,28 @@ function createPeople() {
     if (j.log.startsWith(C.log)) C.log = j.log; Object.assign(C, { seed: j.seed, from: j.from, keys: j.keys.join(' ') }); filledFor = who + C.log.length; saveNow(); g.labels(); changed();
   })().catch(() => { }).finally(() => { filling = null; });
   const refill = () => { const C = S().cards; if (API && navigator.onLine && filledFor !== S().acct.email + C.log.length && (C.log || !hasSeeds(C) && g.full())) fill(); }; // only for players who have a chest, or treats enough for one
+  // Five-card packs: seeds for the next ones, the free packs, and the treats brought along. Asked again until the account's saved game is there.
+  let dealing = null, dealtFor = '';
+  const packs = () => dealing ??= (async () => {
+    if (!API || !S().jar?.on) return; const s = S(), who = s.acct.email, log = s.packs.log, j = await board({ do: 'packs', log }); if (S() !== s || s.acct.email !== who || !purse.dealt(s, j)) return;
+    if (j.ready) dealtFor = who + '|' + Math.floor(packsIn(log) / BATCH); saveNow(); g.labels(); if (on()) changed();
+  })().catch(() => { }).finally(() => { dealing = null; });
+  const repack = () => { const s = S(); if (API && s.jar?.on && navigator.onLine && (!purse.filled(s) || dealtFor !== s.acct.email + '|' + Math.floor(packsIn(s.packs.log) / BATCH))) packs(); };
   let syncing = null, soon = 0;
   const sync = () => syncing ??= (async () => {
     for (let tries = 0; tries < 4 && on() && S().acct.dirty; tries++) {
       const A = S().acct, sent = { ...packed(S()), tag: 't' + Math.random().toString(36).slice(2) }; A.dirty = false; const T = Object.keys(A.sent); if (T.length > 20) delete A.sent[T[0]]; A.sent[sent.tag] = [sent.hints, sent.finds]; saveNow(); let j; // every try is remembered until one is answered, since any of them may have arrived
       try { j = await account({ do: 'sync', rev: A.rev, save: sent }); } catch (e) { A.dirty = true; throw e; }
-      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; A.sent = {}; } saveNow();
+      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; A.sent = {}; repack(); } saveNow();
     }
   })().catch(() => { }).finally(() => { syncing = null; });
-  const changed = (wait = 1200) => { refill(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
+  const changed = (wait = 1200) => { refill(); repack(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   let boss = false; // may this account look after the leaderboard? Asked anew on every visit
   function take(j) { const A = S().acct; boss = !!j.boss; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   function befriended(n) { const A = S().acct; if (A.pals >= 0 && n > A.pals) { if (E.G || E.R) return; toast('You have a new friend! See who under Friends.', 4500); } A.pals = n; } // somebody said yes. Never in the middle of a game, so then it waits
   async function refresh() { if (!on()) return; const my = mark(); try { await post(); await count(); if (!on() || my !== mark()) return; const j = await account({ do: 'me', rev: S().acct.rev }); if (!on() || my !== mark()) return; take(j); await sync(); saveNow(); show(); pals.tidy(); } catch { } }
-  const all = () => { post(); refill(); if (on()) { count(); sync(); } };
+  const all = () => { post(); refill(); repack(); if (on()) { count(); sync(); } };
 
   /* ---------- the leaderboards ---------- */
   /** span: 'best' this week, 'day' today, 'all'. Answers { rows, me, of }: me is null when not on it, and me.held when Pepper is double-checking. A day's rows have total and helps, the others points and levels. off: today's time stayed on this device. */
@@ -204,7 +214,7 @@ function createPeople() {
 
   if (API) {
     addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); E.on('adopt', show); shown = facts();
-    if (native.app && !on() && !asked()) setTimeout(() => on() || asked() || askPhone(true), 300); setTimeout(refresh, 1500); setTimeout(refill, 2500);
+    if (native.app && !on() && !asked()) setTimeout(() => on() || asked() || askPhone(true), 300); setTimeout(refresh, 1500); setTimeout(() => { refill(); repack(); }, 2500);
   }
   return {
     api: !!API, on, young, me, why, show: unhide,
@@ -213,7 +223,7 @@ function createPeople() {
     pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
     linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
     review: looks.review, judge: looks.judge,
-    tell, watch, solved, begin, post, scores, dealt, deal, changed, refresh, fill, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }),
+    tell, watch, solved, begin, post, scores, dealt, deal, changed, refresh, fill, packs, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }),
     /** Whether there are treats enough for a pack, so its seeds are worth fetching. collection.js knows better than the old chests do. */
     set full(fn) { full = fn; },
   };
