@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## Next
+## 2.3.0 (2026-12-27)
 - The whole game moves now. Pepper breathes, blinks, twitches her ears, watches your finger and dozes off, in every outfit.
 - A board sews itself together. A found Pepper jumps into her square and the squares around her light up; a slip breaks a heart; the last one makes them all hop.
 - Posters follow your finger, pages arrive piece by piece, cards flip out of the album from where you tapped, and treats fly into their slots.
