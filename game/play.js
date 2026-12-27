@@ -97,8 +97,11 @@ export function open(g = E.G) {
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
 let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(), ui.worn(), innerWidth, innerHeight].join();
 export function ahead() {
-  if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; made = ''; n = lv.n; patch = patchesOf(lv.r); squares(); paper();
-  G = { st: new Uint8Array(n * n), bad: new Uint8Array(n * n) }; for (let i = 0; i < n * n; i++) paint(i); G = null; dressed(); play.style.setProperty('--ink', INK([ownInk(), 'cobalt', 'marigold'][poster])); aheadT = wait(() => { if (!G && ui.cur.id === 'home') { measure(); made = key; } }, 30); // the dear part, in a task of its own
+  if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; lay(lv, key, [ownInk(), 'cobalt', 'marigold'][poster], () => !G && ui.cur.id === 'home');
+}
+function lay(lv, key, ink, still) {
+  const was = G; made = ''; n = lv.n; patch = patchesOf(lv.r); squares(); paper();
+  G = { st: new Uint8Array(n * n), bad: new Uint8Array(n * n) }; for (let i = 0; i < n * n; i++) paint(i); G = was; dressed(); play.style.setProperty('--ink', INK(ink)); aheadT = wait(() => { if (still()) { measure(); made = key; } }, 30); // the dear part, in a task of its own
 }
 function dressed() { const w = ui.worn(); if (wearing === w && watch.firstChild) return; wearing = w; ui.dress(); watch.innerHTML = ui.pep(); play.classList.toggle('wide', TALL.has(w)); }
 let aheadT = 0; const plan = ms => { clearTimeout(aheadT); aheadT = wait(() => { if (ui.cur.id !== 'home' || document.hidden) return; const go = () => { if (ui.cur.id === 'home') ahead(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); }, ms); };
@@ -353,6 +356,7 @@ function won(d) {
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
   ]);
   const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: earned(paid, day && paid) + labels(list), go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => ui.share(result(d))], ['Home', away]] });
+  if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows
 }
