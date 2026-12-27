@@ -11,6 +11,7 @@ import { DEAR, FIND, HINT, RULE, SLIP, WEEK_BEST, levelPoints, penalty, pointsBy
 import { longest } from '../../game/ranks.js';
 import { chests } from './chests.js';
 import { friends } from './friends.js';
+import { races } from './races.js';
 
 const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, OPEN_GUEST = 60, AHEAD = 300, GUESTS = 120, ALL_GUESTS = 5000, MOVES = 1500, DEALS = 100, DEALS_HERE = 1000, FINISHES = 60, LUCKY = 30, IDLE = 180 * DAY, TOP = 50, ALL = 250; // the leaderboard shows the first 50, and a player's friends all of them
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
@@ -55,7 +56,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
 }
 
 const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
-export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [], list = [], keep = 0, min }) { // keep: how long, in milliseconds, a leaderboard may be shown again to players without an account before it's made anew
+export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [], list = [], keep = 0, min, duels: open }) { // keep: how long, in milliseconds, a leaderboard may be shown again to players without an account before it's made anew
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
   const reviews = review({ sql, levels, now, depths, salt }), box = chests({ sql, now, list }), single = (what, fn) => alone({ sql, salt, now }, what, fn);
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
@@ -96,7 +97,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const all = await sql`select p.pid, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb))`;
     return new Map(await Promise.all(all.map(async a => { const { head, wear } = box.stale(a.shown, a.levels) ? await show(a.pid) : a.shown; return [a.name, { ...(head && { fav: head }), ...(wear && { wear }) }]; })));
   }
-  const circle = friends({ sql, now, limit, favourites, salt, single });
+  const circle = friends({ sql, now, limit, favourites, salt, single }); const duels = races({ sql, now, limit, favourites, salt });
   // ring: only these players, or null for everybody. Places are counted among them
   async function overall(pid, ring) {
     const rows = await sql`
@@ -223,7 +224,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
       await sql`insert into reports (pid, by, what, name, at) values (${p.pid}, ${pid}, ${what}, ${name}, ${stamp()}::timestamptz) on conflict (pid, by) do update set what = excluded.what, name = excluded.name, at = excluded.at, done = false where reports.name <> excluded.name`; return { ok: true }; // the same one again changes nothing, a new nickname can be reported anew
     },
-    ...circle.doing, review: reviews.list, judge: reviews.act,
+    ...circle.doing, ...(open && duels.doing), /* 1v1 */ review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
       const keep = dayKey(Math.floor(now() / DAY) - 1);
       await sql`delete from scores where pid = ${pid} and day < ${keep}::date`; await sql`delete from runs where pid = ${pid} and day < ${keep}::date`;
@@ -242,7 +243,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       const a = await session(req); if (friends) { if (!a) throw new Refuse('signed out', 401); return table(day, what, a.pid, await circle.ring(a.pid)); } return table(day, what, a ? a.pid : mine);
     }, min),
     POST: handler(async req => {
-      const b = await readBody(req, MAX_BODY); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); await (b.do === 'move' ? limit(req, 'move', MINUTE, 200) : limit(req, 'write', MINUTE, 40)); // a guess is a request of its own
+      const b = await readBody(req, MAX_BODY); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); await (b.do === 'move' ? limit(req, 'move', MINUTE, 200) : b.do === 'race' || b.do === 'rivals' ? limit(req, 'race', MINUTE, 400) : limit(req, 'write', MINUTE, 40)); // a guess is a request of its own
       const a = b.do === 'leave' ? null : await session(req); return doing[b.do]({ ...b, account: a, pid: a ? a.pid : who(b.key) }, req); // leaving only ever touches the device's own key, never an account
     }, min),
     OPTIONS: options,

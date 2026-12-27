@@ -8,7 +8,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/jso
 const web = http.createServer((q, r) => {
   const u = q.url.split('?')[0]; if (u.startsWith('/api/')) { const ok = /board/.test(u); r.writeHead(ok ? 200 : 503, { 'Content-Type': 'application/json' }); return r.end(JSON.stringify(ok ? SERVER : { error: 'Pepper’s server is napping. Try again soon.' })); }
   const p = path.join(ROOT, path.normalize(decodeURIComponent(u)).replace(/\/$/, '/index.html')); let b; try { if (!p.startsWith(ROOT)) throw 0; b = fs.readFileSync(p); } catch { r.writeHead(404); return r.end(); }
-  if (p.endsWith('/index.html') && u === '/') b = b.toString().replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="pd-api" content="api/board">'); r.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] || 'application/octet-stream' }); r.end(b);
+  if (p.endsWith('/index.html') && u === '/') b = b.toString().replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="pd-api" content="api/board"><meta name="pd-duel" content="1">'); r.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] || 'application/octet-stream' }); r.end(b);
 }).listen(PORT);
 const save = JSON.stringify({ seen: '99.0.0', lvl: 160, age: { ok: true, under: 0 }, me: { name: 'MidnightMochi7' }, acct: { on: true, email: 'mochi.midnight@example.com', points: 12345, levels: 160, rank: 1234 } });
 (async () => {

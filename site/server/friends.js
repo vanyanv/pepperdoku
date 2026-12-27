@@ -1,5 +1,5 @@
 // Friends: two players who both said yes. One asks, by nickname or by opening the other's link, and the other answers. Nobody is ever added without that answer.
-// Friends see nothing of each other that the leaderboard doesn't show to everybody. Whoever is turned down or removed is not told.
+// Friends see nothing of each other that the leaderboard doesn't show to everybody, but for one thing: who is awake for a 1v1 (races.js). Whoever is turned down or removed is not told.
 import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, called, lasting, mark, pairId } from './shared.js';
 

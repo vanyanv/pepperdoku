@@ -72,4 +72,4 @@ const soon = () => idle(async () => { // one after the other, so a tap never wai
 let playing = false; const waits = []; const free = () => playing ? new Promise(r => waits.push(r)) : null;
 onShow(id => { const on = id === 'play' || id === 'open'; if (on === playing) return; playing = on; dispatchEvent(new CustomEvent('pd-busy', { detail: on })); if (!on) waits.splice(0).forEach(f => f()); });
 if (document.readyState === 'complete') soon(); else addEventListener('load', soon);
-setTimeout(() => { settle(); remind(); kept(); }, 600); setTimeout(() => center.start(() => cards.count ?? 0), 1200);
+setTimeout(() => { settle(); remind(); kept(); }, 600); if (people.duels) setTimeout(() => lazy('duel').then(m => m.watch()).catch(() => { }), 1500); setTimeout(() => center.start(() => cards.count ?? 0), 1200);

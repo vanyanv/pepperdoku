@@ -43,12 +43,12 @@ export async function greet() {
   go('update'); return 'update';
 }
 
-/* ---------- 1v1, before it is there ---------- */
+/* ---------- 1v1, the first time ---------- */
 const side = (k, o, ink, name) => `<div class="half ${k}" style="--c:${INK(ink)}">${pep(o)}<span class="fit"><span>${name}</span></span></div>`;
 /** Two Peppers face to face. A tap on a button counts as read, so somebody who closes the game first sees it again. */
-VIEW.duel = () => { const me = worn(), done = fn => () => { read(); fn(); }; return { ink: 'k', cls: 'duel', title: '1v1 is coming', note: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', back: done(() => home()),
+VIEW.duel = () => { const me = worn(), done = fn => () => { read(); fn(); }; return { ink: 'k', cls: 'duel', title: '1v1 is here', note: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', back: done(() => home()),
   body: `<div class="split">${side('a', me === 'pirate' ? 'bee' : 'pirate', 'leaf', 'Friend')}${side('b', me, 'marigold', 'You')}<span class="fit num"><span>1v1</span></span></div>`,
-  acts: [['My friends', done(() => go('table')), 'go'], ['Can’t wait', done(() => home())]] }; };
+  acts: [['Who’s up?', done(() => go('rivals')), 'go'], ['Later', done(() => home())]] }; };
 
 /* ---------- the tour, over the real posters ---------- */
 const STOPS = {

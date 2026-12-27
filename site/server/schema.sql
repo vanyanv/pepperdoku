@@ -54,3 +54,10 @@ create index if not exists players_look on players (look);
 create index if not exists players_name on players (name);
 -- shown: what others see of a player's cards and outfit, worked out when the game is saved, so nobody else's page needs the saved game.
 alter table accounts add column if not exists shown jsonb;
+-- 1v1. One row for each race: a asked b. trail_a and trail_b: the guesses of the round that is on. seen_a and seen_b: when each was last heard of. say_a and say_b: the last meow or hiss. log: how the rounds went.
+create table if not exists races (id text primary key, a text not null references players on delete cascade, b text not null references players on delete cascade, n int not null, tier int not null, state text not null default 'asked' check (state in ('asked', 'on', 'done', 'no')), at timestamptz not null,
+  round int not null default 0, start timestamptz, boards jsonb not null default '[]', trail_a jsonb not null default '[]', trail_b jsonb not null default '[]', wins_a int not null default 0, wins_b int not null default 0, seen_a timestamptz, seen_b timestamptz, say_a jsonb, say_b jsonb, log jsonb not null default '[]', won text, why text, check (a <> b));
+create index if not exists races_a on races (a, state);
+create index if not exists races_b on races (b, state);
+alter table players add column if not exists here timestamptz, add column if not exists calm timestamptz; -- here: when somebody was last around, for their friends. calm: no 1v1s until then
+-- board_app also needs: grant select, insert, update, delete on races to board_app;

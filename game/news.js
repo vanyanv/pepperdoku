@@ -16,15 +16,15 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => { E.S.acct.near = !everyone; E.save(); go('table'); }, play = i => home(i);
 export const NEWS = [
-  { v: '2.7.0', items: [
+  { v: '2.8.0', items: [
     { name: 'See what’s yours', text: 'My cards shows only the ones you have. What’s missing waits in its own tab.', go: () => go('album') },
     { name: 'Her outfits', text: 'Hers are big and bright. The rest are shapes until you find them.', go: () => go('wardrobe') },
   ] },
+  { v: '2.7.0', tease: 'duel', items: [{ when: () => people.api && !people.young() && people.duels, name: '1v1 is here', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('rivals') }] },
   { v: '2.6.0', items: [
     { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays 3 extra treats.', go: () => go('levels') },
     { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings') },
     { name: 'One slip hurts less', text: 'The first wrong guess takes a fifth of a level’s points, not half.', go: () => table(true) }] },
-  { v: '2.5.0', tease: 'duel', items: [{ when: () => people.api && !people.young(), name: '1v1 is coming', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('duel') }] }, // goes when 1v1 itself is there
   { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },
   { v: '2.1.0', items: [{ name: 'My quilt is back', text: 'The colorful board, as it always was. Candy is a louder one. Pick yours under Board style.', go: boards }] },
   { v: '2.0.0', letter: { title: 'I redecorated', word: 'New!' }, items: [

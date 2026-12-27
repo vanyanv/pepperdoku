@@ -179,6 +179,7 @@ const head = [
   `<meta name="pd-human" content="${human}">`,
   /@/.test(process.env.SUPPORT_EMAIL || '') ? '<meta name="pd-pages" content="1">' : '', // the privacy and support pages are there
   '<meta name="pd-api" content="api/board">', // switches the leaderboard on
+  process.env.DUEL === '0' ? '' : '<meta name="pd-duel" content="1">', // 1v1. DUEL=0 leaves it out, here and on the server
   '<link rel="manifest" href="manifest.webmanifest">',
   `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,
   `<link rel="apple-touch-icon" href="${icons['apple-touch-180.png']}">`,

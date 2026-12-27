@@ -2,12 +2,23 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.7.0 (2026-12-27)
+## 2.8.0 (2026-12-27)
 - What you own is plain to see. On the home screen, Cards shows your own number and your own cards, and Outfits what she has. Each has a button to look at them and one to find more.
 - My cards (the album) has two tabs: Mine, in full color, sorted by newest, rarest or pack, and Missing, with an empty numbered place for every card, what it costs to make and which pack it hides in.
 - All outfits: hers are large and in color, those still to find are small shapes below. Trying one on that isn't hers turns the page gray and says so.
 - A friend's page opens their cards and outfits, with a tick on what you have too and a tab for what is new to you. Secret cards stay secret.
 - Cards that come later into the album no longer load while it slides in, and the row of heads waits until the zoom is over.
+
+## 2.7.1 (2026-12-27)
+- A rematch has the same size and difficulty as the race before it, whoever asks.
+- A 1v1 ask also reaches a friend who is on a level or an endless board. The board stops and is kept for later. Dailies and Rush are left in peace.
+- When a friend says yes, the one who asked hears it and can race them right away.
+- Opening the free packs right after signing up through a friend's link no longer loses the friend request.
+
+## 2.7.0 (2026-12-27)
+- 1v1: race a friend on the same board at the same moment, best of three. Whoever asks picks the size and how hard it is, and everybody keeps their own board style. A wrong guess stops you for 5 seconds. The winner gets 5 treats, inside the daily limit.
+- Practice against Pepper in three moods, without an account.
+- "No 1v1s today" keeps the asks away for a day.
 
 ## 2.6.0 (2026-12-27)
 - Hard levels say so: on the home screen, in the list of levels and on the board. About one level in five is hard, and it pays 3 extra treats, within the 60 a day.
