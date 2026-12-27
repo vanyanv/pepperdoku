@@ -8,7 +8,7 @@ const slips = misses => misses ? .8 * .5 ** (misses - 1) : 1;
 /** Points for a level. Every hint halves what is left, the 8-ball leaves a quarter, and nobody goes below a tenth. */
 export const levelPoints = (n, { misses, hints, finds }) => Math.round(worth(n) * Math.max(.1, slips(misses) * .5 ** hints * .25 ** finds));
 
-/** From 1.16.0 to 2.4: the first wrong guess halved the points, too. */
+/** From 1.16.0 to 2.5: the first wrong guess halved the points, too. */
 const strict = (n, { misses, hints, finds }) => Math.round(worth(n) * Math.max(.1, .5 ** (misses + hints) * .25 ** finds));
 
 /** Levels finished before 1.16.0, when points went by the level's number and help cost no more than a wrong guess. They may have waited on a phone ever since, and keep what the player was shown. */

@@ -16,7 +16,7 @@ const server = http.createServer((q, r) => {
   r.writeHead(404); r.end();
 });
 
-const SAVE = { seen: '2.0.0', age: { ok: true, under: 0 }, join: { lvl: true, rare: 0, day: '' }, lvl: 140, stars: Object.fromEntries(Array.from({ length: 140 }, (_, i) => [i, 3])), set: { sound: false } };
+const SAVE = { seen: '99.0.0', age: { ok: true, under: 0 }, join: { lvl: true, rare: 0, day: '' }, lvl: 140, stars: Object.fromEntries(Array.from({ length: 140 }, (_, i) => [i, 3])), set: { sound: false } };
 /** rich: treats for everything, on a fixed day. all: owns every card and outfit. pack(p, test): a seed whose first pack of that kind passes the test. */
 const PRE = `const nap=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)], ui=await import('/ui.js'),{E}=await import('/engine.js'),{cards}=await import('/collection.js'),{LIST,PRIZES,item,secret}=await import('/data.js'),K=await import('/packs.js'); await Promise.all(['/shop.js','/album.js','/wardrobe.js'].map(f=>import(f)));
   const rich=(seed='00000000000000aa',log='')=>{Object.assign(E.S.jar,{on:true,was:99999,days:{}});Object.assign(E.S.packs,{seed,keys:'',free:0,log});};
