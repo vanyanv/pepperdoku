@@ -54,7 +54,7 @@ async function solve(p) {
   for (let y = 0; y < lv.n; y++) { await p.locator('#cells .c').nth(y * lv.n + +lv.s[y]).click({ force: true }); await wait(120); } return at(p, 'end');
 }
 const menu = async (p, name) => { await p.click('#more'); await wait(300); await p.locator('#panel button', { hasText: name }).first().click(); };
-async function endless(p) { await menu(p, 'Endless'); await at(p, 'endless'); await p.locator('#endless .acts .go').click(); const on = await playing(p); return [on, await p.evaluate(() => __w.gen)]; }
+async function endless(p) { await menu(p, 'Endless'); await at(p, 'endless'); await p.locator('#endless .acts:not([inert]) .go').click(); const on = await playing(p); return [on, await p.evaluate(() => __w.gen)]; }
 const audioDone = p => yes(p, () => __w.audio?.sent > 5 && !__w.audio.failed, null, 12000);
 const stored = p => p.evaluate(async () => { const o = {}; for (const k of await caches.keys()) o[k] = (await (await caches.open(k)).keys()).length; return o; });
 
@@ -72,7 +72,7 @@ try {
   await poster(p, 3); const shop = ok(await at(p, 'packs'), 'the packs show'); await shot(p, 'packs'); await back(p);
   { // the sign-in email is asked for with a ticket from the bot check, and without one when the check is out of order
     for (const [g, name] of [['fine', 'signing in shows that this is a browser'], ['gone', 'signing in works when the bot check cannot load'], ['silent', 'or never answers']]) {
-      guard = g; signs = []; const c = await browser.newContext(phone), q = await tab(c, 'sign-in', { lvl: 3, age: null }); await q.goto(s.url); await home(q); await wait(800); await menu(q, 'Sign up'); await at(q, 'age'); await q.selectOption('#age [data-m]', '0'); await q.selectOption('#age [data-y]', '1990'); await q.locator('#age .acts .go').click(); await wait(300); await q.locator('#panel .go').click(); await at(q, 'email'); await q.fill('#email input', 'nia@example.com'); await q.locator('#email .acts .go').click();
+      guard = g; signs = []; const c = await browser.newContext(phone), q = await tab(c, 'sign-in', { lvl: 3, age: null }); await q.goto(s.url); await home(q); await wait(800); await menu(q, 'Sign up'); await at(q, 'age'); await q.selectOption('#age [data-m]', '0'); await q.selectOption('#age [data-y]', '1990'); await q.locator('#age .acts:not([inert]) .go').click(); await wait(300); await q.locator('#panel .go').click(); await at(q, 'email'); await q.fill('#email input', 'nia@example.com'); await q.locator('#email .acts:not([inert]) .go').click();
       const there = await at(q, 'code', 16000), mails = signs.filter(h => h['content-type']), h = mails[0] || {}; ok(there && mails.length >= 1 && (g === 'fine' ? /ticket/.test(h['x-is-human']) && h['x-path'] === '/api/account' && h['x-method'] === 'POST' : !h['x-is-human']), name); ok(await q.evaluate(() => /native/.test(String(fetch)) && /native/.test(String(XMLHttpRequest.prototype.send))), 'and leaves the page alone'); await c.close();
     } guard = 'fine';
   }
@@ -87,8 +87,8 @@ try {
   await poster(p, 0); ok(await playing(p) && await solve(p), 'a level starts and can be solved'); await back(p);
   const [on2, gen2] = await endless(p); ok(on2 && gen2?.sent >= 1 && !gen2.failed, 'endless still comes from its worker'); ok(await audioDone(p), 'the audio worker still runs'); await back(p);
   if (shop) { // the grid first; the first pack on it is one a new player can pay for
-    await poster(p, 3); await at(p, 'packs'); await wait(500); await p.locator('.pick [data-p]').first().click(); await wait(700); const can = await p.locator('#packs .acts button').first().getAttribute('aria-disabled') == null; await shot(p, 'offline-pack');
-    if (can) { await p.locator('#packs .acts button').first().click(); await wait(4000); const f = p.frames().find(x => x !== p.mainFrame()); await shot(p, 'offline-open'); ok(f && await f.evaluate(() => !!document.querySelector('canvas') && document.fonts.size > 0), 'a pack comes up to be opened'); } else console.log('        no pack could be opened: the stand-in server deals none'); await p.reload(); await home(p);
+    await poster(p, 3); await at(p, 'packs'); await wait(500); await p.locator('.pick [data-p]').first().click(); await wait(700); const can = await p.locator('#packs .acts:not([inert]) button').first().getAttribute('aria-disabled') == null; await shot(p, 'offline-pack');
+    if (can) { await p.locator('#packs .acts:not([inert]) button').first().click(); await wait(4000); const f = p.frames().find(x => x !== p.mainFrame()); await shot(p, 'offline-open'); ok(f && await f.evaluate(() => !!document.querySelector('canvas') && document.fonts.size > 0), 'a pack comes up to be opened'); } else console.log('        no pack could be opened: the stand-in server deals none'); await p.reload(); await home(p);
   }
   for (const name of ['Settings', 'Levels']) { await menu(p, name); ok(await at(p, name.toLowerCase()), `${name} opens`); await back(p); }
   await ctx.setOffline(false); p.offline = false; await s.start();
