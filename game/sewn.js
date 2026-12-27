@@ -19,7 +19,7 @@ function pieces(n) {
 }
 let ready = null, spread = null; // the patches of the drawing that is there now, and the canvas for them
 const cut = n => { const of = $('#art').firstElementChild; if (ready?.of !== of || ready.n !== n) ready = { of, n, ...pieces(n) }; return ready; };
-const cloth = W => { const w = Math.round(W * Math.min(2, devicePixelRatio || 1, 1400 / W)); if (spread?.width !== w) { spread = document.createElement('canvas'); spread.className = 'sew'; spread.width = spread.height = w; } return spread; };
+const cloth = W => { const w = Math.round(W * Math.min(fx.chip ? 2 : 1, devicePixelRatio || 1, 1400 / W)); /* see fx.chip */ if (spread?.width !== w) { spread = document.createElement('canvas'); spread.className = 'sew'; spread.width = spread.height = w; } return spread; };
 // play.js draws the next board while home is quiet. Then this is cut too, so the tap on Play finds it ready.
 let cutting = 0; const quiet = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : later(fn, 200));
 const ahead = () => { cutting ||= quiet(() => { cutting = 0; const n = Math.sqrt($$('#cells .c').length); if (!moves.on || ui.cur.id !== 'home' || !n || !$('#lines').firstElementChild) return; try { cut(n); cloth($('#board').clientWidth); } catch { ready = null; } }); };
