@@ -501,14 +501,14 @@ function build() {
   sfxBus = gain(soundOn ? 1 : 0, limiter);
   music = makeMusic(limiter);
 
-  document.addEventListener('visibilitychange', onVisibility);
+  document.addEventListener('visibilitychange', () => { away = document.hidden; onVisibility(); });
   window.addEventListener('pagehide', sleep);
   window.addEventListener('pageshow', onVisibility);
-  ctx.onstatechange = () => { if (ctx.state === 'running' && musicOn && !document.hidden) music.start(); };
+  ctx.onstatechange = () => { if (ctx.state === 'running' && musicOn && !document.hidden && !away) music.start(); };
   return true;
 }
 
-let sleepTimer = 0;
+let sleepTimer = 0, away = false; // away: the app is in the background
 function sleep() {
   purr(0, 0.02);
   music.stop(0.05);
@@ -516,7 +516,7 @@ function sleep() {
   sleepTimer = setTimeout(() => { try { ctx.suspend().catch(() => {}); } catch { /* fine */ } }, 250);
 }
 function onVisibility() {
-  if (document.hidden) return sleep();
+  if (document.hidden || away) return sleep();
   clearTimeout(sleepTimer);
   resume();
   if (musicOn) music.start();
@@ -782,4 +782,6 @@ export const audio = {
   }),
   play: safe(play),
   purr: safe(purr),
+  // The iPhone app says so when it goes to the background and when it is back.
+  rest: safe((on) => { away = !!on; if (ctx) onVisibility(); }),
 };

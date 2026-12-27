@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id);
    home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper.
    Something that is still being made has `soon: true` and no button: its pic is a wide file in art/, and it can only be looked at. */
 export const NEWS = [
+  { v: '1.21.0', title: 'I tidy up now', items: [
+    { name: 'Hide or report a name', text: 'Seen a nickname that hisses? Tap it on the leaderboard. You can hide it, or tell me and I’ll have it looked at.', go: 'See the leaderboard', button: 'bLead', color: '#f7b32f', pic: 'trophy.webp' }] },
   { v: '1.20.1', title: 'Psst, a sneak peek', items: [
     { soon: true, name: 'I’m redecorating', text: 'A big new look, with me on every page. Your levels, cards and streak all come along.', color: '#f7b32f', pic: 'soon-look.webp' },
     { soon: true, name: 'Pick your own board', text: 'The new one is easier to see, also if you’re color-blind. Or choose another style you like better.', color: '#7ed6a5', pic: 'soon-boards.webp' },
