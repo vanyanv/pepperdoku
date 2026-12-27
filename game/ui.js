@@ -212,20 +212,12 @@ export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '10
 export const HIGH = 'calc(var(--slab) + min(118cqw,60cqh))';
 
 /** The poster after a board, a rush or a new outfit: one big word or number, Pepper, and what to do next. */
-export function end(o) {
-  closeSheet(); trip++; const s = $('#end'); if (made !== o || cur === s) lay(s, o); made = null; s.classList.remove('soon'); around(o.ink); backs.end = o.back;
-  if (cur === s) refit(s, true); else show('end', false, true); if (moves.on) moves.ended(s); focusOn(s.querySelector('.slab b')); return s;
-}
-let made = null; /** The same poster, made and drawn just below the edge while the board still celebrates: end() with this very object then only has to move it. */
-export function soon(o) {
-  const s = $('#end'), at = trip, ok = () => made === o && cur !== s && at === trip; if (!moves.on || cur === s) return; made = null; // a frame for each step: the board goes on moving
-  after(() => { if (cur === s || at !== trip) return; lay(s, o); s.classList.add('soon'); s.inert = true; s.hidden = false; made = o; after(() => { if (!ok()) return; refit(s, true); after(() => { if (ok()) moves.ready(s); }); }); });
-}
-function lay(s, { ink, big, art, numb, word, note, go, main = 'Play', tabs = [], extra = '' }) {
-  const acts = [[main, go, 'go'], ...tabs]; s.style.setProperty('--ink', INK(ink)); s.style.setProperty('--an', acts.length); s.className = `scr has ${moves.on ? '' : 'slam'}`;
+export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs = [], extra = '', back }) {
+  closeSheet(); trip++; const s = $('#end'), acts = [[main, go, 'go'], ...tabs]; s.style.setProperty('--ink', INK(ink)); around(ink); s.style.setProperty('--an', acts.length); s.className = `scr has ${moves.on ? '' : 'slam'}`; backs.end = back;
   s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
   const p = s.querySelector('.poster'); p.setAttribute('aria-label', [big, ...[...s.querySelector('.slab').children].map(e => e.textContent), main].join('. ').replace(/([.!?])\. /g, '$1 ')); let own = false; s.onpointerdown = () => { own = true; }; // the finger that won by holding still has to lift: that is not a tap here
   const mine = f => e => { if (own || !e.detail) f(e.currentTarget); }; p.onclick = mine(go); [...s.lastElementChild.children].forEach((e, i) => { e.onclick = mine(acts[i][1]); });
+  if (cur === s) refit(s, true); else show('end', false, true); if (moves.on) moves.ended(s); focusOn(s.querySelector('.slab b')); return s;
 }
 /** Text, and a picture when there is one ({ blob, name }). */
 export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {

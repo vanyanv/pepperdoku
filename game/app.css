@@ -76,7 +76,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .who{position:absolute;width:calc(var(--w)*1cqw);left:calc(var(--x) - var(--w)*.5cqw);bottom:calc(var(--y)*1cqw);max-width:none}
 
 /* Win, lose, rush, a new outfit */
-#end .poster{height:100%}#end.soon{transform:translateY(100%);will-change:transform}
+#end .poster{height:100%}
 #end .cat{width:var(--w);aspect-ratio:var(--a);left:var(--l);bottom:var(--b)}
 #end.slam .cat{animation:slam .26s steps(1) .06s backwards}
 #end.slam .fit{animation:thud .2s steps(1) .1s backwards}

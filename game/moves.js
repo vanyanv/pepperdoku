@@ -19,7 +19,7 @@ export const go = (e, frames, duration, easing = SOFT, delay = 0, o = {}) => {
   return e.animate(frames, { duration, easing, delay, fill: 'backwards', ...o });
 };
 /** Everything of one moment, by the clock: every frame says at which millisecond it is, and all of them last T. So the page has one start and one end, and nothing to do in between. It stands at its first frame until somebody plays it. */
-export const hold = (e, T, frames) => { const l = [...frames[0].at ? [{ ...frames[0], at: 0, easing: 'linear' }] : [], ...frames, ...frames.at(-1).at < T ? [{ ...frames.at(-1), at: T }] : []].map(({ at, ...f }) => ({ ...f, offset: at / T })), a = e.animate(e.ownerSVGElement === null ? l.map(whole) : l, { duration: T, fill: 'backwards' }); a.pause(); return a; };
+export const hold = (e, T, frames) => { const l = [...frames[0].at ? [{ ...frames[0], at: 0, easing: 'linear' }] : [], ...frames, ...frames.at(-1).at < T ? [{ ...frames.at(-1), at: T }] : []].map(({ at, ...f }) => ({ ...f, offset: Math.min(1, at / T) })), a = e.animate(e.ownerSVGElement === null ? l.map(whole) : l, { duration: T, fill: 'backwards' }); a.pause(); return a; };
 
 /* ---------- one canvas for what flies now and then ---------- */
 export const fx = (() => {

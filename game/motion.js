@@ -8,11 +8,11 @@ import * as ui from './ui.js';
 import { awake, mine, rig } from './alive.js';
 import { enter, home, settle } from './arrive.js';
 import { hop, land } from './sewn.js';
-import { dress, ended, ready, sheet } from './prize.js';
+import { dress, ended, sheet } from './prize.js';
 import { $$, fx } from './moves.js';
 const { calm, moves } = ui;
 
-Object.assign(moves, { enter, land, hop, ready, ended, dress, sheet, set, rest: rig.stop, wake: () => rig.mount(mine()) });
+Object.assign(moves, { enter, land, hop, ended, dress, sheet, set, rest: rig.stop, wake: () => rig.mount(mine()) });
 /** On, or off with nothing left behind. */
 function set(on = !calm.matches) {
   moves.on = on; document.documentElement.classList.toggle('mx', on);
