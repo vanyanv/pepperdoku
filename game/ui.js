@@ -57,8 +57,8 @@ function draw(el, W, H) {
   const real = w < 100 ? m[0] + (m[1] - m[0]) * (w - 50) / 50 : m[1] + (m[2] - m[1]) * (w - 100) / 50, sx = Math.min(1.3, W / real);
   s.style.cssText = `font-size:${F.toFixed(2)}px;font-stretch:${w.toFixed(1)}%;transform:translate(${((W - real * sx) / 2 - F * LB(w) * (/^[\dCGOQS]/.test(t) ? .62 : 1) * sx).toFixed(2)}px,${(H - F * .7775).toFixed(2)}px) scaleX(${sx.toFixed(4)})`;
 }
-/** Fits the text of a .fit box to that box. */
-export function fit(el, text) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, el.clientWidth, el.clientHeight); }
+/** Fits the text of a .fit box to that box. box: its width and height, when they are known. */
+export function fit(el, text, box) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, box ? box[0] : el.clientWidth, box ? box[1] : el.clientHeight); }
 /** Every .fit, title and card name inside `s`: first all reads, then all writes. slab: a new screen, whose slab may have to grow for its note. That is looked at first,
     so that costs no layout of its own. */
 export function refit(s = cur, slab) {
