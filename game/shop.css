@@ -173,7 +173,7 @@ section>.batch:first-child{padding-top:10px;height:calc(var(--rows)*(var(--h) + 
 #wardrobe .fit{left:12px;right:12px;top:calc(var(--st) + 14px);height:13cqh}
 #wardrobe .pep{--w:min(156cqw,calc(var(--free2)*1.02));--b:calc(var(--slab) + var(--rail) + var(--free2)*.36 - var(--w)*.615)}
 .rail{position:absolute;left:0;right:0;bottom:var(--slab);height:78px;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;background:var(--k);gap:4px;padding:4px 0 2px;scrollbar-width:none;z-index:3;touch-action:pan-x}
-.rail::-webkit-scrollbar{display:none}
+.rail::-webkit-scrollbar{display:none}.rail.hold{content-visibility:hidden}
 #wardrobe .mini{display:block;position:absolute;right:16px;bottom:calc(var(--slab) + var(--rail) + 16px);z-index:2;--cw:68px;--kl:3px;--kp:3px;--ki:2px;transform:rotate(5deg)}
 .rail button{position:relative;flex:0 0 72px;height:72px;background:var(--c);overflow:hidden}
 .rail img{width:88px;height:88px;max-width:none;margin:-4px 0 0 -8px}

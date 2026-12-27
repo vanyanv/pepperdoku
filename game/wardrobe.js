@@ -53,16 +53,16 @@ function all() {
  * opacity move, each in a layer of its own, so the page has nothing to do between the first picture and the last, at 60 or at 120 pictures a second. */
 const ZOOM = { duration: 260, delay: -16, easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' };
 /** Over when nothing zooms. Until then nothing is drawn, built or read ahead. */
-let still = Promise.resolve(), living = null; const world_ = () => still.then(world);
+let still = Promise.resolve(), living = null, zooming = false; const world_ = () => still.then(world);
 /** A block of ink over the grid, and how it lies on one outfit. */
 const block = (r, b, ink) => { const e = document.createElement('i'); e.className = 'inkb'; e.style.cssText = `background:${INK(ink)};height:${b.height}px`; return [e, `translate(${r.left - b.left}px,${r.top - b.top}px) scale(${r.width / b.width},${r.height / b.height})`]; };
 /** From her place on the poster to her place in the grid. The middle of her is .44 down the large picture. */
 const from = (r, b) => { const w = Math.min(r.width, r.height * .9); return `translate(${r.left + w / 2 - b.left - b.width / 2}px,${r.top + r.height / 2 - b.top - b.height * .44}px) scale(${w / b.width * 1.35})`; };
 function closer(e) {
-  const id = e.dataset.o, r = e.getBoundingClientRect(), g = e.closest('.suits'), b = g.getBoundingClientRect(), y = g.scrollTop; let over; still = new Promise(r => { over = r; }); const s = go('wardrobe', id); if (ui.calm.matches || !s?.querySelector) return over(); ui.hush(180);
+  const id = e.dataset.o, r = e.getBoundingClientRect(), g = e.closest('.suits'), b = g.getBoundingClientRect(), y = g.scrollTop; let over; still = new Promise(r => { over = r; }); zooming = !ui.calm.matches; const s = go('wardrobe', id); zooming = false; if (ui.calm.matches || !s?.querySelector) return over(); ui.hush(180);
   const p = s.querySelector('.pep'), pb = p.getBoundingClientRect(), [k, small] = block(r, b, inkFor(item(id))); g.classList.add('ghost'); g.inert = true; g.style.cssText = `width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; s.prepend(g, k); if (y) g.scrollTop = y;
   p.style.transformOrigin = '50% 44%'; p.animate([{ transform: from(r, pb) }, { transform: 'none' }], ZOOM).onfinish = a => { a.target.cancel(); p.style.transformOrigin = ''; };
-  s.querySelectorAll('.in>.fit,.mini,.rail,.zoom').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: ZOOM.duration }));
+  s.querySelectorAll('.in>.fit,.mini,.zoom').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: ZOOM.duration }));
   k.animate([{ transform: small }, { transform: 'none' }], ZOOM).onfinish = () => { g.remove(); k.remove(); over(); if (p.isConnected && ui.cur === s) ui.moves.wake?.(); }; setTimeout(over, 600);
 }
 function back(id) {
@@ -102,7 +102,8 @@ const one = (id, now = '') => {
         const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); if (ui.moves.on) ui.moves.dress(e); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();
         if (!await p.wait || my !== turn) return; if (p.i.parentNode !== e) q.i.after(p.i); await p.i.decode().catch(() => { }); requestAnimationFrame(() => { if (my === turn) { q.i.remove(); e.dataset.sharp = ''; near(); } }); // the small one leaves when the sharp one covers it
       };
-      rail.onclick = e => { const b = e.target.closest('button'); if (b) st.to(b.dataset.o); }; middle(by.get(id));
+      rail.onclick = e => { const b = e.target.closest('button'); if (b) st.to(b.dataset.o); };
+      if (!zooming) middle(by.get(id)); else { rail.classList.add('hold'); still.then(() => { if (!rail.isConnected) return; rail.classList.remove('hold'); middle(by.get(st.at)); rail.animate([{ opacity: 0 }, { opacity: 1 }], 120); }); } // the row of heads waits until she has grown
       rail.onpointerdown = e => { const id = e.target.closest('button')?.dataset.o; if (id && id !== st.at) { tiny(id, true); picture(id, true); } }; // the finger is down: half of the wait is over before it lifts
       { const i = s.querySelector('.pep img'), q = tiny(id, true); if (!i.complete) q.wait.then(ok => { if (ok && !turn && !i.complete) i.before(q.i); }); i.decode().catch(() => { }).then(() => { if (!turn) { q.i.remove(); near(); } }); }
       let x = null; const step = d => { const i = L.findIndex(o => o.id === st.at); st.to(L[(i + d + L.length) % L.length].id); };
