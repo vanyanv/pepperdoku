@@ -13,7 +13,7 @@ import { endHello, welcome } from './hello.js';
 import { native } from './native.js'; // the iPhone app; asleep on the website
 import { createCenter } from './center.js';
 
-const VERSION = '1.19.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '1.21.0'; // shown in Settings; CHANGELOG.md says what each one brought
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); }; // older iPhones
 const $ = id => document.getElementById(id), now = () => performance.now(), TAU = Math.PI * 2;
@@ -29,7 +29,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (Array.isArray(a)) { if (Array.isArray(b)) out[k] = b.filter(v => typeof v === 'string').slice(-500); } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };
@@ -574,10 +574,10 @@ function show(id) { leave(); if (id !== 'home' && self === top && !history.state
 function labels() { $('tPlay').textContent = `Level ${S.lvl + 1}`; const d = S.daily[dayKey()], k = streak(); $('tDaily').textContent = d ? `Done in ${clock(d.ms)}` : k ? `${k} day streak` : 'New today'; $('tRush').textContent = S.rush.best ? `Best ${S.rush.best}` : '3 minutes'; cards.label(); }
 const quit = () => { letGo(); R = null; if (G) { runClock(false); saveNow(); G = null; } audio.setParts(1); };
 function home() { quit(); labels(); show('home'); }
-addEventListener('popstate', () => { if (screen === 'home') history.back(); else { document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); } });
+addEventListener('popstate', () => { if (people.linked()) return; /* a friend's link, not the back button */ if (screen === 'home') history.back(); else { document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); } });
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 const lvImg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>';
-document.querySelectorAll('.back').forEach(b => { b.innerHTML = lvImg; b.onclick = () => { audio.play('button'); if (screen === 'cards' && cards.guest) stats.back(); else if (screen === 'stats' && stats.guest) people.leaders(); else home(); }; });
+document.querySelectorAll('.back').forEach(b => { b.innerHTML = lvImg; b.onclick = () => { audio.play('button'); if (screen === 'cards' && cards.guest) stats.back(); else if (screen === 'stats' && stats.guest) people.back(); else if (screen === 'friends') people.leaders(); else home(); }; });
 for (const id of ['lvPrev', 'lvNext', 'calPrev', 'calNext']) $(id).innerHTML = lvImg;
 const tap = (id, fn) => { $(id).onclick = () => { audio.play('button'); fn(); }; };
 tap('bPlay', () => play()); tap('bDaily', () => daily()); tap('bRush', () => { leave(); stock(0); pose($('rushPic'), 'trophy'); $('rushBest').textContent = S.rush.best ? `Your best is ${S.rush.best}.` : ''; ask('dRush'); }); tap('bBack', home); tap('bRules', () => rules()); tap('bHint', hint); tap('bRestart', () => { if (!over() && !R) restart(); });
@@ -635,7 +635,7 @@ const people = createAccount({ opened: i => { if (G?.mode === 'j' && G.id === i 
   native, version: VERSION, $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, buzz, show, quit, home, labels,
   get state() { return S; }, get screen() { return screen; },
   reset(who) { quit(); const { seen, age, join, set, blocked, cur, parked, held, wins } = S; S = fresh(); Object.assign(S, { seen, age, join: { ...join, lvl: true }, set, blocked, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); home(); }, // open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try
-  full: () => cards.ready(), card: fav => cards.thumb(fav), visit: j => stats.visit(j), stats: () => stats.open(),
+  full: () => cards.ready(), card: fav => cards.thumb(fav), visit: j => stats.visit(j), guest: () => stats.name, stats: () => stats.open(),
   unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } if (S.held[who]) { S.wins = { ...S.wins, ...S.held[who] }; delete S.held[who]; } },
 });
 
@@ -692,11 +692,13 @@ const played = () => S.lvl || S.naps || S.endless.won || S.rush.runs || S.cards.
 const unread = () => S.seen || played() ? since(S.seen) : null, flag = () => { const on = !!unread(); $('bNews').classList.toggle('new', on); $('bNews').setAttribute('aria-label', on ? 'News from Pepper, not read yet' : 'News from Pepper'); };
 const readNews = () => news(mail, unread() || since(''), { now: true, read });
 $('bNews').onclick = readNews; $('mailAgain').onclick = () => { $('dSet').close(); readNews(); }; flag();
-setTimeout(() => {
-  const letter = unread();
+const newcomer = !S.seen && !played(), link = people.invited(); // a friend's link comes first
+const greet = () => {
+  const letter = newcomer && !S.lvl && !S.naps ? null : unread(); // also when they signed up a minute ago, to be friends
   if (S.seen && !letter || screen !== 'home' || document.querySelector('dialog[open]')) return; // nothing new, or busy already: next time
   if (!letter) { read(); if (keeps()) welcome(mail); return; } // one hello is enough, skipped or not; a browser that saves nothing would repeat it every time, so it gets none
   news(mail, letter, { read });
-}, calm.matches ? 0 : 900);
+};
+setTimeout(() => link ? link.then(greet) : greet(), calm.matches ? 0 : 900);
 document.fonts?.ready.then(() => wake());
 if (!calm.matches) warm(art('title')).then(s => { if (s) $('titleCat').src = $('rest2').src = s; });

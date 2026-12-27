@@ -11,8 +11,9 @@ import { DEAR, FIND, HINT, RULE, SLIP, WEEK_BEST, levelPoints, penalty, pointsBy
 import { earned, favourite } from '../../game/cards.js';
 import { longest } from '../../game/ranks.js';
 import { chests } from './chests.js';
+import { friends } from './friends.js';
 
-const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120;
+const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, AHEAD = 300, GUESTS = 120, TOP = 50, ALL = 250; // the leaderboard shows the first 50, and a player's friends all of them
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
 export const dayNo = k => { if (typeof k !== 'string') return NaN; const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(k); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).toISOString().slice(0, 10) === k ? t / DAY : NaN; };
 const dayKey = n => new Date(n * DAY).toISOString().slice(0, 10);
@@ -94,30 +95,32 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const all = await sql`select p.name, p.levels, p.luck, p.old, p.steps, jsonb_build_object('cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;
     return new Map(all.map(a => { try { return [a.name, a.save.cards?.fav ? favourite(a.save.cards.fav, shelf(a)) : '']; } catch { return [a.name, '']; } })); // one damaged save can't take the leaderboard down
   }
-  async function overall(pid) {
+  const circle = friends({ sql, now, limit, favourites });
+  // ring: only these players, or null for everybody. Places are counted among them
+  async function overall(pid, ring) {
     const rows = await sql`
-      with r as (select p.pid, p.name, p.points, p.levels, p.odd is not null as held, row_number() over (order by p.points desc, p.levels desc, p.at)::int as rank, count(*) over ()::int as of from players p join accounts a on a.pid = p.pid where p.points > 0 and (p.name is not null and p.odd is null or p.pid = ${pid}))
-      select rank, of, name, points, levels, held, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
+      with r as (select p.pid, p.name, p.points, p.levels, p.odd is not null as held, row_number() over (order by p.points desc, p.levels desc, p.at)::int as rank, count(*) over ()::int as of from players p join accounts a on a.pid = p.pid where p.points > 0 and (${ring}::jsonb is null or p.pid in (select value from jsonb_array_elements_text(${ring}::jsonb))) and (p.name is not null and p.odd is null or p.pid = ${pid}))
+      select rank, of, name, points, levels, held, pid = ${pid} as me from r where rank <= ${ring ? ALL : TOP}::int or pid = ${pid} order by rank`;
     return listed(rows);
   }
   const listed = async rows => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, name, points, levels, me }) => ({ rank, name, points, levels, me, ...(fav.get(name) && { fav: fav.get(name) }) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 }; };
-  async function weekly(from, to, pid) { // the best levels first solved from Monday to Sunday, and the week's dailies. Even points share a place, and the one who needed fewer levels goes first
+  async function weekly(from, to, pid, ring) { // the best levels first solved from Monday to Sunday, and the week's dailies. Even points share a place, and the one who needed fewer levels goes first
     return listed(await sql`
       with l as (select pid, sum(points)::int as points, count(*)::int as n from (select pid, points, row_number() over (partition by pid order by points desc, at) as k from solves where at >= ${from}::date and at < ${to}::date + 1) x where k <= ${WEEK_BEST} group by pid),
            d as (select pid, sum(50 + greatest(0, 50 - total / 6000))::int as points from scores where day between ${from}::date and ${to}::date and odd is null group by pid),
-           t as (select p.pid, p.name, p.at, p.odd is not null as held, coalesce(l.points, 0) + coalesce(d.points, 0) as points, coalesce(l.n, 0) as levels from players p join accounts a on a.pid = p.pid left join l on l.pid = p.pid left join d on d.pid = p.pid where p.name is not null and p.odd is null or p.pid = ${pid}),
+           t as (select p.pid, p.name, p.at, p.odd is not null as held, coalesce(l.points, 0) + coalesce(d.points, 0) as points, coalesce(l.n, 0) as levels from players p join accounts a on a.pid = p.pid left join l on l.pid = p.pid left join d on d.pid = p.pid where (${ring}::jsonb is null or p.pid in (select value from jsonb_array_elements_text(${ring}::jsonb))) and (p.name is not null and p.odd is null or p.pid = ${pid})),
            r as (select *, rank() over (order by points desc)::int as rank, row_number() over (order by points desc, levels, at) as k, count(*) over ()::int as of from t where points > 0)
-      select rank, of, name, points, levels, held, pid = ${pid} as me from r where k <= 50 or pid = ${pid} order by k`);
+      select rank, of, name, points, levels, held, pid = ${pid} as me from r where k <= ${ring ? ALL : TOP}::int or pid = ${pid} order by k`);
   }
-  async function table(day, span, pid) {
-    if (span === 'all') return overall(pid);
+  async function table(day, span, pid, ring = null) {
+    if (span === 'all') return overall(pid, ring);
     const d = dayNo(day); if (!Number.isFinite(d) || Math.abs(d - now() / DAY) > 4000) throw new Refuse('bad day');
-    const from = span !== 'day' ? dayKey(d - (((d - FIRST) % 7) + 7) % 7) : day, to = span !== 'day' ? dayKey(dayNo(from) + 6) : day; if (span === 'best') return weekly(from, to, pid); // 'week' is the older copies' list, by time
+    const from = span !== 'day' ? dayKey(d - (((d - FIRST) % 7) + 7) % 7) : day, to = span !== 'day' ? dayKey(dayNo(from) + 6) : day; if (span === 'best') return weekly(from, to, pid, ring); // 'week' is the older copies' list, by time
     const rows = await sql`
       with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, round(sum(case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end) / 20000)::int as helps, max(s.at) as at, bool_or(s.odd is not null or p.odd = 'hidden') as held
-                 from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (p.name is not null and s.odd is null and p.odd is distinct from 'hidden' or p.pid = ${pid}) group by s.pid, p.name),
+                 from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (${ring}::jsonb is null or p.pid in (select value from jsonb_array_elements_text(${ring}::jsonb))) and (p.name is not null and s.odd is null and p.odd is distinct from 'hidden' or p.pid = ${pid}) group by s.pid, p.name),
            r as (select *, row_number() over (order by days desc, total, at)::int as rank, count(*) over ()::int as of from t)
-      select rank, of, name, days, total, helps, held, pid = ${pid} as me from r where rank <= 50 or pid = ${pid} order by rank`;
+      select rank, of, name, days, total, helps, held, pid = ${pid} as me from r where rank <= ${ring ? ALL : TOP}::int or pid = ${pid} order by rank`;
     const me = rows.find(r => r.me);
     return { rows: rows.filter(r => r.name).map(({ rank, name, days, total, helps, me }) => ({ rank, name, days, total, helps, me })), me: me ? { rank: me.rank, total: me.total, named: !!me.name, ...(me.held && { held: true }) } : null, of: rows[0]?.of || 0 };
   }
@@ -200,7 +203,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
       await sql`insert into reports (pid, by, what, name, at) values (${p.pid}, ${pid}, ${what}, ${name}, ${stamp()}::timestamptz) on conflict (pid, by) do update set what = excluded.what, name = excluded.name, at = excluded.at, done = false where reports.name <> excluded.name`; return { ok: true }; // the same one again changes nothing, a new nickname can be reported anew
     },
-    review: reviews.list, judge: reviews.act,
+    ...circle.doing, review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
       const keep = dayKey(Math.floor(now() / DAY) - 1);
       await sql`delete from scores where pid = ${pid} and day < ${keep}::date`; await sql`delete from runs where pid = ${pid} and day < ${keep}::date`;
@@ -209,7 +212,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   };
   const span = q => ['best', 'week', 'all'].includes(q) ? q : 'day';
   return {
-    GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = q.has('book') ? null : await session(req); if (q.has('book')) return cardbook(q.get('book')); return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }, min),
+    GET: handler(async req => { await limit(req, 'read', MINUTE, 90); const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), a = q.has('book') ? null : await session(req); if (q.has('book')) return cardbook(q.get('book')); if (q.get('of') === 'friends') { if (!a) throw new Refuse('signed out', 401); return table(q.get('day'), span(q.get('span')), a.pid, await circle.ring(a.pid)); } return table(q.get('day'), span(q.get('span')), a ? a.pid : key ? who(key) : ''); }, min),
     POST: handler(async req => {
       const b = await readBody(req, MAX_BODY); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); await (b.do === 'move' ? limit(req, 'move', MINUTE, 200) : limit(req, 'write', MINUTE, 40)); // a guess is a request of its own
       const a = b.do === 'leave' ? null : await session(req); return doing[b.do]({ ...b, account: a, pid: a ? a.pid : who(b.key) }, req); // leaving only ever touches the device's own key, never an account

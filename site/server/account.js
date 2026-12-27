@@ -5,6 +5,7 @@ import { DAY, MAILS, MINUTE, Refuse, goneKey, handler, hash, inbox, isApp, limit
 import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
 import { troubleKey } from './mail.js';
 import { chests } from './chests.js';
+import { pals } from './friends.js';
 
 const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 800_000, REVIEWER = 'app-review'; // the account App Review signs in to. It has no record at Neon Auth
 const RELOAD = 'Signing up has changed a little. Please load the page again, then try once more.'; // a page from before the age question. It says so itself, since only it can't ask
@@ -42,7 +43,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     const [t] = await sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`;
     const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
     const [k] = rev === a.rev ? [] : await sql`select save from accounts where uid = ${a.uid}`;
-    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true }), how: await solvedHow(sql, a.pid), ...(k ? { save: k.save } : {}) };
+    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true }), how: await solvedHow(sql, a.pid), ...await pals(sql, a.pid), ...(k ? { save: k.save } : {}) };
   }
   const doing = {
     async code(req, b) {

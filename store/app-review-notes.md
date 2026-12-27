@@ -1,6 +1,6 @@
 # Notes for App Review
 
-Paste the box into "Notes" in App Store Connect. It is 2,961 of the 4,000 bytes Apple allows, before the two placeholders are filled in.
+Paste the box into "Notes" in App Store Connect. It is 3,253 of the 4,000 bytes Apple allows, before the two placeholders are filled in.
 
 - `{{REVIEW_EMAIL}}` and `{{REVIEW_CODE}}` must match the server settings `REVIEW_EMAIL` and `REVIEW_CODE`. Never write the real values in this repository.
 - Also turn on "Sign-in required" and enter the email as the user name and the code as the password. Apple says the account must not expire, so leave both settings on after approval.
@@ -30,10 +30,11 @@ CHESTS
 A chest costs 15 treats. Treats are earned only by playing. They can't be bought, sold, traded or cashed out. The app has no in-app purchases and no ads. The odds are shown on the cards screen: each card is 70% regular, 25% rare or 5% legendary, and 5% are shiny. The first chest has a rare card or better. Cards only decorate the player's own card book and nickname. They give no advantage in the puzzles.
 
 PLAYER CONTENT
-The only thing players write that others can see is a nickname of 2 to 14 characters. There is no chat, and there are no messages, photos or links.
+The only thing players write that others can see is a nickname of 2 to 14 characters. There is no chat, and there are no messages or photos.
 - Filter: rude, look-alike and staff-like names are refused by the server.
 - Report: open the leaderboard, tap another player's name, then "Report or hide this player" (on "Today" the name opens it directly). A person looks at each report and can take the name away or take the player off the leaderboard.
 - Hide: in the same place. The player disappears from the leaderboard on that device. Settings lists hidden players, with "Show again".
+- Friends: with an account, open the leaderboard, then "My friends". Players ask by nickname or by sending their own link, and nobody is added without a yes. Friends share a leaderboard and see nothing more of each other. Hiding a player also removes them as a friend and turns down their requests.
 - Contact: Settings, then "Support".
 
 AGE

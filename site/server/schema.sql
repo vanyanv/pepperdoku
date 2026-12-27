@@ -32,6 +32,13 @@ alter table solves add column if not exists way jsonb;
 alter table scores add column if not exists way jsonb;
 -- Chests. luck: the secret a player's chests are made from. old: the book as it was when the server took over. steps: how long the card log was at most while Christmas chests could still arrive.
 alter table players add column if not exists luck text, add column if not exists old jsonb, add column if not exists steps int not null default 0;
+-- Friends. One row for each pair: a asked b. state: asked, yes, or no when b turned a down or removed them. players.friend: the code in a player's own link.
+create table if not exists friends (a text not null references players on delete cascade, b text not null references players on delete cascade, state text not null default 'asked' check (state in ('asked', 'yes', 'no')), at timestamptz not null default now(), check (a <> b));
+create unique index if not exists friends_pair on friends (least(a, b), greatest(a, b));
+create index if not exists friends_a on friends (a);
+create index if not exists friends_b on friends (b);
+alter table players add column if not exists friend text unique, add column if not exists shy boolean not null default false; -- shy: only takes requests by link
+-- board_app also needs: grant select, insert, update, delete on friends to board_app;
 -- Reports from players, one per reporter and player. name: the nickname at the time. done: somebody has looked. The site needs: grant select, insert, update on reports to board_app;
 create table if not exists reports (pid text not null references players on delete cascade, by text not null references players on delete cascade, what text not null, name text not null, at timestamptz not null default now(), done boolean not null default false, primary key (pid, by));
 create index if not exists reports_by on reports (by);

@@ -17,7 +17,7 @@ For the questionnaire in App Store Connect. Questions and results from Apple's d
 | --- | --- | --- |
 | Unrestricted Web Access | No | The app only opens its own Privacy and Support pages. |
 | User-Generated Content | Yes. **Confirm** | Nicknames are written by players and shown to everyone. It is a small amount, but Apple's rules on reporting and blocking are met for it, so the answers should match. Does not raise the rating. |
-| Social Media | No | No feed, likes, comments or following. |
+| Social Media | No | No feed, likes, comments or following. Friends only share a leaderboard, and both have to agree. **Confirm** |
 | Social Media Disabled for Users Under 13 | No, if it is asked | There is no social media to turn off. |
 | Messaging and Chat | No | Players can't write to each other. |
 | Shared Location | No | Location is never used. |

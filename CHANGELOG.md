@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 1.19.0 (2026-12-24)
+## 1.21.0 (2026-12-27)
 - PepperDoku can now be built as an iPhone app. It holds the whole game, so levels open without a connection, and it has real taps you can feel, the iPhone's own share sheet, a daily nap reminder you can switch on, and a second copy of your progress in case iOS clears the first. Deleting the app deletes both, so sign up to keep it.
 - Report a nickname, or hide a player from your leaderboard. Tap a name to do either. Hidden players can be brought back in Settings.
 - The chance of each kind of card is shown next to the chest.
@@ -10,8 +10,16 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - New players pick plain or patterned quilts. The patterns help when some colors look alike.
 - In the iPhone app: Game Center, with two leaderboards and 12 achievements.
 - Privacy and Support pages, linked from Settings.
+- Hiding a player also takes them off your friends, and turns down what they ask.
 - A nickname that was taken away can't be picked again.
 - Saving a card as a picture no longer says it worked when it didn't.
+
+## 1.20.0 (2026-12-26)
+- Friends: send somebody your own link, or ask them by nickname or from their page. Nobody gets on your list without your yes, also not by opening your link.
+- You can let only people with your link ask, and get a new link when the old one got around.
+- Every leaderboard has an Everyone and a Friends side now: this week, today and all time, with your place among your friends.
+- A red dot on Leaderboard and a number on My friends show that somebody is waiting for your answer. Saying no or removing a friend is quiet, and they can't ask again unless you ask them.
+- Friends see nothing of each other that the leaderboard doesn't already show. Deleting an account takes it off every list.
 
 ## 1.18.0 (2026-12-24)
 - Looking after the leaderboard: the private page now also reads how each player finds their Peppers, and points out who may be copying answers from somewhere else. It never holds a score back by itself, because a very good player can look unusual too.

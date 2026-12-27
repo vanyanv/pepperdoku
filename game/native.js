@@ -78,7 +78,7 @@ if (app) { // the save has to be there before the game reads it. With one here a
 }
 
 export const native = {
-  app, call, on, saved, flush, buzz, share, remind, mayRemind, visit, session, keep,
+  app, home: HOME, call, on, saved, flush, buzz, share, remind, mayRemind, visit, session, keep,
   /** Runs when the copy answered too late for the start and turned out newer. */
   set late(fn) { late = fn; },
   /** The app went to the background, or came back. Notifications and calls that only cover it don't count. */

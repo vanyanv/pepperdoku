@@ -16,6 +16,7 @@ Each one: linked to the user **yes**, tracking **no**, purpose **App Functionali
 | Device ID | The app makes a random key per install, and the server keeps a hash of it for players without an account. The server also keeps a daily-changing hash of the IP address for about three days to stop floods of requests, and Apple asks for IP addresses to be declared by how they are used. This is the careful answer. It is not the advertising identifier. |
 | Gameplay Content | Saved progress, daily moves and times, level results, points and cards (`accounts.save`, `runs`, `scores`, `solves`). |
 | Product Interaction | When a level or daily was opened (`plays`, `runs`). Apple lists "saved place in a game" here, so declare it next to Gameplay Content. |
+| Contacts | The list of friends inside the game: who asked whom, and the answer (`friends`). Apple counts a social graph as Contacts. The app never reads the phone's address book. |
 | Other User Content | Reports about another player: who, the reason, the nickname and the time (`reports`). |
 
 The game asks for a birth month and year before the first sign-in. They stay on the phone and are dropped at once, so there is nothing to declare for them. With a sign-in the server gets only "13 or older" and does not store it. An age range from Apple is handled the same way, and the app never sends it on.
@@ -32,7 +33,7 @@ Data from players without an account is also marked as linked, because it hangs 
 | Health, Fitness | Not used. |
 | Payment Info, Credit Info, Other Financial Info, Purchase History | Nothing is sold. Treats are not money. |
 | Precise Location, Coarse Location | No location access, and the server code does not turn an IP address into a place. |
-| Sensitive Info, Contacts | Never asked for. |
+| Sensitive Info | Never asked for. |
 | Age or birth date | Used on the phone only. Apple has no type of its own for it. If it is ever sent or stored, declare it under Other Data Types. |
 | Emails or Text Messages, Photos or Videos, Audio Data | No chat, camera, photo library or microphone. Sharing a card opens the phone's own share sheet and sends nothing to us. |
 | Customer Support | Players write from their own mail app, outside this app. Change this if a form is ever added inside the app. |
