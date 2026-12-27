@@ -39,3 +39,7 @@ create index if not exists friends_a on friends (a);
 create index if not exists friends_b on friends (b);
 alter table players add column if not exists friend text unique, add column if not exists shy boolean not null default false; -- shy: only takes requests by link
 -- board_app also needs: grant select, insert, update, delete on friends to board_app;
+-- Reports from players, one per reporter and player. name: the nickname at the time. done: somebody has looked. The site needs: grant select, insert, update on reports to board_app;
+create table if not exists reports (pid text not null references players on delete cascade, by text not null references players on delete cascade, what text not null, name text not null, at timestamptz not null default now(), done boolean not null default false, primary key (pid, by));
+create index if not exists reports_by on reports (by);
+alter table players add column if not exists barred jsonb not null default '[]'; -- nicknames taken away from this player, as lookOf writes them

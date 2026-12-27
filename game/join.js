@@ -6,10 +6,10 @@ const LEVELS = 3, RARE = 3; // from this many levels on she asks, and this many 
 
 export function createJoin(g) {
   const { $, audio, calm, tap, dayKey, saveNow, people, cards } = g, S = () => g.state;
-  const can = () => people.api && !people.on() && navigator.onLine !== false && !document.querySelector('dialog[open]');
+  const can = () => people.api && !people.on() && !people.young() && navigator.onLine !== false && !document.querySelector('dialog[open]');
   const J = () => S().join, today = () => J().day === dayKey();
   /** Whether leaving this win sheet is the moment for the one ask about levels. Never on the same day as one about a card. */
-  const due = () => people.api && !people.on() && navigator.onLine !== false && !J().lvl && S().lvl >= LEVELS && !today();
+  const due = () => people.api && !people.on() && !people.young() && navigator.onLine !== false && !J().lvl && S().lvl >= LEVELS && !today();
   const some = (n, w) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
 
   let then = null, yes = false;

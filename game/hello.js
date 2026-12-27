@@ -1,5 +1,7 @@
-// Pepper says hello to a new player on the home screen itself: she peeks over the menu, asks to be petted, then pats Play.
+// Pepper says hello to a new player on the home screen itself: she peeks over the menu, asks to be petted, lets them pick plain or patterned quilts, then pats Play.
 // There is only one of her, so the big Pepper leaves her ledge while she peeks elsewhere.
+import { paintQuilt } from './quilt.js';
+
 const $ = id => document.getElementById(id);
 const EDGE = .826; // where her chest meets the edge she holds, as a share of the peek picture
 const BACK = 'cubic-bezier(.2,1.5,.4,1)', OUT = 'cubic-bezier(.2,.8,.3,1)', IN = 'cubic-bezier(.6,0,.9,.5)';
@@ -10,7 +12,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const make = (cls, tag = 'div', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 let live = null; // only one hello at a time; holds what ends it
 
-/* steps: { el, html, button, skip, big, pat, onTry } played one after the other. el null = she peeks over the menu itself. */
+/* steps: { el, html, button, skip, big, pat, onTry, onPick } played one after the other. el null = she peeks over the menu itself.
+   onPick: the step is a question, so only its answers (data-pick) lead on. */
 async function tour(ctx, steps) {
   if (live) return; live = () => close(true);
   const { audio, calm } = ctx, home = $('home'), menu = $('menu'), pet = $('pet'), hero = $('hero1');
@@ -83,7 +86,13 @@ async function tour(ctx, steps) {
   function lift(el) { lifted = el === hero ? pet : el; lifted.classList.add('c-lift'); }
   function drop() { lifted?.classList.remove('c-lift'); lifted = null; }
   /* ----- her words ----- */
-  const words = s => { say.innerHTML = s.html + (s.button || s.skip ? `<div class="c-foot">${s.skip ? `<button class="c-skip">${s.skip}</button>` : ''}${s.button ? `<button class="btn">${s.button}</button>` : ''}</div>` : ''); const b = say.querySelector('.btn'); if (b) b.onclick = e => { e.stopPropagation(); advance(); }; const k = say.querySelector('.c-skip'); if (k) k.onclick = e => { e.stopPropagation(); play('button'); close(); }; };
+  const words = s => { say.innerHTML = s.html + (s.button || s.skip ? `<div class="c-foot">${s.skip ? `<button class="c-skip">${s.skip}</button>` : ''}${s.button ? `<button class="btn">${s.button}</button>` : ''}</div>` : ''); const b = say.querySelector('.btn'); if (b) b.onclick = e => { e.stopPropagation(); advance(); }; const k = say.querySelector('.c-skip'); picks(s); if (k) k.onclick = e => { e.stopPropagation(); play('button'); close(); }; };
+  function picks(s) { // two little quilts, painted the way the board is
+    for (const b of say.querySelectorAll('[data-pick]')) {
+      const c = b.firstChild, w = c.width = c.height = 104 * Math.min(3, Math.ceil(devicePixelRatio || 1)); c.getContext('2d').drawImage(paintQuilt(4, 'aabbacbbccdbcddd', w, b.dataset.pick), 0, 0);
+      b.onclick = e => { e.stopPropagation(); if (over || steps[at] !== s || s.done) return; s.done = settled = true; s.onPick(b.dataset.pick); advance(); };
+    }
+  }
   function place(s) {
     const vw = home.clientWidth, vh = home.clientHeight, w = say.offsetWidth, h = say.offsetHeight, cat = geo.cat, gap = 17, pad = 10, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), keep = [cat]; let pre = [];
     if (s.el && s.el !== hero) keep.push(rect(s.el));
@@ -114,7 +123,7 @@ async function tour(ctx, steps) {
     if (s.pat && s.el) pat(my, s.el); else breathe();
   }
   function advance() {
-    if (over) return; if (!settled) return hurry(); play('button');
+    if (over) return; if (!settled || steps[at].onPick && !steps[at].done) return hurry(); play('button');
     if (at + 1 < steps.length) go(at + 1); else close();
   }
   async function close(gone) { // gone = the player went somewhere, so nothing needs to be seen
@@ -162,6 +171,7 @@ export function welcome(ctx) {
   pet.after = () => steps.api.later(1900);
   const steps = [
     { el: null, big: true, button: 'Hi, Pepper!', skip: 'Skip', html: '<h2 id="cwT">Hi, I’m Pepper</h2><p id="cwP">I’m a cat. Mostly I nap, and mostly on quilts.</p>' }, pet,
+    { el: null, onPick: ctx.quilts, html: '<h2 id="cwT">Pick a quilt</h2><p id="cwP">Which is easier on your eyes? You can swap it in Settings.</p><div class="c-pick"><button data-pick="plain"><canvas aria-hidden="true"></canvas>Plain</button><button data-pick="bold"><canvas aria-hidden="true"></canvas>Patterned</button></div>' },
     { el: $('bPlay'), pat: true, skip: 'Not now', html: '<h2 id="cwT">Now come find me</h2><p id="cwP">I’m hiding in every patch of the quilt. Tap Play!</p>' }];
   tour(ctx, steps);
 }

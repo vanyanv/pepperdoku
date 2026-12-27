@@ -5,6 +5,8 @@ const $ = id => document.getElementById(id);
 /* What each version brought, newest first. For a new version, add an entry on top: the button is what "try it" presses on the
    home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper. */
 export const NEWS = [
+  { v: '1.21.0', title: 'I tidy up now', items: [
+    { name: 'Hide or report a name', text: 'Seen a nickname that hisses? Tap it on the leaderboard. You can hide it, or tell me and I’ll have it looked at.', go: 'See the leaderboard', button: 'bLead', color: '#f7b32f', pic: 'trophy.webp' }] },
   { v: '1.20.0', title: 'Bring your friends!', items: [
     { name: 'Friends', text: 'Send your link, or ask by nickname. Once you both say yes, you get a leaderboard of your own.', go: 'Find my friends', button: 'bLead', color: '#f7aecb', pic: 'party.webp' }] },
   { v: '1.16.0', title: 'No peeking!', items: [

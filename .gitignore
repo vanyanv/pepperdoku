@@ -8,3 +8,10 @@ fn/
 game/photos/
 tests/*.png
 __pycache__/
+# The iPhone app: the built game, and anything that signs it
+app/www/
+app/build/
+*.p8
+*.p12
+*.mobileprovision
+*.ipa
