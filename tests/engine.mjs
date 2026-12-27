@@ -60,7 +60,7 @@ const lose = async E => { for (let k = 0; k < 3; k++) { await wait(700); E.guess
 
 /* ---------- crosses, maybes, undo ---------- */
 {
-  const t = await open(null), { E } = t; ok('a new player gets the defaults', E.S.lvl === 0 && E.S.hints === 5 && E.S.set.look === 'd' && E.S.set.large === false);
+  const t = await open(null), { E } = t; ok('a new player gets the defaults', E.S.lvl === 0 && E.S.hints === 5 && E.S.set.look === 'q' && E.S.set.large === false);
   ok('nothing in play', E.G === null && E.R === null && E.elapsed() === 0 && !E.canUndo && !E.cross(0) && E.guess(0) === '' && !E.undo() && E.hint() === null && !E.find());
   ok('play opens the first level', await until(E.play()) === true && E.G.mode === 'j' && E.G.id === 0 && t.got('start').length === 1); const G = E.G, n = G.n;
   E.cross(3); ok('a cross', G.st[3] === 1 && E.canUndo && t.got('cells').at(-1).why === 'cross'); ok('crossing twice changes nothing', !E.cross(3) && G.hist.length === 1);
@@ -102,7 +102,8 @@ const lose = async E => { for (let k = 0; k < 3; k++) { await wait(700); E.guess
 /* ---------- saves: old ones, stash and resume, full, denied, damaged ---------- */
 {
   const was = { lvl: 7.5, stars: { 0: 3, 1: 2 }, best: { 0: 9000 }, daily: { '2026-12-22': { ms: 1, stars: 3 }, '2026-12-23': { ms: 1, stars: 3 } }, endless: { n: 99, tier: 'x', won: 4 }, set: { sound: false, prints: true, bold: true, look: 'zz' }, hints: -3, finds: 2, cur: {}, packs: { seed: 'kept' }, blocked: ['a', 5] };
-  let t = await open(was), { E } = t; ok('an old save loads', E.S.lvl === 7 && E.S.best[0] === 9000 && E.S.endless.n === 8 && E.S.endless.tier === 2 && E.S.endless.won === 4 && !E.S.set.sound && E.S.set.music === false && E.S.set.prints && E.S.set.bold && E.S.set.look === 'd' && E.S.hints === 5 && E.S.finds === 2 && E.S.blocked.length === 1); ok('fields it does not know are kept', E.S.packs.seed === 'kept' && E.saveNow() && old().packs.seed === 'kept'); ok('streak counts to yesterday', E.streak() === 2);
+  let t = await open(was), { E } = t; ok('an old save loads', E.S.lvl === 7 && E.S.best[0] === 9000 && E.S.endless.n === 8 && E.S.endless.tier === 2 && E.S.endless.won === 4 && !E.S.set.sound && E.S.set.music === false && E.S.set.prints && E.S.set.bold && E.S.set.look === 'q' && E.S.hints === 5 && E.S.finds === 2 && E.S.blocked.length === 1); ok('fields it does not know are kept', E.S.packs.seed === 'kept' && E.saveNow() && old().packs.seed === 'kept'); ok('streak counts to yesterday', E.streak() === 2);
+  for (const [set, want] of [[{ look: 'd' }, 'q'], [{ look: 'd', own: true }, 'd'], [{ look: 'c' }, 'c'], [{ look: 'b' }, 'b'], [{ look: 'a' }, 'a'], [{}, 'q']]) { const o = await open({ lvl: 3, set }); ok(`board style ${JSON.stringify(set)} opens as ${want}`, o.E.S.set.look === want); } t = await open(was); E = t.E;
   await until(E.play()); const G = E.G; await wait(700); E.guess(homeIn(G, 0)); E.maybe(homeIn(G, 1)); E.cross(homeIn(G, 2)); await wait(1000); E.guess(wrongIn(G)); await wait(400); const ms = Math.round(E.elapsed()), st = [...G.st].join(''); E.quit(); ok('leaving writes the board down', E.G === null && t.got('quit').length === 1 && old().cur.j.ms === ms); await wait(60000);
   t = await open(); E = t.E; await until(E.play()); ok('and it comes back as it was', [...E.G.st].join('') === st && E.G.treats === 2 && E.G.bad.includes(1) && Math.round(E.elapsed()) === ms && E.G.log.length === 2 && E.paws() === 1);
   // 1.2 kept a replay under a bare letter, and saves from before turned boards have no turn, losses, used or clean

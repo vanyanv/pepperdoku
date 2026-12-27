@@ -10,12 +10,12 @@ import { audio } from './audio.js';
 import { native } from './native.js';
 import { colOf } from './logic.js';
 import * as ui from './ui.js';
-import { LOOKS, choosePrints, patchesOf, printed, sample, tints } from './sight.js';
+import { LOOKS, choosePrints, patchesOf, printed, sample, sewn, tints } from './sight.js';
 
 const { $, app, INK, calm } = ui, now = () => performance.now(), wait = (fn, ms) => setTimeout(fn, ms);
 const EMPTY = 0, CROSS = 1, PEPPER = 2, MAYBE = 4;
 const clock = ms => { const s = Math.floor(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
-const S = () => E.S, look = () => LOOKS.some(l => l[0] === S().set.look) ? S().set.look : 'd', prints = () => S().plain !== true; // the switch is new in 2.0: prints are on for everybody until they are switched off;
+const S = () => E.S, look = () => LOOKS.some(l => l[0] === S().set.look) ? S().set.look : 'q', prints = () => S().plain !== true; // the switch is new in 2.0: prints are on for everybody until they are switched off;
 
 /* ---------- the parts of the screen, made once ---------- */
 const play = $('#play') || app.insertBefore(Object.assign(document.createElement('section'), { id: 'play', className: 'scr', hidden: true }), app.querySelector('#wipe'));
@@ -30,6 +30,7 @@ play.innerHTML = `<div class="desk">
 const [board, box, press, pop, lens, msg, foundEl, watch, timeEl, livesEl, nameEl, stamp, artEl, linesEl] = ['board', 'cells', 'press', 'pop', 'lens', 'msg', 'found', 'watch', 'time', 'lives', 'name', 'stamp', 'art', 'lines'].map(id => $('#' + id));
 const panes = [...lens.children], modes = [...play.querySelectorAll('#mode button')];
 
+play.style.setProperty('--sewnx', `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M10 10l20 20M30 10L10 30" stroke="#2a1524" stroke-width="12" stroke-linecap="round"/><path d="M10 10l20 20M30 10L10 30" stroke="#fff" stroke-width="6.6" stroke-linecap="round"/></svg>')}")`);
 play.style.setProperty('--paw', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 42 38"><path fill="#0f0d0e" stroke="#fff" stroke-width="5" paint-order="stroke" d="${PAWS}"/></svg>`)}")`);
 
 /* ---------- the state of the picture ---------- */
@@ -57,7 +58,7 @@ function squares() {
 /** Patches and lines: once per board, and again when the style changes. */
 let papered = '';
 function paper() {
-  const k = look(), is = `${k}${prints()}${patch}`; if (papered === is) return; papered = is; const names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k;
+  const k = look(), is = `${k}${prints()}${patch}`; if (papered === is) return; papered = is; const names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k; play.classList.toggle('sewn', sewn(k));
   for (const [e, d] of [[artEl, pic.art], [linesEl, pic.lines]]) { e.setAttribute('viewBox', pic.box); e.innerHTML = d; }
   names.forEach(([ink], p) => { const t = tints(k, ink); for (const v in t) play.style.setProperty(`--${v}${p}`, t[v]); });
 }
@@ -75,7 +76,8 @@ const title = () => rushing() ? `${E.R.n} done` : { j: () => `Level ${(G.id + 1)
 const named = () => { const t = title(), m = /^(\D+)([\d,]{5,})$/.exec(t); nameEl.innerHTML = m ? `<span>${m[1]}</span>${m[2]}` : t; nameEl.classList.toggle('far', !!m); };
 const dayName = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 const ground = () => rushing() ? 'marigold' : { d: 'cobalt', l: 'cobalt', e: 'pink' }[G.mode] || ownInk();
-const ownInk = () => cards.ink || 'tomato';
+/** The room around a level takes the color of the outfit. Without one, a sewn board lies on the teal it had in version 1. */
+const ownInk = () => sewn(look()) && ui.worn() === 'none' ? '#35a3b5' : cards.ink || 'tomato';
 const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'mermaid']); // wide hats: the words move over
 /** The board may use the whole window; every other screen keeps its column. Changed before a screen is measured, never after. */
 const wide = on => { if (app.classList.contains('field') !== on && (!on || innerWidth > 480)) app.classList.toggle('field', on); };
@@ -266,10 +268,10 @@ const leave = i => { stopEnd(); E.quit(); G = null; wide(false); ui.home(i); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && ui.cur === play && !over() && $('#sheet').hidden) { letGo(); menu(); } });
 /** Pick how the board looks. The board behind changes at once, and nothing about the game does. Also opened from Settings. */
 export function styles(from = closeSheet) {
-  const k = look(), redraw = () => { E.save(); if (G) paper(); };
+  const k = look(), redraw = () => { E.save(); if (G) { play.style.setProperty('--ink', INK(ground())); paper(); } };
   sheet(`<h2>Pick your board</h2><div class="looks" role="radiogroup" aria-labelledby="sheetT">${LOOKS.map(([id, t]) => `<button role="radio" aria-checked="${id === k}" tabindex="${id === k ? 0 : -1}" data-look="${id}">${sample(id, prints(), ui.headOf())}<span>${t}</span></button>`).join('')}</div><p class="about" role="status">${LOOKS.find(l => l[0] === k)[2]}</p>${ui.sw('prints', 'Prints on the patches', prints())}${line('ok', 'Done', '', 'go')}`, { prints: () => { S().plain = prints(); redraw(); again('[data-a=prints]'); }, ok: from });
   const again = q => { styles(from); $('#panel ' + q)?.focus({ preventScroll: true }); }, all = [...$('#panel .looks').children];
-  all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; redraw(); ui.feel('selection', 1); again('[aria-checked=true]'); }; b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + 4) % 4].click(); } }; });
+  all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; S().set.own = true; redraw(); ui.feel('selection', 1); again('[aria-checked=true]'); }; b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].click(); } }; });
 }
 const mini = (cs, m) => `<div class="mini" aria-hidden="true">${cs.split('').map((c, i) => `<i class="${{ x: 'x', p: 'p', b: 'b' }[m[i]] || ''}" style="background-color:${{ m: 'var(--marigold)', c: 'var(--cobalt)', p: 'var(--pink)', w: 'var(--paper)', l: 'var(--leaf)' }[c]}"></i>`).join('')}</div>`;
 export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Cross off squares where she can’t be. When one is left, switch to Pepper and tap it, or hold the square. A wrong guess costs one of your three lives. Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });

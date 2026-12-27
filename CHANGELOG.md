@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.1.0 (2026-12-27)
+- The board is colorful again. Quilt, the new standard board, brings back version 1's fabrics, round patches, plum seams and white crosses. A crossed square keeps its color. The colors moved a little so that neighbours are as far apart for color-blind players as on Clear, and every patch keeps its print.
+- Candy, a second new board: the same quilt in louder colors.
+- On both, the room around a level is version 1's teal while Pepper wears no outfit.
+- Clear, Lights out, Soft and Bright are still there. Players who picked one of the last three keep it. 2.0 saved Clear for everybody, picked or not, so everybody on Clear gets the quilt once and can pick Clear again.
+
 ## 2.0.0 (2026-12-27)
 - The whole game looks new: six posters on the home screen, one swipe apart, and every screen in the same style.
 - A new icon for home screens and browser tabs: Pepper's face on orange.

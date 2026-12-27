@@ -70,11 +70,17 @@
 .c.p::before{background:var(--hd) center/100% 100% no-repeat}
 [data-b=c] .c.p{outline:0;z-index:3}
 .c.m.m.m.m::after,.c.gm.gm.gm::after{clip-path:none}.c.m::after,#press.gm::after,.c.gm::after{background:var(--paw) center/66% no-repeat}
+/* Sewn boards: a cross is a white stitch on the fabric, and Pepper lies on a round patch of it. */
+.sewn #board{background:#2a1524;outline-color:#2a1524}
+.sewn .c.x:not(.no):not(.bad)::after,.sewn #pop.x:not(.no){clip-path:none;background:var(--sewnx) center/70% no-repeat}
+.sewn .c.p{outline:0;background:none}.sewn .c.p::before{z-index:1}.sewn .c.p::after{inset:7%;border-radius:17%;clip-path:none;background:var(--h)}
+.sewn #lens .c.p{background:var(--h)}
+.sewn #lens .c.x:not(.no){background:var(--c)}
 /* What a hint, a wrong guess or the first lesson points at. The rest steps back. */
 .c.dim:not(.p):not(.x):not(.m):not(.no)::after{background:var(--paper);opacity:.8;clip-path:none}
 .c.dim.m{background:rgba(255,255,255,.8)}[data-b=c] .c.dim.m{background:rgba(15,13,14,.74)}
 .c.dim.x::after{opacity:.3}.c.dim.m::after{opacity:.3}
-[data-b=a] .c.dim.x:not(.no),[data-b=b] .c.dim.x:not(.no){background:var(--f)}
+[data-b=a] .c.dim.x:not(.no),[data-b=b] .c.dim.x:not(.no),.sewn .c.dim.x:not(.no){background:var(--f)}
 [data-b=c] .c.dim:not(.p):not(.x):not(.m)::after{background:var(--k);opacity:.74}
 [data-b=c] .c.dim.p:not(.no):not(.bad)::after{clip-path:none;background:var(--k);opacity:.5}
 .c.tgt{background:var(--k);z-index:2}
@@ -145,12 +151,14 @@
 #mode button{font-size:min(calc(21px*var(--tx)),23px);font-stretch:66%;gap:5px}#mode em{width:34px;height:34px;margin:0 -3px}#mode svg{width:21px;height:21px}
 #tools button{font-size:min(calc(18px*var(--tx)),23px);font-stretch:74%}.bar button{width:52px}.bar p{font-stretch:66%;padding-left:10px}.bar p,.bar time{font-size:22px}.bar time{padding:0 8px 0 4px}#lives{gap:1px}#lives svg{width:23px;height:23px}.large .bar p{font-stretch:60%}}
 /* Board styles and the rules, on the sheet */
-.looks{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 14px}
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 16px 14px}
 .looks button{display:block;border:4px solid #6b6667;background:var(--k);position:relative}
 .looks svg{display:block;width:100%;aspect-ratio:4/3;max-height:17cqh}
-.looks span{display:flex;align-items:center;min-height:44px;padding:4px 10px;font-weight:900;font-size:min(calc(20px*var(--tx)),30px,8cqw);line-height:1.05;font-stretch:80%}
+.looks span{display:flex;align-items:center;min-height:44px;padding:4px 8px;font-weight:900;font-size:min(calc(20px*var(--tx)),30px,4.7cqw);line-height:1.05;font-stretch:80%}
 .looks [aria-checked=true]{border-color:var(--paper)}.looks [aria-checked=true] span{background:var(--paper);color:var(--k)}
-.looks [aria-checked=true] span::after{content:"";flex:none;margin-left:auto;width:20px;height:12px;border:solid var(--k);border-width:0 0 5px 5px;transform:rotate(-45deg) translate(3px,-3px)}
+.looks [aria-checked=true] span::after{content:"";position:absolute;right:0;top:0;width:32px;height:28px;background:var(--paper)}
+.looks [aria-checked=true] span::before{content:"";position:absolute;z-index:1;right:7px;top:6px;width:17px;height:9px;border:solid var(--k);border-width:0 0 4px 4px;transform:rotate(-45deg)}
+.large .looks{grid-template-columns:repeat(2,minmax(0,1fr))}.large .looks span{font-size:min(calc(20px*var(--tx)),30px,8cqw)}
 #panel .about{min-height:calc(74px*var(--tx))}
 .rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--line);margin:0 0 14px}
 .rules figcaption{font-size:min(calc(15px*var(--tx)),20px);line-height:1.2;padding:7px 4px 0 8px;font-stretch:80%}

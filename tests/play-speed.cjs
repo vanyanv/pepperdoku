@@ -1,15 +1,15 @@
 // How fast the board answers, on an 11 by 11 board with the processor slowed down four times.
 // Other programs on the machine only ever add time, so each part counts by the best of ROUNDS runs. Every run is printed.
-// node play-speed.cjs   (SLOW=4 the slow-down, ROUNDS=3, LOOKS=d,c,b, TRACE=1 names the longest tasks)
+// node play-speed.cjs   (SLOW=4 the slow-down, ROUNDS=3, LOOKS=q,d,c,b, TRACE=1 names the longest tasks)
 const { chromium } = require('/opt/node22/lib/node_modules/playwright'), { serve, save, boot, sized } = require('./play-serve.cjs');
 const SLOW = +process.env.SLOW || 4, TAP = 50, FRAME = 16; let fails = 0; const ok = (n, c) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', n); }, wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const web = serve(+process.env.PORT || 8143), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
   try {
-    for (const [look, plain] of (process.env.LOOKS || 'd,c,b').split(',').map(l => [l, l === 'b'])) { const best = {}; for (let round = 0; round < (+process.env.ROUNDS || 3); round++) {
+    for (const [look, plain] of (process.env.LOOKS || 'q,d,c,b').split(',').map(l => [l, l === 'b'])) { const best = {}; for (let round = 0; round < (+process.env.ROUNDS || 3); round++) {
       if (round && Object.values(best).every(v => v.most < TAP && v.down < TAP * 2 && !v.slow)) break;
       const c = await b.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-      await p.addInitScript(s => { localStorage.pepperdoku1 ||= s; }, save({ lvl: 1500, stars: Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [i, 3])), best: Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [i, 61234 + i])), plain, set: { look, fill: true, sound: false, buzz: false } })); await p.goto(web.url); await wait(600); await p.evaluate(boot);
+      await p.addInitScript(s => { localStorage.pepperdoku1 ||= s; }, save({ lvl: 1500, stars: Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [i, 3])), best: Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [i, 61234 + i])), plain, set: { look, own: true, fill: true, sound: false, buzz: false } })); await p.goto(web.url); await wait(600); await p.evaluate(boot);
       const lv = await p.evaluate(sized, [11, 0]); if (lv < 0) throw new Error('no 11 by 11 level'); await p.evaluate(i => E.play(i), lv); await wait(1500);
       const cdp = await c.newCDPSession(p), g = await p.evaluate(() => { const r = document.querySelector('#board').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, n: E.G.n, s: E.G.s }; });
       const at = i => ({ x: g.x + (i % g.n + .5) * g.w / g.n, y: g.y + ((i / g.n | 0) + .5) * g.w / g.n }), touch = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [q] : [] }), homes = [...g.s].map((v, y) => y * g.n + parseInt(v, 36));
