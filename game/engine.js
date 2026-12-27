@@ -5,9 +5,10 @@ import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
+import { DAILY } from './packs.js';
 import { isHard } from './hard.js';
 
-const VERSION = '2.7.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.7.2'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -31,7 +32,7 @@ const fresh = () => ({
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
   set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   duel: { n: 8, tier: 3 }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
-  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [] },
+  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [] },
 });
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => {
@@ -285,7 +286,8 @@ function guess(i, tapped, meant) {
   if (over() || stuck() || step || !(i >= 0 && i < G.st.length)) return ''; moving(); const h = G.hist.at(-1); let ev = [];
   if (tapped && h?.length && h.every(e => e[0] === i)) { ev = G.hist.pop(); } return place(i, ev, meant);
 }
-function place(i, ev = [], sure) {
+/** stays: Find Pepper paid for her, so Undo never takes her away again. */
+function place(i, ev = [], sure, stays) {
   if (over() || G.st[i] === FOUND || G.bad[i]) { if (G) commit(ev); return ''; }
   if (!sure && now() < G.hush) { for (const [j, v, b] of [...ev].reverse()) { G.st[j] = v; G.bad[j] = b; } cells(ev.map(e => e[0]), 'undo'); commit([]); say('That tap came too soon. Tap once more.'); return ''; } // a burst of single taps can't cost more than one life. The same words for a right and a wrong square
   if (R && !timeLeft()) { timeUp(); return ''; }
@@ -301,6 +303,7 @@ function place(i, ev = [], sure) {
     const out = []; for (let j = 0; j < n * n; j++) if (!G.st[j] || G.st[j] === MAYBE) { const Y = j / n | 0, X = j % n; if (all && (Y === y || X === x || G.r[j] === G.r[i]) || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2) { put(j, CROSS, ev); out.push(j); } }
     cells(out, 'fill', i);
   }
+  if (stays) { ev = ev.filter(e => e[0] !== i); G.hist = G.hist.map(h => h.filter(e => e[0] !== i)).filter(h => h.length); }
   emit('found', i); commit(ev); const k = n - G.found; say(k ? `Found her. ${k} still napping.` : 'That’s all of them.'); if (!k) win(); return 'found';
 }
 function undo() {
@@ -357,7 +360,8 @@ const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for t
 /** Shows a hint. Asked again while one is open, it does what the hint says. */
 function hint() {
   if (over() || R || racing() || step) return null; moving(); if (G.hint) { doHint(); return null; } const st = nextHint(); if (!st) return null;
-  if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
+  if (st.tech === 'seen-by-pepper' && !freeHint()) st.text += ' This reminder is free.'; // what a Pepper on the board rules out is the rules, not help
+  else if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
   G.hint = st; emit('hint', st); emit('tools'); soon(); return st;
 }
 function closeHint() { if (G?.hint) { G.hint = null; emit('hint', null); emit('tools'); } }
@@ -370,7 +374,7 @@ function find() {
   if (over() || rolling || R || racing() || step) return false; moving(); if (!left('finds')) { none('finds'); return false; } closeHint(); rolling = true; say('Looking for her…'); const g = G;
   setTimeout(() => {
     if (G !== g) return; rolling = false; if (over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + colOf(G.s, y)] !== FOUND), y = rows[Math.random() * rows.length | 0];
-    S.finds--; G.finds++; G.used.finds++; note('f'); people.changed(); place(y * G.n + colOf(G.s, y), [], true);
+    S.finds--; G.finds++; G.used.finds++; note('f'); people.changed(); place(y * G.n + colOf(G.s, y), [], true, true);
   }, 640); return true;
 }
 
@@ -379,7 +383,7 @@ const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [
 const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a find'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
 function win() {
   if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); }
-  G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', seventh = false, points = 0, away = false, treats = 0, hard = false;
+  G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, away = false, treats = 0, hard = false;
   if (G.mode === 'j' && G.id < total()) {
     const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length, p = people.solved(G.id, G.n, ms, G.log, { misses: miss, hints: G.hints, finds: G.finds });
     if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else points = p; }
@@ -390,14 +394,14 @@ function win() {
   }
   if (G.mode === 'd' && !S.daily[G.id]) {
     const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak(); // a day already solved from the calendar has no time to hand in
-    if (first && k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); seventh = true; earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
+    if (first && k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
     if (first) treats = pay('daily', stars, G.id); // for the day of the puzzle, which past midnight is no longer today
     if (people.api) { if (G.log && first) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
   }
   if (G.mode === 'l') S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) };
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
-  S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh, points, worth: worth(G.n), away, treats, hard, bowl: cards.today || 0, first: G.slot === 'j' });
+  if (anew && !G.hints && !G.finds) S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); /* a board known by heart, or with help, is no quickest find */ people.changed(); write(); if (G !== g) return;
+  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, worth: worth(G.n), away, treats, hard, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
   if (!G) return; G.lost = true; runClock(false); if (!R) return emit('lose');

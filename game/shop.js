@@ -31,20 +31,22 @@ VIEW.treats = () => {
   };
 };
 const a_ = t => `${/^[aeiou]/.test(t) && !/^u[a-z]i/.test(t) ? 'an' : 'a'} ${t}`;
+/** A secret keeps its name until it is found. */
+const called = t => !secret(t) ? t.name : t.kind === 6 ? 'Secret Baby' : 'Secret card';
 function goal(W) {
   if (!W.length) return 'You have everything stars can get.'; const have = cards.stars, far = W.find(t => cards.wish(t.id) > have), n = W.filter(t => cards.wish(t.id) <= have).length;
-  return `${n ? `Enough for ${n === 1 ? W[0].name : `any of the first ${n}`}. ` : ''}${far ? `${cards.wish(far.id) - have} more for ${far.kind === 6 ? 'a Secret Baby' : a_(kindOf(far).toLowerCase())}.` : ''}`.trim();
+  return `${n ? `Enough for ${n === 1 ? secret(W[0]) ? `a ${called(W[0])}` : W[0].name : `any of the first ${n}`}. ` : ''}${far ? `${cards.wish(far.id) - have} more for ${far.kind === 6 ? 'a Secret Baby' : a_(kindOf(far).toLowerCase())}.` : ''}`.trim();
 }
 VIEW.stars = () => {
   const W = LIST.filter(t => cards.wish(t.id) && !cards.own(t.id)).map((t, i) => [cards.wish(t.id), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]), have = cards.stars, rows = [...new Set(W.map(t => cards.wish(t.id)))];
   return {
     ink: 'violet', cls: 'sign', title: some(have, 'star'), note: goal(W), back: () => home(3),
     body: `<div class="list plain"><div class="acchead" style="--c:${INK('violet')}"><span class="fit"><span>Make a wish</span></span>${pep('icedragon')}</div>${line('Every pack gives stars', '1 for a 15-treat pack, 4 for a 60-treat pack. They work in every set and never run out.')}
-      ${rows.map(n => { const l = W.filter(t => cards.wish(t.id) === n); return `<h2 class="wish">${n} stars<small>${[...new Set(l.map(t => t.outfit ? `${KIND[t.kind]}s` : t.kind === 6 ? 'Secret Babies' : 'Mega rare cards'))].join(' and ')}</small></h2><div class="three">${l.map(t => `<button class="kard sm r${t.r} ${t.outfit ? 'head' : 'no hid'} ${have >= n ? '' : 'dim'}" style="--pi:${t.outfit ? INK(t.ink) : 'var(--k)'}" data-w="${t.id}" aria-label="${t.name}, ${kindOf(t)}, ${n} stars"><span class="pic">${t.outfit ? `<img loading="lazy" decoding="async" width="200" height="200" src="fit/${t.id}-${t.world ? 'w' : 'h'}.webp" alt="">` : '<b>?</b>'}</span><span class="band"><span>${t.name}</span></span></button>`).join('')}</div>`; }).join('')}</div>`,
+      ${rows.map(n => { const l = W.filter(t => cards.wish(t.id) === n); return `<h2 class="wish">${n} stars<small>${[...new Set(l.map(t => t.outfit ? `${KIND[t.kind]}s` : t.kind === 6 ? 'Secret Babies' : 'Mega rare cards'))].join(' and ')}</small></h2><div class="three">${l.map(t => `<button class="kard sm r${t.r} ${t.outfit ? 'head' : 'no hid'} ${have >= n ? '' : 'dim'}" style="--pi:${t.outfit ? INK(t.ink) : 'var(--k)'}" data-w="${t.id}" aria-label="${called(t)}, ${kindOf(t)}, ${n} stars"><span class="pic">${t.outfit ? `<img loading="lazy" decoding="async" width="200" height="200" src="fit/${t.id}-${t.world ? 'w' : 'h'}.webp" alt="">` : '<b>?</b>'}</span><span class="band"><span>${called(t)}</span></span></button>`).join('')}</div>`; }).join('')}</div>`,
     acts: [['Open a pack', () => go('packs'), 'go'], ['Treats', () => go('treats')]],
     wire: s => each(s, '[data-w]', e => {
       const t = item(e.dataset.w), n = cards.wish(t.id), have = cards.stars; if (have < n) return toast(`You have ${some(have, 'star')}. ${n - have} to go.`);
-      sheet(`<h2 class="ask2">${t.name}?</h2><p>That takes ${n} of your ${have} stars.</p>${row('n', 'Not yet')}${row('y', t.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); if (!cards.buy(t.id)) return; feel('success', 1); if (t.outfit) go('wardrobe', t.id, 'now'); else go('one', t.id, () => go('stars')); } });
+      sheet(`<h2 class="ask2">${called(t)}?</h2><p>That takes ${n} of your ${have} stars.</p>${row('n', 'Not yet')}${row('y', t.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); if (!cards.buy(t.id)) return; feel('success', 1); if (t.outfit) go('wardrobe', t.id, 'now'); else go('one', t.id, () => go('stars')); } });
     }),
   };
 };

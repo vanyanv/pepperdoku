@@ -2,6 +2,20 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.7.2 (2026-12-27)
+- A square that is crossed off can't cost a life. A double tap, a hold, the Pepper tool and Enter clear the cross first, and the board says how to place her then.
+- Hint and Find Pepper act when the finger lifts. Sliding off the button calls them off.
+- Two fingers that move across the board are a pinch and leave no crosses. Tapping fast with two thumbs works as before.
+- The right mouse button leaves a paw print and never guesses.
+- The first lesson always names the main rule: one in every row, column and color.
+- A hint that only repeats what a found Pepper rules out is free, and the hint for the last square says why it is the last one.
+- Undo no longer takes away a Pepper that Find Pepper found.
+- Who clears the browser but is still signed in gets their game back by itself.
+- Signing in with packs opened as a guest says beforehand what happens to them, and the message about packs from two places names the free packs, too.
+- The tour's words are whole, the message about seven naps comes when the 60 treats do, and the tile of the next level is there at levels 100, 200, 300 and so on.
+- The quickest times count first finds without help only. Secret cards keep their names on the Stars page. The leaderboard starts with Friends for whoever has some.
+- Search engines may list the game: a title that says what it is, robots.txt, a site map, and a few words for browsers without scripts.
+
 ## 2.7.1 (2026-12-27)
 - A rematch has the same size and difficulty as the race before it, whoever asks.
 - A 1v1 ask also reaches a friend who is on a level or an endless board. The board stops and is kept for later. Dailies and Rush are left in peace.

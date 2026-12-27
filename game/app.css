@@ -205,6 +205,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .crowd img{position:absolute;inset:auto;height:auto;max-width:none;width:calc(var(--s)*var(--u));left:calc(50cqw + (var(--x) - 50 - .484*var(--s))*var(--u));bottom:calc((var(--y) - .774*var(--s))*var(--u))}
 
 /* Levels */
+.nojs{z-index:9;padding:28px 22px;overflow:auto;--ink:var(--marigold)}.nojs h1{margin:0;font-size:44px;font-weight:900;font-stretch:80%}.nojs p{max-width:34em;font-size:19px;line-height:1.4}
 .nums{display:grid;align-content:start;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:dense;gap:4px;background:var(--k);border-bottom:4px solid var(--k)}
 .nums button{position:relative;height:max(56px,min(19cqw,84px));background:var(--c);font-weight:900;font-size:30px;text-align:center;font-stretch:86%;line-height:1;overflow:hidden}
 .nums button{content-visibility:auto}.nums .l{font-size:25px;font-stretch:68%}.nums .xl{font-size:23px;font-stretch:56%}
@@ -212,7 +213,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .nums i{position:absolute;left:50%;bottom:7px;width:16px;height:14px;margin-left:-8px;background:var(--heart) 0/16px 14px}.nums .h2{width:32px;margin-left:-16px}.nums .h3{width:48px;margin-left:-24px}
 .nums i.gap{position:static;grid-column:1/-1;width:auto;margin:0;background:none}.nums .far{background:var(--k);color:#a29c9d}
 .nums em{position:absolute;left:0;right:0;bottom:4px;font-style:normal;font-size:15px;font-weight:850;font-stretch:72%}.nums .far:has(em) span{display:block;margin-top:-14px}.nums .cur em{z-index:1;left:10px;right:auto;bottom:auto;top:58px;padding:3px 7px;background:var(--k);color:var(--paper)}
-.nums .cur{grid-column:span 2;grid-row:span 2;height:auto;background:var(--paper);font-size:44px;text-align:left}
+.nums .cur{grid-column:span 2;grid-row:span 2;height:auto;min-height:calc(2*max(56px,min(19cqw,84px)) + 4px);background:var(--paper);font-size:44px;text-align:left}
 .nums .cur span{position:absolute;left:10px;top:10px}.nums .cur.l{font-size:38px}.nums .cur.xl{font-size:32px}
 .nums .cur img{position:absolute;width:112%;left:4%;bottom:-24%;max-width:none}
 .nums button:is(:active,.down),.nums .here{background:var(--paper);color:var(--k)}

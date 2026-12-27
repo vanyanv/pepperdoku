@@ -14,7 +14,7 @@ export const word = n => WORDS[n] || String(n);
 /* Newest first. For a new version, add an entry on top. go: what a tap opens. when: only shown while this is true. tour: in the letter it starts the tour. In a getter, a text can say what is so right now.
    tease: a screen that shows itself once, to players who have read the last letter. In that letter it is one more line.
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
-const boards = () => go('settings'), table = everyone => { E.S.acct.near = !everyone; E.save(); go('table'); }, play = i => home(i);
+const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
   { v: '2.7.0', tease: 'duel', items: [{ when: () => people.api && !people.young() && people.duels, name: '1v1 is here', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('rivals') }] },
   { v: '2.6.0', items: [

@@ -9,7 +9,7 @@ import { DEAR, WEEK_BEST } from './points.js';
 import * as ui from './ui.js';
 import { marks } from './album.js';
 import { join, num, owned, sure, typed, frame, wait, oops } from './signin.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, share, headOf } = ui;
+const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, share, headOf, onShow } = ui;
 
 const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 const outfit = id => { const o = item(id); return o?.outfit ? o : PLAIN; }, CARD = id => { const c = item(String(id).replace('*', '')); return c?.outfit ? null : c; }, here = id => ui.cur.id === id;
@@ -21,7 +21,9 @@ async function press(b, fn) { if (b.getAttribute('aria-disabled') === 'true') re
 /* ---------- the table ---------- */
 const SPANS = [['best', 'Week'], ['day', 'Today'], ['all', 'All time']], kept = new Map(); // kept: the last answer for each table, so coming back to one shows something at once
 let span = 'best', asked = 0, spot = 0;
-const near = () => people.on() && !people.young() && E.S.acct.near, key = () => `${span}|${near()}|${E.S.acct.email}`;
+let once = null; onShow(id => { if (id !== 'table') once = null; }); // the side a link asked for, for this visit only
+/** Somebody with friends starts on their side, until they pick the other one. near: how 2.7 and older kept that pick. */
+const wants = () => { const A = E.S.acct; return once ?? (A.side ? A.side === 'friends' : A.near || A.pals > 0); }, near = () => people.on() && !people.young() && wants(), key = () => `${span}|${near()}|${E.S.acct.email}`;
 const place = me => `${num(me.rank)}${['th', 'st', 'nd', 'rd'][me.rank % 100 > 10 && me.rank % 100 < 14 ? 0 : me.rank % 10] || 'th'}`;
 function standing(j) { // the line in the slab
   const w = people.waiting(), more = w.levels ? ` ${some(w.levels, 'level')} still to count.` : '';
@@ -57,14 +59,15 @@ function rows(j, few) {
   const alone = near() && !l.some(r => !r.me); return boxes(l, few) + (alone ? says('box', people.me().pals ? 'None of your friends are up here yet. Tell them to get going.' : 'Just you so far. Add a friend and race them.') : !l.length ? says('yarn', people.young() ? 'Nobody is up here yet.' : span === 'day' ? 'Nobody yet. Finish today’s board and be the first.' : 'Nobody is up here yet. Be the first.') : '') + '<li class="how"><button data-how>How points work</button></li>';
 }
 /** when: 'best', 'day' or 'all', for a button that promises one of them. */
-VIEW.table = when => {
+VIEW.table = (when, side) => {
+  if (side) once = side === 'friends';
   if (when && when !== span) { span = when; spot = 0; }
-  const young = people.young(), on = people.on(), n = on ? people.me().asks : 0, out = !on && !young && E.S.acct.near, j = kept.get(key()), side = near() || out;
-  return { ink: 'tomato', cls: 'list-on', title: side ? 'Friends' : 'Everyone', note: standing(j), back: () => home(5),
-    body: `<div class="table">${young ? '' : `<div class="seg" role="group" aria-label="Who">${['Friends', 'Everyone'].map((t, i) => `<button data-side="${i}" aria-pressed="${!side === !!i}">${t}</button>`).join('')}</div>`}<div class="seg" role="group" aria-label="When">${SPANS.map(([k, t]) => `<button data-span="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div><ol tabindex="-1">${out ? says('party', 'Only you and the friends you add, side by side. Sign up or log in first.') : rows(j)}</ol></div>`,
+  const young = people.young(), on = people.on(), n = on ? people.me().asks : 0, out = !on && !young && wants(), j = kept.get(key()), mine = near() || out;
+  return { ink: 'tomato', cls: 'list-on', title: mine ? 'Friends' : 'Everyone', note: standing(j), back: () => home(5),
+    body: `<div class="table">${young ? '' : `<div class="seg" role="group" aria-label="Who">${['Friends', 'Everyone'].map((t, i) => `<button data-side="${i}" aria-pressed="${!mine === !!i}">${t}</button>`).join('')}</div>`}<div class="seg" role="group" aria-label="When">${SPANS.map(([k, t]) => `<button data-span="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div><ol tabindex="-1">${out ? says('party', 'Only you and the friends you add, side by side. Sign up or log in first.') : rows(j)}</ol></div>`,
     acts: young ? [['Play', () => home(0), 'go']] : on ? [...(people.duels ? [['1v1', () => go('rivals'), 'go']] : []), ['Add a friend', invite, people.duels ? '' : 'go'], [n ? `${num(n)} asking` : 'Requests', () => go('asks')]] : [['Sign up or log in', () => join(() => go('table'), () => go('table')), 'go']],
     wire: s => {
-      each(s, '[data-side]', e => { E.S.acct.near = e.dataset.side === '0'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
+      each(s, '[data-side]', e => { once = null; E.S.acct.side = e.dataset.side === '0' ? 'friends' : 'all'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
       const ol = s.querySelector('ol'); ol.onscroll = () => { spot = ol.scrollTop; }; ol.scrollTop = spot; wireRows(s); fill(s); if (out) asked++; else load(s);
     } };
 };
@@ -120,7 +123,7 @@ const hide = name => { people.hide(name); kept.clear(); go('table'); toast(`${na
 
 /* ---------- everything Pepper has counted ---------- */
 const SIZES = '5556666666777777777777777777777788878888788887888'; // the boards of levels 1 to 49: their best times are older than the list of quickest times
-function quickest() { const F = {}, add = (n, ms) => { if (n >= 5 && n <= 11 && Number.isFinite(ms) && ms > 0) F[n] = Math.min(ms, F[n] ?? 1e12); }; for (const n in E.S.fast) add(+n, E.S.fast[n]); [...SIZES].forEach((n, i) => add(+n, E.S.best[i])); return Object.entries(F); }
+function quickest() { const F = {}, add = (n, ms) => { if (n >= 5 && n <= 11 && Number.isFinite(ms) && ms > 0) F[n] = Math.min(ms, F[n] ?? 1e12); }; for (const n in E.S.fast) add(+n, E.S.fast[n]); [...SIZES].forEach((n, i) => { if (!(n in E.S.fast)) add(+n, E.S.best[i]); }); return Object.entries(F); }
 function remarks(p, quick) {
   const [a, b, c] = p.how, all = a + b + c, times = n => n === 1 ? 'once' : `${num(n)} times`, n = esc(p.name); if (!p.me) return [`${n} has found me ${times(p.naps)}.`, a ? `${some(a, 'level')} without any help. Not bad at all.` : 'We’re still getting to know each other.'];
   return [!all ? 'We haven’t played yet. I’ll go and hide.' : a / all >= .9 && a > 9 ? 'You hardly ever need help. I should hide better.' : a / all >= .6 ? `You found me without help ${times(a)}. I’m impressed.` : 'You’re getting warmer. I’ll be napping right here.',

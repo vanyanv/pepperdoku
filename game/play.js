@@ -178,7 +178,7 @@ function coach(k) {
   lesson = k; const row0 = [...Array(n).keys()], i = row0.find(home), c = row0.find(k => !home(k) && !G.st[k]);
   if (k === 1) { aim = c; light(j => j === c ? ' tgt gx' : ''); say(`Tap the ${look() === 'c' ? 'white' : 'black'} square to cross it off. Pepper isn’t there.`, true); }
   else if (k === 2) { aim = i; light(j => j === i ? ' tgt gp' : ''); say('Now tap the white square twice. That’s where she naps.', true); }
-  else { lesson = 0; aim = -1; plain(); say(`${S().set.near || S().set.fill ? 'Found her. Two never touch, so the squares around her are crossed off.' : 'Found her. One in every row, column and color, and two never touch.'} ${n - G.found} to go.`, true); }
+  else { lesson = 0; aim = -1; plain(); say(`${S().set.near || S().set.fill ? 'Found her. One in every row, column and color. Two never touch, so the squares around her are out.' : 'Found her. One in every row, column and color, and two never touch.'} ${n - G.found} to go.`, true); }
 }
 
 /* ---------- moves ---------- */
@@ -188,11 +188,15 @@ function mark(list, v, what) {
   for (const i of list) (what === MAYBE ? E.maybe : E.cross).call(E, i, v);
 }
 function place(i, tapped, meant) { if (held() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped, meant); }
+const cleared = () => say(mode === 'pepper' ? 'Cross cleared. Tap again to place her.' : 'Cross cleared. Tap twice to place her.');
+/** A guess with the Pepper tool or a key. A square that is crossed off is cleared first, so nobody pays for a square they had already ruled out. The words are the same whether she is there or not. */
+function guess(i, meant) { if (lesson || G.st[i] !== CROSS || G.bad[i]) return place(i, false, meant); if (held()) return; plain(); mark([i], false, CROSS); cleared(); }
 /** What a tap on square i means now: true to set, false to clear, null for nothing. */
 const wish = (i, what) => { const st = G.st[i]; return st === PEPPER || G.bad[i] ? null : st !== what; };
 
 /* ---------- fingers and the mouse ---------- */
-const HOLD = 380, TWICE = 340; let hand = null, touchedAt = -1e4, lastTap = { i: -1, t: 0 };
+const HOLD = 380, TWICE = 340; let hand = null, touchedAt = -1e4, lastTap = { i: -1, t: 0, off: false }; // off: the square was crossed off before that tap
+let owed = null, pinched = false; const down = new Map(); // owed: the first of two fingers, still down. down: where each finger landed
 const at = (x, y) => { const c = Math.floor((x - geo.x) / geo.w * n), r = Math.floor((y - geo.y) / geo.w * n); return c < 0 || r < 0 || c >= n || r >= n ? -1 : r * n + c; };
 function show(i, kind) { // where the finger is: a white square that follows it, and on big boards a magnifier above it
   if (i < 0 || !G || G.st[i] === PEPPER) { press.style.visibility = 'hidden'; lens.style.visibility = 'hidden'; return; }
@@ -204,27 +208,31 @@ function zoom(i, x, y, kind) {
   const L = 138, px = x - geo.x, py = y - geo.y; let lx = px - L / 2, ly = py - L - 46; if (ly < -geo.top) { ly = Math.max(-geo.top, py - L / 2); lx = px > geo.w / 2 ? px - L - 56 : px + 56; } // no room above the finger: beside it
   lx = Math.max(4 - geo.left, Math.min(geo.room - geo.left - L - 4, lx)); lens.style.transform = `translate(${lx | 0}px,${ly | 0}px)`; lens.style.visibility = 'visible';
 }
-function letGo() { if (!hand) return; clearTimeout(hand.timer); clearTimeout(hand.peek); hand = null; press.style.visibility = 'hidden'; lensOff(); }
+function letGo(more) { if (!more) owed = null; if (!hand) return; clearTimeout(hand.timer); clearTimeout(hand.peek); hand = null; press.style.visibility = 'hidden'; lensOff(); }
 /** The finger lifts, or the next one lands before it does: what it was about to do happens now. */
-function finish() { const h = hand; letGo(); if (!h || h.at < 0 || over()) return; if (h.held || h.mode === 'pepper') place(h.at, false, h.held); else if (!h.drawn && h.v !== null) mark([h.at], h.v, h.what); }
+function finish(h = hand) { if (h === hand) letGo(true); if (!h || h.at < 0 || over()) return; if (h.held || h.mode === 'pepper') guess(h.at, h.held); else if (!h.drawn && h.v !== null) mark([h.at], h.v, h.what); }
 function draw(i) { // the finger drags across square i
   const st = G.st[i]; if (st === PEPPER || G.bad[i]) return; if (hand.v ? hand.what === CROSS ? st === CROSS : st !== EMPTY : st !== hand.what) return; mark([i], hand.v, hand.what);
 }
 board.addEventListener('pointerdown', e => {
   if (held() || e.button && e.button !== 2 || now() < readyAt) return; const i = at(e.clientX, e.clientY); if (i < 0) return; touchedAt = now();
-  if (e.button === 2) { if (!hand) place(i); return; }
-  if (hand) { if (hand.drawn || hand.held) return; finish(); if (over()) return; } // two thumbs tapping fast: neither tap is lost
-  const again = mode === 'cross' && lastTap.i === i && now() - lastTap.t < TWICE; lastTap = { i: again ? -1 : i, t: now() }; if (again) { try { board.setPointerCapture(e.pointerId); } catch { } return place(i, true, true); } // a double tap places her, and takes back what its first tap did
+  if (e.button === 2) { if (!hand && !lesson) { const v = wish(i, MAYBE); if (hinting) E.closeHint(); else plain(); if (v !== null) mark([i], v, MAYBE); } return; } // the other button leaves a paw print, whatever tool is picked. It never guesses
+  if (e.isPrimary) { down.clear(); pinched = false; } down.set(e.pointerId, [e.clientX, e.clientY]); if (pinched) return;
+  if (hand?.drawn && now() - hand.t < 200) { pinched = true; const more = G.hist.length > hand.h; letGo(); if (more) E.undo(); return; } // the first finger of a pinch was quicker than the second
+  if (hand) { if (hand.drawn || hand.held) return; owed = hand; letGo(true); } // two thumbs tapping fast: neither tap is lost. The first one counts when it lifts, for two fingers that move are a pinch
+  const again = lastTap.i === i && now() - lastTap.t < TWICE, off = again ? lastTap.off : G.st[i] === CROSS; lastTap = { i: again ? -1 : i, t: now(), off };
+  if (again && (mode === 'cross' || mode === 'pepper' && off)) { try { board.setPointerCapture(e.pointerId); } catch { } return off ? cleared() : place(i, true, true); } // a double tap places her, and takes back what its first tap did. On a square that was crossed off, it only clears it
   if (hinting) E.closeHint(); else if (lit && !lesson) plain();
   try { board.setPointerCapture(e.pointerId); } catch { }
-  const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0 };
+  const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0, t: now(), h: G.hist.length };
   hand.kind = mode === 'pepper' ? 'gp' : v === null ? '' : v ? what === MAYBE ? 'gm' : 'gx' : 'go'; if (v !== null) show(i, hand.kind);
-  if (mode === 'cross' && v !== null) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say('Lift to place her. Slide away to cancel.'); }, HOLD);
+  if (mode === 'cross' && v) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say('Lift to place her. Slide away to cancel.'); }, HOLD);
   if (n > 8 && hand.touch) hand.peek = wait(() => { const h = hand; if (h && h.at === i && !h.held) zoom(i, h.x, h.y, h.kind); }, 110); // a quick tap needs no magnifier
   const lean = ((col(i) / (n - 1)) - .5) * 2; if (!calm.matches) watch.style.transform = `translateX(${(lean * 7).toFixed(1)}px) rotate(${(lean * 2.2).toFixed(2)}deg)`;
 });
 const slip = (h, x, y) => Math.hypot(x - h.x0, y - h.y0) < Math.min(10, geo.w / n * .35); // a finger that rolls over an edge is not dragging
 board.addEventListener('pointermove', e => {
+  if (down.size > 1 && !pinched && (owed || hand && !hand.drawn && !hand.held)) { const [x, y] = down.get(e.pointerId) || [e.clientX, e.clientY]; if (Math.hypot(e.clientX - x, e.clientY - y) > Math.max(10, geo.w / n * .35)) { pinched = true; letGo(); lastTap.i = -1; plain(); return; } } // two fingers that move want a closer look, not crosses
   const h = hand; if (!h || e.pointerId !== h.id) return; const all = e.getCoalescedEvents?.(), was = h.at;
   if (!h.held && !slip(h, e.clientX, e.clientY)) clearTimeout(h.timer); // on the way to a slide, not a guess
   const go = () => { for (const p of all?.length ? all : [e]) {
@@ -240,14 +248,15 @@ board.addEventListener('pointermove', e => {
   if (at(e.clientX, e.clientY) !== was || all?.length > 1) { if (h.held || lesson) go(); else E.stroke(go, h.drawn); }
   if (!hand || h.at === was) return; show(h.at, h.kind); if (n > 8 && h.touch && h.at >= 0) zoom(h.at, e.clientX, e.clientY, h.drawn ? '' : h.kind); else lensOff();
 });
-board.addEventListener('pointerup', e => { if (hand?.id === e.pointerId) { touchedAt = now(); finish(); } });
-board.addEventListener('pointercancel', e => { if (hand?.id === e.pointerId) letGo(); });
+const lifted = e => { down.delete(e.pointerId); if (!down.size) pinched = false; };
+board.addEventListener('pointerup', e => { lifted(e); if (owed?.id === e.pointerId) { const h = owed; owed = null; touchedAt = now(); finish(h); } else if (hand?.id === e.pointerId) { touchedAt = now(); finish(); } });
+board.addEventListener('pointercancel', e => { lifted(e); if (owed?.id === e.pointerId) owed = null; else if (hand?.id === e.pointerId) letGo(true); });
 board.addEventListener('contextmenu', e => e.preventDefault());
 board.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no made-up mouse events and no focus after every tap: a third less work
 board.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); // otherwise a fast drag can swallow the next tap
 /** VoiceOver, Switch Control and the like press a square without touching it. */
 box.addEventListener('click', e => { const i = cells.indexOf(e.target.closest('.c')); if (i < 0 || over() || now() - touchedAt < 900) return; if (hinting) E.closeHint(); press1(i); });
-const press1 = i => { if (mode === 'pepper') return place(i); if (lesson === 2 && i === aim) return say('Choose Pepper below, then press this square.', true); const what = mode === 'maybe' && !lesson ? MAYBE : CROSS, v = wish(i, what); if (v !== null) mark([i], v, what); };
+const press1 = i => { if (mode === 'pepper') return guess(i); if (lesson === 2 && i === aim) return say('Choose Pepper below, then press this square.', true); const what = mode === 'maybe' && !lesson ? MAYBE : CROSS, v = wish(i, what); if (v !== null) mark([i], v, what); };
 
 /* ---------- keys ---------- */
 const focus = i => { if (cells[cur]) cells[cur].tabIndex = -1; cur = i; cells[i].tabIndex = 0; cells[i].focus({ preventScroll: true }); };
@@ -258,18 +267,21 @@ addEventListener('keydown', e => {
   if (a) { e.preventDefault(); return focus(on ? clampd(row(cur) + a[1]) * n + clampd(col(cur) + a[0]) : cur); }
   if (on && (k === 'Home' || k === 'End')) { e.preventDefault(); return focus(e.ctrlKey ? k === 'Home' ? 0 : n * n - 1 : row(cur) * n + (k === 'Home' ? 0 : n - 1)); }
   if (e.repeat) return; if (k === 'z') { e.preventDefault(); return undo(); } if (k === 'h') return hint(); if (k === 'f') return find(); if (k === 'c' || k === 'p') { setMode(k === 'c' || mode === 'maybe' ? 'cross' : 'maybe'); return keepMode(); }
-  if (!on) return; if (k === 'x' || k === ' ') { e.preventDefault(); if (hinting) E.closeHint(); mode === 'pepper' && k === ' ' ? place(cur) : mark([cur], wish(cur, mode === 'maybe' && !lesson ? MAYBE : CROSS), mode === 'maybe' && !lesson ? MAYBE : CROSS); } else if (k === 'Enter') { e.preventDefault(); if (hinting) E.closeHint(); place(cur); }
+  if (!on) return; if (k === 'x' || k === ' ') { e.preventDefault(); if (hinting) E.closeHint(); mode === 'pepper' && k === ' ' ? guess(cur) : mark([cur], wish(cur, mode === 'maybe' && !lesson ? MAYBE : CROSS), mode === 'maybe' && !lesson ? MAYBE : CROSS); } else if (k === 'Enter') { e.preventDefault(); if (hinting) E.closeHint(); guess(cur); }
 });
 
-/* ---------- buttons: they answer when the finger lands ---------- */
+/* ---------- buttons: they answer when the finger lands, except the ones that cost something ---------- */
 let toolAt = -1e4;
 const tap = (b, fn) => { let last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; last = toolAt = now(); fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
+/** Help costs something, so it waits until the finger lifts, and sliding off the button calls it off. */
+const lift = (b, fn) => { let id = null, last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; try { b.setPointerCapture(id); } catch { } }); b.addEventListener('pointercancel', () => { id = null; });
+  b.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; last = toolAt = now(); const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
 const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false; return say('A wrong guess can’t be undone.'); } if (!E.canUndo) return say('Nothing to undo.'); E.undo(); ui.feel('light'); audio.play('untap'); if (!lesson) say('Undone.'); };
 const hint = () => { if (over() || lesson || rushing() || racing()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
 const find = () => { if (over() || lesson || rushing() || racing()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
 const doIt = () => { if (!hinting) return; E.doHint(); };
 modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap or slide to cross. Double tap to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
-play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); tap($('#hint'), hint); tap($('#find'), find);
+play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); lift($('#hint'), hint); lift($('#find'), find);
 $('#doit').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; E.closeHint(); });
 
 /* ---------- the pause sheet ---------- */
