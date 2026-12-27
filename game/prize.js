@@ -14,9 +14,9 @@ export function ended(s) {
 }
 /** A new outfit: her plain picture is on in the same frame, with nothing measured or drawn for it. Then she shows it off. Somebody who taps through them fast sees only outfits; the one they stop at gets the rest. */
 let dressT = 0, dressAt = -1e4, dressN = 0; export function dress(e) {
-  if (!moves.on) return; const my = ++dressN, now = performance.now(), fast = now - dressAt < 420, still = () => my === dressN && moves.on && e.isConnected && ui.cur.contains(e); dressAt = now; clearTimeout(dressT); rig.stop(); fx.clear();
+  if (!moves.on) return; const my = ++dressN, now = performance.now(), fast = now - dressAt < 750, still = () => my === dressN && moves.on && e.isConnected && ui.cur.contains(e); dressAt = now; clearTimeout(dressT); rig.stop(); fx.clear();
   go(e, [{ scale: '1.1 .84', translate: '0 3%' }, { scale: '.95 1.07', translate: '0 -3%', offset: .35 }, { scale: '1.02 .98', translate: '0 .5%', offset: .7 }, { scale: '1 1', translate: '0 0' }], fast ? 260 : 420, 'ease-out'); go($('#wardrobe .fit'), [{ scale: '1.12 .7' }, { scale: '1' }], 380, BOUNCY);
-  const alive = () => { if (still()) { rig.mount(e); rig.flick(.18); } }; if (fast) { dressT = later(alive, 440); return; }
-  ui.after(() => { if (!still()) return; const r = box(e); burst(r.x + r.w * .5, r.y + r.h * .44, { n: 10, shape: STAR, colors: ['#fff', '#ffbe14', '#ff8cbe', '#8fc7ff'], size: 19, far: r.w * .4, ms: 560 }); rig.squeeze(170); if (rig.knows(e)) alive(); else dressT = later(alive, 440); });
+  dressT = later(() => { if (still()) { rig.mount(e); rig.flick(.18); rig.squeeze(170); } }, 620); if (fast) return; // unpacking a picture for the graphics chip takes a slow phone a frame or two: never between two swipes
+  ui.after(() => { if (!still()) return; const r = box(e); burst(r.x + r.w * .5, r.y + r.h * .44, { n: 10, shape: STAR, colors: ['#fff', '#ffbe14', '#ff8cbe', '#8fc7ff'], size: 19, far: r.w * .4, ms: 560 }); });
 }
 export function sheet(p) { if (!moves.on) return; $$('h2,p,.row,.looks button', p).slice(0, 12).forEach((e, i) => go(e, [{ translate: `0 ${90 + i * 26}px` }, { translate: '0 0' }], 380, SOFT, i * 14)); }
