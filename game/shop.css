@@ -126,7 +126,7 @@
 .halves{position:absolute;left:0;right:0;top:0;padding-top:var(--st);height:calc(var(--st) + var(--tab));display:flex;background:var(--k);z-index:2}
 :is(#album,#theirs){--tab:calc(40px + 16px*var(--tx))}:is(#album,#theirs) .list{top:calc(var(--st) + var(--tab))}
 .halves button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--paper);font-weight:900;font-size:min(calc(23px*var(--tx)),30px,6.6cqw);font-stretch:82%;white-space:nowrap}
-.halves b{font-weight:900;background:#4a4446;padding:2px 8px;font-size:.78em}.halves [aria-pressed=true]{background:var(--pink);color:var(--k)}.halves [aria-pressed=true] b{background:var(--k);color:var(--paper)}
+.halves b{font-weight:900;background:#4a4446;padding:2px 8px;font-size:max(15px,.78em)}.halves [aria-pressed=true]{background:var(--pink);color:var(--k)}.halves [aria-pressed=true] b{background:var(--k);color:var(--paper)}
 #theirs .halves [aria-pressed=true]{background:var(--tomato)}.gone .halves [aria-pressed=true]{background:var(--char);color:var(--paper);box-shadow:inset 0 5px var(--paper)}.gone .halves [aria-pressed=true] b{background:var(--paper);color:var(--k)}
 .halves button:is(:active,.down){background:var(--paper);color:var(--k)}
 .sorts button{min-height:48px;font-size:min(calc(17px*var(--tx)),22px)}
@@ -138,6 +138,7 @@ section>.batch:first-child{padding-top:10px;height:calc(var(--rows)*(var(--h) + 
 .kard.named .band{flex-direction:column;justify-content:center;gap:2px}.kard.named .band>span:first-child{max-width:100%;padding:0 3px;font-size:15px;font-stretch:62%;line-height:1.1;text-overflow:ellipsis}
 .kard strong{position:absolute;left:-3px;top:-3px;z-index:2;background:var(--marigold);border:3px solid var(--k);padding:3px 7px;font-size:15px;font-weight:900;font-stretch:80%;line-height:1}
 .kard u,.closet u,.legend u{position:absolute;left:-3px;top:-3px;width:30px;height:30px;background:var(--k) var(--tick) center/20px no-repeat;z-index:2}
+.pic.secret b{display:grid;place-items:center;font-size:64px;font-weight:900;color:var(--paper);background:var(--char)}
 .legend{position:relative;padding:14px 14px 10px 50px;font-weight:800;font-size:min(calc(16px*var(--tx)),24px)}.legend u{left:12px;top:7px}
 .three.batch.gaps{--h:calc((var(--cw) - 12px)*1.08)}
 .place{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:var(--h);border:3px dashed #777072;color:#d6d0d1;text-align:center;overflow:hidden;padding:0 5px;background:#1d1a1b}
@@ -182,7 +183,7 @@ section>.batch:first-child{padding-top:10px;height:calc(var(--rows)*(var(--h) + 
 #wardrobe .zoom{right:auto;left:0;bottom:calc(var(--slab) + var(--rail))}
 /* All outfits at once. The rows share the height, and scroll when that is too little. */
 #app:not(.large) #wardrobe.grid{--slab:calc(46px + 40px*var(--tx) + var(--more,0px) + var(--sb))}
-.suits{--m:58px;--sp:var(--a);position:absolute;inset:0 0 var(--slab);padding-top:var(--st);background:var(--k);display:grid;grid-template-columns:repeat(60,minmax(0,1fr));grid-template-rows:auto repeat(var(--ra),minmax(calc(var(--m)*1.3),1.55fr)) auto repeat(var(--ma),minmax(var(--m),1fr));column-gap:0;row-gap:4px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.suits{--m:58px;--sp:var(--a);position:absolute;inset:0 0 var(--slab);padding-top:var(--st);background:var(--k);display:grid;grid-template-columns:repeat(120,minmax(0,1fr));grid-template-rows:auto repeat(var(--ra),minmax(calc(var(--m)*1.3),1.55fr)) auto repeat(var(--ma),minmax(var(--m),1fr));column-gap:0;row-gap:4px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .suits.full{grid-template-rows:auto repeat(var(--ra),minmax(var(--m),1fr))}
 .suits::-webkit-scrollbar{display:none}
 .suits h2{grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:2px 12px;color:var(--paper);font-weight:900;font-size:min(calc(22px*var(--tx)),30px);line-height:1.25;font-stretch:86%}.suits h2 b{background:var(--leaf);color:var(--k);padding:0 9px;font-weight:900}.suits h2~h2 b{background:#5d5759;color:var(--paper)}
@@ -202,4 +203,6 @@ section>.batch:first-child{padding-top:10px;height:calc(var(--rows)*(var(--h) + 
 @container (min-width:380px){.suits .own small{display:block;position:absolute;left:0;bottom:0;width:calc(100% - 26px);height:26px;line-height:26px;padding:0 6px;background:var(--k);color:var(--paper);font-size:15px;font-weight:800;font-stretch:60%;white-space:nowrap;overflow:hidden}.suits .wide small{display:none!important}}
 @container (min-width:520px){.suits .no::after{content:attr(data-n);position:absolute;left:0;bottom:0;max-width:100%;padding:2px 6px;color:#d6d0d1;background:var(--k);font-size:15px;font-weight:750;font-stretch:58%;white-space:nowrap;overflow:hidden}}
 @container (min-aspect-ratio:1/1){.suits{--m:48px;grid-template-rows:auto repeat(var(--rb),minmax(calc(var(--m)*1.3),1.55fr)) auto repeat(var(--mb),minmax(var(--m),1fr))}.suits.full{grid-template-rows:auto repeat(var(--rb),minmax(var(--m),1fr))}.suits button{grid-column:span var(--b)}.suits .wide:not(.wide2) img{width:100%}.suits .wide:not(.wide2) em{display:none}.suits .wide2 img{width:58%}.suits .wide2 em{display:block;left:56%;font-size:16px}.suits h2{font-size:17px}}
-@media (max-height:540px) and (min-aspect-ratio:1/1){#wardrobe .suits small,#wardrobe .suits .no::after{display:none}#album section .set.set.set{height:19cqw}#album .set.set img{width:20cqw;top:calc(100% - 17cqw)}#album .set.set .fit{height:9cqw;bottom:36px}}
+@media (max-height:540px) and (min-aspect-ratio:1/1){#wardrobe .suits small,#wardrobe .suits .no::after{display:none}}
+@media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){#wardrobe .suits{--mb:var(--mc)!important}#wardrobe .suits .no{grid-column:span 20}}
+@media (max-height:540px) and (min-aspect-ratio:1/1){#album section .set.set.set{height:19cqw}#album .set.set img{width:20cqw;top:calc(100% - 17cqw)}#album .set.set .fit{height:9cqw;bottom:36px}}

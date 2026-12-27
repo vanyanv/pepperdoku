@@ -38,14 +38,14 @@ VIEW.wardrobe = (id, now) => id == null ? all() : one(id, now);
  * Still to find: smaller, on charcoal, only her outline in the outfit's ink. */
 const order = () => { const on = item(cards.wear), l = shown().filter(o => o !== on); return [on, ...l.filter(o => cards.own(o.id)), ...l.filter(o => !cards.own(o.id))]; };
 /** How many next to each other: [upright, on its side], for n of hers and m to find. */
-const across = (n, m) => [[m ? n < 4 ? 3 : n < 13 ? 4 : 5 : 5, m ? n < 7 ? 6 : 10 : 10], [m > 18 ? 6 : m > 8 ? 5 : 4, m > 18 ? 12 : 10]];
+const across = (n, m) => [[m ? n < 4 ? 3 : n < 13 ? 4 : 5 : 5, m ? n < 7 ? 6 : 10 : 10], [m > 18 ? 6 : m > 8 ? 5 : 4, 10]];
 function all() {
   const L = order(), hers = L.filter(o => cards.own(o.id)), rest = L.filter(o => !cards.own(o.id)), own = hers.length - 1, [H, M] = across(hers.length, rest.length), wide = c => c - (hers.length - 1) % c, rows = (n, c) => Math.ceil(n / c);
-  const html = (o, i) => { const mine = cards.own(o.id), [a, b] = mine ? H : M, x = i ? 1 : wide(a), y = i ? 1 : wide(b); return `<button class="${mine ? 'own' : 'no'} ${x > 1 ? 'wide' : ''} ${y > 1 ? 'wide2' : ''} ${i ? '' : 'on'}" data-o="${o.id}" ${mine ? '' : `data-n="${o.name}"`} style="--c:${INK(o.ink)};--a:${60 / a * x};--b:${60 / b * y}" aria-label="${o.name}${i ? mine ? ', yours' : ', not found yet' : ', wearing it'}">${i ? '' : `<em>Wearing<br>${o.name}</em>`}${mine ? `<small>${o.name}</small>` : ''}</button>`; };
+  const html = (o, i) => { const mine = cards.own(o.id), [a, b] = mine ? H : M, x = i ? 1 : wide(a), y = i ? 1 : wide(b); return `<button class="${mine ? 'own' : 'no'} ${x > 1 ? 'wide' : ''} ${y > 1 ? 'wide2' : ''} ${i ? '' : 'on'}" data-o="${o.id}" ${mine ? '' : `data-n="${o.name}"`} style="--c:${INK(o.ink)};--a:${120 / a * x};--b:${120 / b * y}" aria-label="${o.name}${i ? mine ? ', yours' : ', not found yet' : ', wearing it'}">${i ? '' : `<em>Wearing<br>${o.name}</em>`}${mine ? `<small>${o.name}</small>` : ''}</button>`; };
   const band = (t, n) => `<h2>${t}<b>${n}</b></h2>`;
   return {
     ink: 'k', cls: 'grid', title: rest.length ? `${own} of ${L.length - 1}` : `All ${L.length - 1}`, note: rest.length ? 'The big ones are hers. Tap any to try it on.' : 'She has every single one. Tap one to try it on.', back: () => home(4),
-    body: `<div class="suits ${rest.length ? '' : 'full'}" role="group" aria-label="Outfits" style="--ra:${rows(hers.length, H[0])};--rb:${rows(hers.length, H[1])};--ma:${rows(rest.length, M[0]) || 1};--mb:${rows(rest.length, M[1]) || 1}">${band('Hers', own)}${hers.map(html).join('')}${rest.length ? band('Still to find', rest.length) + rest.map(o => html(o, 1)).join('') : ''}</div>`,
+    body: `<div class="suits ${rest.length ? '' : 'full'}" role="group" aria-label="Outfits" style="--ra:${rows(hers.length, H[0])};--rb:${rows(hers.length, H[1])};--ma:${rows(rest.length, M[0]) || 1};--mb:${rows(rest.length, M[1]) || 1};--mc:${rows(rest.length, 6) || 1}">${band('Hers', own)}${hers.map(html).join('')}${rest.length ? band('Still to find', rest.length) + rest.map(o => html(o, 1)).join('') : ''}</div>`,
     wire: s => { s.querySelectorAll('[data-o]').forEach(e => e.prepend(tile(e.dataset.o))); ui.each(s, '[data-o]', e => { feel('light', 1); closer(e); }); s.querySelectorAll('[data-o]').forEach(e => { e.onpointerdown = () => { tiny(e.dataset.o, true); picture(e.dataset.o, true); }; }); },
   };
 }

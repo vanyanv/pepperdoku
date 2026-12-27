@@ -114,11 +114,11 @@ VIEW.album = (at = -1, gaps = false) => {
 /** What a friend has. p: from theirs() in social.js, with p.has: { id: 1 }. */
 VIEW.theirs = (p, back = () => home(5), fresh = false) => {
   const put = [], has = l => l.filter(t => Object.hasOwn(p.has, t.id)), all = [...has([...LIST, ...PRIZES].filter(t => !t.outfit))].sort((a, b) => WORTH[b.kind] - WORTH[a.kind]), news = all.filter(t => !cards.own(t.id)), suits = has(SUITS), l = fresh ? news : all, n = ui.esc(p.name);
-  const card = t => { const i = cards.own(t.id); return small(!i && secret(t) ? { ...t, name: 'A secret' } : t, 1, i ? '<u role="img" aria-label="You have it too"></u>' : ''); };
+  const card = t => { const i = cards.own(t.id); return !i && secret(t) ? `<div class="kard sm named r${t.kind}" role="img" aria-label="A secret card"><span class="pic secret"><b>?</b></span><span class="band"><span>A secret</span><i class="mk k${t.kind}"></i></span></div>` : small(t, 1, i ? '<u role="img" aria-label="You have it too"></u>' : ''); };
   return {
     ink: 'tomato', back, title: n, note: `${some(all.length, 'card')} and ${some(suits.length, 'outfit')}.${news.length ? ` You don’t have ${news.length} of the cards.` : ''}`,
     body: `${two([['Theirs', all.length], ['New to you', news.length]], fresh ? 1 : 0)}<div class="list"><section style="--c:var(--tomato)">${fresh ? '' : '<p class="legend"><u></u>You have this one too</p>'}${rows(l, put, card)}</section>${suits.length && !fresh ? `<section style="--c:var(--leaf)"><h2 class="wish">Outfits</h2><div class="closet">${suits.map(t => `<span style="--c:${INK(t.ink)}"><img decoding="async" loading="lazy" src="t/o_${t.id}.webp" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`).join('')}</div></section>` : ''}</div>`,
-    wire: s => { ui.each(s, '[data-t]', (e, i) => { feel('selection', 1); if (!!i !== fresh) go('theirs', p, back, !!i); }); const l = s.querySelector('.list'); l.onclick = e => { const b = e.target.closest('.kard'), t = b && item(b.dataset.id); if (t) toast(cards.own(t.id) ? `${t.name}. You have it too.` : secret(t) ? 'A secret. You find out when you find one.' : `${t.name}, from ${t.pack < 0 ? 'playing' : LOOKS[t.pack].name}.`); }; fill(s, l, put); },
+    wire: s => { ui.each(s, '[data-t]', (e, i) => { feel('selection', 1); if (!!i !== fresh) go('theirs', p, back, !!i); }); const l = s.querySelector('.list'); l.onclick = e => { const b = e.target.closest('.kard'), t = b && item(b.dataset.id); if (b && !t) toast('A secret. You see it when you find one.'); if (t) toast(cards.own(t.id) ? `${t.name}. You have it too.` : `${t.name}, from ${t.pack < 0 ? 'playing' : LOOKS[t.pack].name}.`); }; fill(s, l, put); },
   };
 };
 

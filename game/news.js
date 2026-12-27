@@ -16,6 +16,10 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => { E.S.acct.near = !everyone; E.save(); go('table'); }, play = i => home(i);
 export const NEWS = [
+  { v: '2.7.0', items: [
+    { name: 'See what’s yours', text: 'My cards shows only the ones you have. What’s missing waits in its own tab.', go: () => go('album') },
+    { name: 'Her outfits', text: 'Hers are big and bright. The rest are shapes until you find them.', go: () => go('wardrobe') },
+  ] },
   { v: '2.6.0', items: [
     { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays 3 extra treats.', go: () => go('levels') },
     { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings') },
