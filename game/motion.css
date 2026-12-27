@@ -30,11 +30,21 @@
 .mx .on.p-cards .w{animation:mxw 5s ease-in-out infinite}@keyframes mxw{50%{transform:rotate(4deg) translateY(-2%)}}
 .mx .on .crowd img{animation:mxcrowd 1.5s ease-in-out infinite alternate}.mx .on .crowd img:nth-child(2){animation-delay:-.5s;animation-duration:1.8s}.mx .on .crowd img:nth-child(3){animation-delay:-1.1s;animation-duration:1.3s}.mx .on .crowd img:nth-child(4){animation-delay:-.8s;animation-duration:2.1s}@keyframes mxcrowd{0%{transform:translateY(1.5%) rotate(-1.2deg)}100%{transform:translateY(-3%) rotate(1.4deg)}}
 .mx :is(.acchead,.set,#end) :is(.who,.cat){animation:mxsway 3.6s ease-in-out infinite;transform-origin:50% 90%}@keyframes mxsway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.1deg) scale(1.012,1.02)}}
-/* foil catches the light, one pack after the other */
-.mx .pick .art::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(100deg,transparent,#ffffff8c 45%,#ffffff8c 55%,transparent);transform:translateX(-160%) skewX(-14deg);animation:mxglint 4.6s ease-in-out infinite}
-.mx .pick>button:nth-of-type(2n) .art::after{animation-delay:.35s}.mx .pick>button:nth-of-type(3n) .art::after{animation-delay:.7s}.mx .pick>button:nth-of-type(5n) .art::after{animation-delay:1.1s}@keyframes mxglint{0%,55%{transform:translateX(-160%) skewX(-14deg)}85%,100%{transform:translateX(420%) skewX(-14deg)}}
-.mx .side .w{animation:mxhang 3.8s ease-in-out infinite}@keyframes mxhang{0%,100%{rotate:-1.6deg;translate:0 0}50%{rotate:2.2deg;translate:0 -1.6%}}
-.mx .deal .kard.big:not(.held){animation:mxfloat 5.4s ease-in-out infinite .55s}@keyframes mxfloat{0%,100%{rotate:y 0deg;translate:0 0}25%{rotate:y 9deg}50%{translate:0 -2%}75%{rotate:y -9deg}}
+/* foil catches the light, one pack after the other. A narrow strip that only slides, over the pack and not over the ink next to it; packs that aren't sold today stay dull */
+.mx .pick .art::after{content:"";position:absolute;--pw:min(73cqh,96cqw);top:-10%;bottom:-10%;left:calc(50% - var(--pw)/2);width:calc(var(--pw)*.3);background:linear-gradient(90deg,transparent,#ffffff8c 45%,#ffffff8c 55%,transparent);transform:translateX(-160%) skewX(-14deg);animation:mxglint 4.6s ease-in-out infinite}
+.mx .pick .wide .art::after{--pw:min(73cqh,54cqw);left:10px}.mx .pick .shutp .art::after{display:none}
+.mx .pick>button:nth-of-type(2n) .art::after{animation-delay:.35s}.mx .pick>button:nth-of-type(3n) .art::after{animation-delay:.7s}.mx .pick>button:nth-of-type(5n) .art::after{animation-delay:1.1s}@keyframes mxglint{0%,55%{transform:translateX(-160%) skewX(-14deg);opacity:1}78%{opacity:1}85%,100%{transform:translateX(290%) skewX(-14deg);opacity:0}}
+/* up close it hangs by a thread: only the one in view, and from rest, so that growing out of the grid and back ends where it lies */
+.mx .side .w{animation:mxhang 4.4s ease-in-out .3s infinite paused}@keyframes mxhang{0%,50%,100%{transform:translateX(-50%) rotate(-5deg)}25%{transform:translate(-50%,-1.2%) rotate(-2.8deg)}75%{transform:translate(-50%,-.8%) rotate(-7deg)}}.mx .ghost .w{animation:none}
+.mx .in:has(.pips i:nth-child(1).on) .side>:nth-child(1) .w,.mx .in:has(.pips i:nth-child(2).on) .side>:nth-child(2) .w,.mx .in:has(.pips i:nth-child(3).on) .side>:nth-child(3) .w,.mx .in:has(.pips i:nth-child(4).on) .side>:nth-child(4) .w,.mx .in:has(.pips i:nth-child(5).on) .side>:nth-child(5) .w,.mx .in:has(.pips i:nth-child(6).on) .side>:nth-child(6) .w,.mx .in:has(.pips i:nth-child(7).on) .side>:nth-child(7) .w,.mx .in:has(.pips i:nth-child(8).on) .side>:nth-child(8) .w,.mx .in:has(.pips i:nth-child(9).on) .side>:nth-child(9) .w{animation-play-state:running}
+/* a large card floats, and stands still in the hand that holds it. Next: it slides in under the leaving page. Out of the album it turns over (arrive.js); .over is its back */
+.mx .deal .kard.big{animation:mxfloat 5.4s ease-in-out .55s infinite}.mx .deal .kard.big:not(.came){animation:mxdeal .4s var(--soft) backwards,mxfloat 5.4s ease-in-out .55s infinite}.mx .deal .kard.big.held{animation-play-state:paused}
+@keyframes mxfloat{0%,100%{rotate:y 0deg;translate:0 0}25%{rotate:y 9deg}50%{translate:0 -2%}75%{rotate:y -9deg}}@keyframes mxdeal{0%{translate:34% 6%;rotate:7deg}}
+.mx .kard.big.pop .cat:not(.near){animation:mxpop .46s var(--bouncy) backwards}.mx .kard.big.edge.pop .cat{animation:none}@keyframes mxpop{0%{scale:.86}}
+.over img{width:100%;height:100%;object-fit:cover}.over{position:absolute;inset:0;z-index:5;overflow:hidden;background:var(--k);border:6px solid var(--paper)}
+.sec>.inkin{background:conic-gradient(var(--pink) 25%,#ff6cae 0 50%,var(--pink) 0 75%,#ff6cae 0) 0 0/80px 80px}
+.mx #wardrobe .pep{transform-origin:50% 68%}
+.mx .scr:is([inert],.away) :is(.art,.art::after,.w,.kard.big){animation-play-state:paused!important}
 /* treats land one at a time */
 .mx .earn u .b{animation:none;background:var(--paper)}.mx .earn u .b.got{background:var(--marigold)}
 .mx .pep.now img:first-child{animation:none}

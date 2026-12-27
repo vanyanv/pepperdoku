@@ -13,14 +13,14 @@ const inView = (l, most = 24) => { const H = innerHeight, o = []; for (const e o
 /** What is on a new page comes one after the other, the last piece within a third of a second. Taps work the whole time. */
 function parts(b) {
   if (!moves.on || ui.cur !== b) return; const word = b.querySelector('.in .fit'), her = b.querySelector('.in .pep,.in .who,.in .cat,.in .poster>img'), id = b.id, top = 60;
-  if (id === 'play' || id === 'end' || id === 'open') return;
+  if (id === 'play' || id === 'end' || id === 'open' || id === 'haul') return;
   if (word && !$('#packs .ghost')) go(word, [{ translate: '0 -60%', scale: '1.05 .6' }, { translate: '0 0', scale: '1 1' }], 420, BOUNCY, top);
   if (her && id !== 'one' && id !== 'packs') go(her, [{ translate: '0 34%', scale: '.94 1.1' }, { translate: '0 0', scale: '1 1' }], 460, BOUNCY, top + 20);
   const t = b.querySelector(':scope>.slab b'), acts = $$(':scope>.acts button', b); if (t) go(t, [{ translate: '0 110%' }, { translate: '0 0' }], 340, SOFT, 70); acts.forEach((e, i) => go(e, [{ translate: '0 110%' }, { translate: '0 0' }], 320, SOFT, 90 + i * 35));
   if (id === 'packs') { inView($$('.pick>[data-p] .art img', b)).forEach(([e], i) => go(e, [{ translate: '0 105%', rotate: '14deg' }, { translate: '0 0', rotate: '0deg' }], 480, BOUNCY, 70 + i * 34)); return; }
   if (id === 'month') { const c = $$('.cal>button', b), n = c.findIndex(e => e.classList.contains('t')); c.forEach((e, i) => { const d = Math.hypot((i - n) % 7, (i - n) / 7 | 0); go(e.classList.contains('t') ? e : e.firstElementChild || e, [{ scale: '.2' }, { scale: '1' }], 320, BOUNCY, 60 + d * 22); }); return; }
   if (id === 'levels') { const c = b.querySelector('.cur'), r = c?.getBoundingClientRect(); inView($$('.nums button', b), 80).forEach(([e, q]) => { if (e !== c) go(e.querySelector('span') || e, [{ scale: '.1' }, { scale: '1' }], 300, BOUNCY, 50 + (r ? Math.hypot(q.left - r.left, q.top - r.top) * .28 : 0)); }); if (c) { go(c.querySelector('img'), [{ translate: '0 80%' }, { translate: '0 0' }], 520, BOUNCY, 260); go(c.querySelector('span'), [{ scale: '2' }, { scale: '1' }], 380, BOUNCY, 200); } return; }
-  if (id === 'album') { inView($$('.kard', b), 15).forEach(([e], i) => go(e, [{ translate: `${(1 - i % 3) * 70}% 130%`, rotate: `${rnd(-16, 16)}deg` }, { translate: '0 0', rotate: '0deg' }], 460, SOFT, 50 + i * 24)); return; }
+  if (id === 'album') { inView(inView($$('.batch', b), 4).flatMap(([e]) => [...e.children]), 15).forEach(([e], i) => go(e, [{ translate: `${(1 - i % 3) * 70}% 130%`, rotate: `${rnd(-16, 16)}deg` }, { translate: '0 0', rotate: '0deg' }], 460, SOFT, 50 + i * 24)); return; }
   if (id === 'wardrobe') { $$('.rail button', b).slice(0, 8).forEach((e, i) => go(e, [{ translate: '0 110%' }, { translate: '0 0' }], 360, BOUNCY, 90 + i * 28)); return; }
   inView($$('.line,.set+*,.wish,.three .kard,.seg button,.ask,.table li,.pics>*,.fine,.cap', b), 16).forEach(([e], i) => go(e, [{ translate: '60% 0' }, { translate: '0 0' }], 380, SOFT, 40 + i * 20));
 }
@@ -35,11 +35,29 @@ function carry(b, a) {
 }
 let lastNum = ''; /** The number on the level poster now, to see later whether it changed. */
 export const home = () => { lastNum = $('.p-level .fit span').textContent; };
+let tile = null; /** The tapped card leaves its place, turns over once in the air and lies down large: what was tapped is what lands. One that nobody has yet lies face down, and stays so. */
+function turn(b, from) {
+  const r = box(from), w = from.offsetWidth, h = from.offsetHeight, m = new DOMMatrix(getComputedStyle(from).transform), z = Math.atan2(m.b, m.a) * 57.3; tile = from; pressed = null; go(from, [{ opacity: 0 }, { opacity: 0 }], 240, 'linear');
+  queueMicrotask(() => {
+    const k = b.querySelector('.deal .kard'); if (!k) return; k.classList.add('came'); const q = box(k), no = k.matches('.no'), at = (x, y, s, t, o, u) => `translate(${x}px,${y}px) rotate(${o}deg) scale(${s},${t}) rotateY(${u}deg)`;
+    go(k, [{ transform: at(r.cx - q.cx, r.cy - q.cy, w / k.offsetWidth, h / k.offsetHeight, z, no ? 0 : -360) }, { transform: at(0, 0, 1, 1, 0, 0) }], 520, SOFT); if (no) return;
+    const e = document.createElement('i'), half = (v, o) => [{ opacity: v }, { opacity: v, offset: .25 }, { opacity: o, offset: .25 }, { opacity: o, offset: .75 }, { opacity: v, offset: .75 }, { opacity: v }]; e.className = 'over'; const back = (from.closest('section') || document).querySelector('.turned'); if (back?.naturalWidth) { const c = back.cloneNode(); c.loading = 'eager'; e.append(c); } k.append(e); // the same easing on all three, so the sides change when it stands on edge
+    const an = go(e, half(0, 1), 520, SOFT); an.onfinish = an.oncancel = () => e.remove(); go(k.querySelector('.pic'), half(1, 0), 520, SOFT);
+  });
+  return rise(b, 180);
+}
+/** Back in the album: the page falls away, everything lies where it was, and the card drops into its place. */
+function lay(b, a) {
+  a.style.zIndex = 6; b.style.zIndex = 1; const an = a.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 210, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }); an.addEventListener('finish', () => { if (ui.cur !== a) a.style.zIndex = 0; an.cancel(); });
+  if (tile?.isConnected && b.contains(tile)) go(tile, [{ scale: '1.22' }, { scale: '1' }], 420, BOUNCY, 60); tile = null; return an;
+}
 export function enter(b, a, back) {
-  fx.clear(); queueMicrotask(() => { rig.mount(mine()); if (!back) parts(b); awake(); });
+  fx.clear(); if (b.id === 'open' || b.id === 'haul') { rig.stop(); return b.animate([{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.7,.1,1)' }); } // an opening moves by itself, and so does what was in it: nothing of ours comes near them
+  queueMicrotask(() => { const m = mine(); if (m) rig.mount(m); else rig.stop(); if (!back) parts(b); awake(); });
   if (b.id === 'play' && a.id === 'home') return carry(b, a);
   if (b.id === 'play') { sew(150); go($('#watch .pep'), [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 90); return slide(b, a); }
-  if (b.id === 'one' && pressed?.matches('.kard')) { const r = box(pressed); queueMicrotask(() => { const k = b.querySelector('.deal .kard'); if (!k) return; const q = box(k); go(k, [{ transform: `translate(${r.cx - q.cx}px,${r.cy - q.cy}px) scale(${r.w / q.w}) rotateY(-180deg)` }, { transform: 'none' }], 520, SOFT); }); return rise(b, 180); }
+  if (b.id === 'one') { b.getAnimations().forEach(x => x.cancel()); tile = null; if (pressed?.matches('.kard') && pressed.isConnected && pressed.offsetWidth) return turn(b, pressed); }
+  if (b.id === 'album' && a.id === 'one' && back) return lay(b, a);
   if (b.id === 'home') { // the page falls away, and home comes a step closer
     const n = $('.p-level .fit span'), was = lastNum; a.style.zIndex = 6; b.style.zIndex = 1; const an = a.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 210, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }); an.addEventListener('finish', () => { later(() => { an.cancel(); a.style.zIndex = 1; }, 60); }); go($('#pager'), [{ scale: '.93' }, { scale: '1' }], 360, SOFT);
     if (was && n.textContent !== was && $('.p-level.on')) { const f = n.parentNode, c = f.cloneNode(true); c.firstElementChild.textContent = was; f.after(c); go(c, [{ transform: 'none' }, { transform: 'translateY(-22%) rotate(-3deg)', offset: .25 }, { transform: 'translateY(170%) rotate(16deg)' }], 560, 'cubic-bezier(.4,0,.8,.6)', 260, { fill: 'both' }).onfinish = () => c.remove(); go(f, [{ translate: '0 -140%', scale: '.9 1.2' }, { translate: '0 0', scale: '1 1' }], 620, BOUNCY, 480); later(() => { rig.flick(.2); rig.squeeze(260); }, 640); }
