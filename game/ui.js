@@ -144,10 +144,10 @@ export const after = fn => { let done = false; const go = () => { if (!done) { d
 /** Only the screen under a sheet is inert; one that is away is hidden, which is enough. Changing it styles every element in it anew, so that is never done while a finger waits. */
 const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
-const away = s => { if (s.hidden) return; s.classList.add('away'); after(() => { if (s !== cur) s.hidden = true; }); };
+const away = s => { if (s.hidden) return; if (/^(home|play)$/.test(s.id)) s.classList.add('away'); /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
 export function show(id, back, slab) {
   const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 140); /* by then it is as good as there */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
-  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); refit(b, slab);
+  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); if (id !== 'home') refit(b, slab); /* home keeps its layout, and home.js has fitted what is new on it */
   const an = moves.on ? moves.enter(b, a, back) : lead(b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' }));
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
 }
@@ -245,8 +245,9 @@ export function sheet(html, wire = {}, { ink, shut: leave } = {}) {
   const s = $('#sheet'), p = $('#panel'), was = s.hidden; if (was) { from = document.activeElement; if (cur.id === 'play') { held = true; D.E?.pause(); } }
   s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 100 : 0);
   const hd = p.querySelector('h2') || p.querySelector('.row'); hd.id = 'sheetT'; if (hd.tagName === 'H2') hd.tabIndex = -1; s.hidden = false; if (!was) p.scrollTop = 0;
-  p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); after(() => { under(); if (hd.isConnected && !s.hidden && !p.contains(document.activeElement)) hd.focus({ preventScroll: true }); });
+  p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); after(() => { if (!was) under(); if (hd.isConnected && !s.hidden && !p.contains(document.activeElement)) hd.focus({ preventScroll: true }); });
   if (was) lead(p.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' }));
+  if (was) setTimeout(under, calm.matches ? 0 : 360); // once it lies still: see under()
   if (was && moves.on) moves.sheet(p);
   if (was) after(() => opened.forEach(f => f()));
   return p;
