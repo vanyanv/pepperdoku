@@ -55,7 +55,7 @@
 .table li{border-bottom:var(--line) solid var(--k);background:var(--ink)}
 .table li>button{width:100%;min-height:82px;display:grid;grid-template-columns:44px 84px minmax(0,1fr);gap:2px 6px;align-items:center;padding-right:14px;overflow:hidden;position:relative}
 /* five rows: Chrome skips a box that is out of sight. For every row on its own that was more work than it saved */
-.table .g{--h:calc(var(--n)*(82px + var(--line)));content-visibility:auto;contain-intrinsic-height:auto var(--h)}.table .g:empty{height:var(--h)}
+.table .g{--row:82px;--h:calc(var(--n)*(var(--row) + var(--line)));content-visibility:auto;contain-intrinsic-height:auto var(--h)}.table .g:empty{height:var(--h)}
 .table li i{font-style:normal;font-weight:900;font-size:22px;text-align:center;font-stretch:80%}.table li i.far{font-size:16px;font-stretch:62%}
 /* the points stand under the name, so there is room for the longest one */
 .table li button>:is(i,img){grid-row:1/3}.table li button>b{align-self:end}.table li button>em{align-self:start}
@@ -70,6 +70,7 @@
 .table .says img{position:static;width:min(46cqw,24cqh);height:auto}.table .says p{font-size:calc(19px*var(--tx));font-weight:850;line-height:1.2;max-width:22em}
 .table .says button{min-height:52px;padding:8px 22px;background:var(--k);color:var(--paper);font-weight:900;font-size:20px;width:auto;display:block}
 .large .table li b{padding-top:8px}.large .table li em{padding-bottom:8px}
+/* how tall such a row gets, so a box that is out of sight has the right size */.large .table .g{--row:max(82px,calc(18px + 1.1*min(26px*var(--tx),34px) + 1.1*min(20px*var(--tx),30px)))}
 @container (min-width:520px){#app:not(.large) .table li>button{grid-template-columns:52px 92px minmax(0,1fr) auto}#app:not(.large) .table li button>*{grid-row:1;align-self:center}#app:not(.large) .table li button>img{align-self:end}#app:not(.large) .table li em{font-size:30px;font-weight:900;line-height:1}}
 @container (max-width:350px){.table li>button{grid-template-columns:34px 62px minmax(0,1fr);padding-right:10px}.table li button>img{width:72px;margin-bottom:-10px}.table li b{font-size:min(calc(22px*var(--tx)),28px);font-stretch:70%}.table li i{font-size:18px}}
 
