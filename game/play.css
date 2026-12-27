@@ -30,6 +30,9 @@
 .talk *{-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
 .one{white-space:nowrap}
 #found{font-weight:900;font-size:clamp(20px,24cqh,min(46px,11.5cqw));line-height:1;font-stretch:84%;letter-spacing:-.01em;white-space:nowrap}
+/* Over the count where there is height for it, beside it where there isn't: on a narrow phone "10 of 10" takes the whole width. */
+#found.hard::before{content:'Hard';display:block;width:fit-content;margin-bottom:6px;padding:3px 8px;background:var(--k);color:var(--paper);font-size:max(15px,.42em);line-height:1.1;letter-spacing:0;vertical-align:middle;-webkit-text-stroke:0}
+@container (max-height:130px){#found.hard::before{display:inline-block;margin:0 8px 0 0}}
 #msg{font-size:min(calc(var(--ms,16px)*var(--tx)),max(15px,min(17cqh,7.4cqw)));line-height:1.18;font-weight:700;font-stretch:84%;overflow-wrap:break-word}
 #msg.loud{font-weight:850}#msg.long{font-stretch:72%}
 .huge .nook{--w:0px}.huge #watch{display:none}.huge .talk{left:12px;height:100%}

@@ -24,7 +24,7 @@ const own = () => cards.found ?? 0, outfits = () => cards.outfits || { have: 0, 
 const kard = (k, r, id, name, n) => `<span class="kard ${k} r${r}" aria-hidden="true"><span class="pic"><img src="t/${id}.webp" alt=""></span><span class="band"><span>${name}</span><span class="paws">${ui.PAW.repeat(n)}</span></span></span>`;
 const POSTERS = [
   { id: 'level', tab: 'Level', get ink() { return inkOf(); }, big: () => num(E.S.lvl + 1), word: () => 'Play', art: '<span data-worn></span>',
-    note: () => `Level ${num(E.S.lvl + 1)}${sizeOf(E.S.lvl)}${E.S.cur.j?.id === E.S.lvl ? '. Right where you left it.' : ''}`, go: () => E.play() },
+    note: () => `Level ${num(E.S.lvl + 1)}${sizeOf(E.S.lvl)}${E.S.cur.j?.id === E.S.lvl ? '. Right where you left it.' : E.isHard(E.S.lvl) ? '. A hard one, for extra treats.' : ''}`, go: () => E.play() },
   { id: 'daily', tab: 'Daily', ink: 'cobalt', big: () => E.streak() || 'New', word: () => 'Daily nap', art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
     note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : 'Today’s pays a pack.'}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
   { id: 'rush', tab: 'Rush', ink: 'marigold', big: () => E.S.rush.best || '3:00', word: () => 'Rush', art: `<span class="cat"><img class="r1" src="${poseOf('run')}" alt="" loading="lazy"><img class="r2" src="${poseOf('run2')}" alt="" loading="lazy"></span>`,

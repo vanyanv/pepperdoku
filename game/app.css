@@ -211,6 +211,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .nums .done span{display:block;margin-top:-14px}.nums .done:not(:has(i)) span{margin:0}
 .nums i{position:absolute;left:50%;bottom:7px;width:16px;height:14px;margin-left:-8px;background:var(--heart) 0/16px 14px}.nums .h2{width:32px;margin-left:-16px}.nums .h3{width:48px;margin-left:-24px}
 .nums i.gap{position:static;grid-column:1/-1;width:auto;margin:0;background:none}.nums .far{background:var(--k);color:#a29c9d}
+.nums em{position:absolute;left:0;right:0;bottom:4px;font-style:normal;font-size:15px;font-weight:850;font-stretch:72%}.nums .far:has(em) span{display:block;margin-top:-14px}.nums .cur em{z-index:1;left:10px;right:auto;bottom:auto;top:58px;padding:3px 7px;background:var(--k);color:var(--paper)}
 .nums .cur{grid-column:span 2;grid-row:span 2;height:auto;background:var(--paper);font-size:44px;text-align:left}
 .nums .cur span{position:absolute;left:10px;top:10px}.nums .cur.l{font-size:38px}.nums .cur.xl{font-size:32px}
 .nums .cur img{position:absolute;width:112%;left:4%;bottom:-24%;max-width:none}

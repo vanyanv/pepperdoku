@@ -69,10 +69,11 @@ for (const x of [run('1302'), run('1302', [[10, 'h']])]) r = await hand([{ i: 0,
   const { levelPoints, penalty, worth } = await import('../../game/points.js'), p = (misses, hints, finds, n = 6) => levelPoints(n, { misses, hints, finds });
   ok('bigger boards pay more', [5, 6, 7, 8, 9, 10, 11].map(worth).join() === '30,30,40,50,60,70,80');
   ok('a hint halves, the 8-ball leaves a quarter', p(0, 0, 0) === 30 && p(0, 1, 0) === 15 && p(0, 2, 0) === 8 && p(0, 0, 1) === 8 && p(0, 1, 0, 11) === 40);
-  ok('a guess costs what a hint does', p(1, 0, 0) === 15 && p(2, 0, 0) === 8 && p(6, 0, 0) === 3); ok('a tenth is always left', p(9, 9, 3) === 3);
+  ok('the first wrong guess takes a fifth, each one after it half', p(1, 0, 0) === 24 && p(2, 0, 0) === 12 && p(3, 0, 0) === 6 && p(6, 0, 0) === 3 && p(1, 1, 0) === 12 && p(1, 0, 0, 8) === 40); ok('a tenth is always left', p(9, 9, 3) === 3);
   ok('dailies charge more from December 26', penalty('2026-12-25', { misses: 1, hints: 1, finds: 1 }) === 60000 && penalty('2026-12-26', { misses: 1, hints: 1, finds: 1 }) === 480000);
   const jar = {}; await as({ do: 'enter', email: 'help@example.com', otp: '123456' }, jar); const log = run('1302', [[10, 'h']]);
   ok('a level finished under the new prices pays them', (await hand([{ i: 0, ms: 4000, log, rule: 2 }], jar)).points === 15); const old = await hand([{ i: 2, ms: 4000, log }], jar); ok('one that waited since before keeps its points', old.points === 15 + 23, old);
+  { const { pointsBy, RULE } = await import('../../game/points.js'), one = { misses: 1, hints: 0, finds: 0 }; ok('a copy from before 2.5 still pays by its own rule', RULE === 3 && pointsBy(2, 7, 8, one) === 25 && pointsBy(3, 7, 8, one) === 40 && pointsBy(undefined, 7, 8, one) === 23); }
   ok('a solve keeps what it took', JSON.stringify((await sql`select misses, hints, finds from solves where lvl = 2 and pid = (select pid from accounts where email = 'help@example.com')`)[0]) === '{"misses":0,"hints":1,"finds":0}');
   await sql`insert into players (pid, name) values ('helped', 'Helped')`; for (const d of ['2027-03-01', '2026-01-06']) await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values ('helped', ${d}::date, 1000, 1, 1, 1, 9000, now())`;
   ok('the list adds up what help cost, by the day', (await get('day=2027-03-01')).rows[0].helps === 24 && (await get('day=2026-01-06')).rows[0].helps === 3); await sql`delete from scores where pid = 'helped'`; await sql`delete from players where pid = 'helped'`;

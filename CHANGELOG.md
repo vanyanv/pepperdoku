@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.5.0 (not released yet)
+- Hard levels say so: on the home screen, in the list of levels and on the board. About one level in five is hard, and it pays 3 extra treats, within the 60 a day.
+- The first wrong guess takes a fifth of a level's points instead of half. Each one after that halves them, as before. Hints, Find Pepper and the daily cost what they did.
+- The rule that two Peppers never touch is on the board at the start of a level, in turn with the one about rows, columns and patches.
+- When Pepper is found, the squares touching her can be crossed off by themselves. New players start with it on. For everybody else it stays off until they pick it in Settings, where her row, column and patch can be added, too.
+
 ## 2.4.0 (2026-12-27)
 - Outfits opens on all of them at once, on one screen: what Pepper wears first, then yours, then those still to find. Tap one and it grows into the big Pepper, and All outfits leads back.
 - The grid is whole in its first frame, and while it zooms the page has nothing else to do, so it stays smooth on screens with 120 pictures a second.
