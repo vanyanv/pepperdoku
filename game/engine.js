@@ -6,7 +6,7 @@ import { cellOf, nextTurn, turned } from './turn.js';
 import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 
-const VERSION = '2.2.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.2.3'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -56,24 +56,25 @@ function load() {
 load();
 // A move is written down when the browser has a moment, at most a second or two later. A slip, a win, a pack, leaving a board and going to
 // the background are written at once. After 15,000 levels the hearts and best times are nearly all of the save, and no move changes them,
-// so their text is kept: `whole` says that it may be out of date, which it is after everything but a move.
+// so their text is kept. It is in step with them, because only set() changes them, below, and an account or another tab brings new objects, which
+// written() sees. `whole` says that the text may be out of date all the same. On the way to the background everything is written out anew, to be sure.
 let saveT = 0, idleT = 0, since = 0, whole = true; const LONG = ['stars', 'best'], texts = {};
 const soon = () => { const t = now(); if (!since) since = t; else if (t - since > 1500) return; clearTimeout(saveT); saveT = setTimeout(() => { if (globalThis.requestIdleCallback) { cancelIdleCallback(idleT); idleT = requestIdleCallback(write, { timeout: 800 }); } else write(); }, 150); };
-const save = () => { whole = true; soon(); };
+const save = () => soon();
 /** true: written. false: this browser isn't saving right now. undefined: another tab had moved on, and this one caught up with it. */
-const saveNow = () => { whole = true; return write(); };
+const saveNow = () => write();
 function write() {
   clearTimeout(saveT); if (idleT) cancelIdleCallback(idleT); saveT = idleT = since = 0; stash();
   try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = written(); localStorage.setItem(KEY, s); disk = s; whole = false; if (S.jar.on) localStorage.setItem(SPARE, JSON.stringify({ key: S.me.key, who: S.acct.email, jar: S.jar, packs: S.packs, picks: S.picks })); } catch { return false; }
   emit('saved'); return true;
 }
 function written() {
-  for (const k of LONG) if (whole || texts[k]?.of !== S[k]) texts[k] = { of: S[k], text: JSON.stringify(S[k]) };
+  for (const k of LONG) if (whole || texts[k]?.of !== S[k]) texts[k] = { of: S[k], text: JSON.stringify(S[k]), plain: Object.values(S[k]).every(Number.isFinite) }; // plain: only numbers, which set() counts on
   let out = ''; for (const k of Object.keys(S)) { const v = LONG.includes(k) ? texts[k].text : JSON.stringify(S[k]); if (v !== undefined) out += `${out ? ',' : '{'}${JSON.stringify(k)}:${v}`; } return out + '}';
 }
 /** One number in a long list. Its text is changed along with it, when that is easy, so that winning doesn't write out 15,000 levels again. */
 function set(k, id, v) {
-  const o = S[k], t = texts[k], was = o[id]; o[id] = v; if (!t || t.of !== o || whole) { whole = true; return; } if (was === v) return;
+  const o = S[k], t = texts[k], was = o[id]; o[id] = v; if (!t || t.of !== o || !t.plain || whole) { whole = true; return; } if (was === v) return;
   const key = `"${id}":`, at = t.text.indexOf(key); if (at >= 0) { const from = at + key.length, end = /[,}]/g; end.lastIndex = from; t.text = t.text.slice(0, from) + v + t.text.slice(end.exec(t.text).index); return; }
   const last = /"(\d+)":[^,"]*\}$/.exec(t.text.slice(-60)); if (last && +last[1] < id) t.text = `${t.text.slice(0, -1)},${key}${v}}`; else whole = true;
 }
@@ -178,7 +179,7 @@ function next(ms = (R ? timeLeft() % 1000 || 1000 : 1000 - elapsed() % 1000) + 2
 const run = () => { if (!over() && !paused && !asleep) runClock(true); };
 function pause() { paused = true; if (G) { runClock(false); soon(); } }
 function resume() { paused = false; run(); }
-function rest() { asleep = true; if (G) runClock(false); write(); } // to the background. The app hears it from iOS as well as from the page
+function rest() { asleep = true; if (G) runClock(false); whole = true; write(); } // to the background. The app hears it from iOS as well as from the page
 function wake() { asleep = false; run(); }
 /** Whoever makes a move is looking at the board, so a pause nobody ended can't stop the clock for them. */
 function moving() { if (!clockOn && !over()) { paused = false; asleep = !!globalThis.document?.hidden; run(); } }
@@ -187,7 +188,7 @@ function tick() {
   if (!R) { if (s % 5 === 0) soon(); return; } if (!s) return timeUp(); if (s === 30 || s === 10) say(`${s} seconds left`);
 }
 globalThis.addEventListener?.('storage', e => { if (e.key === KEY && e.newValue !== null && e.newValue !== disk) adopt(); });
-globalThis.addEventListener?.('pagehide', write);
+globalThis.addEventListener?.('pagehide', () => { whole = true; write(); });
 globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.hidden) rest(); else wake(); });
 
 const note = (...e) => { // the leaderboard replays these to check a time

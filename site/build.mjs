@@ -125,7 +125,7 @@ for (const n of [...alone, ...workers]) if (!built[n]) { // one file each, with 
 const entries = [...html.matchAll(/<script\b[^>]*\bsrc="(?:\.\/)?([\w-]+\.js)"/g)].map(m => m[1]);
 if (!entries.length) fail('index.html loads no script');
 const early = [...html.matchAll(/<link\b[^>]*rel="modulepreload"[^>]*href="(?:\.\/)?([\w-]+\.js)"/g)].map(m => m[1]);
-let chunks = [];
+let chunks = []; const parts = {}; // parts: what a script that loads later needs besides the scripts of the start
 {
   const r = await esbuild.build({ ...OPTIONS, entryPoints: entries.map(n => join(SRC, n)), splitting: true, metafile: true, absWorkingDir: SRC, outdir: join(SRC, 'a'), entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]' });
   for (const f of r.outputFiles) add('a/' + basename(f.path), f.contents);
@@ -135,6 +135,8 @@ let chunks = [];
   for (const n of alone) { const twice = inAlone[n].filter(x => x !== n && all.has(x)); if (all.has(n) || twice.length) fail(`${n} starts itself as a worker, so ${twice.join(', ') || 'it'} would be in the game twice. It may only import what nobody else does.`); }
   const follow = p => { if (preload.has(p)) return; preload.add(p); for (const i of outs[p]?.imports || []) if (i.kind === 'import-statement') follow('a/' + basename(i.path)); };
   for (const n of [...entries, ...early]) follow(built[n] ?? fail(`index.html wants ${n} early, but it is not a file of its own`));
+  const reach = (p, to = new Set()) => { if (!preload.has(p) && !to.has(p)) { to.add(p); for (const i of outs[p]?.imports || []) if (i.kind === 'import-statement' && !i.external) reach('a/' + basename(i.path), to); } return [...to]; };
+  for (const [p, o] of Object.entries(outs)) if (o.entryPoint && !preload.has(p)) parts[basename(o.entryPoint, '.js')] = reach(p);
   const lost = Object.keys(js).filter(n => !all.has(n) && !Object.values(inAlone).flat().includes(n)); if (lost.length) console.log(`  not used by the page, so not in it: ${lost.join(', ')}`);
 }
 
@@ -161,6 +163,10 @@ html = bare(html).replace(/[ \t]*<link\b[^>]*rel="modulepreload"[^>]*>\n?/g, '')
   if (!sheets.trim()) fail('index.html has no style');
   const extra = Object.keys(css).filter(n => !sheets.includes(css[n])); if (extra.length) console.warn(`! No page links ${extra.join(', ')}`);
   const code = await styled(point(sheets)); html = html.replace('</head>', () => `<style>${code}</style>\n</head>`);
+}
+if (!APP) { // the script that helps when others don't come. In the app they are always there
+  const code = (await esbuild.transform(readFileSync(join(OWN, 'guard.js'), 'utf8').replace("'{{FIRST}}'", () => JSON.stringify([...preload])).replace("'{{LATER}}'", () => JSON.stringify(parts)), { minify: true, format: 'iife', target: 'es2022' })).code.trim();
+  html = html.replace(/(<meta charset="utf-8"\s*\/?>)/i, (_, m) => `${m}\n<script>${code}</script>`);
 }
 html = point(html).replace(/(<script\b[^>]*\bsrc=")(?:\.\/)?([\w-]+\.js)"/g, (_, a, n) => `${a}${built[n]}"`);
 const title = /<title>(.*?)<\/title>/.exec(html)?.[1] || 'PepperDoku';

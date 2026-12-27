@@ -97,8 +97,11 @@ export function open(g = E.G) {
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
 let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(), ui.worn(), innerWidth, innerHeight].join();
 export function ahead() {
-  if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; made = ''; n = lv.n; patch = patchesOf(lv.r); squares(); paper();
-  G = { st: new Uint8Array(n * n), bad: new Uint8Array(n * n) }; for (let i = 0; i < n * n; i++) paint(i); G = null; dressed(); play.style.setProperty('--ink', INK([ownInk(), 'cobalt', 'marigold'][poster])); aheadT = wait(() => { if (!G && ui.cur.id === 'home') { measure(); made = key; } }, 30); // the dear part, in a task of its own
+  if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; lay(lv, key, [ownInk(), 'cobalt', 'marigold'][poster], () => !G && ui.cur.id === 'home');
+}
+function lay(lv, key, ink, still) {
+  const was = G; made = ''; n = lv.n; patch = patchesOf(lv.r); squares(); paper();
+  G = { st: new Uint8Array(n * n), bad: new Uint8Array(n * n) }; for (let i = 0; i < n * n; i++) paint(i); G = was; dressed(); play.style.setProperty('--ink', INK(ink)); aheadT = wait(() => { if (still()) { measure(); made = key; } }, 30); // the dear part, in a task of its own
 }
 function dressed() { const w = ui.worn(); if (wearing === w && watch.firstChild) return; wearing = w; ui.dress(); watch.innerHTML = ui.pep(); play.classList.toggle('wide', TALL.has(w)); }
 let aheadT = 0; const plan = ms => { clearTimeout(aheadT); aheadT = wait(() => { if (ui.cur.id !== 'home' || document.hidden) return; const go = () => { if (ui.cur.id === 'home') ahead(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); }, ms); };
@@ -272,7 +275,7 @@ export function styles(from = closeSheet) {
   const k = look(), redraw = () => { E.save(); if (G) { play.style.setProperty('--ink', INK(ground())); paper(); } };
   sheet(`<h2>Pick your board</h2><div class="looks" role="radiogroup" aria-labelledby="sheetT">${LOOKS.map(([id, t]) => `<button role="radio" aria-checked="${id === k}" tabindex="${id === k ? 0 : -1}" data-look="${id}">${sample(id, prints(), ui.headOf())}<span>${t}</span></button>`).join('')}</div><p class="about" role="status">${LOOKS.find(l => l[0] === k)[2]}</p>${ui.sw('prints', 'Prints on the patches', prints())}${line('ok', 'Done', '', 'go')}`, { prints: () => { S().plain = prints(); redraw(); again('[data-a=prints]'); }, ok: from });
   const again = q => { styles(from); $('#panel ' + q)?.focus({ preventScroll: true }); }, all = [...$('#panel .looks').children];
-  all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; S().set.own = true; redraw(); ui.feel('selection', 1); again('[aria-checked=true]'); }; b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].click(); } }; });
+  all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; S().set.own = true; all.forEach(q => { q.setAttribute('aria-checked', q === b); q.tabIndex = q === b ? 0 : -1; }); $('#panel .about').textContent = LOOKS[i][2]; b.focus({ preventScroll: true }); redraw(); ui.feel('selection', 1); }; /* the six samples stay as they are: making them again took longer than the board */ b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].click(); } }; });
 }
 const mini = (cs, m) => `<div class="mini" aria-hidden="true">${cs.split('').map((c, i) => `<i class="${{ x: 'x', p: 'p', b: 'b' }[m[i]] || ''}" style="background-color:${{ m: 'var(--marigold)', c: 'var(--cobalt)', p: 'var(--pink)', w: 'var(--paper)', l: 'var(--leaf)' }[c]}"></i>`).join('')}</div>`;
 export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. Tap a square twice to place Pepper, hold it, or switch to Pepper below. A wrong guess costs one of your three lives. Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
@@ -294,8 +297,10 @@ E.on('hint', onHint);
 E.on('tools', () => { if (G && G === E.G) { if (hinting) wait(tools, 60); else tools(); found(); lives(); } }); // a hint covers the tools: their new numbers get a frame of their own
 E.on('say', t => { if (G && ui.cur === play && !coached) say(t, true); });
 E.on('second', () => { if (ui.cur === play && !over()) time(); });
-E.on('quit', () => { letGo(); stopEnd(); G = null; });
-E.on('adopt', () => { letGo(); stopEnd(); G = null; });
+/** An open hint and the marks of a wrong guess end with their board, or the next board would think they are still there. */
+const shut = () => { letGo(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
+E.on('quit', shut);
+E.on('adopt', shut);
 E.on('rushclear', () => { letGo(); named(); time(true); hop(); audio.play('star', { step: 2 }); });
 
 /* ---------- the moment every Pepper is found ---------- */
@@ -351,6 +356,7 @@ function won(d) {
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
   ]);
   const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: earned(paid, day && paid) + labels(list), go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => ui.share(result(d))], ['Home', away]] });
+  if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows
 }

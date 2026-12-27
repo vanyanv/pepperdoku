@@ -44,7 +44,8 @@ export function ended(s) {
 let dressT = 0, dressAt = -1e4, dressN = 0; export function dress(e) {
   if (!moves.on) return; const my = ++dressN, now = performance.now(), fast = now - dressAt < 750, still = () => my === dressN && moves.on && e.isConnected && ui.cur.contains(e); dressAt = now; clearTimeout(dressT); rig.stop(); fx.clear();
   go(e, [{ scale: '1.1 .84', translate: '0 3%' }, { scale: '.95 1.07', translate: '0 -3%', offset: .35 }, { scale: '1.02 .98', translate: '0 .5%', offset: .7 }, { scale: '1 1', translate: '0 0' }], fast ? 260 : 420, 'ease-out'); go($('#wardrobe .fit'), [{ scale: '1.12 .7' }, { scale: '1' }], 380, BOUNCY);
-  dressT = later(() => { if (still()) { rig.mount(e); rig.flick(.18); rig.squeeze(170); } }, 620); if (fast) return; // unpacking a picture for the graphics chip takes a slow phone a frame or two: never between two swipes
+  const alive = n => { if (!still()) return; if (!('sharp' in e.dataset)) { if (n) dressT = later(() => alive(n - 1), 300); return; } rig.mount(e); rig.flick(.18); rig.squeeze(170); }; dressT = later(() => alive(30), 620); // never from the small picture that is there first
+  if (fast) return; // unpacking a picture for the graphics chip takes a slow phone a frame or two: never between two swipes
   ui.after(() => { if (!still()) return; const r = box(e); burst(r.x + r.w * .5, r.y + r.h * .44, { n: 10, shape: STAR, colors: ['#fff', '#ffbe14', '#ff8cbe', '#8fc7ff'], size: 19, far: r.w * .4, ms: 560 }); });
 }
 /** The rows of a sheet catch up with it from further and further below. After 200 ms all of them are where they stay, so none moves away under a finger. */

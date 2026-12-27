@@ -8,6 +8,7 @@ The folder holds list.json, cards/ and outfits/. This writes game/data.js and
     l/<id>-b.webp   840 x 1120  one card and the opening        l/<id>-d.webp    where Pepper is, soft (white, seen through its alpha)
     l/<id>-f.webp   840 x 1120  Pepper cut out, on some cards   l/<id>.mp4       on cards that move
     fit/<id>.webp   1240 x 1560 the outfit, her eyes always at (600, 600) and 218 apart        fit/<id>-h.webp  her head
+    fit/<id>-s.webp 248 x 312   the whole outfit, small: the wardrobe shows it until the sharp one can be drawn
     and for the outfit as a card, where super rare and better ones stand in a painted place and the others on flat ink:
     m/o_<id>.webp   480 x 640   what a pack held               l/o_<id>-f.webp  640 x 853   her, on nothing
     t/o_<id>.webp   180 x 240   small                          l/o_<id>-b.webp  720 x 960   the place
@@ -69,6 +70,7 @@ def outfit(job):
         a = Image.open(os.path.join(src, o['file'])).convert('RGBA'); x, y, d = eyes(a); s = 218 / d; big = a.resize((round(a.width * s), round(a.height * s)), Image.LANCZOS)
         im = Image.new('RGBA', (1240, 1560)); im.paste(big, (round(600 - x * s), round(600 - y * s)))
     save(im, f'{GAME}fit/{i}.webp', 82); save(im.crop((230, 130, 970, 870)).resize((200, 200), Image.LANCZOS), f'{GAME}fit/{i}-h.webp', 80)
+    im.resize((248, 312), Image.LANCZOS).save(f'{GAME}fit/{i}-s.webp', 'WEBP', quality=50, alpha_quality=60, method=6)
     return i
 
 

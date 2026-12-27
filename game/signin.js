@@ -143,4 +143,5 @@ function follow() {
   const type = forms.has(ui.cur.id) && vv && vv.scale < 1.01, low = type ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0, top = type && low + vv.offsetTop > 80 ? Math.max(0, Math.round(vv.offsetTop)) : 0, up = low + top > 80, now = `${up ? low : 0}|${top}`; if (now === was) return; was = now;
   app.style.setProperty('--keys', up ? low + 'px' : '0px'); app.style.setProperty('--pan', top + 'px'); app.classList.toggle('typing', up); app.classList.toggle('tight', up && innerHeight - low - top < 380); refit(ui.cur);
 }
-vv?.addEventListener('resize', follow); vv?.addEventListener('scroll', follow); onShow(follow);
+let asked = 0; const once = () => { asked ||= requestAnimationFrame(() => { asked = 0; follow(); }); }; // while the keyboard slides, these come several times a frame
+vv?.addEventListener('resize', once); vv?.addEventListener('scroll', once); onShow(follow);

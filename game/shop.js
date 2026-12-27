@@ -84,13 +84,13 @@ function all() {
 }
 /* The way in and out: the color of the tapped pack grows over the grid, and the pack with it. Going back, it shrinks to its place. */
 const small_ = p => `background:url(open/a/s${LOOKS[p].file}.webp) 0 0/100% 100%`; // the grid's picture, until the large one is there
-const ZOOM = { duration: 280, easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' };
+const ZOOM = { duration: 280, delay: -16, /* the first picture has moved already */ easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' };
 /** From where a pack lies on one screen to where it lies on the other, as a transform for the second. */
 const between = (from, to, k) => `translateX(-50%) translate(${from.x + from.width / 2 - to.x - to.width / 2}px,${from.y + from.height / 2 - to.y - to.height / 2}px) scale(${k}) rotate(-3deg)`;
 const hole = (r, box) => `inset(${r.top - box.top}px ${box.right - r.right}px ${box.bottom - r.bottom}px ${r.left - box.left}px)`;
 function closer(e) {
   const p = +e.dataset.p, tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), grid = e.closest('.pick'), y = grid.scrollTop, w0 = e.querySelector('img').offsetWidth, size = `inset:0 auto auto 0;width:${grid.offsetWidth}px;height:${grid.offsetHeight}px`, s = go('packs', p); if (ui.calm.matches || !s?.querySelector) return;
-  const side = s.querySelector('.side'), card = side.querySelector(`[data-n="${p}"]`), img = card.querySelector('.w'), box = side.getBoundingClientRect(), big = img.getBoundingClientRect(); ui.hush(ZOOM.duration);
+  const side = s.querySelector('.side'), card = side.querySelector(`[data-n="${p}"]`), img = card.querySelector('.w'), box = side.getBoundingClientRect(), big = img.getBoundingClientRect(); ui.hush(180);
   grid.classList.add('ghost'); grid.inert = true; grid.style.cssText = size; s.prepend(grid); grid.scrollTop = y;
   img.animate([{ transform: between(small, big, w0 / img.offsetWidth) }, { transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }], ZOOM).onfinish = a => a.target.cancel();
   card.querySelectorAll('.fit,.tag').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], ZOOM));
@@ -98,7 +98,7 @@ function closer(e) {
 }
 function back() {
   const s = $('#packs'), p = last, card = s.querySelector(`.side>[data-n="${p}"]`); go('packs');
-  const e = s.querySelector(`[data-p="${p}"]`); e.scrollIntoView({ block: 'nearest' }); e.focus({ preventScroll: true }); if (!card || ui.calm.matches) return; ui.hush(ZOOM.duration);
+  const e = s.querySelector(`[data-p="${p}"]`); e.scrollIntoView({ block: 'nearest' }); e.focus({ preventScroll: true }); if (!card || ui.calm.matches) return; ui.hush(180);
   const tile = e.getBoundingClientRect(), small = e.querySelector('img').getBoundingClientRect(), g = Object.assign(document.createElement('div'), { className: 'side ghost' }); g.inert = true; g.append(card); s.querySelector('.in').append(g); const w = card.querySelector('.w'), gb = g.getBoundingClientRect(); card.querySelectorAll('.fit,.tag').forEach(e => e.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0 }], ZOOM));
   w.animate([{ transform: 'translateX(-50%) translate(0,0) scale(1) rotate(-5deg)' }, { transform: between(small, w.getBoundingClientRect(), e.querySelector('img').offsetWidth / w.offsetWidth) }], ZOOM);
   g.animate([{ clipPath: 'inset(0)' }, { clipPath: hole(tile, gb) }], ZOOM).onfinish = () => g.remove();
@@ -109,20 +109,24 @@ function one(p, from) {
   const note = p => { const n = LIST.filter(t => t.outfit && t.pack === p).length; return `${when(p)}. ${cards.set(p).all} cards to find${n ? `, and ${n} outfits` : ''}. Five in each pack.`; };
   return {
     ink: LOOKS[p].ink, title: LOOKS[p].name, note: note(p), back: from || back,
-    body: `<div class="side" tabindex="0" role="group" aria-label="Packs, swipe sideways">${order.map((p, k) => { return `<div data-n="${p}" style="--ink:${INK(LOOKS[p].ink)}"><span class="fit"><span>${LOOKS[p].does}</span></span><img class="w" ${Math.abs(k - i) < 2 ? '' : 'loading="lazy"'} decoding="async" width="640" height="1130" style="${small_(p)}" src="open/a/w${LOOKS[p].file}.webp" alt="${LOOKS[p].name} pack"><small class="tag">${found(p)}</small></div>`; }).join('')}</div>${purse()}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All packs</button><span class="pips" aria-hidden="true">${order.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button class="arr l" aria-label="Pack before"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M17 3L5 16l12 13" fill="none" stroke="currentColor" stroke-width="6"/></svg></button><button class="arr r" aria-label="Next pack"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M3 3l12 13L3 29" fill="none" stroke="currentColor" stroke-width="6"/></svg></button>`,
+    body: `<div class="side" tabindex="0" role="group" aria-label="Packs, swipe sideways">${order.map((p, k) => { return `<div data-n="${p}" style="--ink:${INK(LOOKS[p].ink)}"><span class="fit"><span>${LOOKS[p].does}</span></span><img class="w" ${k === i ? 'fetchpriority="high"' : `${Math.abs(k - i) < 2 ? '' : 'loading="lazy"'} fetchpriority="low" data-src="open/a/w${LOOKS[p].file}.webp"`} decoding="async" width="640" height="1130" style="${small_(p)}" src="${k === i ? `open/a/w${LOOKS[p].file}.webp` : `open/a/s${LOOKS[p].file}.webp`}" alt="${LOOKS[p].name} pack"><small class="tag">${found(p)}</small></div>`; }).join('')}</div>${purse()}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All packs</button><span class="pips" aria-hidden="true">${order.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button class="arr l" aria-label="Pack before"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M17 3L5 16l12 13" fill="none" stroke="currentColor" stroke-width="6"/></svg></button><button class="arr r" aria-label="Next pack"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M3 3l12 13L3 29" fill="none" stroke="currentColor" stroke-width="6"/></svg></button>`,
     acts: [[offer(p)[0], () => press(order[i]), offer(p)[1]], ['Album', () => go('album', order[i])], ['Odds', () => odds(order[i])]],
     wire: s => {
       const d = s.querySelector('.side'), title = s.querySelector('.slab b'), says = s.querySelector('.slab i'), b = s.querySelector('.acts button'), pips = [...s.querySelectorAll('.pips i')], arr = s.querySelectorAll('.arr'); let wide = [], W = 0;
       const measure = () => { W = d.clientWidth; wide = ui.heads(title, order.map(p => LOOKS[p].name)); }; measure(); // once, so nothing is measured while a finger moves
+      // The pack in front comes first, then the frame it opens in, and the other large pictures one by one after it, the nearest first. Until then they show the grid's.
+      const pics = [...d.querySelectorAll('.w')], large = k => { const e = pics[k], u = e.dataset.src, was = e.src; if (u) { delete e.dataset.src; e.src = u; e.onerror = () => { e.onerror = null; e.src = was; }; /* offline: the grid's stays */ } return e; }, there = e => e.complete ? 0 : new Promise(r => { for (const n of ['load', 'error']) e.addEventListener(n, r, { once: true }); });
+      (async () => { for (const k of pics.map((_, k) => k).sort((a, b) => Math.abs(a - i) - Math.abs(b - i))) { if (k !== i && (!d.isConnected || ui.cur !== s || navigator.connection?.saveData)) return; await there(large(k)); } })();
       const mine = () => { s.querySelector('.purse').outerHTML = purse(); s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); }; d.querySelectorAll('[data-n]').forEach(e => { e.querySelector('.tag').textContent = found(+e.dataset.n); }); };
-      const facts = () => { const p = last = zoomed = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); if (ui.cur === s) ui.around(LOOKS[p].ink); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => { e.classList.toggle('on', k === i); d.children[k].classList.toggle('now', k === i); }); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
+      const facts = () => { const p = last = zoomed = order[i], [t, c] = offer(p); large(i); s.style.setProperty('--ink', INK(LOOKS[p].ink)); if (ui.cur === s) ui.around(LOOKS[p].ink); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => { e.classList.toggle('on', k === i); d.children[k].classList.toggle('now', k === i); }); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
       const to = k => { d.scrollTo({ left: k * d.clientWidth, behavior: ui.calm.matches ? 'instant' : 'smooth' }); };
+      b.addEventListener('pointerdown', () => { if (state === 'off' && cards.can(order[i])) boot(); }, { passive: true }); // somebody quicker than soon()
       arr[0].onclick = () => { feel('light', 1); to(i - 1); }; arr[1].onclick = () => { feel('light', 1); to(i + 1); }; s.querySelector('[data-all]').onclick = () => { feel('light', 1); back(); }; d.scrollLeft = i * W; d.onscroll = () => { if (d.clientWidth !== W) return; const k = Math.max(0, Math.min(order.length - 1, Math.round(d.scrollLeft / W))); if (k !== i) { i = k; facts(); feel('selection'); } else soon(order[i], 500); };
       s.again = () => { mine(); facts(); }; s.sized = () => { measure(); d.scrollLeft = i * W; facts(); }; facts();
     },
   };
 }
-E.on('cards', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); E.on('people', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); for (const e of ['online', 'offline']) addEventListener(e, () => { if (ui.cur.id === 'packs') $('#packs').again?.(); });
+E.on('cards', () => { if (ui.cur.id === 'packs' && !tearing) $('#packs').again?.(); }); E.on('people', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); for (const e of ['online', 'offline']) addEventListener(e, () => { if (ui.cur.id === 'packs') $('#packs').again?.(); });
 ui.onResize(() => { if (ui.cur.id === 'packs') $('#packs').sized?.(); else if (ui.cur.id === 'open' && frame) post({ do: 'fit', st: px('--st'), sb: px('--sb') }); }); // turned: the notch is somewhere else now
 
 /* ---------- the odds, worked out from the rules every time ---------- */
@@ -143,7 +147,7 @@ const told = ({ id, outfit }) => {
   return { id, name: t.name, r: t.kind, kind: kindOf(t), fx: t.fx, b: at(`l/${id}-b.webp`), f: t.art === 'f' || t.art === 'e' ? at(`l/${id}-f.webp`) : t.art === 'd' ? at(`l/${id}-d.webp`) : '', dep: t.art === 'd', film: t.art === 'v' ? at(`l/${id}.mp4`) : '', tag: secret(t) || t.kind === 8 ? LOOKS[t.pack].name : `${LOOKS[t.pack].name} ${t.n}/${cards.set(t.pack).all}` };
 };
 function boot() { // the frame loads, and gets its shaders ready
-  if (frame || state === 'plain') return; state = 'coming'; frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').style.setProperty('--ink', 'var(--k)'); $('#open').replaceChildren(frame);
+  if (frame || state === 'plain') return; state = 'coming'; frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').replaceChildren(frame);
 }
 /** Gives the graphics memory back. */
 function drop() { clearTimeout(due); clearTimeout(late); if (!frame) return; post({ do: 'free' }); const f = frame; frame = null; readyFor = ''; if (state !== 'plain') state = 'off'; setTimeout(() => f.remove(), 60); }
@@ -161,23 +165,25 @@ addEventListener('message', e => {
   else if (m === 'playing') clearTimeout(late);
   else if (m === 'opened') haul();
 });
-const px = k => { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(${k})`; app.append(e); const h = e.offsetHeight; e.remove(); return h; };
-const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, buzz: E.S.set.buzz !== false }); frame.focus(); };
+const far = {}; ui.onResize(() => { for (const k in far) delete far[k]; }); const px = k => far[k] ??= tall(k), tall = k => { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(${k})`; app.append(e); const h = e.offsetHeight; e.remove(); return h; };
+const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, buzz: E.S.set.buzz !== false }); ui.after(() => { if (ui.cur.id === 'open') frame?.focus(); }); };
+const DEEP = { sky: '#35c3d8', violet: '#a06bff' }; // these two are deeper in there, see open.css
+let tearing = false; // the pack screen doesn't count again while it is being left
 let deck = null; // the last pack: { p, got, stars, back }
 /** Opens a pack. It is paid and written down first. */
 function tear(p) {
-  if (opening) return; const r = cards.open(p); if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
-  if (state === 'plain') return haul(); opening = deck; boot(); setBack('open', haul); show('open'); if (state === 'ready') begin(); else late = setTimeout(haul, 1200); // not there yet: the cards themselves don't wait
+  if (opening) return; tearing = true; let r; try { r = cards.open(p); } finally { tearing = false; } if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
+  if (state === 'plain') return haul(); opening = deck; boot(); $('#open').style.setProperty('--ink', DEEP[LOOKS[p].ink] || INK(LOOKS[p].ink)); setBack('open', haul); show('open'); if (state === 'ready') begin(); else late = setTimeout(haul, 1200); // not there yet: the cards themselves don't wait
 }
 /** The five cards. Also where every opening ends that couldn't be shown, or that somebody skipped. */
 function haul() { if (!deck) return; clearTimeout(late); const was = opening; opening = null; if (was) post({ do: 'stop' }); go('haul'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && !opening) drop(); else if (!document.hidden && NEAR.has(ui.cur.id)) { if (ui.cur.id === 'packs' && zoomed == null) $('#packs').again?.(); /* it may be another day */ soon(last); } });
-onShow(id => { hold(); if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, 700); });
+onShow(id => { hold(); if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, id === 'packs' ? 350 : 700); });
 
 /* ---------- what was in it ---------- */
 let asks = null; // signin.js, once it is there
 /** One card at a time comes to life, the rarest outfit in the pack, once the cards lie still. */
-const lively = (s, got) => { const i = got.reduce((b, d, i) => item(d.id).world && (b < 0 || d.kind >= got[b].kind) ? i : b, -1); if (i > -1) setTimeout(() => { const k = s.querySelectorAll('.haul .kard')[i]; if (k && ui.cur === s && deck?.got === got) alive(k, item(got[i].id)); }, 900); };
+const lively = (s, got) => { const i = got.reduce((b, d, i) => item(d.id).world && (b < 0 || d.kind >= got[b].kind) ? i : b, -1); if (i > -1) setTimeout(() => { const k = s.querySelectorAll('.haul .kard')[i]; if (k && ui.cur === s && deck?.got === got) alive(k, item(got[i].id)); }, 600); };
 VIEW.haul = () => {
   const { p, got, stars, back } = deck, set = cards.set(p), w = cards.why(p), can = w === 'free' || w === 'yes', fresh = got.filter(d => d.fresh), best = fresh.findLast(d => d.kind > 0);
   const guest = people.api && !people.on() && !people.young?.() && E.S.lvl < 3 && cards.stars <= stars, out = () => home(3); // somebody's very first pack
