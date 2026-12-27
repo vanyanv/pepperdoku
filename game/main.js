@@ -64,7 +64,7 @@ if (to && ui.knows(to)) ui.go(to); else if (newcomer || people.linked()) greet()
 
 const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 400));
 const soon = () => idle(async () => { // one after the other, so a tap never waits behind them
-  await loadBoard().catch(() => { }); if (navigator.connection?.saveData) return;
+  await loadBoard().catch(() => { }); await lazy('motion').catch(() => { }); if (navigator.connection?.saveData) return;
   for (const i of document.querySelectorAll('#home img[loading]')) { await free(); await new Promise(r => idle(() => { i.loading = 'eager'; (i.complete && i.naturalWidth ? i.decode() : new Promise(f => { i.onload = i.onerror = f; setTimeout(f, 8000); }).then(() => i.decode())).catch(() => { }).then(r); })); } // the other posters' pictures are there before anybody swipes to them
   for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour']) { await free(); await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r))); }
 });

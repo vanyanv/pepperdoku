@@ -11,6 +11,8 @@ let D = {}; // engine, people, cards, audio, native
 export const link = o => { D = { ...D, ...o }; };
 export const $ = s => document.querySelector(s), app = $('#app'), INK = k => k.startsWith('var(') || k[0] === '#' ? k : `var(--${k})`;
 export const calm = matchMedia('(prefers-reduced-motion:reduce)');
+/** Filled by motion.js. While `on` is false every screen does without it. */
+export const moves = { on: false };
 /** A phone on its side: the picture on the left, the words and buttons on the right. The same query as in app.css. */
 export const land = matchMedia('(max-height:540px) and (min-aspect-ratio:1/1)');
 /** For anything that comes from the server, another player or an input: safe inside HTML and attributes. */
@@ -143,7 +145,7 @@ const away = s => { if (s.hidden) return; s.classList.add('away'); after(() => {
 export function show(id, back) {
   const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 220); cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
   document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); refit(b);
-  const an = b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' });
+  const an = moves.on ? moves.enter(b, a, back) : b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' });
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
 }
 /** The color of the screen that was there leaves upwards, over whatever mid() puts underneath. */
@@ -155,7 +157,7 @@ let tt = 0; /** A line at the top. ms 0 keeps it until the next one; an empty te
 export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt); e.textContent = t || ''; e.style.visibility = t ? 'visible' : 'hidden'; if (t && ms) tt = setTimeout(() => { e.style.visibility = 'hidden'; }, ms); };
 
 /* ---------- the modules that are not needed on the home screen ---------- */
-const MODS = { play: () => import('./play.js'), shop: () => import('./shop.js'), album: () => import('./album.js'), wardrobe: () => import('./wardrobe.js'), signin: () => import('./signin.js'), social: () => import('./social.js'), tour: () => import('./tour.js'), news: () => import('./news.js'), menus: () => import('./menus.js') };
+const MODS = { play: () => import('./play.js'), shop: () => import('./shop.js'), album: () => import('./album.js'), wardrobe: () => import('./wardrobe.js'), signin: () => import('./signin.js'), social: () => import('./social.js'), tour: () => import('./tour.js'), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
 const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table who asks find stats review', tour: 'hello gift update', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
@@ -204,7 +206,7 @@ export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs =
   s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
   const p = s.querySelector('.poster'); p.setAttribute('aria-label', [big, ...[...s.querySelector('.slab').children].map(e => e.textContent), main].join('. ').replace(/([.!?])\. /g, '$1 ')); let own = false; s.onpointerdown = () => { own = true; }; // the finger that won by holding still has to lift: that is not a tap here
   const mine = f => e => { if (own || !e.detail) f(e.currentTarget); }; p.onclick = mine(go); [...s.lastElementChild.children].forEach((e, i) => { e.onclick = mine(acts[i][1]); });
-  if (cur === s) refit(s); else show('end'); roomy(s); focusOn(s.querySelector('.slab b')); return s;
+  if (cur === s) refit(s); else show('end'); roomy(s); if (moves.on) moves.ended(s); focusOn(s.querySelector('.slab b')); return s;
 }
 /** Text, and a picture when there is one ({ blob, name }). */
 export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
@@ -235,6 +237,7 @@ export function sheet(html, wire = {}, { ink, shut: leave } = {}) {
   const hd = p.querySelector('h2') || p.querySelector('.row'); hd.id = 'sheetT'; if (hd.tagName === 'H2') hd.tabIndex = -1; s.hidden = false; if (!was) p.scrollTop = 0;
   p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); after(() => { under(); if (hd.isConnected && !s.hidden && !p.contains(document.activeElement)) hd.focus({ preventScroll: true }); });
   if (was) p.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' });
+  if (was && moves.on) moves.sheet(p);
   if (was) after(() => opened.forEach(f => f()));
   return p;
 }

@@ -47,7 +47,7 @@ function paint(i) { const c = classOf(i); if (shown[i] === c) return; shown[i] =
 let popping = null;
 function land(i) {
   if (calm.matches) return; const st = G.st[i], at = `translate(${col(i) * 100}%,${row(i) * 100}%)`, big = st === PEPPER, z = big ? [2.3, 1.05, 1.14, 1] : [2.1, 1.6, 1.2, 1]; pop.className = classOf(i).replace(/^c /, '');
-  popping?.cancel(); popping = pop.animate(z.map(v => ({ transform: `${at} scale(${v})${big && v > 2 ? ' rotate(-8deg)' : ''}`, opacity: 1 })), { duration: big ? 240 : 130, easing: 'steps(3)' });
+  popping?.cancel(); if (ui.moves.on) { popping = ui.moves.land(i, big, pop, at); return; } popping = pop.animate(z.map(v => ({ transform: `${at} scale(${v})${big && v > 2 ? ' rotate(-8deg)' : ''}`, opacity: 1 })), { duration: big ? 240 : 130, easing: 'steps(3)' });
 }
 /** The squares themselves, made only when the size of the board changes. */
 function squares() {
@@ -125,7 +125,7 @@ function time(force) {
   if (!G) return; const s = rushing() ? Math.ceil(E.timeLeft() / 1000) : 0, t = clock(rushing() ? s * 1000 : E.elapsed()); if (t === timeNow && !force) return; if (t.length !== timeNow.length) timeEl.style.setProperty('--long', t.length); timeNow = t; ticks.nodeValue = t;
   if (!rushing() || over()) return; timeEl.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { audio.play('tap', { step: 20 - s }); if (!calm.matches) timeEl.animate([{ transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
 }
-const act = k => { const e = watch.firstChild; if (calm.matches || !e?.animate) return; const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0']; e.animate(y.map(v => ({ transform: `translateY(${v})` })), { duration: k === 'duck' ? 900 : 300, easing: k === 'duck' ? 'steps(6)' : 'steps(4)' }); };
+const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches || !e?.animate) return; const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0']; e.animate(y.map(v => ({ transform: `translateY(${v})` })), { duration: k === 'duck' ? 900 : 300, easing: k === 'duck' ? 'steps(6)' : 'steps(4)' }); };
 
 /* ---------- pointing things out: a hint, a wrong guess, the first lesson ---------- */
 let lit = false, badT = 0;
@@ -301,7 +301,7 @@ E.on('rushclear', () => { letGo(); named(); time(true); hop(); audio.play('star'
 /* ---------- the moment every Pepper is found ---------- */
 let endT = 0, skip = null;
 const stopEnd = () => { clearTimeout(endT); endT = 0; stamp.hidden = true; if (skip) { removeEventListener('pointerdown', skip, true); skip = null; } };
-function hop() { if (calm.matches) return; let k = 0; for (let i = 0; i < n * n; i++) if (G.st[i] === PEPPER) cells[i].animate([{ transform: 'none' }, { transform: 'translateY(-34%) scale(1.12)' }, { transform: 'scale(1.06,.94)' }, { transform: 'none' }], { duration: 340, delay: k++ * 45, easing: 'steps(5)' }); }
+function hop() { if (calm.matches) return; if (ui.moves.on) return ui.moves.hop(cells); let k = 0; for (let i = 0; i < n * n; i++) if (G.st[i] === PEPPER) cells[i].animate([{ transform: 'none' }, { transform: 'translateY(-34%) scale(1.12)' }, { transform: 'scale(1.06,.94)' }, { transform: 'none' }], { duration: 340, delay: k++ * 45, easing: 'steps(5)' }); }
 /** Shows `fn` after a moment on the board, or at the first tap. */
 function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G === g && E.G === g && ui.cur === play) fn(); }; endT = wait(run, calm.matches ? Math.min(ms, 500) : ms); wait(() => { if (endT && G === g) addEventListener('pointerdown', skip = run, true); }, 380); }
 E.on('win', d => {

@@ -1,0 +1,40 @@
+/* What moves by itself, and how a pressed button feels. Only under .mx, which motion.js sets: not before it is there, and never for somebody who asked for less motion. */
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:14;pointer-events:none}
+.rig{position:absolute;pointer-events:none}.rigged>img{opacity:0!important;animation:none!important}
+#watch .rig{clip-path:polygon(0 0,100% 0,100% 55.8%,79.3% 55.8%,79.3% 100%,0 100%)}
+.inkin{position:absolute;inset:0;background:var(--ink)}
+.flown{z-index:16;transform-origin:0 0}
+.sew{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.coming .count{overflow:visible}.coming .nook{overflow:visible}.coming .bar,.coming #mode,.coming .under{z-index:2;position:relative}
+/* a pressed button sinks, and springs back */
+.mx :is(.acts button,#index button,#mode button,#tools button>*,.corner,.row,.seg button,.rail button,.pick>[data-p],.line>.sw,#more,#letterTab,.kard.sm){transition:scale .38s var(--bouncy)}
+.mx :is(.acts button,#index button,#mode button,.corner,.seg button,.rail button,.pick>[data-p],#more,#letterTab,.kard.sm).down{scale:.92;transition-duration:0s}
+.mx .sw::after{transition:transform .34s var(--bouncy)}.mx .sw{transition:background .12s}
+.mx #mode button[aria-pressed=true]>:first-child{animation:mxpick .4s var(--bouncy)}@keyframes mxpick{0%{scale:.4;rotate:-30deg}}
+/* posters have depth while they are swiped */
+@supports (animation-timeline:view()){
+.mx #pager .poster{view-timeline:--pp inline}
+.mx #pager .fit{animation:mxnum linear both;animation-timeline:--pp}
+.mx #pager .slab>*{animation:mxword linear both;animation-timeline:--pp}
+@keyframes mxnum{0%{translate:46% 0}50%{translate:0 0}100%{translate:-46% 0}}
+@keyframes mxword{0%{translate:24% 0}50%{translate:0 0}100%{translate:-24% 0}}}
+/* what stood still, or moved in jumps, breathes */
+.mx .on.p-daily .cat{animation:mxbreathe 3.4s ease-in-out infinite}@keyframes mxbreathe{50%{transform:scale(1.022,1.035)}}
+.mx .on.p-rush .cat{animation:mxrun .26s ease-in-out infinite alternate}@keyframes mxrun{0%{transform:translateY(1.5%) rotate(1deg)}100%{transform:translateY(-5%) rotate(-1.6deg)}}
+.mx .on.p-rush .in::before,.mx .on.p-rush .in::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--slab) + 7cqw);height:6px;background:repeating-linear-gradient(90deg,#0f0d0e 0 60px,transparent 60px 190px);animation:mxdash .42s linear infinite}.mx .on.p-rush .in::after{bottom:calc(var(--slab) + 17cqw);animation-duration:.62s;opacity:.55}.mx .on.p-rush .in::before,.mx .on.p-rush .in::after{width:calc(100% + 190px)}@keyframes mxdash{to{transform:translateX(-190px)}}
+.mx .on.p-cards .k1{animation:mxk1 4.2s ease-in-out infinite}@keyframes mxk1{50%{transform:rotate(-9deg) translate(-2%,-5%)}}
+.mx .on.p-cards .k2{animation:mxk2 3.4s ease-in-out infinite}@keyframes mxk2{50%{transform:rotate(8deg) translate(2%,-6%)}}
+.mx .on.p-cards .w{animation:mxw 5s ease-in-out infinite}@keyframes mxw{50%{transform:rotate(4deg) translateY(-2%)}}
+.mx .on .crowd img{animation:mxcrowd 1.5s ease-in-out infinite alternate}.mx .on .crowd img:nth-child(2){animation-delay:-.5s;animation-duration:1.8s}.mx .on .crowd img:nth-child(3){animation-delay:-1.1s;animation-duration:1.3s}.mx .on .crowd img:nth-child(4){animation-delay:-.8s;animation-duration:2.1s}@keyframes mxcrowd{0%{transform:translateY(1.5%) rotate(-1.2deg)}100%{transform:translateY(-3%) rotate(1.4deg)}}
+.mx :is(.acchead,.set,#end) :is(.who,.cat){animation:mxsway 3.6s ease-in-out infinite;transform-origin:50% 90%}@keyframes mxsway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.1deg) scale(1.012,1.02)}}
+/* foil catches the light, one pack after the other */
+.mx .pick .art::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(100deg,transparent,#ffffff8c 45%,#ffffff8c 55%,transparent);transform:translateX(-160%) skewX(-14deg);animation:mxglint 4.6s ease-in-out infinite}
+.mx .pick>button:nth-of-type(2n) .art::after{animation-delay:.35s}.mx .pick>button:nth-of-type(3n) .art::after{animation-delay:.7s}.mx .pick>button:nth-of-type(5n) .art::after{animation-delay:1.1s}@keyframes mxglint{0%,55%{transform:translateX(-160%) skewX(-14deg)}85%,100%{transform:translateX(420%) skewX(-14deg)}}
+.mx .side .w{animation:mxhang 3.8s ease-in-out infinite}@keyframes mxhang{0%,100%{rotate:-1.6deg;translate:0 0}50%{rotate:2.2deg;translate:0 -1.6%}}
+.mx .deal .kard.big:not(.held){animation:mxfloat 5.4s ease-in-out infinite .55s}@keyframes mxfloat{0%,100%{rotate:y 0deg;translate:0 0}25%{rotate:y 9deg}50%{translate:0 -2%}75%{rotate:y -9deg}}
+/* treats land one at a time */
+.mx .earn u .b{animation:none;background:var(--paper)}.mx .earn u .b.got{background:var(--marigold)}
+.mx .pep.now img:first-child{animation:none}
+.mx #lives .hit{animation:none}.mx .c.bad{animation:mxbad .3s linear}@keyframes mxbad{0%{transform:scale(1.3)}25%{transform:translateX(-14%) scale(1.25)}50%{transform:translateX(12%) scale(1.15)}75%{transform:translateX(-7%) scale(1.06)}}
+.mx .c.tgt.gx::after{animation:mxtick .9s ease-in-out infinite}@keyframes mxtick{50%{transform:scale(.68)}}
+.mx #toast{animation:mxtoast .34s var(--soft)}@keyframes mxtoast{0%{translate:0 -100%}}
