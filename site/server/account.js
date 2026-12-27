@@ -5,6 +5,7 @@ import { DAY, MINUTE, Refuse, goneKey, handler, hash, inbox, limiter, lookOf, ni
 import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
 import { troubleKey } from './mail.js';
 import { chests } from './chests.js';
+import { pals } from './friends.js';
 
 const YEAR = 365 * DAY, COOKIE = 'pd', MAX_SAVE = 800_000;
 const cookie = (v, age) => `${COOKIE}=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
@@ -33,7 +34,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     const [t] = await sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`;
     const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
     const [k] = rev === a.rev ? [] : await sql`select save from accounts where uid = ${a.uid}`;
-    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true }), how: await solvedHow(sql, a.pid), ...(k ? { save: k.save } : {}) };
+    return { ok: true, name: a.name, email: a.email, rev: a.rev, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true }), how: await solvedHow(sql, a.pid), ...await pals(sql, a.pid), ...(k ? { save: k.save } : {}) };
   }
   const doing = {
     async code(req, b) {

@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.20.0 (2026-12-26)
+- Friends: send somebody your own link, or ask them by nickname or from their page. Nobody gets on your list without your yes, also not by opening your link.
+- You can let only people with your link ask, and get a new link when the old one got around.
+- Every leaderboard has an Everyone and a Friends side now: this week, today and all time, with your place among your friends.
+- A red dot on Leaderboard and a number on My friends show that somebody is waiting for your answer. Saying no or removing a friend is quiet, and they can't ask again unless you ask them.
+- Friends see nothing of each other that the leaderboard doesn't already show. Deleting an account takes it off every list.
+
 ## 1.18.0 (2026-12-24)
 - Looking after the leaderboard: the private page now also reads how each player finds their Peppers, and points out who may be copying answers from somewhere else. It never holds a score back by itself, because a very good player can look unusual too.
 - For this the server keeps when and where each Pepper was found, next to the time it already kept.
