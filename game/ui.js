@@ -188,7 +188,7 @@ export function go(id, ...args) {
 /** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
 /** With large text the slab grows until its note fits. */
-export function roomy(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return; const over = e.scrollHeight - e.clientHeight; if (over > 1) { s.style.setProperty('--more', over + 'px'); refit(s); } }
+export function roomy(s) { const e = s.querySelector(':scope>.slab'), had = !!s.style.removeProperty('--more'); if (!e || land.matches) return had && refit(s); const over = e.scrollHeight - e.clientHeight; if (over > 1) s.style.setProperty('--more', over + 'px'); if (had || over > 1) refit(s); }
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
 

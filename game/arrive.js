@@ -2,6 +2,7 @@
 import { E } from './engine.js';
 import * as ui from './ui.js';
 import { awake, mine, rig } from './alive.js';
+import { rowIn } from './prize.js';
 import { sew } from './sewn.js';
 import { $, $$, BOUNCY, OUT, SOFT, box, clamp, fx, go, later, rnd } from './moves.js';
 const { app, moves } = ui;
@@ -23,10 +24,12 @@ function parts(b) {
   if (id === 'play' || id === 'end' || id === 'open' || id === 'haul') return;
   if (word && !$('#packs .ghost')) go(word, [{ translate: id === 'one' ? '0 -140%' : '0 -60%', scale: '1.05 .6' }, { translate: '0 0', scale: '1 1' }], 420, BOUNCY, top);
   if (her && id !== 'one' && id !== 'packs') go(her, [{ translate: '0 34%', scale: '.94 1.1' }, { translate: '0 0', scale: '1 1' }], 460, BOUNCY, top + 20);
-  const t = b.querySelector(':scope>.slab b'), acts = $$(':scope>.acts button', b); if (t) { go(t, [{ translate: '0 52px' }, { translate: '0 0' }], 340, SOFT, 70); go(t.nextElementSibling, [{ translate: '0 60px' }, { translate: '0 0' }], 340, SOFT, 90); } acts.forEach((e, i) => go(e, [{ translate: '0 110%' }, { translate: '0 0' }], 260, SOFT, 40 + i * 20)); // in place when a tap that waited for the page is let through
+  const t = b.querySelector(':scope>.slab b'); if (t) { go(t, [{ translate: '0 52px' }, { translate: '0 0' }], 340, SOFT, 70); go(t.nextElementSibling, [{ translate: '0 60px' }, { translate: '0 0' }], 340, SOFT, 90); } rowIn(b.querySelector(':scope>.acts'), [{ translate: '0 110%' }, { translate: '0 0' }], 260, SOFT, 40, 20);
   if (id === 'packs') { inView($$('.pick>[data-p] .art img', b)).forEach(([e], i) => go(e, [{ translate: '0 105%', rotate: '14deg' }, { translate: '0 0', rotate: '0deg' }], 480, BOUNCY, 70 + i * 34)); return; }
-  if (id === 'month') { const c = $$('.cal>button', b), n = c.findIndex(e => e.classList.contains('t')); c.forEach((e, i) => { const d = Math.hypot((i - n) % 7, (i - n) / 7 | 0); go(e.classList.contains('t') ? e : e.firstElementChild || e, [{ scale: '.2' }, { scale: '1' }], 320, BOUNCY, 60 + d * 22); }); return; }
-  if (id === 'levels') { const c = b.querySelector('.cur'), r = c?.getBoundingClientRect(); inView($$('.nums button', b), 80).forEach(([e, q]) => { if (e !== c) go(e.querySelector('span') || e, [{ scale: '.1' }, { scale: '1' }], 300, BOUNCY, 50 + (r ? Math.hypot(q.left - r.left, q.top - r.top) * .28 : 0)); }); if (c) { go(c.querySelector('img'), [{ translate: '0 80%' }, { translate: '0 0' }], 520, BOUNCY, 260); go(c.querySelector('span'), [{ scale: '2' }, { scale: '1' }], 380, BOUNCY, 200); } return; }
+  // From here to the album the buttons stay where they are and only what is in them moves: a tap in the first moment finds the right one.
+  if (id === 'month') { const l = [...b.querySelector('.cal').children].slice(8), n = l.findIndex(e => e.classList.contains('t')); l.forEach((e, i) => { if (!e.matches('button')) return; const d = n < 0 ? i / 7 : Math.hypot(i % 7 - n % 7, (i / 7 | 0) - (n / 7 | 0)); for (const c of e.children) go(c, [{ scale: '.2' }, { scale: '1' }], 320, BOUNCY, 60 + d * 22); }); return; }
+  if (id === 'levels') { const c = b.querySelector('.cur'), r = c?.getBoundingClientRect(); inView($$('.nums button', b), 60).forEach(([e, q]) => { if (e !== c) go(e.querySelector('span'), [{ scale: '.1' }, { scale: '1' }], 300, BOUNCY, 50 + Math.min(200, r ? Math.hypot(q.left - r.left, q.top - r.top) * .28 : 0)); }); if (c) { go(c.querySelector('img'), [{ translate: '0 80%' }, { translate: '0 0' }], 520, BOUNCY, 160); go(c.querySelector('span'), [{ scale: '2' }, { scale: '1' }], 380, BOUNCY, 120); } return; }
+  if (id === 'treats' || id === 'stars' || id === 'endless') { inView($$('.line,.wish,.three .kard,.seg,.cap', b), 16).forEach(([e], i) => e.matches('.kard') ? [...e.children].forEach(c => go(c, [{ scale: '.6' }, { scale: '1' }], 340, BOUNCY, 40 + i * 14)) : go(e, [{ translate: e.matches('.seg') ? '0 40%' : '60% 0' }, { translate: '0 0' }], e.matches('.seg') ? 260 : 380, SOFT, e.matches('.seg') ? 0 : 40 + i * 20)); return; }
   if (id === 'album') { inView(inView($$('.batch', b), 4).flatMap(([e]) => [...e.children]), 15).forEach(([e], i) => go(e, [{ translate: `${(1 - i % 3) * 70}% 130%`, rotate: `${rnd(-16, 16)}deg` }, { translate: '0 0', rotate: '0deg' }], 460, SOFT, 50 + i * 24)); return; }
   if (id === 'wardrobe') { $$('.rail button', b).slice(0, 8).forEach((e, i) => go(e, [{ translate: '0 110%' }, { translate: '0 0' }], 360, BOUNCY, 90 + i * 28)); return; }
   // What can be tapped is in its place from the start, only what is in it moves: a tap in the first moment finds the right row.

@@ -47,7 +47,7 @@ precision mediump float;
     lives--; cv?.remove(); const c = cv = Object.assign(document.createElement('canvas'), { className: 'rig' }); lost = 0;
     c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c !== cv) return; lost = performance.now(); U = null; tex.clear(); stop(); });
     c.addEventListener('webglcontextrestored', () => { if (c !== cv) return; lost = 0; if (build() && moves.on) mount(mine()); });
-    try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); } catch { gl = null; } if (!gl) { lives = 0; return false; } return build();
+    try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: !globalThis.pdSoft });  } catch { gl = null; } if (!gl) { lives = 0; return false; } return build(); // no chip: a computer that would draw her with its processor keeps the plain picture. pdSoft is for tests
   }
   function upload(s, img, flat) {
     while (gl.getError() && !gl.isContextLost()); const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !flat);
