@@ -70,7 +70,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .pep img{position:absolute;inset:0;width:100%;height:100%}
 /* all of her at once: the wardrobe lays the sharp picture over a small one */.pep.now{animation:swap .2s steps(1)}
 @keyframes swap{0%{transform:scale(1.12) rotate(-3deg)}35%{transform:scale(.95) rotate(2deg)}70%{transform:scale(1.03)}}
-.shut{opacity:0}.on .shut{animation:blink 4.6s steps(1) infinite 1s}
+.pep .shut{left:20%;top:15%;width:60%;height:55%;opacity:0} /* the picture holds only the part of her that changes: 744 x 858 at 248, 234 of 1240 x 1560. A layer as large as all of her takes 30 MB on a phone */.on .shut{animation:blink 4.6s steps(1) infinite 1s}
 @keyframes blink{0%,93%{opacity:0}94%,97%{opacity:1}97.1%{opacity:0}}
 /* Pepper in a pose, on a screen with a word above her: --w and --y in cqw, --x is where her middle is */
 .who{position:absolute;width:calc(var(--w)*1cqw);left:calc(var(--x) - var(--w)*.5cqw);bottom:calc(var(--y)*1cqw);max-width:none}
