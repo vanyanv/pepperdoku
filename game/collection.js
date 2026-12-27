@@ -20,10 +20,13 @@ const mine = createCollection({ list: LIST, state: save, today: () => E.dayKey()
 const PACK = p => typeof p === 'number' ? PACKS[p]?.id : p, tell = r => { if (r) E.emit('cards'); return r; }, own = id => id === 'none' ? 1 : mine.own(id);
 const SUITS = LIST.filter(t => t.outfit), CARD = LIST.filter(t => !t.outfit), OPEN = PACKS.map((_, p) => CARD.filter(t => t.pack === p && !secret(t)));
 const count = l => l.reduce((n, t) => n + (own(t.id) ? 1 : 0), 0), done = (r, was) => { if (!r && E.S === was) E.emit('toast', { text: 'Your phone couldn’t save that, so nothing was spent. Check that it has room left.', ms: 5000 }); return tell(r); };
+const one = r => { if (r) cards.fresh = new Set([r.id]); return r; };
 
 export const cards = {
   get treats() { return mine.treats; }, get stars() { return mine.stars; }, get free() { return mine.free; }, get today() { return mine.today; }, get day() { return mine.day; }, get dailies() { return mine.dailies; },
   own,
+  /** What was found, the newest first, and what the last pack or wish brought that wasn't there before. */
+  get newest() { return [...cards.won, ...mine.order].reverse(); }, fresh: new Set(),
   /** Cards found, the secret ones too. */
   get found() { return count(CARD); }, get count() { return count(CARD); },
   get outfits() { return { have: count(SUITS) + count(PRIZES.filter(t => t.outfit)), all: SUITS.length }; },
@@ -34,12 +37,12 @@ export const cards = {
 
   /** Like the calls above, for a pack by its place in PACKS. can: 'free', 'yes' or ''. why: also 'empty', 'wait' and 'closed'. */
   why: p => mine.can(PACK(p)), can(p) { const w = mine.can(PACK(p)); return w === 'free' || w === 'yes' ? w : ''; },
-  open(p) { if (!cards.can(p)) return null; const s = E.S; return done(mine.open(PACK(p)), s); },
+  open(p) { if (!cards.can(p)) return null; const s = E.S, r = done(mine.open(PACK(p)), s); if (r) cards.fresh = new Set(r.got.filter(g => g.fresh).map(g => g.id)); return r; },
   /** What the next pack holds, only so that its pictures are there in time. */
   peek(p) { const w = cards.can(p); if (!w) return null; const s = save(), r = act({ ...s, packs: { ...s.packs } }, LIST, openStep(PACK(p), w === 'free')); return r ? r.got.map(g => ({ id: g.item.id, outfit: g.item.outfit })) : null; },
   price: id => mine.price(id), wish: id => mine.wish(id),
-  make(id) { if (own(id) || !mine.price(id) || mine.treats < mine.price(id)) return null; const s = E.S; return done(mine.make(id), s); },
-  buy(id) { if (own(id) || !mine.wish(id) || mine.stars < mine.wish(id)) return null; const s = E.S; return done(mine.buy(id), s); },
+  make(id) { if (own(id) || !mine.price(id) || mine.treats < mine.price(id)) return null; const s = E.S; return one(done(mine.make(id), s)); },
+  buy(id) { if (own(id) || !mine.wish(id) || mine.stars < mine.wish(id)) return null; const s = E.S; return one(done(mine.buy(id), s)); },
   /** The odds of a pack: { kinds, outfits: [{ kind, name, chance, each }], any, by }. chance: of one or more in a pack. each: how many in a pack, on average. any: chance of an outfit. */
   odds(p) {
     const o = shares(LIST, p), P = PACKS[p], none = f => o.reduce((n, slot) => n * (1 - f(slot)), 1), dull = P.low ? 0 : o.reduce((n, slot) => n * slot[0], 1); // a pack of five regulars gets a rare in place of the last one

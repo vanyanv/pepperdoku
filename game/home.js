@@ -3,6 +3,7 @@ import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { audio } from './audio.js';
+import { item } from './data.js';
 import * as ui from './ui.js';
 const { $, app, INK, go, toast, feel, pep, some, calm, land, pager, poseOf, headOf, onShow, onResize } = ui;
 
@@ -20,8 +21,13 @@ export async function standing(again) {
 }
 
 /* ---------- the posters ---------- */
-const own = () => cards.found ?? 0, outfits = () => cards.outfits || { have: 0, all: 0 };
+const BEST = [0, 1, 2, 3, 4, 5, 6, 0, 8, 9], outfits = () => cards.outfits || { have: 0, all: 0 };
 const kard = (k, r, id, name, n) => `<span class="kard ${k} r${r}" aria-hidden="true"><span class="pic"><img src="t/${id}.webp" alt=""></span><span class="band"><span>${name}</span><span class="paws">${ui.PAW.repeat(n)}</span></span></span>`;
+/** Two of the player's own cards: from the shelf, else the rarest, the newest first. A place without one is a card face down. */
+const best = () => { const l = cards.newest.map(item).filter(t => t && !t.outfit).sort((a, b) => BEST[b.kind] - BEST[a.kind]), f = cards.fav().map(item).filter(t => t && !t.outfit && cards.own(t.id)); return [...new Set([...f, ...l])].slice(0, 2); };
+const hand = () => { const l = best(); return '<img class="w" src="fit/wsnow.webp" alt="" loading="lazy">' + ['k1', 'k2'].map((k, i) => l[i] ? kard(k, l[i].r, l[i].id, l[i].name, l[i].r < 3 ? l[i].r + 1 : 0) : `<span class="kard ${k} r0 down_" aria-hidden="true"><span class="pic"><img src="t/back${i}.webp" alt=""></span><span class="band"></span></span>`).join(''); };
+/** Her own outfits, the newest first; what she wears in front. */
+const closet = () => { const on = cards.wear, l = cards.newest.map(item).filter(t => t?.outfit); return [...l.filter(t => t.id === on), ...l.filter(t => t.id !== on)]; };
 const POSTERS = [
   { id: 'level', tab: 'Level', get ink() { return inkOf(); }, big: () => num(E.S.lvl + 1), word: () => 'Play', art: '<span data-worn></span>',
     note: () => `Level ${num(E.S.lvl + 1)}${sizeOf(E.S.lvl)}${E.S.cur.j?.id === E.S.lvl ? '. Right where you left it.' : E.isHard(E.S.lvl) ? '. A hard one, for extra treats.' : ''}`, go: () => E.play() },
@@ -29,10 +35,12 @@ const POSTERS = [
     note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : 'Today’s pays a pack.'}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
   { id: 'rush', tab: 'Rush', ink: 'marigold', big: () => E.S.rush.best || '3:00', word: () => 'Rush', art: `<span class="cat"><img class="r1" src="${poseOf('run')}" alt="" loading="lazy"><img class="r2" src="${poseOf('run2')}" alt="" loading="lazy"></span>`,
     note: () => E.S.rush.best ? `Your best is ${some(E.S.rush.best, 'board')} in one run.` : 'As many boards as you can in three minutes.', go: () => E.rush() },
-  { id: 'cards', tab: 'Cards', ink: 'pink', big: () => own(), word: () => 'Cards', art: `<span class="cat"><img class="w" src="fit/wsnow.webp" alt="" loading="lazy">${kard('k1', 4, 'northern', 'Northern lights', 3)}${kard('k2', 1, 'globe', 'Snow globe', 2)}</span>`,
-    note: () => { const f = cards.free, n = cards.treats / PACK | 0; return f > 1 ? `${f} free packs from Pepper are waiting.` : f ? 'A free pack from Pepper is waiting.' : n > 1 ? `${num(n)} packs are ready to open.` : n ? 'A pack is ready to open.' : `${some(PACK - cards.treats, 'more treat', 'more treats')} for a pack.`; }, go: () => go('packs') },
-  { id: 'outfits', tab: 'Outfits', ink: 'leaf', big: () => outfits().all, word: () => 'Outfits', art: `<span class="pep"><img src="fit/astronaut.webp" alt="" loading="lazy"></span>`,
-    note: () => { const { have, all } = outfits(); return !have ? 'All of them hide in packs.' : have < all ? `She has ${have}. The other ${all - have} hide in packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
+  { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have, word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
+    duo: [['My cards', () => go('album'), 'go'], ['Open a pack', () => go('packs')]],
+    note: () => { const f = cards.free, n = cards.treats / PACK | 0, { have, all } = cards.set(); return `${have} of ${all} are yours. ` + (f > 1 ? `${f} free packs are waiting.` : f ? 'A free pack is waiting.' : n > 1 ? `${num(n)} packs are ready.` : n ? 'A pack is ready.' : `${some(PACK - cards.treats, 'more treat', 'more treats')} for a pack.`); }, go: () => go('packs') },
+  { id: 'outfits', tab: 'Outfits', ink: 'leaf', big: () => outfits().have, word: () => 'Her outfits', art: '<span class="pep" data-suit></span><span class="heads" data-heads></span>',
+    duo: [['Her outfits', () => go('wardrobe'), 'go'], ['Find more', () => go('packs')]],
+    note: () => { const { have, all } = outfits(); return !have ? `All ${all} still hide in packs.` : have < all ? `${have} of ${all} are hers. The rest hide in packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
   { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span>', word: () => 'Friends',
     big: () => { const m = people.on() && people.me(); return !m ? people.duels ? '1v1' : 'Race' : m.pals > 0 ? race ? nth(race.at) : m.pals : 'Hi'; },
     note: () => { if (people.awake && people.on()) return `${people.awake} is awake. Race them on the same board.`; if (people.duels && !people.api) return 'Race on the same board, best of three.'; if (!people.on()) return people.young() ? 'Friends come later. Everything else is yours.' : people.api ? 'Sign up to race your friends.' : 'You need a connection for this one.';
@@ -42,9 +50,9 @@ const POSTERS = [
 ];
 const ICON = { level: '<path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3z"/><path d="M18 18h11v11H18z" fill="none" stroke="currentColor" stroke-width="4"/>', daily: '<path d="M2 6h28v24H2zM7 1h5v8H7zM20 1h5v8h-5z"/><path d="M8 19l6 6L25 13" fill="none" stroke="var(--on)" stroke-width="4.5"/>', rush: '<path d="M12 0h8v5h-8zM16 5a13 13 0 1 0 .01 0z"/><path d="M16 11v8h6" fill="none" stroke="var(--on)" stroke-width="4"/>', cards: '<path d="M2 8l14-4 7 22-14 4z"/><path d="M15 3h15v23H15z" stroke="var(--on)" stroke-width="2.5"/>', outfits: '<path d="M1 5l12 6h6l12-6v21l-12-6h-6L1 26z"/><path d="M12 11h8v9h-8z" stroke="var(--on)" stroke-width="2.5"/>', friends: '<path d="M9 5l4 5h7l4-5v18l-4 5h-7l-4-5z"/><path d="M14 16h.01M20 16h.01" stroke="var(--on)" stroke-width="4" stroke-linecap="square"/><path d="M1 9l3 3h2v13H3l-2-3zM31 9l-3 3h-1v13h2l2-3z"/>' };
 const index = $('#index');
-pager.innerHTML = POSTERS.map(p => `<button class="poster p-${p.id}" style="--ink:${INK(p.ink)}"><span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span></button>`).join('');
+pager.innerHTML = POSTERS.map(p => { const all = `<span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span>`, top = `class="poster ${p.duo ? 'duos ' : ''}p-${p.id}" style="--ink:${INK(p.ink)}"`; return p.duo ? `<div ${top}><button class="hit">${all}</button><div class="twin">${p.duo.map(([t, , c = '']) => `<button class="${c}">${t}</button>`).join('')}</div></div>` : `<button ${top}>${all}</button>`; }).join('');
 index.innerHTML = POSTERS.map(p => `<button style="--c:${INK(p.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICON[p.id]}</svg><span>${p.tab}</span></button>`).join('');
-const pEls = [...pager.children], tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), slab: e.querySelector('.slab') }));
+const pEls = [...pager.children], hits = pEls.map(e => e.querySelector('.hit') || e), tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), slab: e.querySelector('.slab') }));
 let at = 0;
 
 const CROWD = [['frostqueen', 74, 90, 104], ['pirate', 20, 92, 112], ['bee', 82, 40, 118], ['', 38, 30, 170]]; // outfit, eyes across, eyes above the slab, width. You are in front.
@@ -57,8 +65,14 @@ function dress() {
 const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return true; } return false; };
 /** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(force) {
-  let any = force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; pEls[i].setAttribute('aria-label', `${p.id === 'level' ? '' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
-  if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+  let any = force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; hits[i].setAttribute('aria-label', `${p.id === 'level' ? '' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
+  mineNow(); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+}
+/** The cards and the outfits on their posters are the player's own. Written only when they change. */
+let shown = '';
+function mineNow() {
+  const l = best(), c = closet(), k = [...l, '|', ...c].map(t => t.id || t).join() + cards.wear; if (k === shown) return; shown = k; $('[data-hand]').innerHTML = hand();
+  $('[data-suit]').innerHTML = `<img src="fit/${c[0]?.id || 'none'}.webp" alt="" loading="lazy">`; $('[data-heads]').innerHTML = c.length > 1 ? c.slice(0, c.length > 5 ? 4 : 5).map(t => `<i style="--c:${INK(t.ink)}"><img src="fit/${t.id}-${t.world ? 'w' : 'h'}.webp" alt="" loading="lazy"></i>`).join('') + (c.length > 5 ? `<i class="n">+${c.length - 4}</i>` : '') : '';
 }
 let stale = true;
 function room() { // the slab is as high as the longest note needs, so it never jumps while swiping
@@ -67,13 +81,14 @@ function room() { // the slab is as high as the longest note needs, so it never 
 // What a poster or a button opens is asked for once the poster lies still in front, or while the finger is still down, in case it isn't here yet:
 // on a slow line that is all a player waits for.
 const NEEDS = { daily: 'menus', cards: 'shop', outfits: 'wardrobe', friends: 'social' }, ask = m => { ui.lazy(m).catch(() => { }); }, early = (e, m) => m && e.addEventListener('pointerdown', () => ask(m), { passive: true });
-function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); pEls[k].tabIndex = k === i ? 0 : -1; }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === 2) E.stockRush(); clearTimeout(spot.t); spot.t = NEEDS[POSTERS[i].id] && setTimeout(() => ask(NEEDS[POSTERS[i].id]), 250); }
+function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); hits[k].tabIndex = k === i ? 0 : -1; pEls[k].querySelectorAll('.twin button').forEach(b => { b.tabIndex = k === i ? 0 : -1; }); }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === 2) E.stockRush(); clearTimeout(spot.t); spot.t = NEEDS[POSTERS[i].id] && setTimeout(() => ask(NEEDS[POSTERS[i].id]), 250); }
 { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }), look = on => pEls.forEach(e => on ? io.observe(e) : io.unobserve(e)); look(true); onShow((id, was) => { if (id === 'home' || was === 'home') look(id === 'home'); }); } // not while a board is up: it costs a little in every frame
 const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
 
 pEls.forEach((e, i) => early(e, NEEDS[POSTERS[i].id])); tabs.forEach((e, i) => early(e, NEEDS[POSTERS[i].id]));
 let busy = -1; // two quick taps open one board
-pEls.forEach((e, i) => { e.onclick = async () => { if (busy === i || pet.busy()) return; busy = i; feel('light', 1); try { await POSTERS[i].go(); } finally { if (busy === i) busy = -1; } }; });
+pEls.forEach((e, i) => e.querySelectorAll('.twin button').forEach((b, k) => { b.onclick = () => { feel('light', 1); POSTERS[i].duo[k][1](); }; }));
+hits.forEach((e, i) => { e.onclick = async () => { if (busy === i || pet.busy()) return; busy = i; feel('light', 1); try { await POSTERS[i].go(); } finally { if (busy === i) busy = -1; } }; });
 tabs.forEach((t, i) => { t.onclick = () => { feel('selection', 1); if (Math.abs(i - at) > 1 && !calm.matches) { ui.wipe(INK(POSTERS[at].ink), () => slide(i)); spot(i); } else slide(i, true); }; });
 index.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = tabs.indexOf(document.activeElement); if (d && tabs[i + d]) { e.preventDefault(); tabs[i + d].focus(); tabs[i + d].click(); } });
 
@@ -91,7 +106,7 @@ export const pet = (() => {
   function tick() { if (document.hidden || !p?.on) return stop(); joy += 380; heart(p.x, p.y); feel('selection'); if (joy > 5000 && !sang) { sang = true; audio.play('meow'); lean(['0 0', '0 -3%', '0 -3%', '0 0']); } }
   function stop() { clearTimeout(hold); clearInterval(timer); if (p?.on) { ended = performance.now(); audio.purr(0); pEls.forEach(e => e.classList.remove('petted')); } p = null; }
   pager.addEventListener('pointerdown', e => {
-    stop(); const el = e.target.closest('.poster'), i = pEls.indexOf(el); if (e.button || ![0, 1, 4].includes(i)) return; const r = app.getBoundingClientRect(), top = el.querySelector('.fit').getBoundingClientRect().bottom, slab = bits[i].slab.getBoundingClientRect();
+    stop(); const el = e.target.closest('.poster'), i = pEls.indexOf(el); if (e.button || ![0, 1, 4].includes(i) || e.target.closest('.twin')) return; const r = app.getBoundingClientRect(), top = el.querySelector('.fit').getBoundingClientRect().bottom, slab = bits[i].slab.getBoundingClientRect();
     if (e.clientY < top || (land.matches ? e.clientX > slab.left : e.clientY > slab.top)) return; p = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, y0: e.clientY, l: r.left, t: r.top }; hold = setTimeout(begin, 320);
   });
   pager.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; p.x = e.clientX - p.l; p.y = e.clientY - p.t; if (!p.on && Math.abs(e.clientY - p.y0) > 14) begin(); }, { passive: true });

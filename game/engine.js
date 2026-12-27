@@ -8,7 +8,7 @@ import { freshPurse } from './purse.js';
 import { DAILY } from './packs.js';
 import { isHard } from './hard.js';
 
-const VERSION = '2.7.2'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.8.1'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */

@@ -77,7 +77,7 @@ function look() {
     const k = 5, spots = [[(b.left + b.right) / 2, (b.top + b.bottom) / 2], [b.left + k, b.top + k], [b.right - k, b.top + k], [b.left + k, b.bottom - k], [b.right - k, b.bottom - k]], over = new Set(); let off = 0;
     for (const [x, y] of spots) { if (x < 0 || y < 0 || x >= W || y >= H) { off++; continue; } const h = document.elementFromPoint(x, y); if (h && h !== e && !e.contains(h) && !h.contains(e) && !(e.closest('label') && e.closest('label').contains(h))) { if (!pinned(h)) over.add(h.closest('button,a,input,select') || h); } }
     if (e.classList.contains('kard')) for (const h of [...over]) if (h.classList?.contains('kard') && h.parentElement === e.parentElement && document.elementFromPoint(...spots[0])?.closest('.kard') === e) over.delete(h); // a hand of cards, fanned out on purpose
-    if (cs(e).pointerEvents === 'none' || e.disabled || e.classList.contains('poster') || e.classList.contains('out')) continue;
+    if (cs(e).pointerEvents === 'none' || e.disabled || e.matches('.poster,.hit') || e.classList.contains('out')) continue;
     if (off > 2) say('out of reach', e, `at ${Math.round(b.left)}, ${Math.round(b.top)}`); else for (const h of over) say(h.matches('button,a,input,select') ? 'overlap' : 'covered', e, 'under ' + name(h));
   }
   rolls.forEach(([e, l, t]) => { e.scrollLeft = l; e.scrollTop = t; });

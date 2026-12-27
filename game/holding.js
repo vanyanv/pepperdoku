@@ -29,6 +29,8 @@ export function createCollection({ list, state, today, saveNow, changed = () => 
     get today() { return bowl(S(), today()).treats; },
     /** The day in full: { treats, most, boards, daily, dailies, toGo }. toGo: dailies until the next 60 on top. */
     get day() { return bowl(S(), today()); }, get dailies() { return bowl(S(), today()).dailies; },
+    /** Everything found, by id, in the order it was found. */
+    get order() { return Object.keys(is().own); },
     /** How many of a thing were found. */
     own: has,
     /** "free": opens with a free pack. "yes": for treats. "empty": too few treats. "wait": the server has to send more seeds first, which only happens after 20 packs or more without a connection. "closed": out of season. */
