@@ -86,8 +86,8 @@ try {
   await p.reload(); ok(await home(p), 'the first poster shows'); ok(await letters(p), 'in the right letters'); await shot(p, 'offline-home');
   await poster(p, 0); ok(await playing(p) && await solve(p), 'a level starts and can be solved'); await back(p);
   const [on2, gen2] = await endless(p); ok(on2 && gen2?.sent >= 1 && !gen2.failed, 'endless still comes from its worker'); ok(await audioDone(p), 'the audio worker still runs'); await back(p);
-  if (shop) { // the first pack is one a new player can pay for
-    await poster(p, 3); await at(p, 'packs'); await wait(500); const can = await p.locator('#packs .acts button').first().getAttribute('aria-disabled') == null; await shot(p, 'offline-pack');
+  if (shop) { // the grid first; the first pack on it is one a new player can pay for
+    await poster(p, 3); await at(p, 'packs'); await wait(500); await p.locator('.pick [data-p]').first().click(); await wait(700); const can = await p.locator('#packs .acts button').first().getAttribute('aria-disabled') == null; await shot(p, 'offline-pack');
     if (can) { await p.locator('#packs .acts button').first().click(); await wait(4000); const f = p.frames().find(x => x !== p.mainFrame()); await shot(p, 'offline-open'); ok(f && await f.evaluate(() => !!document.querySelector('canvas') && document.fonts.size > 0), 'a pack comes up to be opened'); } else console.log('        no pack could be opened: the stand-in server deals none'); await p.reload(); await home(p);
   }
   for (const name of ['Settings', 'Levels']) { await menu(p, name); ok(await at(p, name.toLowerCase()), `${name} opens`); await back(p); }

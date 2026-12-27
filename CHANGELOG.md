@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.2.1 (2026-12-27)
+- Smoother on slow phones: the packs, opening one, treats, stars, a single card, outfits that move, and the leaderboard.
+- An opening lowers its sharpness when a phone can't keep up, and gets it back once it can.
+
 ## 2.2.0 (2026-12-27)
 - All packs stand in one grid, by price, with how many of their cards you have. A tap zooms in on one, and "All packs" zooms back out.
 - The X on a pack leads back to the card, album page or outfit you came from.
