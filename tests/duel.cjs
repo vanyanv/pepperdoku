@@ -1,5 +1,5 @@
 // 1v1 in the built game: a race against Pepper, two friends with the real server, and every screen on many sizes.
-// DUEL=1 OUT=/tmp/v node site/build.mjs && node tests/duel.cjs /tmp/v     ONLY=practice,friends,again,sizes runs some of it. SHOTS=folder keeps pictures.
+// OUT=/tmp/v node site/build.mjs && node tests/duel.cjs /tmp/v     ONLY=practice,friends,again,sizes runs some of it. SHOTS=folder keeps pictures.
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process'), { chromium } = require('playwright'), PORT = +process.env.PORT || 8170, AT = `http://localhost:${PORT}/`, ONLY = process.env.ONLY?.split(','), D = process.env.SHOTS; if (D) fs.mkdirSync(D, { recursive: true });
 let fails = 0, n = 0; const nap = ms => new Promise(r => setTimeout(r, ms)), ok = (t, c, x = '') => { n++; if (!c) fails++; if (!c || process.env.LOUD) console.log(c ? 'ok  ' : 'FAIL', t, c ? '' : JSON.stringify(x)); };
 const post = (p, b, c) => fetch(AT + 'api/' + p, { method: 'POST', headers: { ...(c && { cookie: c }) }, body: JSON.stringify(b) });

@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.6.0 (2026-12-27)
+- 1v1: race a friend on the same board at the same moment, best of three. Whoever asks picks the size and how hard it is, and everybody keeps their own board style. A wrong guess stops you for 5 seconds. The winner gets 5 treats, inside the daily limit.
+- Practice against Pepper in three moods, without an account.
+- "No 1v1s today" keeps the asks away for a day.
+
 ## 2.5.0 (2026-12-27)
 - Pepper announces 1v1 races between friends: a screen of its own that shows once, and a line under News. The races themselves come later.
 
