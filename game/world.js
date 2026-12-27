@@ -166,6 +166,7 @@ b=1.-(1.-clamp(b,0.,1.))*(1.-clamp(au*1.15,0.,1.));b=b*(1.-f.a)+f.rgb;vec4 n=nea
 /** In the wardrobe: only light on top of her picture. The poster behind her keeps its ink. */
 const POSTER = (t, o) => `${HEAD}${SHAPES}vec4 her(vec2 u){return texture2D(F,(u*vec2(1000.,1333.)-vec2(56.,-4.))/vec2(918.,1154.));}${outfit(t)}${AURA(o)}
 void main(){vec2 u=(cc0*vec2(918.,1154.)+vec2(56.,-4.))/vec2(1000.,1333.);vec4 f=her(u);vec3 c=f.a>0.?max(cloth(u,f)-f.rgb,0.):vec3(0.);float e=smoothstep(0.,.06,min(min(cc0.x,1.-cc0.x),min(cc0.y,1.-cc0.y)));
+vec2 y0=(cc0*vec2(500.,629.)-vec2(200.,236.))/vec2(46.,38.),y1=(cc0*vec2(500.,629.)-vec2(286.,242.))/vec2(48.,38.);c*=smoothstep(.75,1.,min(dot(y0,y0),dot(y1,y1))); // not on her eyes: they move, and they are no gold (alive.js)
 vec4 r=vec4(c,0.);${o > 1 ? 'float ag=aura(u,f.a)*e;r+=vec4(halo(u)*ag,ag*.75)*.8;' : ''}${o > 3 ? 'float m=f.a<1.?mots(u*vec2(.75,1.),11.,.07,.05,.07)*(1.-f.a)*e:0.;r+=vec4((halo(u)*.5+.5)*m,m);' : ''}
 gl_FragColor=min(r,1.);}`;
 
