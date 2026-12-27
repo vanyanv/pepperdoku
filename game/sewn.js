@@ -27,7 +27,7 @@ new MutationObserver(ahead).observe($('#art'), { childList: true }); ahead();
 /** The quilt is sewn together: every patch drops into place, under the marks that are already there. A finger on the board ends it at once.
     quick: between two boards of a rush, where it is done as soon as the wipe is gone. */
 export function sew(wait = 0, quick) {
-  sewing?.(0); if (!moves.on || !E.G) return; spot = null; const board = $('#board'), n = E.G.n, W = board.clientWidth, { L, N, thin, thick } = cut(n), c = cloth(W), g = c.getContext('2d'); spread = null; $('#art').after(c);
+  sewing?.(0); if (!moves.on || !E.G || E.G.won || flight) return; /* somebody was quicker */ spot = null; const board = $('#board'), n = E.G.n, W = board.clientWidth, { L, N, thin, thick } = cut(n), c = cloth(W), g = c.getContext('2d'); spread = null; $('#art').after(c);
   const ground = getComputedStyle(board).backgroundColor, t0 = performance.now() + wait, over = quick ? 80 : 120, ms = quick ? 170 : 260, s = c.width / N, lines = $('#lines').animate([{ opacity: 0 }, { opacity: 0 }], { duration: 3000 }); let raf = 0; // the pieces bring their own lines
   const done = sewing = (fade = 160) => { sewing = null; cancelAnimationFrame(raf); lines.cancel(); if (!fade) return c.remove(); c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: 'forwards' }); later(() => c.remove(), fade + 20); };
   const sp = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.exp(-6.2 * k) * Math.cos(9.5 * k);
@@ -55,7 +55,7 @@ let flight = null;
 function settle() { const f = flight; flight = null; if (!f) return; f.an.cancel(); f.hid?.cancel(); }
 /** The mark that just landed. */
 export function land(i, pepper, pop, at) {
-  settle(); const s = E.G, was = s.st[i]; look(i);
+  sewing?.(0); settle(); const s = E.G, was = s.st[i]; look(i);
   const fly = (an, hid) => { const f = flight = { i, was, an, hid }; an.onfinish = () => { if (flight === f) flight = null; }; return an; };
   if (!pepper) { if (was === 1) threads([i]); return fly(pop.animate([{ transform: `${at} scale(1.7) rotate(-28deg)`, opacity: 1 }, { transform: `${at} scale(1)`, opacity: 1 }], { duration: 260, easing: BOUNCY })); }
   const n = s.n, rings = ripple(i, s);
