@@ -58,32 +58,33 @@ export function land(i, pepper, pop, at) {
   sewing?.(0); settle(); const s = E.G, was = s.st[i]; look(i);
   const fly = (an, hid) => { const f = flight = { i, was, an, hid }; an.onfinish = () => { if (flight === f) flight = null; }; return an; };
   if (!pepper) { if (was === 1) threads([i]); return fly(pop.animate([{ transform: `${at} scale(1.7) rotate(-28deg)`, opacity: 1 }, { transform: `${at} scale(1)`, opacity: 1 }], { duration: 260, easing: BOUNCY })); }
-  const n = s.n, rings = ripple(i, s);
+  const n = s.n, light = ripple(i, s);
   later(() => { if (!here(s) || s.st[i] !== 2) return; again($('#play .spot'), [{ translate: '0 0', easing: 'ease-out' }, { translate: '0 5px', offset: .13, easing: 'ease-out' }, { translate: '0 -2px', offset: .27, easing: 'ease-out' }, { translate: '0 0', offset: .4 }, { translate: '0 0' }], ALL, 'linear');
-    rings(); spray(i, n);
+    light(); spray(i, n);
     if (!s.won) { body([{ translate: '0 0', scale: '1 1' }, { translate: '0 3%', scale: '1.04 .95', offset: .18 }, { translate: '0 -5%', scale: '.97 1.05', offset: .5 }, { translate: '0 1%', scale: '1.02 .98', offset: .8 }, { translate: '0 0', scale: '1 1' }], ALL); rig.squeeze(300); rig.flick(.14); } again($('#found'), [{ scale: '1.18 1.14' }, { scale: '1' }], 420, BOUNCY);
   }, 125);
   const hid = $('#cells').children[i / n | 0]?.children[i % n].animate([{ opacity: 0 }, { opacity: 0 }], { duration: ALL + 110 });
   return fly(pop.animate([{ transform: `${at} translateY(-150%) scale(1.5,1.7) rotate(-9deg)`, opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `${at} translateY(8%) scale(1.42,.66)`, opacity: 1, offset: 0.206, easing: 'ease-out' }, { transform: `${at} translateY(-13%) scale(.9,1.2)`, opacity: 1, offset: 0.378, easing: 'ease-in-out' }, { transform: `${at} translateY(2%) scale(1.08,.94)`, opacity: 1, offset: 0.537 }, { transform: at, opacity: 1, offset: 0.688 }, { transform: at, opacity: 1 }], { duration: ALL + 125 }), hid);
 }
 /** Spare things that lie on the board, made at the first use and used again. They are drawn at most once a time, and the browser moves them by itself. */
-const spare = {}; const some = (name, many, tag = 'i') => spare[name] ??= Array.from({ length: many }, () => { const e = document.createElement(tag); e.className = name; $('#pop').before(e); return e; });
+const spare = {}; const some = (name, many) => spare[name] ??= Array.from({ length: many }, () => { const e = document.createElement('i'); e.className = name; $('#pop').before(e); return e; });
 const going = new Map, run = (e, frames, o) => { going.get(e)?.cancel(); going.set(e, e.animate(frames, o)); }; // remembered here: asking an element for its animations makes the browser work out the style of the whole page, once for every stitch
-/** What she rules out lights up, from her outwards: three rings. Each is drawn once, in a moment of its own while she is still in the air, and what this gives back sets them off.
-    Two sets, so the rings of the Pepper before can fade in peace. */
-let set = 0; function ripple(i, s) {
-  const n = s.n, x = i % n, y = i / n | 0, S = 32, l = some('ring', 6, 'canvas').slice(set, set + 3); set = 3 - set;
-  l.forEach((c, k) => later(() => {
-    if (!here(s) || s.st[i] !== 2) return; const g = c.getContext('2d'), soft = new Path2D, full = new Path2D; if (c.width !== n * S) c.width = c.height = n * S; else g.clearRect(0, 0, n * S, n * S); g.fillStyle = '#fff';
-    for (let j = 0; j < n * n; j++) { const X = j % n, Y = j / n | 0, d = Math.hypot(X - x, Y - y); if (j === i || s.st[j] === 2 || (d < 2.3 ? 0 : d < 4.3 ? 1 : 2) !== k) continue; const ruled = X === x || Y === y || s.r[j] === s.r[i]; if (!ruled && k) continue; (ruled ? full : soft).roundRect((X + .08) * S, (Y + .08) * S, S * .84, S * .84, S * .16); } g.globalAlpha = .72; g.fill(full); g.globalAlpha = .34; g.fill(soft);
-    c.style.transformOrigin = `${(x + .5) / n * 100}% ${(y + .5) / n * 100}%`;
-  }, k * 16));
+/** What she rules out lights up, from her outwards: three rings. They are drawn while she is still in the air, and what this gives back sets them off. Two sets, so the rings of the Pepper before can fade in peace.
+    Drawings and not canvases: a canvas that was used once is handed over again with every picture of the page, so after the first Pepper every later move took longer. */
+let set = 0; const SQ = 'h.52a.16.16 0 0 1 .16.16v.52a.16.16 0 0 1-.16.16h-.52a.16.16 0 0 1-.16-.16v-.52a.16.16 0 0 1 .16-.16z'; // a round square, in squares
+const rings = () => spare.ring ?? some('ring', 6).map(e => { e.innerHTML = '<svg><path fill-opacity=".72"/><path fill-opacity=".34"/></svg>'; return e; });
+function ripple(i, s) {
+  const n = s.n, x = i % n, y = i / n | 0, l = rings().slice(set, set + 3); set = 3 - set;
+  later(() => {
+    if (!here(s) || s.st[i] !== 2) return; const d = ['', '', '', '', '', '']; for (let j = 0; j < n * n; j++) { const X = j % n, Y = j / n | 0, far = Math.hypot(X - x, Y - y), k = far < 2.3 ? 0 : far < 4.3 ? 1 : 2, ruled = X === x || Y === y || s.r[j] === s.r[i]; if (j !== i && s.st[j] !== 2 && (ruled || !k)) d[k * 2 + !ruled] += `M${X + .24} ${Y + .08}${SQ}`; }
+    l.forEach((e, k) => { const g = e.firstChild; g.setAttribute('viewBox', `0 0 ${n} ${n}`); g.children[0].setAttribute('d', d[k * 2]); g.children[1].setAttribute('d', d[k * 2 + 1]); e.style.transformOrigin = `${(x + .5) / n * 100}% ${(y + .5) / n * 100}%`; });
+  }, 16);
   return () => l.forEach((c, k) => { const at = ms => (k * 75 + ms) / ALL; run(c, [{ opacity: 0, transform: 'scale(.82)' }, ...k ? [{ opacity: 0, transform: 'scale(.82)', offset: at(0) }] : [], { opacity: 1, transform: 'scale(1)', offset: at(96) }, { opacity: 0, transform: 'scale(1)', offset: at(320) }, { opacity: 0, transform: 'scale(1)' }], { duration: ALL }); });
 }
 /** Crumbs of light where she lands. */
 function spray(i, n) { some('crumb', 9).forEach((e, k) => { const a = (k + rnd(-.3, .3)) / 9 * 6.283, r = 115 * rnd(.6, 1.1), at = (o, z, q) => `translate(${i % n * 100 + Math.cos(a) * r * o}%,${(i / n | 0) * 100 + 30 + Math.sin(a) * r * o}%) scale(${z}) rotate(${q}deg)`, z = rnd(.7, 1.25), q = rnd(-280, 280); run(e, [{ transform: at(0, .1, 0), opacity: 1 }, { transform: at(.6, z, q * .3), opacity: 1, offset: .21 }, { transform: at(.95, z, q * .7), opacity: 1, offset: .55 }, { transform: at(1, .05, q), opacity: 1, offset: .84 }, { transform: at(1, .01, q), opacity: 0 }], { duration: ALL, easing: 'linear' }); }); }
-/** Loose threads where stitches go in. A finger that slides over the whole board costs no drawing. */
-let turn = 0; function threads(list) { const n = E.G.n, l = some('loose', 16); list.slice(-16).forEach((i, k) => { const at = `translate(${i % n * 100}%,${(i / n | 0) * 100}%)`; run(l[turn++ % 16], [{ transform: `${at} scale(.62)`, opacity: 1 }, { transform: `${at} scale(1.05)`, opacity: .4, offset: .62 }, { transform: `${at} scale(1.12)`, opacity: 0 }], { duration: 230, delay: k * 14, easing: 'ease-out' }); }); }
+/** Loose threads where stitches go in. A finger that slides over the whole board costs no drawing. They end together, and with the mark that lands. */
+let turn = 0; function threads(list) { const n = E.G.n, l = some('loose', 16); list.slice(-16).forEach((i, k) => { const at = `translate(${i % n * 100}%,${(i / n | 0) * 100}%)`; const ms = list.length > 2 ? 460 : 260, o = q => (k * 14 + q) / ms, small = `${at} scale(.62)`, big = `${at} scale(1.12)`; run(l[turn++ % 16], [...k ? [{ transform: small, opacity: 0 }, { transform: small, opacity: 0, offset: o(0) }] : [], { transform: small, opacity: 1, offset: o(0), easing: 'ease-out' }, { transform: `${at} scale(1.05)`, opacity: .4, offset: o(110) }, { transform: big, opacity: 0, offset: o(230) }, { transform: big, opacity: 0 }], { duration: ms }); }); }
 /** Nothing of the last board stays on the next one. */
 const sweep = () => { settle(); going.forEach(a => a.cancel()); going.clear(); };
 E.on('cells', ({ list, why }) => {
@@ -94,7 +95,12 @@ E.on('cells', ({ list, why }) => {
 E.on('start', () => { spot = null; sweep(); waves.forEach(a => a.cancel()); waves = []; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); sew(0, true); } });
 E.on('quit', () => { sewing?.(0); sweep(); });
 E.on('slip', i => { if (!here(E.G)) return; const g = E.G; again($('#play .spot'), [0, -9, 8, -6, 4, -2, 0].map(x => ({ translate: `${x}px 0` })), 300, 'linear'); rig.squeeze(420); rig.flick(-.2); body([{ rotate: '0deg' }, { rotate: '-3deg', translate: '-2% 4%' }, { rotate: '2.4deg', translate: '2% 4%' }, { rotate: '-1.4deg', translate: '0 3%' }, { rotate: '0deg', translate: '0 0' }], 520, '50% 70%');
-  later(() => { const h = here(g) && $$('#lives svg')[Math.max(0, g.treats)]; if (!h) return; const r = box(h), red = /tomato|ff5a36/.test($('#play').style.getPropertyValue('--ink')) ? '#fff' : '#ff5a36'; for (const s of [-1, 1]) fx.add(760, (g, k) => { g.translate(r.cx + s * 26 * k, r.cy - 34 * k + 170 * k * k); g.rotate(s * .8 * k); g.globalAlpha = k > .8 ? (1 - k) * 5 : 1; const z = r.w / 28 * 1.35; g.scale(z, z); g.translate(-14, -14); g.beginPath(); if (s < 0) { g.moveTo(-2, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(-2, 30); } else { g.moveTo(30, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(30, 30); } g.clip(); g.fillStyle = red; g.strokeStyle = '#0f0d0e'; g.lineWidth = 3; g.fill(HEART); g.stroke(HEART); }); }, 20); });
+  later(() => { const h = here(g) && $$('#lives svg')[Math.max(0, g.treats)]; if (h) torn(box(h), /tomato|ff5a36/.test($('#play').style.getPropertyValue('--ink')) ? '#fff' : '#ff5a36'); }, 20); });
+/** The lost heart falls down in two halves. */
+function torn(r, color) { halves().forEach((e, k) => { const s = k ? 1 : -1; e.style.color = color; run(e, Array.from({ length: 11 }, (_, i) => { const k = i / 10; return { transform: `translate(${r.cx - 16 + s * 26 * k}px,${r.cy - 16 - 34 * k + 170 * k * k}px) rotate(${s * .8 * k}rad) scale(${r.w / 28 * 1.35})`, opacity: Math.min(1, (1 - k) * 5) }; }), { duration: 760 }); }); }
+const halves = () => spare.half ??= ['0 0,50% 0,40.6% 34.4%,59.4% 50%,43.8% 68.8%,50% 100%,0 100%', '100% 0,50% 0,40.6% 34.4%,59.4% 50%,43.8% 68.8%,50% 100%,100% 100%'].map(cut => { const e = document.createElement('i'); e.className = 'half'; e.innerHTML = ui.HEART.replace('28 28"', '28 28" overflow="visible"'); e.style.clipPath = `polygon(${cut})`; $('#play').append(e); return e; });
+/** All of these are made while the board lies still: the first cross, or the first Pepper, would have to wait for them. */
+let stock = 0; E.on('start', () => { clearTimeout(stock); stock = later(() => quiet(() => { if (!here(E.G) || flight || sewing) return; rings(); some('crumb', 9); some('loose', 16); halves(); cell(0); }), 1000); });
 /** The heads on the board aren't stickers: now and then one of them moves. */
 setInterval(() => { if (!moves.on || ui.cur.id !== 'play' || document.hidden || !E.G || E.over || flight || !$('#sheet').hidden) return; const l = $$('#cells .c.p'); if (l.length) waves = [go(l[Math.random() * l.length | 0], [{ transform: 'none' }, { transform: 'translateY(-7%) rotate(-7deg)' }, { transform: 'translateY(-7%) rotate(7deg)' }, { transform: 'none' }], 620, 'ease-in-out')]; }, 1700);
 let waves = []; // what moves on the squares themselves: they are used again for the next board
