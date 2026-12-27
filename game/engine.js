@@ -220,7 +220,7 @@ function start(mode, id, own, from) {
 const word = ev => ev.map(([i, v]) => i.toString(36).padStart(2, '0') + v).join('');
 function steps(s, m) {
   if (typeof s !== 'string' || !s) return []; const out = s.split(' ').map(w => (w.match(/.{1,3}/g) || []).map(q => [parseInt(q.slice(0, 2), 36), +q[2], 0]));
-  return out.every(ev => ev.length && ev.every(([i, v]) => i < m && (v === 0 || v === CROSS || v === MAYBE))) ? out : []; // damaged: the board stays, only Undo starts over
+  return out.every(ev => ev.length && ev.every(([i, v]) => i >= 0 && i < m && (v === 0 || v === CROSS || v === MAYBE))) ? out : []; // damaged: the board stays, only Undo starts over
 }
 function stash() {
   if (!G || G.mode === 'x') return; const key = G.slot, gone = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };

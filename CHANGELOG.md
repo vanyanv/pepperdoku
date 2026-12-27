@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.6.0 (not released yet)
+## 2.6.0 (2026-12-27)
 - Hard levels say so: on the home screen, in the list of levels and on the board. About one level in five is hard, and it pays 3 extra treats, within the 60 a day.
 - The first wrong guess takes a fifth of a level's points instead of half. Each one after that halves them, as before. Hints, Find Pepper and the daily cost what they did.
 - The rule that two Peppers never touch is on the board at the start of a level, in turn with the one about rows, columns and patches.
