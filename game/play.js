@@ -85,13 +85,14 @@ export function open(g = E.G) {
   if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
   wide(true); ui.closeSheet(); play.style.setProperty('--ink', INK(ground())); squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0;
   dressed(); warm(ui.headOf()); wait(() => warm(winner()), 900);
-  board.setAttribute('aria-label', `Board, ${n} by ${n}`); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing() && !racing(); timeEl.classList.remove('hurry');
-  hintbar(false); setMode('cross'); lives(); found(); tools(); time(true); ui.setBack('play', pause);
+  board.setAttribute('aria-label', `Board, ${n} by ${n}`); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing(); timeEl.classList.remove('hurry');
+  hintbar(false); setMode(modes.some(b => b.dataset.m === G.tool) ? G.tool : 'cross'); clearTimeout(asideT); spoken.textContent = ''; lives(); found(); tools(); time(true); ui.setBack('play', pause);
   if (again) { if (rushing()) ui.wipe(inkWas || INK('marigold'), () => { }); } else ui.show('play');
   if (ready && !app.classList.contains('field')) ui.after(() => { if (G === g) measure(); }); else measure(); // laid out ahead of time: where it is was read then, and is only read again once the first picture is there
   const blank = !G.st.some(Boolean);
-  if (G.mode === 'j' && G.id === 0 && S().stars[0] == null && G.found === 0) coach(blank ? 1 : 2);
-  else if (racing()) duel.word(); else say(E.R?.n ? 'Next one. Go!' : G.found ? left() : S().lvl < 3 ? 'Tap or slide to cross. Double tap to place Pepper.' : 'One Pepper in each row, column and patch.');
+  if (G.mode === 'j' && G.id === 0 && S().stars[0] == null && G.found === 0) { setMode('cross'); coach(blank ? 1 : 2); }
+  else if (racing()) duel.word(); else if (mode === 'pepper') say('Pepper is still on. A tap places her.');
+  else say(E.R?.n ? 'Next one. Go!' : G.found ? left() : S().lvl < 3 ? 'Tap or slide to cross. Double tap to place Pepper.' : 'One Pepper in each row, column and patch.');
 }
 /** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
@@ -118,6 +119,8 @@ function lives(hit) {
   livesEl.innerHTML = Array.from({ length: all }, (_, i) => ui.HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`)).join(''); livesEl.setAttribute('aria-label', `${k} ${k === 1 ? 'life' : 'lives'} left`);
 }
 const setMode = m => { mode = m; for (const b of modes) { const on = String(b.dataset.m === m); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); } };
+/** The tool stays with the board, so it is still in hand after a visit to Home. */
+const keepMode = () => { if (G && G === E.G) { G.tool = mode; E.save(); } };
 const undoB = $('#undo'), helpers = [['hints', $('#hint'), 'Hint'], ['finds', $('#find'), 'Find Pepper']].map(([k, b, t]) => ({ k, b, t, c: b.querySelector('b'), s: b.querySelector('small'), was: '' }));
 function tools() {
   if (!G) return; undoB.setAttribute('aria-disabled', !E.canUndo);
@@ -175,7 +178,7 @@ function mark(list, v, what) {
   if (held()) return; if (lesson) { if (list.length !== 1 || list[0] !== aim) return; if (lesson === 2) return say('Once more, a little faster. Or hold it until she shows up.', true); what = CROSS; v = true; }
   for (const i of list) (what === MAYBE ? E.maybe : E.cross).call(E, i, v);
 }
-function place(i, tapped) { if (held() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped); }
+function place(i, tapped, meant) { if (held() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped, meant); }
 /** What a tap on square i means now: true to set, false to clear, null for nothing. */
 const wish = (i, what) => { const st = G.st[i]; return st === PEPPER || G.bad[i] ? null : st !== what; };
 
@@ -194,7 +197,7 @@ function zoom(i, x, y, kind) {
 }
 function letGo() { if (!hand) return; clearTimeout(hand.timer); clearTimeout(hand.peek); hand = null; press.style.visibility = 'hidden'; lensOff(); }
 /** The finger lifts, or the next one lands before it does: what it was about to do happens now. */
-function finish() { const h = hand; letGo(); if (!h || h.at < 0 || over()) return; if (h.held || h.mode === 'pepper') place(h.at); else if (!h.drawn && h.v !== null) mark([h.at], h.v, h.what); }
+function finish() { const h = hand; letGo(); if (!h || h.at < 0 || over()) return; if (h.held || h.mode === 'pepper') place(h.at, false, h.held); else if (!h.drawn && h.v !== null) mark([h.at], h.v, h.what); }
 function draw(i) { // the finger drags across square i
   const st = G.st[i]; if (st === PEPPER || G.bad[i]) return; if (hand.v ? hand.what === CROSS ? st === CROSS : st !== EMPTY : st !== hand.what) return; mark([i], hand.v, hand.what);
 }
@@ -202,7 +205,7 @@ board.addEventListener('pointerdown', e => {
   if (held() || e.button && e.button !== 2 || now() < readyAt) return; const i = at(e.clientX, e.clientY); if (i < 0) return; touchedAt = now();
   if (e.button === 2) { if (!hand) place(i); return; }
   if (hand) { if (hand.drawn || hand.held) return; finish(); if (over()) return; } // two thumbs tapping fast: neither tap is lost
-  const again = mode === 'cross' && lastTap.i === i && now() - lastTap.t < TWICE; lastTap = { i: again ? -1 : i, t: now() }; if (again) { try { board.setPointerCapture(e.pointerId); } catch { } return place(i, true); } // a double tap places her, and takes back what its first tap did
+  const again = mode === 'cross' && lastTap.i === i && now() - lastTap.t < TWICE; lastTap = { i: again ? -1 : i, t: now() }; if (again) { try { board.setPointerCapture(e.pointerId); } catch { } return place(i, true, true); } // a double tap places her, and takes back what its first tap did
   if (hinting) E.closeHint(); else if (lit && !lesson) plain();
   try { board.setPointerCapture(e.pointerId); } catch { }
   const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0 };
@@ -245,7 +248,7 @@ addEventListener('keydown', e => {
   const clampd = v => Math.max(0, Math.min(n - 1, v));
   if (a) { e.preventDefault(); return focus(on ? clampd(row(cur) + a[1]) * n + clampd(col(cur) + a[0]) : cur); }
   if (on && (k === 'Home' || k === 'End')) { e.preventDefault(); return focus(e.ctrlKey ? k === 'Home' ? 0 : n * n - 1 : row(cur) * n + (k === 'Home' ? 0 : n - 1)); }
-  if (e.repeat) return; if (k === 'z') { e.preventDefault(); return undo(); } if (k === 'h') return hint(); if (k === 'f') return find(); if (k === 'c') return setMode('cross'); if (k === 'p') return setMode(mode === 'maybe' ? 'cross' : 'maybe');
+  if (e.repeat) return; if (k === 'z') { e.preventDefault(); return undo(); } if (k === 'h') return hint(); if (k === 'f') return find(); if (k === 'c' || k === 'p') { setMode(k === 'c' || mode === 'maybe' ? 'cross' : 'maybe'); return keepMode(); }
   if (!on) return; if (k === 'x' || k === ' ') { e.preventDefault(); if (hinting) E.closeHint(); mode === 'pepper' && k === ' ' ? place(cur) : mark([cur], wish(cur, mode === 'maybe' && !lesson ? MAYBE : CROSS), mode === 'maybe' && !lesson ? MAYBE : CROSS); } else if (k === 'Enter') { e.preventDefault(); if (hinting) E.closeHint(); place(cur); }
 });
 
@@ -256,7 +259,7 @@ const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false
 const hint = () => { if (over() || lesson || rushing() || racing()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
 const find = () => { if (over() || lesson || rushing() || racing()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
 const doIt = () => { if (!hinting) return; E.doHint(); };
-modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap or slide to cross. Double tap to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
+modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap or slide to cross. Double tap to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
 play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); tap($('#hint'), hint); tap($('#find'), find);
 $('#doit').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; E.closeHint(); });
 
