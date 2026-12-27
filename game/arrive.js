@@ -33,7 +33,8 @@ function parts(b) {
   const from = `${b.clientWidth * .6}px 0`; inView($$('.line,.wish,.ask,.table li,.pics>*,.fine,.cap,.part-h,.days,.facts dl>div', b), 16).forEach(([e], i) => { const row = e.matches('li') ? e.firstElementChild || e : e; const pic = e.parentNode.matches('.pics'); for (const c of pic || row.matches('button,.line,.ask') ? row.children : [row]) if (!c.querySelector('button')) go(c, [pic ? { scale: '.6' } : { translate: from }, pic ? { scale: '1' } : { translate: '0 0' }], 340, SOFT, 30 + i * 11); });
 }
 /** From the poster to the board: she stays, everything around her changes. Only the first poster has her and the number of the level; from any other one she comes up behind the board. */
-function carry(b) {
+function carry(b, a) {
+  if (ui.wide.matches) ui.refit(a); // on a computer the board is wider than the posters, and the number has just moved with it
   const post = $('.p-level.on'), from = post?.querySelector('.pep'), to = b.querySelector('#watch .pep'), num = post?.querySelector('.fit'), name = $('#name'), p = from && to && box(from), q = p && box(to), f = num && box(num), t = num && box(name); // all reads first
   const an = rise(b, 190); if (p) b.classList.add('coming'); // she comes from outside of her corner
   if (to) rig.mount(to);
@@ -53,7 +54,7 @@ export function enter(b, a, back) {
 }
 /** y and z: how far below their places the screen that leaves and the one that comes are now, 0 to 1. */
 function change(b, a, y, z) {
-  if (b.id === 'play' && a.id === 'home') return carry(b);
+  if (b.id === 'play' && a.id === 'home') return carry(b, a);
   if (b.id === 'play') { sew(120); go($('#watch .pep'), [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 90); return slide(b, a, z); }
   if (b.id === 'one' && pressed?.isConnected && pressed.matches('.kard')) { const r = box(pressed); if (r.w) { queueMicrotask(() => { const k = b.querySelector('.deal .kard'); if (!k) return; const q = box(k); go(k, [{ transform: `translate(${r.cx - q.cx}px,${r.cy - q.cy}px) scale(${r.w / q.w}) rotateY(-180deg)` }, { transform: 'none' }], 520, SOFT); }); return rise(b, 180); } }
   return b.id === 'home' ? fall(b, a, y) : slide(b, a, z);
