@@ -20,6 +20,8 @@ const parts = {
 
   p = await open(two, api('d')); await p.click('#bPlay'); await w(p); await win(p, 2); await p.click('#winHome'); await w(p, 800); ok('she also asks on the way home', await asks(p) && await p.locator('#home.on').count() === 1); await p.keyboard.press('Escape'); await w(p, 400); ok('Escape is a no', !await asks(p) && await p.locator('#home.on').count() === 1); errs(p);
 
+  if (Date.now() < Date.UTC(2027, 0, 2, 8)) { p = await open({ ...two, seen: '1.20.1' }, { ...api('h'), mail: true }); await p.locator('#awcall .a-open').waitFor(); await w(p, 900); await p.click('#awcall .a-open'); await w(p, 1700); await p.click('.a-item'); await w(p, 900); ok('the letter about 10 packs leads to the sign-in', await p.getAttribute('#dMe', 'data-step') === 'email' && await p.isVisible('#dMe')); errs(p); }
+
   p = await open(two); await p.click('#bPlay'); await w(p); await win(p, 2); await p.click('#winNext'); await w(p, 600); ok('without the server she never asks', !await asks(p) && /Level 4/.test(await lvl(p))); errs(p);
   },
   async card(open) {

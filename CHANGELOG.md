@@ -2,6 +2,9 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 1.20.2 (2026-12-26)
+- A letter from Pepper: everyone with an account by the end of January 1 (Pacific time) gets 10 free packs when the new cards come out. She also says so when she asks a new player to join. Both stop by themselves after that day.
+
 ## 1.20.1 (2026-12-26)
 - A letter from Pepper with a sneak peek of what's coming: a new look, a board that is easier to see with styles to pick from, and packs with new cards and outfits. It only shows pictures. Nothing in the game itself changes yet.
 

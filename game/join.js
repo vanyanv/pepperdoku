@@ -1,6 +1,7 @@
 // Pepper asks a player without an account to join: once after level 3, and when a chest held something rare or shiny.
 // "Not now" is always there, and the game goes on either way.
 import { CARDS } from './cards.js';
+import { GIFT_UNTIL } from './news.js';
 
 const LEVELS = 3, RARE = 3; // from this many levels on she asks, and this many rare finds at most, one a day
 
@@ -21,7 +22,7 @@ export function createJoin(g) {
     if (!due() || !can()) return false; J().lvl = true; saveNow(); const n = cards.count(), t = cards.jar();
     const keep = [[`Level ${(S().lvl + 1).toLocaleString('en-US')}`, '#f7b32f'], t && [some(t, 'treat'), '#7ed6a5'], n && [some(n, 'card'), '#f7aecb']].filter(Boolean);
     $('joinKeep').replaceChildren(...keep.map(([text, f], i) => { const b = document.createElement('b'); b.textContent = text; b.style.cssText = `--f:${f};--i:${i}`; return b; }));
-    ask('level', 'Shall I guard these for you?', 'Right now they only live on this device. Join me and I’ll sit on them, so they’re safe if you switch or lose your phone.', 'Yes, guard them', next); return true;
+    ask('level', 'Shall I guard these for you?', 'Right now they only live on this device. Join me and I’ll sit on them, so they’re safe if you switch or lose your phone.' + (Date.now() < GIFT_UNTIL ? ' Join by January 1 and you also get 10 packs of my new cards when they come out.' : ''), 'Yes, guard them', next); return true;
   }
   function card(id) { // id as in the card book, with a * for a shiny one
     if (!can() || today() || J().rare >= RARE) return false; const c = CARDS.find(c => c.id === id.replace('*', '')), shiny = id.endsWith('*'); if (!c) return false; J().rare++; J().day = dayKey(); saveNow();
