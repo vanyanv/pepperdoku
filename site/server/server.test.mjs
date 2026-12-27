@@ -7,6 +7,9 @@ import { inbox, network, nickname } from './shared.js';
 import { board, answer, fits, judge, oddity } from './board.js';
 import { solve } from '../../game/logic.js';
 import { bookOf, earned } from '../../game/cards.js';
+import { chests } from './chests.js';
+import { collection, freePacks, newJar, pay } from '../../game/packs.js';
+import { madeUp } from '../../tests/packs-list.mjs';
 import { pace } from './review.js';
 import { atOnce, inOrder, signs, wayOf } from './signs.js';
 import { colOf } from '../../game/logic.js';
@@ -258,4 +261,24 @@ ok('odd: fast', oddity({ sol: '13024', ms: 4500, log: [[4500, 'p', 1]], total: 4
   for (let i = 0; i < 30; i++) r = await ask({ do: 'ask', name: 'Ann' }, Cat); ok('only so many asks a day', r.s === 429, r); ip = '41.0.3.1'; await as({ do: 'delete' }, Ann); r = await ask({ do: 'friends' }, Ben); ok('a deleted account is gone from every list', !r.friends.some(f => f.name === 'Ann') && (await ask({ do: 'inviter', code })).s === 404, r);
   for (const j of [Ben, Cat, Dan]) await as({ do: 'delete' }, j); ok('and leaves nothing', !(await sql`select 1 from friends`).length);
 }
+// five-card packs
+{ T = Date.parse('2026-12-30T20:00:00Z'); let n = 0; const J = JSON.stringify, list = madeUp(), box = chests({ sql, now: () => T, list }), none = { own: {}, shiny: {}, spent: 0, back: 0 };
+  const ask = async (o, j) => { const r = await b.POST(new Request('http://x/api/board', { method: 'POST', headers: { 'x-forwarded-for': '51.0.0.' + ++n, cookie: j?.c || '' }, body: J(o) })); return { s: r.status, ...await r.json() }; };
+  const join = async (email, key) => { ip = '52.0.0.' + ++n; const j = {}; await acc.POST(new Request('http://x/api/account', { method: 'POST', headers: { 'x-forwarded-for': ip }, body: J({ do: 'code', email }) })); await as({ do: 'enter', email, otp: '123456', key }, j); return j; };
+  const row = async email => (await sql`select p.luck, p.jar, a.save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a using (pid) where a.email = ${email}`)[0], made = (email, at) => sql`update accounts set at = ${at}::timestamptz where email = ${email}`;
+  const stars = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i, 3]));
+  const one = await join('pack1@example.com'); await made('pack1@example.com', '2027-01-02T07:59:00Z'); let g = await ask({ do: 'packs', log: '' }, one);
+  ok('an account from before January 2 has ten free packs', g.ok && g.free === 10 && g.keys.length === 3, g); ok('nothing is settled before the saved game is here', g.ready === false && !('was' in g)); ok('the secret stays here', !/luck/.test(J(g)));
+  await as({ do: 'sync', rev: 0, save: { stars } }, one); g = await ask({ do: 'packs', log: 'AAA' }, one); ok('the treats so far are written down', g.ready && g.was === 315, g);
+  await as({ do: 'sync', rev: 1, save: { stars: { ...stars, ...Object.fromEntries(Array.from({ length: 900 }, (_, i) => [i + 100, 3])) } } }, one); ok('once and for all', (await ask({ do: 'packs', log: '' }, one)).was === 315);
+  const late = await join('pack2@example.com'); await made('pack2@example.com', '2027-01-02T08:00:00Z'); ok('a later account has none', (await ask({ do: 'packs', log: '' }, late)).free === 0);
+  const keys = g.keys.join(' '), jar = newJar(315); for (let d = 1; d < 5; d++) { pay(jar, `2027-01-0${d}`, 'daily'); for (let i = 0; i < 50; i++) pay(jar, `2027-01-0${d}`, 'level', 3); } T = Date.parse('2027-01-04T20:00:00Z');
+  const log = 'A'.repeat(10) + 'eeaab', mine = collection({ list, from: 0, seed: '', keys, log, most: 315 + 4 * 75, free: 10 }); await as({ do: 'sync', rev: 2, save: { stars, jar, packs: { log } } }, one); let a = await row('pack1@example.com');
+  ok('others see the same collection', mine.packs === 15 && J(box.found(a, none)) === J(mine), box.found(a, none));
+  const forged = { was: 9e6, days: Object.fromEntries(Array.from({ length: 300 }, (_, i) => [new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10), [99, 9999, 1]])) }; await as({ do: 'sync', rev: 3, save: { stars, jar: forged, packs: { log: 'e'.repeat(500) } } }, one); a = await row('pack1@example.com');
+  const most = 315 + 8 * 75 + 60, seen = box.found(a, none); ok('a made-up jar buys only what those days can pay', seen.spent - seen.back <= most && seen.packs < 60, [seen.packs, seen.spent, seen.back]); ok('nor do made-up free packs work', box.found({ ...a, save: { ...a.save, packs: { log: 'A'.repeat(99) } } }, none).packs === 10);
+  ok('what the server can believe is the limit', box.found(a, none, 60).spent - box.found(a, none, 60).back <= 60); ok('without an entry there is nothing', box.found({ ...a, jar: null }, none).packs === 0);
+  const key = K('4'), first = await ask({ do: 'packs', key, log: '' }); ok('a guest gets seeds and no free packs', first.ready && first.free === 0 && first.keys.length === 3 && !('was' in first), first); const three = await join('pack3@example.com', key); await made('pack3@example.com', '2027-01-01T08:00:00Z'); ok('they keep them at sign-up, and get the free ones', J((await ask({ do: 'packs', log: '' }, three)).keys) === J(first.keys) && (await ask({ do: 'packs', log: '' }, three)).free === 10);
+  await as({ do: 'sync', rev: 0, save: { stars, jar: { was: 40, days: { '2027-01-03': [3, 9, 1] } }, packs: { log: 'a' } } }, three); g = await ask({ do: 'packs', log: 'a' }, three); ok('a guest who played by the new rules brings their jar', g.was === 40, g); ok('and what they found', box.found(await row('pack3@example.com'), none).packs === 1);
+  await ask({ do: 'packs', key: K('2'), log: '' }); const again = await ask({ do: 'packs', log: 'a' }, await join('pack3@example.com', K('2'))); ok('packs opened on the account stay when a guest signs in to it', J(again.keys) === J(first.keys)); }
 console.log(bad ? 'FAILED ' + bad : 'server: all passed'); process.exit(bad ? 1 : 0);

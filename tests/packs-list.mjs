@@ -1,0 +1,3 @@
+// A made-up list for the tests, with as many things of each kind in each pack as the real one: [regular, rare, super rare, full art, legendary, gold, Baby, -, ultra, mega, then outfits from regular to mega].
+const HOW_MANY = [[12, 8, 6, 9, 4, 3, 4, 0, 0, 0, 1, 1, 0, 1, 1, 0], [4, 3, 0, 0, 1], [3, 2, 2, 2, 1, 1, 2, 0, 0, 0, 2, 0, 1], [13, 8, 0, 0, 3], [0, 0, 4, 7, 0, 4, 0, 0, 11, 2, 3, 5, 5, 4, 3, 1], [6, 6, 0, 5, 1], [0, 0, 0, 17, 9, 0, 0, 0, 9]];
+export const madeUp = () => HOW_MANY.flatMap((c, pack) => c.flatMap((n, kind) => Array.from({ length: n }, (_, i) => ({ id: `p${pack}k${kind}n${i}`, pack, kind }))));

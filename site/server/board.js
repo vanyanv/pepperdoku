@@ -197,6 +197,10 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
       return box.hand(pid, seed, log, own === true);
     },
+    async packs({ pid, log, account }, req) { // seeds for the next five-card packs, free packs, and the treats brought along
+      if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
+      return box.deal(pid, log);
+    },
     ...circle.doing, review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
       const keep = dayKey(Math.floor(now() / DAY) - 1);

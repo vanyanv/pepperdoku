@@ -39,3 +39,5 @@ create index if not exists friends_a on friends (a);
 create index if not exists friends_b on friends (b);
 alter table players add column if not exists friend text unique, add column if not exists shy boolean not null default false; -- shy: only takes requests by link
 -- board_app also needs: grant select, insert, update, delete on friends to board_app;
+-- Five-card packs. jar: { was, from }, the treats an account had when it first met them and that day. Nothing before that day is counted again.
+alter table players add column if not exists jar jsonb;
