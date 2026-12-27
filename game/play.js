@@ -90,7 +90,7 @@ export function open(g = E.G) {
   if (ready && !app.classList.contains('field')) ui.after(() => { if (G === g) measure(); }); else measure(); // laid out ahead of time: where it is was read then, and is only read again once the first picture is there
   const blank = !G.st.some(Boolean);
   if (G.mode === 'j' && G.id === 0 && S().stars[0] == null && G.found === 0) coach(blank ? 1 : 2);
-  else say(E.R?.n ? 'Next one. Go!' : G.found ? left() : S().lvl < 3 ? 'Tap to cross. Hold to place Pepper.' : 'One Pepper in each row, column and patch.');
+  else say(E.R?.n ? 'Next one. Go!' : G.found ? left() : S().lvl < 3 ? 'Tap or slide to cross. Double tap to place Pepper.' : 'One Pepper in each row, column and patch.');
 }
 /** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
@@ -155,22 +155,22 @@ let aim = -1;
 function coach(k) {
   lesson = k; const row0 = [...Array(n).keys()], i = row0.find(home), c = row0.find(k => !home(k) && !G.st[k]);
   if (k === 1) { aim = c; light(j => j === c ? ' tgt gx' : ''); say(`Tap the ${look() === 'c' ? 'white' : 'black'} square to cross it off. Pepper isn’t there.`, true); }
-  else if (k === 2) { aim = i; light(j => j === i ? ' tgt gp' : ''); say('Now hold the white square. That’s where she naps.', true); }
+  else if (k === 2) { aim = i; light(j => j === i ? ' tgt gp' : ''); say('Now tap the white square twice. That’s where she naps.', true); }
   else { lesson = 0; aim = -1; plain(); say(`Found her. One in every row, column and color. ${n - G.found} to go.`, true); }
 }
 
 /* ---------- moves ---------- */
 /** Crosses or pencils squares, or clears them. A drag is one step for Undo. */
 function mark(list, v, what) {
-  if (over()) return; if (lesson) { if (list.length !== 1 || list[0] !== aim) return; if (lesson === 2) return say('Keep your finger down a little longer, then lift. Or choose Pepper below, then tap.', true); what = CROSS; v = true; }
+  if (over()) return; if (lesson) { if (list.length !== 1 || list[0] !== aim) return; if (lesson === 2) return say('Once more, a little faster. Or hold it until she shows up.', true); what = CROSS; v = true; }
   for (const i of list) (what === MAYBE ? E.maybe : E.cross).call(E, i, v);
 }
-function place(i) { if (over() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i); }
+function place(i, tapped) { if (over() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped); }
 /** What a tap on square i means now: true to set, false to clear, null for nothing. */
 const wish = (i, what) => { const st = G.st[i]; return st === PEPPER || G.bad[i] ? null : st !== what; };
 
 /* ---------- fingers and the mouse ---------- */
-const HOLD = 380; let hand = null, touchedAt = -1e4;
+const HOLD = 380, TWICE = 340; let hand = null, touchedAt = -1e4, lastTap = { i: -1, t: 0 };
 const at = (x, y) => { const c = Math.floor((x - geo.x) / geo.w * n), r = Math.floor((y - geo.y) / geo.w * n); return c < 0 || r < 0 || c >= n || r >= n ? -1 : r * n + c; };
 function show(i, kind) { // where the finger is: a white square that follows it, and on big boards a magnifier above it
   if (i < 0 || !G || G.st[i] === PEPPER) { press.style.visibility = 'hidden'; lens.style.visibility = 'hidden'; return; }
@@ -192,28 +192,30 @@ board.addEventListener('pointerdown', e => {
   if (over() || e.button && e.button !== 2 || now() < readyAt) return; const i = at(e.clientX, e.clientY); if (i < 0) return; touchedAt = now();
   if (e.button === 2) { if (!hand) place(i); return; }
   if (hand) { if (hand.drawn || hand.held) return; finish(); if (over()) return; } // two thumbs tapping fast: neither tap is lost
+  const again = mode === 'cross' && lastTap.i === i && now() - lastTap.t < TWICE; lastTap = { i: again ? -1 : i, t: now() }; if (again) { try { board.setPointerCapture(e.pointerId); } catch { } return place(i, true); } // a double tap places her, and takes back what its first tap did
   if (hinting) E.closeHint(); else if (lit && !lesson) plain();
   try { board.setPointerCapture(e.pointerId); } catch { }
   const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0 };
   hand.kind = mode === 'pepper' ? 'gp' : v === null ? '' : v ? what === MAYBE ? 'gm' : 'gx' : 'go'; if (v !== null) show(i, hand.kind);
-  if (mode === 'cross' && v !== null) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; show(h.at, 'gp'); lensOff(); ui.feel('light'); say('Lift to place her. Slide away to cancel.'); }, HOLD);
+  if (mode === 'cross' && v !== null) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say('Lift to place her. Slide away to cancel.'); }, HOLD);
   if (n > 8 && hand.touch) hand.peek = wait(() => { const h = hand; if (h && h.at === i && !h.held) zoom(i, h.x, h.y, h.kind); }, 110); // a quick tap needs no magnifier
   const lean = ((col(i) / (n - 1)) - .5) * 2; if (!calm.matches) watch.style.transform = `translateX(${(lean * 7).toFixed(1)}px) rotate(${(lean * 2.2).toFixed(2)}deg)`;
 });
 const slip = (h, x, y) => Math.hypot(x - h.x0, y - h.y0) < Math.min(10, geo.w / n * .35); // a finger that rolls over an edge is not dragging
 board.addEventListener('pointermove', e => {
   const h = hand; if (!h || e.pointerId !== h.id) return; const all = e.getCoalescedEvents?.(), was = h.at;
+  if (!h.held && !slip(h, e.clientX, e.clientY)) clearTimeout(h.timer); // on the way to a slide, not a guess
   const go = () => { for (const p of all?.length ? all : [e]) {
     if (!hand) return; const steps = Math.max(1, Math.ceil(Math.hypot(p.clientX - h.x, p.clientY - h.y) / (geo.w / n / 2.5))), ox = h.x, oy = h.y; h.x = p.clientX; h.y = p.clientY; if (at(h.x, h.y) === h.at) continue;
     for (let k = 1; k <= steps; k++) { // a fast finger skips squares: walk the line between
       const x = ox + (h.x - ox) * k / steps, y = oy + (h.y - oy) * k / steps, i = at(x, y); if (i === h.at || !h.drawn && slip(h, x, y)) continue;
-      if (h.held) { letGo(); return say(lesson ? 'Now hold the white square. That’s where she naps.' : left()); }
-      if (h.mode === 'pepper' || lesson || h.v === null) { h.at = i; clearTimeout(h.timer); continue; }
+      if (h.held) { letGo(); return say(lesson ? 'Now tap the white square twice. That’s where she naps.' : left()); }
+      if (lesson) { h.at = i; clearTimeout(h.timer); continue; }
       if (i < 0) { if (!h.drawn) { h.at = -1; clearTimeout(h.timer); } continue; }
-      clearTimeout(h.timer); if (!h.drawn) { h.drawn = true; draw(h.first); } h.at = i; draw(i); if (!hand) return;
+      clearTimeout(h.timer); if (!h.drawn) { h.drawn = true; h.mode = 'cross'; h.v ??= true; h.kind = h.v ? h.what === MAYBE ? 'gm' : 'gx' : 'go'; lastTap.i = -1; draw(h.first); } h.at = i; draw(i); if (!hand) return;
     }
   } };
-  if (at(e.clientX, e.clientY) !== was || all?.length > 1) { if (h.mode === 'pepper' || h.held || lesson || h.v === null) go(); else E.stroke(go, h.drawn); }
+  if (at(e.clientX, e.clientY) !== was || all?.length > 1) { if (h.held || lesson) go(); else E.stroke(go, h.drawn); }
   if (!hand || h.at === was) return; show(h.at, h.kind); if (n > 8 && h.touch && h.at >= 0) zoom(h.at, e.clientX, e.clientY, h.drawn ? '' : h.kind); else lensOff();
 });
 board.addEventListener('pointerup', e => { if (hand?.id === e.pointerId) { touchedAt = now(); finish(); } });
@@ -244,7 +246,7 @@ const undo = () => { if (over()) return; plain(); if (slipped) { slipped = false
 const hint = () => { if (over() || lesson || rushing()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
 const find = () => { if (over() || lesson || rushing()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
 const doIt = () => { if (!hinting) return; E.doHint(); };
-modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap to cross. Hold to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs a life.' }[mode]); }));
+modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap or slide to cross. Double tap to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs a life.' }[mode]); }));
 tap(undoB, undo); tap($('#hint'), hint); tap($('#find'), find);
 $('#doit').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; E.closeHint(); });
 
@@ -272,7 +274,7 @@ export function styles(from = closeSheet) {
   all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; redraw(); ui.feel('selection', 1); again('[aria-checked=true]'); }; b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + 4) % 4].click(); } }; });
 }
 const mini = (cs, m) => `<div class="mini" aria-hidden="true">${cs.split('').map((c, i) => `<i class="${{ x: 'x', p: 'p', b: 'b' }[m[i]] || ''}" style="background-color:${{ m: 'var(--marigold)', c: 'var(--cobalt)', p: 'var(--pink)', w: 'var(--paper)', l: 'var(--leaf)' }[c]}"></i>`).join('')}</div>`;
-export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Cross off squares where she can’t be. When one is left, switch to Pepper and tap it, or hold the square. A wrong guess costs one of your three lives. Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
+export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. Tap a square twice to place Pepper, hold it, or switch to Pepper below. A wrong guess costs one of your three lives. Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
 
 /* ---------- what the engine says ---------- */
 let coached = false; // the first lesson has its own words, and the engine's come right after them

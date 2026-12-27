@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.0.1 (2026-12-27)
+- A double tap places Pepper again. It is one step for Undo.
+- Sliding across squares crosses them off in every mode, also when the slide starts on Pepper or after a short wait.
+
 ## 2.0.0 (2026-12-27)
 - The whole game looks new: six posters on the home screen, one swipe apart, and every screen in the same style.
 - A new icon for home screens and browser tabs: Pepper's face on orange.
