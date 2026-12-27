@@ -1,7 +1,7 @@
 // The seven ways a pack opens: a page of its own, in a frame. shop.js sends the cards and shows them again afterwards.
 // It knows nothing about odds or treats. It hears { do: 'warm' | 'hold' | 'open' | 'stop' | 'free' } and says { pack: 'ready' | 'plain' |
 // 'playing' | 'opened' }. Whatever goes wrong in here ends with 'opened', and then shop.js shows the five cards itself.
-import{AURA,HER,SHAPES,VS,outfit}from'../world.js';import{pacer}from'../pace.js';
+import{AURA,HER,SHAPES,VS,lamp,light,outfit}from'../world.js';import{pacer}from'../pace.js';
 {
 const $=i=>document.getElementById(i),R=['Regular','Rare','Super rare','Full art','Legendary','Gold','Secret Baby','Outfit','Ultra rare','Mega rare'],MD=[0,0,1,2,0,3,0,4,5,6],LOOK=[0,1,1,0,2,0,3,0,0,0];
 let calm=false;{const q=matchMedia('(prefers-reduced-motion:reduce)'),f=()=>{calm=q.matches};f();q.addEventListener('change',f)}
@@ -108,9 +108,9 @@ void main(){vec2 c=(cc0-.5)*1.17+.5;vec2 q=vec2(c.x*5./7.,c.y),pc=(c-.5)*vec2(5.
 vec2 a=(c-.5)*vec2(.952,1.)*(md>1.5&&md<2.5||mega?.97:.93)+.5;vec2 ub=a+k*vec2(.026,.022),uf=a-k*vec2(.02,.016);if(out_)uf=(c-vec2(.5,md>3.5?.46:.48))*vec2(.952,1.)*(md>3.5?.8:.865)+vec2(.5,md>3.5?.5:.5)-k*vec2(.03,.026);if(md>1.5&&md<2.5){ub=a+k*vec2(.012,.01);uf=a-k*vec2(.012,.01);}
 if(ultra){ub=a+k*vec2(.034,.028);uf=a-k*vec2(.03,.022);}if(mega)ub=a+k*vec2(.012,.01);if(dep>.5){mk=texture2D(F,a).r;ub=a+k*mix(vec2(.016,.013),vec2(-.007,-.006),mk);}
 #ifdef FIT
-uf=sway(uf);vec4 f=her(uf);f.rgb=cloth(uf,f);float sh=her(uf+vec2(-.012,-.02)-k*.02).a;
+uf=sway(uf);vec4 f=her(uf);if(f.a>0.)f.rgb=cloth(uf,f);float sh=her(uf+vec2(-.012,-.02)-k*.02).a;
 #ifdef PLACE
-vec3 b=place(ub,texture2D(B,bend(ub)).rgb);
+vec3 b=vec3(0.);if(f.a<.999)b=place(ub,texture2D(B,bend(ub)).rgb);
 #else
 vec3 b=texture2D(B,ub).rgb;
 #endif
@@ -175,7 +175,7 @@ function start(){if(G||lost)return!!G;G=cv.getContext('webgl',{alpha:true,premul
 const built=async t=>{const x=G.getExtension('KHR_parallel_shader_compile');for(let i=0;x&&i<200&&!G.getProgramParameter(t.P,x.COMPLETION_STATUS_KHR);i++)await new Promise(r=>setTimeout(r,25))};
 /* true when it can draw. Its places for numbers are looked up once */
 const fine=t=>{if(t.U)return true;if(!G.getProgramParameter(t.P,G.LINK_STATUS)){console.warn(G.getProgramInfoLog(t.P)||'no program');return false}G.useProgram(t.P);t.U={};for(const n of[...NAMES,'k','t','r','shiny','vid','frost','fc','cov','amb','md','pat','fx','lv','dep'])t.U[n]=G.getUniformLocation(t.P,n);NAMES.forEach((n,i)=>G.uniform1i(t.U[n],i));return true};
-const kit=c=>c.r===7?link(c.world?c.id:'flat'+c.o,FS(c)):P;
+const kit=c=>c.r===7?(c.world&&c.o>1&&lamp(G),0)||link(c.world?c.id:'flat'+c.o,FS(c)):P;
 function init(){if(made!==null)return made;if(!start()||!fine(P))return made=false;
 G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),G.STATIC_DRAW);G.enableVertexAttribArray(0);G.vertexAttribPointer(0,2,G.FLOAT,false,0,0);blank=tex();zt=tex(zc);ct=tex();return made=true}
 const SLAB=['#fff','#4f7dff','#ff5a36','','#ffbe14','gold','#ff8cbe','#fff','#a06bff',''];
@@ -209,6 +209,7 @@ const t=now/1000;if(!drag&&!calm)kt=[Math.sin(t*.9)*.62,Math.sin(t*.63+1)*.5];fo
 cv.style.transform=`rotateX(${-k[1]*13}deg) rotateY(${k[0]*17}deg)`;G.viewport(0,0,w,h);const o=cur.o,v=o.v&&o.v.readyState>=2&&!o.v.paused;[o.B,o.F,o.T,v?o.V:blank,zt,ct].forEach((x,i)=>{G.activeTexture(G.TEXTURE0+i);G.bindTexture(G.TEXTURE_2D,x)});
 if(v){G.activeTexture(G.TEXTURE3);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(fresh(o)){G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,o.v)}}
 if(frost){G.activeTexture(G.TEXTURE4);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,zc)}
+/* her outline, made soft once */if(cur.c.world&&cur.c.o>1){o.V||=light(G,o.F);G.activeTexture(G.TEXTURE3);G.bindTexture(G.TEXTURE_2D,o.V)}
 const kind=cur.c.p.cover,U=o.K.U;G.useProgram(o.K.P);G.uniform2f(U.k,k[0],k[1]);G.uniform1f(U.t,calm?2:t%600);G.uniform1f(U.r,LOOK[cur.c.r]);G.uniform1f(U.md,MD[cur.c.r]);G.uniform1f(U.pat,cur.c.p.pat);G.uniform1f(U.fx,cur.c.fx||0);G.uniform1f(U.lv,level());G.uniform1f(U.dep,+!!cur.c.dep);G.uniform1f(U.shiny,+shiny);G.uniform1f(U.vid,+!!v);G.uniform1f(U.frost,frost);G.uniform1f(U.cov,kind);G.uniform1f(U.amb,cur.c.r>4?0:cur.c.p.amb);G.uniform3fv(U.fc,cur.c.r===7||cur.c.r===9?[0,.33,.67].map(o=>.62+.38*Math.cos(6.283*(t*.35+o))):(kind?GLIT:TINT)[cur.c.r]);G.drawArrays(G.TRIANGLE_STRIP,0,4)}
 /* a film has 24 pictures a second, and its clock moves on every frame: only a new picture goes to the chip. Where nobody says when that is, 30 a second are enough */
 const fresh=o=>{const v=o.v,tells=v.requestVideoFrameCallback;if(tells&&!o.asked){const f=()=>{o.next=true;v.requestVideoFrameCallback(f)};o.asked=true;v.requestVideoFrameCallback(f)}const at=v.currentTime;if(!o.next&&Math.abs(at-o.at)<(tells?.12:.03))return false;o.next=false;o.at=at;return true};
