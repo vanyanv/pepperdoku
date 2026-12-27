@@ -28,7 +28,7 @@ const NAPS = [[9, '9 am'], [13, '1 pm'], [19, '7 pm']], remind = () => native.re
 /** After any switch: saved, heard and seen at once. */
 export function apply(k) { audio.setSound(E.S.set.sound); audio.setMusic(E.S.set.music); if (k === 'large') { ui.text(); ui.refit(); ui.roomy(ui.cur); } if (k) E.emit('set', k); }
 const SWITCH = [['large', 'Bigger text', 'Your phone’s own text size counts too'], ['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', native.app ? '' : 'On phones that support it'], ['clock', 'Show the timer'], ['fill', 'Cross off for me', 'When you find Pepper, every square she rules out is crossed off. Easier.']];
-const legal = (path, t) => `<a class="line" href="${path}" target="_blank" rel="noopener"><span>${t}</span></a>`;
+const legal = (path, t) => !document.querySelector('meta[name="pd-pages"]') ? '' : `<a class="line" href="${path}" target="_blank" rel="noopener"><span>${t}</span></a>`;
 VIEW.settings = (back = () => home()) => {
   const set = E.S.set, style = () => LOOKS.find(l => l[0] === set.look)?.[1] || LOOKS[0][1], on = people.on(), hid = people.hiddenNames().length;
   return { ink: 'paper', title: 'Settings', note: 'Free to play. No ads.', back,

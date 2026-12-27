@@ -170,6 +170,7 @@ const head = [
   `<meta name="pd-dealt" content="${DEALT}">`, `<meta name="pd-watched" content="${WATCHED}">`,
   ...(APP ? [`<meta name="pd-api" content="${HOST}/api/board">`, '<meta name="pd-app" content="1">'] : [
   `<meta name="pd-human" content="${human}">`,
+  /@/.test(process.env.SUPPORT_EMAIL || '') ? '<meta name="pd-pages" content="1">' : '', // the privacy and support pages are there
   '<meta name="pd-api" content="api/board">', // switches the leaderboard on
   '<link rel="manifest" href="manifest.webmanifest">',
   `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,
@@ -195,7 +196,7 @@ add('index.html', html);
 const pages = [], face = `@font-face{font-family:Anybody;font-weight:400 900;font-stretch:50% 150%;font-display:swap;src:url(${WORDS}) format("woff2")}`;
 if (!APP) for (const n of ['privacy.html', 'support.html']) {
   const from = join(OWN, 'pages', n), mail = process.env.SUPPORT_EMAIL || ''; if (!existsSync(from)) continue;
-  if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(mail)) { if (SITE) fail(`${n} needs SUPPORT_EMAIL, the public address for questions`); console.warn(`! ${n} is left out: SUPPORT_EMAIL is not set`); continue; }
+  if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(mail)) { console.warn(`! ${n} is left out: SUPPORT_EMAIL is not set`); continue; }
   const page = bare(readFileSync(from, 'utf8')).replaceAll('{{SUPPORT_EMAIL}}', () => mail)
     .replace('<style>', () => `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">\n<style>${face}`);
   if (/\{\{|\sstyle="|<script/.test(page)) fail(`${n} has a gap that is not filled in, a style attribute or a script`);
