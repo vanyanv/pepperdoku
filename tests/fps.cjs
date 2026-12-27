@@ -55,7 +55,8 @@ async function measure(b, p, fn, gl) {
   const n = Math.max(HZ, Math.floor((to - from) / 1000 / SLOT)), busy = new Float64Array(n + 1); for (const j of jobs) { const a = (j.ts - from) / 1000, z = a + j.dur / 1000; for (let i = Math.floor(a / SLOT); i <= n && i * SLOT < z; i++) busy[i] += Math.min(z, (i + 1) * SLOT) - Math.max(a, i * SLOT); }
   let lost = 0, most = 0; for (let i = 0; i < n; i++) { lost += busy[i] > SLOT - .7; if (i > HZ - 1) lost -= busy[i - HZ] > SLOT - .7; most = Math.max(most, lost); }
   const long = jobs.sort((a, b) => b.dur - a.dur).slice(0, 3), why = long.filter(j => j.dur > 12000).map(j => `${(j.dur / 1000).toFixed(1)} ms at ${Math.round((j.ts - from) / 1000)}: ` + main.filter(e => JOBS.test(e.name) && e.dur > 1500 && e.ts >= j.ts && e.ts + e.dur <= j.ts + j.dur).sort((a, b) => b.dur - a.dur).slice(0, 5).map(e => `${e.name} ${e.args?.data?.functionName || e.args?.data?.type || ''} ${(e.dur / 1000).toFixed(1)}`).join(' | '));
-  return { fps: HZ - most, longest: +((long[0]?.dur || 0) / 1000).toFixed(1), why };
+  const page = [...new Set(ev.filter(e => e.name === 'Animation' && e.pid === pid && e.args.data?.compositeFailed).map(e => e.args.data.compositeFailed + ' ' + (e.args.data.unsupportedProperties || []).join()))]; // animations that the page's thread has to run itself, for the scripts that use this meter
+  return { fps: HZ - most, longest: +((long[0]?.dur || 0) / 1000).toFixed(1), why, page };
 }
 /** A real finger or wheel, down and back up. */
 async function scroll(p, d, touch, [x, top, bottom]) {
@@ -63,7 +64,8 @@ async function scroll(p, d, touch, [x, top, bottom]) {
   const send = (type, y) => d.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x, y }] }); for (let k = 0; k < 5; k++) { const [a, z] = k < 3 ? [bottom, top] : [top, bottom]; await send('touchStart', a); for (let i = 1; i <= 16; i++) { await send('touchMove', a + (z - a) * i / 16); await nap(10); } await send('touchEnd'); } await nap(400);
 }
 
-(async () => {
+module.exports = { measure, lock, unlock, server, nap, VIEWS, BUDGET, SAVE, RUNS, HZ }; // for moves-fps.cjs
+if (require.main === module) (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const b = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'], ...(process.env.CHROME && { executablePath: process.env.CHROME }) }), rows = [], seen = new Set, bad = [];
   for (const view of (process.env.VIEW || 'phone,desk').split(',')) {
     const V = VIEWS[view], [width, height] = V.size, c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: V.dots, isMobile: V.touch, hasTouch: V.touch }), p = await c.newPage(), d = await c.newCDPSession(p), errs = new Set; p.on('pageerror', e => errs.add(e.message));
