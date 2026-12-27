@@ -163,7 +163,7 @@ function makeQuilt(opts) {
 
 /* ---------- the board in play ---------- */
 const CROSS = 1, FOUND = 2, MAYBE = 4; // a maybe is a note to yourself, never checked
-const HUSH = 600, HELP = { hints: 3, finds: 1 }; // the most help one try can use, so stored hints and finds can't finish a level alone
+const HUSH = 300, HELP = { hints: 3, finds: 1 }; // the most help one try can use, so stored hints and finds can't finish a level alone
 let G = null, R = null; // R is the Rush being played, or null. Its boards are ordinary ones in mode 'x', which is never saved, logged or scored
 let step = null, last = null; // step: the crosses of the stroke being drawn, all one Undo. last: the stroke before, which may still go on
 let rolling = false; // the find is on its way
@@ -206,21 +206,28 @@ const settled = () => !G || write() !== undefined;
 function start(mode, id, own, from) {
   const wait = mode === 'x' && G?.won && paused; if (G) runClock(false); if (mode !== 'x') R = null; step = last = null; rolling = false;
   const turn = from?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
-  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), hist: [], treats: mode === 'x' ? 1 : 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, won: 0, lost: false, log: [] };
+  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), hist: [], tool: '', treats: mode === 'x' ? 1 : 3, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, won: 0, lost: false, log: [] };
   if (from) {
     from.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = CROSS; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = G.st.reduce((c, v) => c + (v === FOUND), 0);
     for (const k of ['treats', 'hints', 'finds', 'asked', 'ms']) G[k] = from[k] ?? G[k]; G.treats = Math.min(3, Math.floor(G.treats)) || 0;
     G.losses = from.losses ?? (from.refill ? 1 : 0); G.used = { ...(from.used || { hints: G.hints, finds: G.finds }) }; G.log = Array.isArray(from.log) ? from.log : null; cleanFrom(from);
+    G.hist = steps(from.hist, m); if (typeof from.tool === 'string') G.tool = from.tool;
   }
   clockOn = false; lastSec = -1; paused = wait; asleep = !!globalThis.document?.hidden; run(); // a Rush paused between two boards stays paused
   emit('start', G); if (mode === 'j' && id < total()) people.watch(id); if (G?.treats <= 0) lose(); return true;
+}
+/** Undo, kept with the board: each step is a word, each square in it two digits for where it is and one for what it was. A wrong guess is never in there. */
+const word = ev => ev.map(([i, v]) => i.toString(36).padStart(2, '0') + v).join('');
+function steps(s, m) {
+  if (typeof s !== 'string' || !s) return []; const out = s.split(' ').map(w => (w.match(/.{1,3}/g) || []).map(q => [parseInt(q.slice(0, 2), 36), +q[2], 0]));
+  return out.every(ev => ev.length && ev.every(([i, v]) => i < m && (v === 0 || v === CROSS || v === MAYBE))) ? out : []; // damaged: the board stays, only Undo starts over
 }
 function stash() {
   if (!G || G.mode === 'x') return; const key = G.slot, gone = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };
   if (G.won) return gone();
   let st = ''; for (let i = 0; i < G.st.length; i++) st += G.bad[i] ? 3 : G.st[i];
   if (!/[1-4]/.test(st) && key !== 'd' && !(G.hints || G.finds || G.losses || G.treats < 3 || G.log?.length || elapsed() > 2000)) return gone(); // anything spent stays spent, also on an empty board
-  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, clean: answerText(G.clean), losses: G.losses, used: G.used, ms: Math.round(elapsed()), log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
+  S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, clean: answerText(G.clean), losses: G.losses, used: G.used, ms: Math.round(elapsed()), hist: G.hist.length ? G.hist.map(word).join(' ') : undefined, tool: G.tool || undefined, log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
   const old = Object.keys(S.cur).filter(k => /^[rl]./.test(k)); if (old.length > 30) delete S.cur[old.find(k => k !== key)];
 }
 async function play(i = S.lvl) {
@@ -273,14 +280,14 @@ function stroke(fn, more) {
   if (on && G.hist.includes(s.ev)) { if (G.hist.at(-1) === s.ev) { emit('tools'); return soon(); } }
   commit(on && s.ev.length > s.list.length ? s.ev = s.ev.splice(-s.list.length) : s.ev); // undone, or something else came in between: what is new is a step of its own
 }
-/** Say Pepper naps here. tapped: the tap just before crossed this square on the way to a double tap, so both are one Undo. Answers 'found', 'slip' or ''. */
-function guess(i, tapped) {
+/** Say Pepper naps here. tapped: the tap just before crossed this square on the way to a double tap, so both are one Undo. meant: a double tap or a hold, which nobody does by accident, so it counts right after a slip too. Answers 'found', 'slip' or ''. */
+function guess(i, tapped, meant) {
   if (over() || step || !(i >= 0 && i < G.st.length)) return ''; moving(); const h = G.hist.at(-1); let ev = [];
-  if (tapped && h?.length && h.every(e => e[0] === i)) { ev = G.hist.pop(); } return place(i, ev);
+  if (tapped && h?.length && h.every(e => e[0] === i)) { ev = G.hist.pop(); } return place(i, ev, meant);
 }
 function place(i, ev = [], sure) {
   if (over() || G.st[i] === FOUND || G.bad[i]) { if (G) commit(ev); return ''; }
-  if (!sure && now() < G.hush) { for (const [j, v, b] of [...ev].reverse()) { G.st[j] = v; G.bad[j] = b; } cells(ev.map(e => e[0]), 'undo'); commit([]); return ''; } // a burst of taps can't cost more than one life
+  if (!sure && now() < G.hush) { for (const [j, v, b] of [...ev].reverse()) { G.st[j] = v; G.bad[j] = b; } cells(ev.map(e => e[0]), 'undo'); commit([]); say('That tap came too soon. Tap once more.'); return ''; } // a burst of single taps can't cost more than one life. The same words for a right and a wrong square
   if (R && !timeLeft()) { timeUp(); return ''; }
   closeHint(); const n = G.n, y = i / n | 0, x = i % n; note('p', cellOf(G.turn, n, i)); last = null;
   if (colOf(G.s, y) !== x) {
