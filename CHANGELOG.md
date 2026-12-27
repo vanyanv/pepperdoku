@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.7.1 (2026-12-27)
+- A rematch has the same size and difficulty as the race before it, whoever asks.
+- A 1v1 ask also reaches a friend who is on a level or an endless board. The board stops and is kept for later. Dailies and Rush are left in peace.
+- When a friend says yes, the one who asked hears it and can race them right away.
+- Opening the free packs right after signing up through a friend's link no longer loses the friend request.
+
 ## 2.7.0 (2026-12-27)
 - 1v1: race a friend on the same board at the same moment, best of three. Whoever asks picks the size and how hard it is, and everybody keeps their own board style. A wrong guess stops you for 5 seconds. The winner gets 5 treats, inside the daily limit.
 - Practice against Pepper in three moods, without an account.

@@ -16,22 +16,32 @@ const net = { raceask: b => people.race('raceask', b), race: b => people.race('r
 const online = () => people.on() && !people.young() && !!E.S.me.name, wearOf = t => t?.wear || 'none', mine = () => ui.worn(), vs = t => mine() === wearOf(t) ? 'cobalt' : 'leaf';
 
 /* ---------- who is up ---------- */
-let list = null, called = 0, lastTouch = now(), asking = '', shown = ''; // list: the last answer. asking: the ask that is on the screen
+let list = null, called = 0, held = 0, heard = 0, lastTouch = now(), asking = '', shown = ''; // list: the last answer. asking: the ask that is on the screen
 addEventListener('pointerdown', () => { lastTouch = now(); }, { capture: true, passive: true });
-const LOOK = { rivals: 4000, end: 4000, home: 20000, table: 20000, who: 20000 };
+const LOOK = { rivals: 4000, end: 4000, home: 20000, table: 20000, who: 20000, play: 20000 };
+/** How long until the next look on this screen, or 0 for never. A level or an endless board can wait for a race, because it stops and is kept. A daily and a rush can't. */
+const every = () => here('play') ? E.G && !E.R && /^[je]$/.test(E.G.mode) && !E.G.won && !E.G.lost && E.S.lvl > 2 ? LOOK.play : 0 : LOOK[ui.cur.id] || 0;
+/** Somebody this player has asked may say yes at any moment, so then it looks as well. */
+const hoping = () => people.me().pals > 0 || !!people.known()?.sent.length;
 /** Asks who is awake, and with that says "I'm awake". Only where a race may start, and not for a game that lies open unused. */
 async function look(soon) {
-  clearTimeout(called); if (!X && online() && !document.hidden && LOOK[ui.cur.id] && now() - lastTouch < 3e5 && (soon || people.me().pals > 0)) try {
-    const l = await people.race('rivals'); if (X) return; list = l; const up = l.friends.find(f => f.awake), was = people.awake; people.awake = up?.name || ''; if (was !== people.awake) ui.posters();
-    if (l.on) return void begin(net, await net.race({ race: l.on })); if (here('rivals')) fill(); ask(l.ask);
+  clearTimeout(called); if (!X && online() && !document.hidden && every() && now() - lastTouch < 3e5 && (soon || hoping())) try {
+    const l = await people.race('rivals'); if (X) return; list = l; heard = now(); const up = l.friends.find(f => f.awake), was = people.awake; people.awake = up?.name || ''; if (was !== people.awake) ui.posters();
+    if (l.on) return void begin(net, await net.race({ race: l.on })); if (here('rivals')) fill(); met(l); ask(l.ask);
   } catch (e) { if (here('rivals') && !list) { note(e.told ? esc(e.message) : 'Your friends need a connection. Pepper is here for practice.'); } }
-  clearTimeout(called); called = setTimeout(look, asking ? 3000 : LOOK[ui.cur.id] || 20000);
+  clearTimeout(called); called = setTimeout(look, asking ? 3000 : every() || 20000);
+}
+/** Tells about somebody who has said yes since the list was read. Never over a board: then it waits. */
+function met(l) {
+  const old = people.known(); if (!old || here('play') || l.friends.length <= people.me().pals) return; const f = l.friends.find(f => old.sent.includes(f.name));
+  people.pals().then(() => { if (f) toast(`You and ${f.name} are friends now.`, 4500); }, () => { });
 }
 export const watch = () => { look(); ui.onShow((id, was) => { if (LOOK[id] && !X) { clearTimeout(called); called = setTimeout(look, id === 'rivals' ? 0 : 1500); } }); document.addEventListener('visibilitychange', () => { if (!document.hidden) X ? beat() : look(); }); };
 /** A friend wants to race: over whatever is on the screen, but never over another question. */
 function ask(a) {
   if (!a) { if (asking && !$('#sheet').hidden && $('#panel .duelask')) { closeSheet(); toast(`${shown} has stopped asking.`); } asking = ''; return; }
-  if (asking === a.race || !$('#sheet').hidden) return; asking = a.race; shown = a.them.name; const n = esc(a.them.name), id = a.race, no = calmly => { asking = ''; closeSheet(); net.raceanswer({ race: id, yes: false }).catch(() => { }); if (calmly) people.race('calm', { on: true }).then(() => toast('No 1v1s today. You can change that under 1v1.', 4000), () => { }); };
+  if (asking === a.race || !$('#sheet').hidden || here('play') && !every()) return;
+  if (here('play') && now() - lastTouch < 1200) { clearTimeout(held); held = setTimeout(() => { if (!X && now() - heard < 9000) ask(a); }, 400); return; } /* not under a finger that is busy on the board */ asking = a.race; shown = a.them.name; const n = esc(a.them.name), id = a.race, no = calmly => { asking = ''; closeSheet(); net.raceanswer({ race: id, yes: false }).catch(() => { }); if (calmly) people.race('calm', { on: true }).then(() => toast('No 1v1s today. You can change that under 1v1.', 4000), () => { }); };
   sheet(`<h2 class="ask2 duelask">${n} wants a 1v1</h2><p>Best of three, ${a.n} by ${a.n}, ${HARD[a.tier]}. You keep your own board style.</p>${row('n', 'Not now')}${row('m', 'No 1v1s today')}${row('y', 'Race', '', 'go')}`, {
     n: () => no(), m: () => no(true), y: async () => { asking = ''; closeSheet(); try { begin(net, await net.raceanswer({ race: id, yes: true })); } catch (e) { toast(people.why(e), 4000); } } }, { ink: 'leaf', shut: () => no() });
   $('#sheet .out').innerHTML = `<div class="duo">${pep(wearOf(a.them))}</div>`; audio.play('meow'); ui.feel('success');
@@ -66,8 +76,8 @@ VIEW.setup = f => {
       pick('[data-n]', d => { D.n = +d.n; }); pick('[data-t]', d => { D.tier = +d.t; }); pick('[data-k]', d => { E.S.set.look = d.k; E.S.set.own = true; }); } };
 };
 let sending = false;
-async function challenge(f) {
-  if (sending) return; sending = true; const { n, tier } = E.S.duel, t = f.bot ? practice : net;
+async function challenge(f, { n, tier } = E.S.duel) {
+  if (sending) return; sending = true; const t = f.bot ? practice : net;
   try { begin(t, await t.raceask({ id: f.id, n, tier }), f); } catch (e) { toast(people.why(e), 4500); if (!here('rivals')) go('rivals'); } finally { sending = false; }
 }
 VIEW.asking = v => ({ ink: 'cobalt', title: 'Asking…', note: `Pepper is nudging ${esc(v.them.name)}.`, back: null, body: `<span class="fit psst"><span>Psst</span></span><img class="nudge" src="${poseOf('mail')}" alt="">`, acts: [['Never mind', () => { drop(); go('rivals'); }, 'go']] });
@@ -75,7 +85,7 @@ VIEW.asking = v => ({ ink: 'cobalt', title: 'Asking…', note: `Pepper is nudgin
 /* ---------- the race ---------- */
 // zero: when this round starts, on this page's clock. moves: my guesses, have: how many of them the server knows. stage: asking, versus, race, over (a round has ended), round
 let X = null; const NEWS = 900;
-function begin(t, v, f) { clearTimeout(called); asking = ''; if (X) clearInterval(X.tick); const x = X = { t, id: v.race, them: v.them, bot: !!v.practice, f, round: 0, moves: [], have: 0, zero: Infinity, stage: '', say: '', heard: now(), spoke: 0, fails: 0, heardAt: v.says?.at || 0 }; closeSheet(); audio.unlock?.(); x.tick = setInterval(tick, 100); take(v); x.timer = setTimeout(beat, 700); }
+function begin(t, v, f) { clearTimeout(called); clearTimeout(held); if (E.G && E.G.mode !== 'v') E.quit(); /* the board they were on is kept */ asking = ''; if (X) clearInterval(X.tick); const x = X = { t, id: v.race, them: v.them, bot: !!v.practice, f, round: 0, moves: [], have: 0, zero: Infinity, stage: '', say: '', heard: now(), spoke: 0, fails: 0, heardAt: v.says?.at || 0 }; closeSheet(); audio.unlock?.(); x.tick = setInterval(tick, 100); take(v); x.timer = setTimeout(beat, 700); }
 /** The race is over for this page. The other one hears it when it was still on. */
 function drop() { const x = X; if (!x) return; clearTimeout(x.timer); clearTimeout(x.hold); clearInterval(x.tick); X = null; x.t.raceleave({ race: x.id }).catch(() => { }); }
 function finish() { const x = X; clearTimeout(x.timer); clearTimeout(x.hold); clearInterval(x.tick); X = null; return x; }
@@ -148,7 +158,7 @@ E.on('adopt', () => { if (X?.stage === 'race') X.fresh = true; }); // the save w
 /* ---------- after it ---------- */
 function result(x, v) {
   if (E.G) E.quit(); if (list) list.at = 0; const won = v.won === 'me', name = esc(v.them.name), l = v.log, last = l.at(-1), by = last?.me && last?.them ? Math.abs(last.me - last.them) : 0, best = Math.min(...l.map(r => r.me || Infinity)), full = !v.why;
-  const paid = won && full && !x.bot ? E.prize() : 0, again = () => challenge({ ...(x.f || {}), ...v.them, bot: x.bot }), away = () => home(5), facts = [best < Infinity && `Best round ${secs(best)}`, x.bot && 'Practice pays no treats'].filter(Boolean);
+  const paid = won && full && !x.bot ? E.prize() : 0, again = () => challenge({ ...(x.f || {}), ...v.them, bot: x.bot }, v), away = () => home(5), facts = [best < Infinity && `Best round ${secs(best)}`, x.bot && 'Practice pays no treats'].filter(Boolean);
   const why = v.why === 'away' ? won ? `${name} lost the connection.` : 'Your connection was gone too long.' : v.why === 'left' ? won ? `${name} left the race.` : 'You left the race.' : '';
   audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const tabs = [['Rivals', () => go('rivals')], ['Home', away]], score = `${v.wins[0]}–${v.wins[1]}`;
   if (won) end({ ink: 'marigold', art: cheer(), numb: HIGH, big: score, word: 'You win', note: why || (by ? `By ${by < 1000 ? 'a whisker' : some(Math.round(by / 1000), 'second')} in the last round.` : `${name} was still looking.`), main: 'Rematch', go: again, back: away, tabs, extra: (full && !x.bot ? earned(paid) : '') + (facts.length ? `<div class="extras">${facts.map(t => `<span>${t}</span>`).join('')}</div>` : '') });

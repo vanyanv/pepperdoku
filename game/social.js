@@ -176,7 +176,7 @@ VIEW.seek = () => {
 export async function arrive() {
   let j; try { j = await people.invited(); } catch (e) { toast(people.why(e), 5000); return false; } if (!j) return false;
   if (j.me) { toast('That’s your own link. Send it to a friend.', 4500); return false; } if (j.friends) { toast(`You and ${j.name} are friends already.`, 4000); return false; }
-  const ask = async () => { closeSheet(); home(5); try { met(await people.accept()); } catch (e) { fail(e); } }, ready = signedIn(); feel('success', 1);
+  const ask = async () => { closeSheet(); home(5); try { met(await people.accept()); } catch (e) { fail(e); } }, ready = signedIn(); ask.quiet = () => people.accept().then(met, fail); feel('success', 1);
   sheet(`<h2 class="ask2">Be friends with ${esc(j.name)}?</h2><p>Pepper asks ${esc(j.name)} first. After a yes, you two share a table and see how the other one is doing.</p>${row('n', 'No thanks')}${row('y', ready ? 'Ask to be friends' : 'Sign up and ask', '', 'go')}`, { n: () => { people.decline(); closeSheet(); }, y: () => ready ? ask() : join(ask, () => home()) }, { shut: () => people.decline() }); return true;
 }
 

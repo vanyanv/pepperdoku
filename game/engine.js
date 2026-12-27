@@ -7,7 +7,7 @@ import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 import { isHard } from './hard.js';
 
-const VERSION = '2.7.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.7.1'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */

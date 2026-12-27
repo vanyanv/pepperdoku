@@ -37,7 +37,7 @@ export async function wait(s, label, fn, el) {
 }
 
 /* ---------- the way through ---------- */
-let after = null, from = null; // after: runs once somebody is signed in. from: where the corner leads, the screen that asked
+let after = null, from = null; // after: runs once somebody is signed in. after.quiet: the same without leaving the screen, for somebody who goes elsewhere first. from: where the corner leads, the screen that asked
 const leave = () => { const f = from; after = from = null; f ? f() : home(); };
 /** Starts signing up or in at the right step, or goes straight on when there is nothing to do. back: where "no" leads, home without it. */
 export async function join(then, back) {
@@ -97,7 +97,7 @@ VIEW.nick = (change = false) => {
 };
 let gave = -1; // the free packs the open welcome speaks of. They come from the server a moment after signing in
 VIEW.hi = back => { const n = gave = cards.free, on = f => () => { after = from = null; f(); }; return { ink: back ? 'cobalt' : 'leaf', cls: 'sign', title: back ? 'All here' : 'All safe', note: `${have()} ${back ? 'came back with you.' : 'will follow you to any phone.'}${n ? ` ${word(n)} free ${n === 1 ? 'pack' : 'packs'} from me, too.` : ''}`, back: null,
-  body: frame(back ? 'Hi again' : `Hi, ${esc(E.S.me.name)}`, cat('party', 118, -30)), acts: [[after ? 'Carry on' : 'Play', on(after || (() => home(0))), 'go'], ...(n ? [[n === 1 ? 'Free pack' : 'Free packs', on(() => go('gift'))]] : [])], wire: s => { s.dataset.back = back ? 1 : ''; ui.setBack('hi', on(after || (() => home(0)))); } }; };
+  body: frame(back ? 'Hi again' : `Hi, ${esc(E.S.me.name)}`, cat('party', 118, -30)), acts: [[after ? 'Carry on' : 'Play', on(after || (() => home(0))), 'go'], ...(n ? [[n === 1 ? 'Free pack' : 'Free packs', on(((quiet) => () => { go('gift'); quiet?.(); })(after?.quiet))]] : [])], wire: s => { s.dataset.back = back ? 1 : ''; ui.setBack('hi', on(after || (() => home(0)))); } }; };
 ui.onShow(id => { if (id === 'hi') feel('success', 1); });
 for (const k of ['people', 'saved']) E.on(k, () => { if (here('hi') && gave !== cards.free) go('hi', !!ui.cur.dataset.back); });
 
