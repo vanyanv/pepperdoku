@@ -64,22 +64,33 @@ VIEW.hidden = () => { const names = people.hiddenNames(); return { ink: 'paper',
 
 /* ---------- Levels: a hundred at a time, more than 15,000 of them ---------- */
 const PAGE = 100, SHEET = ['leaf', 'cobalt', 'pink', 'tomato', 'marigold'], all = () => Math.max(E.total() || 200, E.S.lvl + 1);
-let page = -1;
-VIEW.levels = p => {
+let page = -1; const tick = () => new Promise(requestAnimationFrame);
+/** p: which hundred. at: a level to stand on instead of the next one. */
+VIEW.levels = (p, at) => {
   const now = Math.floor(E.S.lvl / PAGE), last = Math.ceil(all() / PAGE) - 1; page = Math.max(0, Math.min(last, p ?? now)); const a = page * PAGE, b = Math.min(all(), a + PAGE), ink = SHEET[page % 5];
   const perfect = Object.values(E.S.stars).filter(v => v > 2).length, sizes = [a, b - 1].map(i => E.levelInfo(i).n).filter(Boolean), of = Math.min(b, E.S.lvl) - a;
   const cell = i => { const { open, stars } = E.levelInfo(i), n = i + 1, c = n > 9999 ? 'xl' : n > 999 ? 'l' : ''; return i === E.S.lvl ? `<button class="cur ${c}" data-n="${i}" aria-label="Level ${n}, the next one"><span>${num(n)}</span><img src="${headOf()}" alt=""></button>` : open ? `<button class="done ${c}" data-n="${i}" aria-label="Level ${n}, ${stars ? `${stars} of 3 hearts` : 'solved'}"><span>${n}</span>${stars ? `<i class="h${stars}" aria-hidden="true"></i>` : ''}</button>` : `<button class="far ${c}" aria-disabled="true" data-n="${i}" aria-label="Level ${n}, not open yet"><span>${n}</span></button>`; };
   return { ink: 'k', title: 'Levels', note: `${num(E.S.lvl)} solved${perfect ? `, ${num(perfect)} with every heart` : ''}. ${num(all())} in all.`, back: () => home(0),
-    body: `<div class="list"><div class="set" style="--c:${INK(ink)}"><span class="fit"><span>${num(a + 1)} to ${num(b)}</span></span><small>${of >= b - a ? 'All solved' : of > 0 ? `${of} solved` : 'Not open yet'}${sizes.length === 2 ? `, ${sizes[0] === sizes[1] ? `${sizes[0]} by ${sizes[0]}` : `${sizes[0]} by ${sizes[0]} to ${sizes[1]} by ${sizes[1]}`}` : ''}</small></div><div class="nums" style="--c:${INK(ink)}">${Array.from({ length: b - a }, (_, k) => cell(a + k)).join('')}</div></div>`,
+    body: `<div class="list"><div class="set" style="--c:${INK(ink)}"><span class="fit"><span>${num(a + 1)} to ${num(b)}</span></span><small>${of >= b - a ? 'All solved' : of > 0 ? `${of} solved` : 'Not open yet'}${sizes.length === 2 ? `, ${sizes[0] === sizes[1] ? `${sizes[0]} by ${sizes[0]}` : `${sizes[0]} by ${sizes[0]} to ${sizes[1]} by ${sizes[1]}`}` : ''}</small></div><div class="nums" style="--c:${INK(ink)}"></div></div>`,
     acts: [['Earlier', () => page && go('levels', page - 1), page ? '' : 'off'], [page === now ? 'Find a level' : 'My level', () => page === now ? find() : go('levels'), 'go'], ['Later', () => page < last && go('levels', page + 1), page < last ? '' : 'off']],
     wire: s => {
-      each(s, '[data-n]', b => { const i = +b.dataset.n; if (i > E.S.lvl) { feel('error'); return toast(`Solve level ${num(E.S.lvl + 1)} first, then they open one by one.`); } feel('light', 1); E.play(i); });
-      const c = s.querySelector('.cur'), l = s.querySelector('.list'); if (c) l.scrollTop = c.offsetTop - l.clientHeight / 2 + 60;
+      const g = s.querySelector('.nums'), l = s.querySelector('.list'), html = (i, j) => { let h = ''; for (i = Math.max(a, i), j = Math.min(b, j); i < j; i++) h += cell(i); return h; };
+      g.onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const i = +b.dataset.n; if (i > E.S.lvl) { feel('error'); return toast(`Solve level ${num(E.S.lvl + 1)} first, then they open one by one.`); } feel('light', 1); E.play(i); };
+      // A hundred squares at once are too much for one frame. What is in sight comes from the top, two rows a frame, faster than the screen slides in; the rest when it stands still.
+      const W = l.clientWidth, H = l.clientHeight, cols = W < 580 ? 5 : 8, R = Math.max(56, Math.min(W * .19, 84)) + 4, mine = E.S.lvl >= a && E.S.lvl < b, on = at ?? (mine ? E.S.lvl : -1), half = Math.ceil(H / R / 2) + 1, row = i => Math.floor((i - a) / cols), add = (i, j) => g.insertAdjacentHTML('beforeend', html(i, j));
+      const i0 = on < 0 ? a : a + Math.max(0, Math.min(row(on), mine ? row(E.S.lvl) : 99) - half) * cols, end = a + ((on < 0 ? half : row(on) + 2) + half) * cols, stand = y => { l.scrollTop = y - H / 2 + (at == null ? 60 : 40); };
+      g.style.minHeight = `${Math.max(Math.ceil((b - a + (mine ? 3 : 0)) / cols), mine ? row(E.S.lvl) + 2 : 0) * R}px`; if (i0 > a) g.innerHTML = `<i class="gap" style="height:${row(i0) * R - 4}px"></i>`; if (on >= 0) stand(g.offsetTop + (row(on) + ((on - a) % cols > cols - 2)) * R); /* two wide: in the last column it goes one row down */ let i = i0 + 2 * cols; add(i0, i);
+      if (at != null) { add(i, end); i = end; stand(g.querySelector(`[data-n="${on}"]`).offsetTop); }
+      (async () => {
+        for (; i < end; i += 2 * cols) { await tick(); if (!g.isConnected) return; add(i, Math.min(end, i + 2 * cols)); } await Promise.all(s.getAnimations().map(a => a.finished.catch(() => { }))); for (let k = 0; k < 4; k++) await tick(); if (!g.isConnected) return;
+        const more = 3 * cols; for (i = end; i < b; i += more) { add(i, i + more); await tick(); if (!g.isConnected) return; }
+        const gap = g.querySelector('.gap'); for (i = a; i < i0; i += more) { gap.insertAdjacentHTML('beforebegin', html(i, Math.min(i0, i + more))); if (i + more < i0) gap.style.height = `${row(i0 - i - more + a) * R - 4}px`; else gap.remove(); await tick(); } g.style.minHeight = '';
+      })();
       if (!E.total()) E.ready().then(ok => { if (ok && ui.cur === s && page === (p ?? now)) go('levels', p); });
     } };
 };
 const find = () => { const p = sheet(`<h2>Which level?</h2><form class="ask1"><label><span class="vh">Level number</span><input inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="go" placeholder="${E.S.lvl + 1}"></label></form>${row('n', 'Never mind')}${row('y', 'Show me', '', 'go')}`, { n: closeSheet, y: () => show() });
-  const show = () => { const n = parseInt(p.querySelector('input').value.replace(/\D/g, ''), 10) || E.S.lvl + 1, i = Math.max(0, Math.min(all(), n) - 1); closeSheet(); const s = go('levels', Math.floor(i / PAGE)), e = s.querySelector(`[data-n="${i}"]`), l = s.querySelector('.list'); if (e) { l.scrollTop = e.offsetTop - l.clientHeight / 2 + 40; e.classList.add('here'); e.focus({ preventScroll: true }); } };
+  const show = () => { const n = parseInt(p.querySelector('input').value.replace(/\D/g, ''), 10) || E.S.lvl + 1, i = Math.max(0, Math.min(all(), n) - 1); closeSheet(); const s = go('levels', Math.floor(i / PAGE), i), e = s.querySelector(`[data-n="${i}"]`); if (e) { e.classList.add('here'); e.focus({ preventScroll: true }); } };
   p.querySelector('form').onsubmit = e => { e.preventDefault(); show(); }; p.querySelector('input').focus({ preventScroll: true }); };
 
 /* ---------- the daily calendar: every nap so far, also the ones that were missed ---------- */
