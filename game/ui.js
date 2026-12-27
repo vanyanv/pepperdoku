@@ -59,9 +59,10 @@ function draw(el, W, H) {
 }
 /** Fits the text of a .fit box to that box. */
 export function fit(el, text) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, el.clientWidth, el.clientHeight); }
-/** Every .fit, title and card name inside `s`: first all reads, then all writes. */
-export function refit(s = cur) {
-  names(s);
+/** Every .fit, title and card name inside `s`: first all reads, then all writes. slab: a new screen, whose slab may have to grow for its note. That is looked at first,
+    so that costs no layout of its own. */
+export function refit(s = cur, slab) {
+  if (slab) grow(s); names(s);
   const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e)), k = [...s.querySelectorAll(BAND)].map(e => room(e));
   f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52)); k.forEach(a => narrow(...a, 84, 50));
 }
@@ -140,9 +141,9 @@ export const after = fn => { let done = false; const go = () => { if (!done) { d
 const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
 const away = s => { if (s.hidden) return; s.classList.add('away'); after(() => { if (s !== cur) s.hidden = true; }); };
-export function show(id, back) {
+export function show(id, back, slab) {
   const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 220); cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
-  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); refit(b);
+  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); refit(b, slab);
   const an = b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' });
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
 }
@@ -181,12 +182,13 @@ export function go(id, ...args) {
   s.innerHTML = `<div class="in">${v.body || ''}</div>${v.title ? `<div class="slab"><b role="heading" aria-level="1" tabindex="-1">${v.title}</b><i>${v.note || ''}</i></div>` : ''}${v.acts ? buttons(v.acts) : ''}${v.back === null ? '' : `<button class="corner" aria-label="Back">${CLOSE}</button>`}`;
   s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); v.acts[i][1](b); }; });
   const b = s.querySelector(':scope>.corner'), sb = s.querySelector('.slab b'); if (b) b.onclick = v.back || (() => home());
-  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) refit(s); else show(id); roomy(s); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
+  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) refit(s, true); else show(id, false, true); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
 }
 /** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
-/** With large text the slab grows until its note fits. */
-export function roomy(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return; const over = e.scrollHeight - e.clientHeight; if (over > 1) { s.style.setProperty('--more', over + 'px'); refit(s); } }
+/** With large text the slab grows until its note fits. True when it had to. */
+function grow(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return false; const over = e.scrollHeight - e.clientHeight; if (over > 1) s.style.setProperty('--more', over + 'px'); return over > 1; }
+export const roomy = s => { if (grow(s)) refit(s); };
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
@@ -204,7 +206,7 @@ export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs =
   s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
   const p = s.querySelector('.poster'); p.setAttribute('aria-label', [big, ...[...s.querySelector('.slab').children].map(e => e.textContent), main].join('. ').replace(/([.!?])\. /g, '$1 ')); let own = false; s.onpointerdown = () => { own = true; }; // the finger that won by holding still has to lift: that is not a tap here
   const mine = f => e => { if (own || !e.detail) f(e.currentTarget); }; p.onclick = mine(go); [...s.lastElementChild.children].forEach((e, i) => { e.onclick = mine(acts[i][1]); });
-  if (cur === s) refit(s); else show('end'); roomy(s); focusOn(s.querySelector('.slab b')); return s;
+  if (cur === s) refit(s, true); else show('end', false, true); focusOn(s.querySelector('.slab b')); return s;
 }
 /** Text, and a picture when there is one ({ blob, name }). */
 export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
