@@ -35,19 +35,12 @@ VIEW.wardrobe = (id, now) => id == null ? all() : one(id, now);
 /* All outfits on one screen. What she wears comes first and is as wide as it takes to fill the last row; then hers, then those still to find, the rarest first. */
 const COLS = 5;
 const order = () => { const on = item(cards.wear), l = shown().filter(o => o !== on); return [on, ...l.filter(o => cards.own(o.id)), ...l.filter(o => !cards.own(o.id))]; };
-/** The grid stays in the page while one outfit is up close, laid out and drawn, just beside the screen: so neither the way in nor the way back has to build it. It is made again when something on it has changed. */
-let grid = null; const keyOf = L => L.map(o => o.id + +!!cards.own(o.id)).join();
-function field(L = order()) {
-  const key = keyOf(L); if (grid?.key === key) return grid; grid?.e.remove(); const e = document.createElement('div'), g = e.appendChild(document.createElement('div')), wide = COLS - (L.length - 1) % COLS; e.className = 'in'; g.className = 'suits'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Outfits');
-  return grid = { key, e, g, on: true, /* the next few, until none is left */ more(most) { const at = g.childElementCount, l = L.slice(at, at + most); g.insertAdjacentHTML('beforeend', l.map((o, k) => { const i = at + k, mine = cards.own(o.id), w = i ? 1 : wide; return `<button class="${mine ? 'own' : 'no'} ${w > 1 ? 'wide' : ''}" ${this.on ? '' : 'tabindex="-1"'} data-o="${o.id}" style="--c:${INK(o.ink)};grid-column:span ${w}" aria-label="${o.name}${i ? mine ? ', yours' : ', not found yet' : ', wearing it'}">${w > 1 ? `<em>Wearing<br>${o.name}</em>` : `<small>${o.name}</small>`}</button>`; }).join(''));
-    for (const b of [...g.children].slice(at)) { b.prepend(tile(b.dataset.o)); b.onclick = () => { if (!this.on) return; feel('light', 1); closer(b); }; b.onpointerdown = () => { if (!this.on) return; tiny(b.dataset.o, true); picture(b.dataset.o, true); }; } return at + most < L.length; },
-    /** In use, or waiting beside the screen, where neither a key nor a screen reader finds it. Not `inert`, which styles everything in it anew. */
-    use(on) { g.querySelector('.floor')?.remove(); e.querySelectorAll('.floor').forEach(h => h.remove()); if (this.on === on) return; this.on = on; if (on) { g.classList.remove('waits', 'ghost'); g.style.cssText = ''; e.removeAttribute('aria-hidden'); } else e.setAttribute('aria-hidden', 'true'); for (const b of g.children) if (on) b.removeAttribute('tabindex'); else b.tabIndex = -1; } };
-}
 function all() {
-  const L = order(), n = L.length, own = L.filter(o => o !== PLAIN && cards.own(o.id)).length, left = L.filter(o => !cards.own(o.id)).length, f = field(L); while (f.more(99)); f.use(true);
+  const L = order(), n = L.length, own = L.filter(o => o !== PLAIN && cards.own(o.id)).length, left = L.filter(o => !cards.own(o.id)).length, wide = COLS - (n - 1) % COLS;
   return {
-    ink: 'k', cls: 'grid', title: left ? `${own} of ${n - 1}` : `All ${n - 1}`, note: `${left ? own ? 'Ticked ones are hers. ' : 'They all hide in packs. ' : 'She has every single one. '}Tap one to try it on.`, back: () => home(4), keep: f.e,
+    ink: 'k', cls: 'grid', title: left ? `${own} of ${n - 1}` : `All ${n - 1}`, note: `${left ? own ? 'Ticked ones are hers. ' : 'They all hide in packs. ' : 'She has every single one. '}Tap one to try it on.`, back: () => home(4),
+    body: `<div class="suits" role="group" aria-label="Outfits">${L.map((o, i) => { const mine = cards.own(o.id), w = i ? 1 : wide; return `<button class="${mine ? 'own' : 'no'} ${w > 1 ? 'wide' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)};grid-column:span ${w}" aria-label="${o.name}${i ? mine ? ', yours' : ', not found yet' : ', wearing it'}">${w > 1 ? `<em>Wearing<br>${o.name}</em>` : `<small>${o.name}</small>`}</button>`; }).join('')}</div>`,
+    wire: s => { s.querySelectorAll('[data-o]').forEach(e => e.prepend(tile(e.dataset.o))); ui.each(s, '[data-o]', e => { feel('light', 1); closer(e); }); s.querySelectorAll('[data-o]').forEach(e => { e.onpointerdown = () => { tiny(e.dataset.o, true); picture(e.dataset.o, true); }; }); },
   };
 }
 /* The way in and out: the ink of the tapped outfit grows over the grid and Pepper grows with it. Going back, both shrink to her place. Only transforms and
@@ -60,11 +53,11 @@ const block = (r, b, ink) => { const e = document.createElement('i'); e.classNam
 /** From her place on the poster to her place in the grid. The middle of her is .44 down the large picture. */
 const from = (r, b) => { const w = Math.min(r.width, r.height * .9); return `translate(${r.left + w / 2 - b.left - b.width / 2}px,${r.top + r.height / 2 - b.top - b.height * .44}px) scale(${w / b.width * 1.35})`; };
 function closer(e) {
-  const id = e.dataset.o, r = e.getBoundingClientRect(), g = e.closest('.suits'), b = g.getBoundingClientRect(), high = b.height; let over; still = new Promise(r => { over = r; }); g.classList.add('ghost'); g.style.cssText = `bottom:auto;height:${high}px`; const s = go('wardrobe', id); const wait = () => { if (g.classList.contains('ghost')) g.classList.replace('ghost', 'waits'); }; if (ui.calm.matches || !s?.querySelector) { wait(); return over(); } ui.hush(180);
-  const p = s.querySelector('.pep'), pb = p.getBoundingClientRect(), [k, small] = block(r, b, item(id).ink); g.parentNode.after(k);
+  const id = e.dataset.o, r = e.getBoundingClientRect(), g = e.closest('.suits'), b = g.getBoundingClientRect(), y = g.scrollTop; let over; still = new Promise(r => { over = r; }); const s = go('wardrobe', id); if (ui.calm.matches || !s?.querySelector) return over(); ui.hush(180);
+  const p = s.querySelector('.pep'), pb = p.getBoundingClientRect(), [k, small] = block(r, b, item(id).ink); g.classList.add('ghost'); g.inert = true; g.style.cssText = `width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; s.prepend(g, k); if (y) g.scrollTop = y;
   p.style.transformOrigin = '50% 44%'; p.animate([{ transform: from(r, pb) }, { transform: 'none' }], ZOOM).onfinish = a => { a.target.cancel(); p.style.transformOrigin = ''; };
   s.querySelectorAll('.in>.fit,.mini,.rail,.zoom').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: ZOOM.duration }));
-  k.animate([{ transform: small }, { transform: 'none' }], ZOOM).onfinish = () => { if (k.isConnected) wait(); k.remove(); over(); if (p.isConnected && ui.cur === s) ui.moves.wake?.(); }; setTimeout(over, 600);
+  k.animate([{ transform: small }, { transform: 'none' }], ZOOM).onfinish = () => { g.remove(); k.remove(); over(); if (p.isConnected && ui.cur === s) ui.moves.wake?.(); }; setTimeout(over, 600);
 }
 function back(id) {
   living?.stop(); living = null; ui.moves.rest?.(); // she holds still while she shrinks
@@ -74,10 +67,10 @@ function back(id) {
 }
 
 const one = (id, now = '') => {
-  const L = order(); if (!L.some(o => o.id === id)) id = 'none'; const f = facts(id), st = { at: id, to: null, luck: null }; if (grid?.e.isConnected) { grid.use(false); if (!grid.g.classList.contains('ghost')) grid.g.classList.add('waits'); }
+  const L = order(); if (!L.some(o => o.id === id)) id = 'none'; const f = facts(id), st = { at: id, to: null, luck: null };
   return {
     ink: f.o.ink, title: f.title, note: f.note, back: () => back(st.at),
-    keep: grid?.e.isConnected ? grid.e : null, body: `<span class="fit"><span>${f.o.name}</span></span>${pep(id, now)}${mini(f.o)}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All outfits</button><div class="rail" role="group" aria-label="Outfits">${L.map(o => { const own = cards.own(o.id); return `<button class="r${o.r} ${own ? 'own' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)}" ${o.id === id ? 'aria-current="true"' : ''} aria-label="${o.name}${own ? ', yours' : ', not found yet'}"><img loading="lazy" fetchpriority="low" decoding="async" width="88" height="88" src="fit/${o.id}-${o.world ? 'w' : 'h'}.webp" alt=""></button>`; }).join('')}</div>`,
+    body: `<span class="fit"><span>${f.o.name}</span></span>${pep(id, now)}${mini(f.o)}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All outfits</button><div class="rail" role="group" aria-label="Outfits">${L.map(o => { const own = cards.own(o.id); return `<button class="r${o.r} ${own ? 'own' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)}" ${o.id === id ? 'aria-current="true"' : ''} aria-label="${o.name}${own ? ', yours' : ', not found yet'}"><img loading="lazy" fetchpriority="low" decoding="async" width="88" height="88" src="fit/${o.id}-${o.world ? 'w' : 'h'}.webp" alt=""></button>`; }).join('')}</div>`,
     acts: f.acts.map(([t, fn, c]) => [t, () => fn(st), c]),
     wire: s => {
       const rail = s.querySelector('.rail'), by = new Map([...rail.children].map(b => [b.dataset.o, b])), word = s.querySelector('.fit'), note = s.querySelector('.slab i'), title = s.querySelector('.slab b'), acts = s.querySelector('.acts'); let turn = 0;
@@ -103,8 +96,6 @@ const one = (id, now = '') => {
         const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); if (ui.moves.on) ui.moves.dress(e); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();
         if (!await p.wait || my !== turn) return; if (p.i.parentNode !== e) q.i.after(p.i); await p.i.decode().catch(() => { }); requestAnimationFrame(() => { if (my === turn) { q.i.remove(); e.dataset.sharp = ''; near(); } }); // the small one leaves when the sharp one covers it
       };
-      /** Somebody who came here another way goes to the grid later, too. A few at a time. */
-      const ahead = () => { if (!rail.isConnected || ui.cur !== s || turn) return; const f = field(); if (!f.e.isConnected) { f.use(false); f.g.classList.add('waits'); s.prepend(f.e); } if (f.more(6)) later(ahead); }, later = fn => (window.requestIdleCallback || setTimeout)(fn); if (!navigator.connection?.saveData) setTimeout(() => still.then(() => later(ahead)), 700);
       rail.onclick = e => { const b = e.target.closest('button'); if (b) st.to(b.dataset.o); }; middle(by.get(id));
       rail.onpointerdown = e => { const id = e.target.closest('button')?.dataset.o; if (id && id !== st.at) { tiny(id, true); picture(id, true); } }; // the finger is down: half of the wait is over before it lifts
       { const i = s.querySelector('.pep img'), q = tiny(id, true); if (!i.complete) q.wait.then(ok => { if (ok && !turn && !i.complete) i.before(q.i); }); i.decode().catch(() => { }).then(() => { if (!turn) { q.i.remove(); near(); } }); }
