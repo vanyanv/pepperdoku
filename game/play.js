@@ -294,8 +294,10 @@ E.on('hint', onHint);
 E.on('tools', () => { if (G && G === E.G) { if (hinting) wait(tools, 60); else tools(); found(); lives(); } }); // a hint covers the tools: their new numbers get a frame of their own
 E.on('say', t => { if (G && ui.cur === play && !coached) say(t, true); });
 E.on('second', () => { if (ui.cur === play && !over()) time(); });
-E.on('quit', () => { letGo(); stopEnd(); G = null; });
-E.on('adopt', () => { letGo(); stopEnd(); G = null; });
+/** An open hint and the marks of a wrong guess end with their board, or the next board would think they are still there. */
+const shut = () => { letGo(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
+E.on('quit', shut);
+E.on('adopt', shut);
 E.on('rushclear', () => { letGo(); named(); time(true); hop(); audio.play('star', { step: 2 }); });
 
 /* ---------- the moment every Pepper is found ---------- */
