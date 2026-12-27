@@ -4,7 +4,7 @@ import { cards } from './collection.js';
 import { LIST, LOOKS, PLAIN, PRIZES, item } from './data.js';
 import { kindOf, look, stamp } from './album.js';
 import * as ui from './ui.js';
-const { HIGH, INK, VIEW, cheer, dress, end, feel, fit, go, head, home, pep } = ui;
+const { HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, head, home, pep } = ui;
 
 const WON = PRIZES.filter(t => t.outfit), SUITS = [PLAIN, ...LIST.filter(t => t.outfit)], shown = () => [...SUITS, ...WON.filter(t => cards.prizes || cards.own(t.id))];
 /** Her pictures, ready to be drawn, so an outfit is there the moment somebody asks for it. The sharp ones take 8 MB each once decoded: only a few
@@ -61,6 +61,6 @@ VIEW.wardrobe = (id = cards.wear, now = '') => {
   };
 };
 export function wear(id) {
-  if (!cards.setWear(id)) return ui.toast('Your phone couldn’t save that. Check that it has room left.', 4000); feel('success', 1); dress(); const o = item(id);
+  if (!cards.setWear(id)) return ui.toast('Your phone couldn’t save that. Check that it has room left.', 4000); feel('success', 1); after(dress); const o = item(id); // home and the board change behind the poster, after it has been drawn
   end({ ink: o.ink, big: 'Ta-da', art: cheer(0), numb: HIGH, word: 'All dressed', main: 'Show me', note: `${id === 'none' ? 'Just Pepper, as she is.' : `${o.name} is on.`}${people.on?.() ? ' Your friends see it too.' : ''}`, go: () => home(0), tabs: [['Change', () => go('wardrobe')]], back: () => go('wardrobe') });
 }
