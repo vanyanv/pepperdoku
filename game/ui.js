@@ -80,9 +80,9 @@ let extra = 0; /** Browsers on some computers round every letter up to whole pix
 function whole() { if (extra) return; const e = document.createElement('span'), t = 'Strawberries'; e.textContent = t; e.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:900;font-stretch:50%'; app.append(e); extra = Math.max(1, Math.min(1.25, e.getBoundingClientRect().width / 15 / widths(t)[0])); e.remove(); }
 const NAMES = '#stars .band>span:first-child,.ask b,#hidden .line>span,.table li b'; // one word can be as wide as fourteen W
 /** Names in a narrow place: the longest word condenses until it fits, and only then gets smaller, down to 15 px. First all reads, then all writes. */
-export function names(s = cur) {
+export function names(s = cur, like) { // like: a name in a row of the table that is on the screen already, so that new rows needn't be laid out to be measured
   if (s.querySelector(NAMES)) whole();  const l = [...s.querySelectorAll(NAMES)]; if (!l.length) return; l.forEach(e => { if (e.style.fontSize || e.style.fontStretch) e.style.fontSize = e.style.fontStretch = ''; });
-  const one = l[0].closest('.table') && l[0], same = one && [one.clientWidth, getComputedStyle(one)].map((v, i) => i ? [parseFloat(v.fontSize), parseFloat(v.fontStretch)] : v); // rows of the table are all alike
+  const one = like || l[0].closest('.table') && l[0], same = one && [one.clientWidth, getComputedStyle(one)].map((v, i) => i ? [parseFloat(v.fontSize), parseFloat(v.fontStretch)] : v); // rows of the table are all alike
   l.map(e => { const c = same ? null : getComputedStyle(e); return same ? [e, same[0], ...same[1]] : [e, e.clientWidth, parseFloat(c.fontSize), parseFloat(c.fontStretch)]; }).forEach(([e, W, size, most]) => {
     if (!W) return; const [a, b] = e.textContent.split(/\s+/).map(widths).reduce((m, v) => v[0] > m[0] ? v : m, [0, 0, 0]), k = (W - 1) / size / extra, now = a + (b - a) * (most - 50) / 50; if (now <= k) return;
     e.style.fontStretch = Math.max(50, Math.floor(50 + 50 * (k - a) / (b - a))) + '%'; if (a > k) e.style.fontSize = Math.max(15, Math.floor(size * k / a * 10) / 10) + 'px';
