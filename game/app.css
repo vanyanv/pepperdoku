@@ -205,12 +205,12 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .crowd img{position:absolute;inset:auto;height:auto;max-width:none;width:calc(var(--s)*var(--u));left:calc(50cqw + (var(--x) - 50 - .484*var(--s))*var(--u));bottom:calc((var(--y) - .774*var(--s))*var(--u))}
 
 /* Levels */
-.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:dense;gap:4px;background:var(--k);border-bottom:4px solid var(--k)}
+.nums{display:grid;align-content:start;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:dense;gap:4px;background:var(--k);border-bottom:4px solid var(--k)}
 .nums button{position:relative;height:max(56px,min(19cqw,84px));background:var(--c);font-weight:900;font-size:30px;text-align:center;font-stretch:86%;line-height:1;overflow:hidden}
 .nums button{content-visibility:auto}.nums .l{font-size:25px;font-stretch:68%}.nums .xl{font-size:23px;font-stretch:56%}
 .nums .done span{display:block;margin-top:-14px}.nums .done:not(:has(i)) span{margin:0}
 .nums i{position:absolute;left:50%;bottom:7px;width:16px;height:14px;margin-left:-8px;background:var(--heart) 0/16px 14px}.nums .h2{width:32px;margin-left:-16px}.nums .h3{width:48px;margin-left:-24px}
-.nums .far{background:var(--k);color:#a29c9d}
+.nums i.gap{position:static;grid-column:1/-1;width:auto;margin:0;background:none}.nums .far{background:var(--k);color:#a29c9d}
 .nums .cur{grid-column:span 2;grid-row:span 2;height:auto;background:var(--paper);font-size:44px;text-align:left}
 .nums .cur span{position:absolute;left:10px;top:10px}.nums .cur.l{font-size:38px}.nums .cur.xl{font-size:32px}
 .nums .cur img{position:absolute;width:112%;left:4%;bottom:-24%;max-width:none}
@@ -221,6 +221,10 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .ask1 input::placeholder{color:#767173;opacity:1}
 
 /* The daily calendar */
+/* how many weeks this month touches; six when nothing is said */
+.month.w4{--rows:4}.month.w5{--rows:5}
+/* on a phone the seven naps and the words under them always take 8 px more: said here, or every day is styled again once ui.roomy() finds out */
+@container (max-width:405px){#app:not(.large) .month{--more:8px}}
 .month{--ch:max(41px,min(max(44px,(100cqw - 18px)/7),7.8cqh,64px))}
 .month .cal{max-height:calc(100% - var(--slab));overflow-y:auto;scrollbar-width:none;position:absolute;left:0;right:0;bottom:var(--slab);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--k);z-index:2}
 .cal>i{height:26px;display:grid;place-items:center;font-size:15px;font-weight:800;font-style:normal;color:var(--paper)}
