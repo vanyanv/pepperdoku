@@ -69,12 +69,12 @@ function write() {
   emit('saved'); return true;
 }
 function written() {
-  for (const k of LONG) if (whole || texts[k]?.of !== S[k]) texts[k] = { of: S[k], text: JSON.stringify(S[k]) };
+  for (const k of LONG) if (whole || texts[k]?.of !== S[k]) texts[k] = { of: S[k], text: JSON.stringify(S[k]), plain: Object.values(S[k]).every(Number.isFinite) }; // plain: only numbers, which set() counts on
   let out = ''; for (const k of Object.keys(S)) { const v = LONG.includes(k) ? texts[k].text : JSON.stringify(S[k]); if (v !== undefined) out += `${out ? ',' : '{'}${JSON.stringify(k)}:${v}`; } return out + '}';
 }
 /** One number in a long list. Its text is changed along with it, when that is easy, so that winning doesn't write out 15,000 levels again. */
 function set(k, id, v) {
-  const o = S[k], t = texts[k], was = o[id]; o[id] = v; if (!t || t.of !== o || whole) { whole = true; return; } if (was === v) return;
+  const o = S[k], t = texts[k], was = o[id]; o[id] = v; if (!t || t.of !== o || !t.plain || whole) { whole = true; return; } if (was === v) return;
   const key = `"${id}":`, at = t.text.indexOf(key); if (at >= 0) { const from = at + key.length, end = /[,}]/g; end.lastIndex = from; t.text = t.text.slice(0, from) + v + t.text.slice(end.exec(t.text).index); return; }
   const last = /"(\d+)":[^,"]*\}$/.exec(t.text.slice(-60)); if (last && +last[1] < id) t.text = `${t.text.slice(0, -1)},${key}${v}}`; else whole = true;
 }
