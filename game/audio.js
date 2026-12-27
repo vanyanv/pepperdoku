@@ -513,6 +513,7 @@ function build() {
   window.addEventListener('pagehide', sleep);
   window.addEventListener('pageshow', onVisibility);
   ctx.onstatechange = () => { if (ctx.state === 'running' && musicOn && !document.hidden && !away) music.start(); };
+  ctx.onstatechange(); // where sound may start without a touch, it is running by now
   return true;
 }
 
