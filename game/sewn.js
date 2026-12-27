@@ -5,39 +5,81 @@ import { rig } from './alive.js';
 import { $, $$, BOUNCY, HEART, SOFT, box, burst, fx, go, later, mix, rnd } from './moves.js';
 const { app, moves } = ui;
 /* ---------- the board ---------- */
-let sewing = null;
-/** The quilt is sewn together: every patch drops into place. A finger on the board ends it at once. */
-export function sew(wait = 0) {
-  sewing?.(); if (!moves.on) return; const board = $('#board'), svg = $('#art'), N = +svg.getAttribute('viewBox').split(' ')[2], n = N / 40, W = board.clientWidth, d = Math.min(2, devicePixelRatio || 1), c = document.createElement('canvas'), g = c.getContext('2d'); c.className = 'sew'; c.width = c.height = W * d; board.append(c);
-  const L = $$('#art>path').slice(0, n).map((p, i) => { const m = [...p.getAttribute('d').matchAll(/M(\d+) (\d+)h(\d+)/g)]; let x = 0, y = 0, s = 0; for (const [, a, b, w] of m) { x += (+a + w / 2) * w; y += (+b + 20) * w; s += +w; } x /= s; y /= s; return { p: new Path2D(p.getAttribute('d')), fill: p.getAttribute('fill'), x, y, at: Math.hypot(x - N / 2, y - N) / N * 170, r: (i % 2 ? 1 : -1) * rnd(.2, .5) }; });
-  const ground = getComputedStyle(board).backgroundColor, t0 = performance.now() + wait; let raf = 0; const done = sewing = () => { sewing = null; cancelAnimationFrame(raf); c.style.pointerEvents = 'none'; const a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110 }); a.onfinish = () => c.remove(); };
-  const sp = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.exp(-6.2 * k) * Math.cos(9.5 * k);
-  (function draw(now = performance.now()) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = ground; g.fillRect(0, 0, c.width, c.height); let all = true; const s = c.width / N; for (const q of L) { const k = (now - t0 - q.at) / 300; if (k < 1) all = false; if (k <= 0) continue; const z = sp(k), u = 1 - z; g.setTransform(s, 0, 0, s, q.x * s, q.y * s); g.rotate(q.r * u); g.scale(mix(.25, .965, z), mix(.25, .965, z)); g.translate(-q.x, -q.y - u * 40); g.fillStyle = q.fill; g.fill(q.p); } if (all) return done(); raf = requestAnimationFrame(draw); })();
+let sewing = null, spot = null; // spot: where the board is, read once a board and never in the middle of a move
+/** The patches as things of their own: exactly what #art and #lines show, without the prints. Read from the drawing, so every board style has its own. */
+function pieces(n) {
+  const [thin, over] = $$('#lines>path'), fills = $$('#art>path').slice(0, n), own = new Int8Array(n * n), N = n * 40, soft = !over.getAttribute('stroke'), num = (e, a) => +e.getAttribute(a);
+  const L = fills.map((p, k) => { const d = p.getAttribute('d'); let x = 0, y = 0, s = 0; for (const [, a, b, w] of d.matchAll(/M(\d+) (\d+)h(\d+)/g)) { x += (+a + w / 2) * w; y += (+b + 20) * w; s += +w; for (let i = 0; i < w / 40; i++) own[b / 40 * n + a / 40 + i] = k; } x /= s; y /= s;
+    return { all: new Path2D(d), fill: p.getAttribute('fill'), cloth: soft ? '' : d, in: '', out: '', x, y, at: Math.hypot(x - N / 2, y - N) / N, r: (k % 2 ? 1 : -1) * rnd(.2, .5) }; });
+  for (let i = 0; i < n * n; i++) { const q = L[own[i]], x = i % n, y = i / n | 0, X = x * 40, Y = y * 40, same = (dx, dy) => x + dx >= 0 && y + dy >= 0 && x + dx < n && y + dy < n && own[i + dx + dy * n] === own[i];
+    if (same(1, 0)) q.in += `M${X + 40} ${Y}v40`; else q.out += `M${X + 40} ${Y}v40`; if (same(0, 1)) q.in += `M${X} ${Y + 40}h40`; else q.out += `M${X} ${Y + 40}h40`; if (!same(-1, 0)) q.out += `M${X} ${Y}v40`; if (!same(0, -1)) q.out += `M${X} ${Y}h40`; }
+  if (soft) { const g = document.createElement('canvas').getContext('2d'); for (const d of over.getAttribute('d').split('z').slice(1)) { const m = /M([\d.]+) ([\d.]+)/.exec(d); if (m) { const q = L.find(q => g.isPointInPath(q.all, +m[1], +m[2])); if (q) q.cloth += d + 'z'; } } } // a sewn patch: its own round outline, which starts just inside it
+  for (const q of L) for (const k of ['cloth', 'in', 'out']) q[k] = new Path2D(q[k]);
+  return { L, N, thin: [thin.getAttribute('stroke'), num(thin, 'stroke-opacity'), num(thin, 'stroke-width')], thick: soft ? null : [over.getAttribute('stroke'), num(over, 'stroke-width')] };
 }
-app.addEventListener('pointerdown', e => { if (e.target.closest('#board')) sewing?.(); }, true);
-const cell = i => { const b = $('#board'), r = box(b), n = E.G?.n || 8, w = r.w / n; return { x: r.x + (i % n + .5) * w, y: r.y + ((i / n | 0) + .5) * w, w, n }; };
+/** The quilt is sewn together: every patch drops into place, under the marks that are already there. A finger on the board ends it at once.
+    quick: between two boards of a rush, where it is done as soon as the wipe is gone. */
+export function sew(wait = 0, quick) {
+  sewing?.(0); if (!moves.on || !E.G) return; spot = null; const board = $('#board'), n = E.G.n, W = board.clientWidth, d = Math.min(2, devicePixelRatio || 1, 1400 / W), c = document.createElement('canvas'), g = c.getContext('2d'), { L, N, thin, thick } = pieces(n); c.className = 'sew'; c.width = c.height = Math.round(W * d); $('#art').after(c);
+  const ground = getComputedStyle(board).backgroundColor, t0 = performance.now() + wait, over = quick ? 80 : 120, ms = quick ? 170 : 260, s = c.width / N, lines = $('#lines').animate([{ opacity: 0 }, { opacity: 0 }], { duration: 3000 }); let raf = 0; // the pieces bring their own lines
+  const done = sewing = (fade = 160) => { sewing = null; cancelAnimationFrame(raf); lines.cancel(); if (!fade) return c.remove(); c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: 'forwards' }); later(() => c.remove(), fade + 20); };
+  const sp = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.exp(-6.2 * k) * Math.cos(9.5 * k);
+  (function draw(now = performance.now()) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = ground; g.fillRect(0, 0, c.width, c.height); g.lineCap = 'square'; let all = true;
+    for (const q of L) { const k = (now - t0 - q.at * over) / ms; if (k < 1) all = false; if (k <= 0) continue; const z = sp(k), u = 1 - z; g.setTransform(s, 0, 0, s, q.x * s, q.y * s); g.rotate(q.r * u); g.scale(mix(.25, 1, z), mix(.25, 1, z)); g.translate(-q.x, -q.y - u * 40);
+      g.fillStyle = q.fill; g.fill(q.cloth, 'evenodd'); [g.strokeStyle, g.globalAlpha, g.lineWidth] = thin; g.stroke(q.in); g.globalAlpha = 1; if (thick) { [g.strokeStyle, g.lineWidth] = thick; g.stroke(q.out); } }
+    if (all || !board.offsetWidth) return done(); raf = requestAnimationFrame(draw); })();
+}
+app.addEventListener('pointerdown', e => { if (e.target.closest('#board')) sewing?.(90); }, true);
+/** The middle of a square. From the layout, so a board that is just shaking doesn't change it. */
+const cell = i => { const n = E.G?.n || 8; if (!spot) { let e = $('#board'), x = e.clientLeft, y = e.clientTop, w = e.clientWidth; while (e && e !== app) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } spot = { x, y, w }; } const w = spot.w / n; return { x: spot.x + (i % n + .5) * w, y: spot.y + ((i / n | 0) + .5) * w, w }; };
+ui.onResize(() => { spot = null; });
+const here = g => moves.on && E.G === g && ui.cur.id === 'play';
+let seen = -1; /** She looks at what happened, in the next picture: asking where she is in the middle of a move makes the browser lay it out twice. */
+const look = i => { if (seen < 0) requestAnimationFrame(() => { const c = E.G && ui.cur.id === 'play' && seen < E.G.st.length ? cell(seen) : null; seen = -1; if (c) rig.look(c.x, c.y, 1600); }); seen = i; };
+/** Something she does with her whole body, around a point low in it. */
+const body = (frames, ms, from = '50% 80%') => { const w = rig.host; if (!w || ui.cur.id !== 'play') return; w.style.transformOrigin = from; const a = go(w, frames, ms, 'ease-in-out'); a.onfinish = a.oncancel = () => { if (w.style.transformOrigin === from) w.style.transformOrigin = ''; }; };
+/** What is landing: the spare square that moves, and the real one, which waits under it when it is Pepper. */
+let flight = null;
+/** The real square is what counts again. */
+function settle() { const f = flight; flight = null; if (!f) return; f.an.cancel(); f.hid?.cancel(); }
 /** The mark that just landed. */
 export function land(i, pepper, pop, at) {
-  const c = cell(i); rig.look(c.x, c.y, 1600);
-  if (!pepper) { const an = pop.animate([{ transform: `${at} scale(1.7) rotate(-28deg)`, opacity: 1 }, { transform: `${at} scale(1)`, opacity: 1 }], { duration: 260, easing: BOUNCY }); if (E.G?.st[i] === 1) threads(i); return an; }
-  const s = E.G, n = s.n, x = i % n, y = i / n | 0;
-  const an = pop.animate([{ transform: `${at} translateY(-150%) scale(1.5,1.7) rotate(-9deg)`, opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `${at} translateY(8%) scale(1.42,.66)`, opacity: 1, offset: .3, easing: 'ease-out' }, { transform: `${at} translateY(-13%) scale(.9,1.2)`, opacity: 1, offset: .55, easing: 'ease-in-out' }, { transform: `${at} translateY(2%) scale(1.08,.94)`, opacity: 1, offset: .78 }, { transform: at, opacity: 1 }], { duration: 430 });
-  $$('#cells .c')[i]?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 390 });
-  later(() => { go($('#play .spot'), [{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 -2px' }, { translate: '0 0' }], 200, 'ease-out');
-    for (let j = 0; j < n * n; j++) { const X = j % n, Y = j / n | 0, d = Math.hypot(X - x, Y - y); if (j === i || s.st[j] === 2) continue; const ruled = X === x || Y === y || s.r[j] === s.r[i], q = cell(j); if (!ruled && d > 2.3) continue; const most = ruled ? .72 : .34; fx.add(300, (g, k) => { const z = q.w * (k < .35 ? k / .35 : 1) * .84; g.globalAlpha = most * (1 - k); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(q.x - z / 2, q.y - z / 2, z, z, q.w * .16); g.fill(); }, d * 30); }
+  settle(); const s = E.G, was = s.st[i]; look(i);
+  const fly = (an, hid) => { const f = flight = { i, was, an, hid, till: performance.now() + 430 }; an.onfinish = () => { if (flight === f) flight = null; }; return an; };
+  if (!pepper) { if (was === 1) threads([i]); return fly(pop.animate([{ transform: `${at} scale(1.7) rotate(-28deg)`, opacity: 1 }, { transform: `${at} scale(1)`, opacity: 1 }], { duration: 260, easing: BOUNCY })); }
+  const n = s.n, x = i % n, y = i / n | 0, c = cell(i);
+  later(() => { if (!here(s) || s.st[i] !== 2) return; go($('#play .spot'), [{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 -2px' }, { translate: '0 0' }], 200, 'ease-out');
+    const l = []; let end = 0; for (let j = 0; j < n * n; j++) { const X = j % n, Y = j / n | 0, d = Math.hypot(X - x, Y - y); if (j === i || s.st[j] === 2) continue; const ruled = X === x || Y === y || s.r[j] === s.r[i]; if (!ruled && d > 2.3) continue; const q = cell(j); l.push([q.x, q.y, ruled ? .72 : .34, d * 30]); end = Math.max(end, d * 30); }
+    end += 300; fx.add(end, (g, k) => { g.fillStyle = '#fff'; for (const [X, Y, most, from] of l) { const t = (k * end - from) / 300; if (t <= 0 || t >= 1) continue; const z = c.w * Math.min(1, t / .35) * .84; g.globalAlpha = most * (1 - t); g.beginPath(); g.roundRect(X - z / 2, Y - z / 2, z, z, c.w * .16); g.fill(); } });
     burst(c.x, c.y + c.w * .3, { n: 9, far: c.w * 1.15, size: c.w * .2, colors: ['#fff', '#ffbe14'], ms: 420 });
-    const w = rig.host; if (w && ui.cur.id === 'play') { go(w, [{ translate: '0 0', scale: '1 1' }, { translate: '0 3%', scale: '1.04 .95', offset: .18 }, { translate: '0 -9%', scale: '.97 1.05', offset: .5 }, { translate: '0 1%', scale: '1.02 .98', offset: .8 }, { translate: '0 0', scale: '1 1' }], 460, 'ease-in-out'); rig.squeeze(300); rig.flick(.14); } go($('#found'), [{ scale: '1.5 1.2' }, { scale: '1' }], 420, BOUNCY); $('#found').style.transformOrigin = '0 60%';
-  }, 125); return an;
+    if (!s.won) { body([{ translate: '0 0', scale: '1 1' }, { translate: '0 3%', scale: '1.04 .95', offset: .18 }, { translate: '0 -5%', scale: '.97 1.05', offset: .5 }, { translate: '0 1%', scale: '1.02 .98', offset: .8 }, { translate: '0 0', scale: '1 1' }], 460); rig.squeeze(300); rig.flick(.14); } go($('#found'), [{ scale: '1.24 1.16' }, { scale: '1' }], 420, BOUNCY);
+  }, 125);
+  const hid = $$('#cells .c')[i]?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 415 });
+  return fly(pop.animate([{ transform: `${at} translateY(-150%) scale(1.5,1.7) rotate(-9deg)`, opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `${at} translateY(8%) scale(1.42,.66)`, opacity: 1, offset: .3, easing: 'ease-out' }, { transform: `${at} translateY(-13%) scale(.9,1.2)`, opacity: 1, offset: .55, easing: 'ease-in-out' }, { transform: `${at} translateY(2%) scale(1.08,.94)`, opacity: 1, offset: .78 }, { transform: at, opacity: 1 }], { duration: 430 }), hid);
 }
-/** Four loose threads where a stitch goes in. */
-function threads(i) { const c = cell(i); for (let k = 0; k < 4; k++) { const a = .785 + k * 1.571; fx.add(230, (g, t) => { const r0 = c.w * (.3 + .2 * t), r1 = c.w * (.3 + .42 * Math.min(1, t * 1.6)); g.globalAlpha = 1 - t; g.strokeStyle = '#fff'; g.lineWidth = c.w * .07; g.lineCap = 'round'; g.beginPath(); g.moveTo(c.x + Math.cos(a) * r0, c.y + Math.sin(a) * r0); g.lineTo(c.x + Math.cos(a) * r1, c.y + Math.sin(a) * r1); g.stroke(); }); } }
-E.on('cells', ({ list, why }) => { if (!moves.on || ui.cur.id !== 'play') return; const c = cell(list.at(-1)); rig.look(c.x, c.y, 1600); if (list.length > 1 && why !== 'undo') list.forEach((i, k) => later(() => E.G && threads(i), k * 18)); });
-E.on('slip', i => { if (!moves.on) return; go($('#play .spot'), [0, -9, 8, -6, 4, -2, 0].map(x => ({ translate: `${x}px 0` })), 300, 'linear'); rig.squeeze(420); rig.flick(-.2); const w = rig.host; if (w) go(w, [{ rotate: '0deg' }, { rotate: '-3deg', translate: '-2% 4%' }, { rotate: '2.4deg', translate: '2% 4%' }, { rotate: '-1.4deg', translate: '0 3%' }, { rotate: '0deg', translate: '0 0' }], 520, 'ease-in-out'); w && (w.style.transformOrigin = '50% 70%');
-  later(() => { const h = $$('#lives svg')[E.G?.treats ?? 0]; if (!h) return; const r = box(h); for (const s of [-1, 1]) fx.add(760, (g, k) => { g.translate(r.cx + s * 26 * k, r.cy - 34 * k + 170 * k * k); g.rotate(s * .8 * k); g.globalAlpha = k > .8 ? (1 - k) * 5 : 1; const z = r.w / 28 * 1.35; g.scale(z, z); g.translate(-14, -14); g.beginPath(); if (s < 0) { g.moveTo(-2, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(-2, 30); } else { g.moveTo(30, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(30, 30); } g.clip(); g.fillStyle = '#ff5a36'; g.strokeStyle = '#0f0d0e'; g.lineWidth = 3; g.fill(HEART); g.stroke(HEART); }); }, 20); });
+/** Loose threads where stitches go in: four at each square, all of them one drawing. wait(i): how much later than the first. */
+function threads(list, wait = () => 0) {
+  const l = list.map(i => { const c = cell(i); return [c.x, c.y, wait(i)]; }), w = cell(0).w, end = 230 + Math.max(...l.map(q => q[2])), D = [[.707, .707], [-.707, .707], [-.707, -.707], [.707, -.707]];
+  fx.add(end, (g, k) => { g.strokeStyle = '#fff'; g.lineWidth = w * .07; g.lineCap = 'round'; for (const [x, y, from] of l) { const t = (k * end - from) / 230; if (t < 0 || t >= 1) continue; const a = w * (.3 + .2 * t), b = w * (.3 + .42 * Math.min(1, t * 1.6)); g.globalAlpha = 1 - t; g.beginPath(); for (const [u, v] of D) { g.moveTo(x + u * a, y + v * a); g.lineTo(x + u * b, y + v * b); } g.stroke(); } });
+}
+E.on('cells', ({ list, why, from }) => {
+  if (flight && (why === 'slip' || E.G?.st[flight.i] !== flight.was)) settle(); // taken back, or something more important: nothing may hang over the board that isn't there
+  if (!moves.on || ui.cur.id !== 'play' || !list.length) return; look(list.at(-1)); if (list.length < 2 || why === 'undo') return;
+  const n = E.G.n, l = list.filter(i => E.G.st[i] === 1); if (l.length) threads(l, from == null ? i => Math.min(12, l.indexOf(i)) * 14 : i => 125 + Math.hypot(i % n - from % n, (i / n | 0) - (from / n | 0)) * 26);
+});
+E.on('start', () => { spot = null; settle(); waves.forEach(a => a.cancel()); waves = []; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); sew(0, true); } });
+E.on('quit', () => { settle(); });
+E.on('slip', i => { if (!here(E.G)) return; const g = E.G; go($('#play .spot'), [0, -9, 8, -6, 4, -2, 0].map(x => ({ translate: `${x}px 0` })), 300, 'linear'); rig.squeeze(420); rig.flick(-.2); body([{ rotate: '0deg' }, { rotate: '-3deg', translate: '-2% 4%' }, { rotate: '2.4deg', translate: '2% 4%' }, { rotate: '-1.4deg', translate: '0 3%' }, { rotate: '0deg', translate: '0 0' }], 520, '50% 70%');
+  later(() => { const h = here(g) && $$('#lives svg')[Math.max(0, g.treats)]; if (!h) return; const r = box(h), red = /tomato|ff5a36/.test($('#play').style.getPropertyValue('--ink')) ? '#fff' : '#ff5a36'; for (const s of [-1, 1]) fx.add(760, (g, k) => { g.translate(r.cx + s * 26 * k, r.cy - 34 * k + 170 * k * k); g.rotate(s * .8 * k); g.globalAlpha = k > .8 ? (1 - k) * 5 : 1; const z = r.w / 28 * 1.35; g.scale(z, z); g.translate(-14, -14); g.beginPath(); if (s < 0) { g.moveTo(-2, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(-2, 30); } else { g.moveTo(30, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(30, 30); } g.clip(); g.fillStyle = red; g.strokeStyle = '#0f0d0e'; g.lineWidth = 3; g.fill(HEART); g.stroke(HEART); }); }, 20); });
 /** The heads on the board aren't stickers: now and then one of them moves. */
-setInterval(() => { if (!moves.on || ui.cur.id !== 'play' || document.hidden || !E.G || E.G.won) return; const l = $$('#cells .c.p'); if (l.length) go(l[Math.random() * l.length | 0], [{ transform: 'none' }, { transform: 'translateY(-7%) rotate(-7deg)' }, { transform: 'translateY(-7%) rotate(7deg)' }, { transform: 'none' }], 620, 'ease-in-out'); }, 1700);
-/** All found: a wave through the Peppers, and the scraps of this very quilt fly. */
+setInterval(() => { if (!moves.on || ui.cur.id !== 'play' || document.hidden || !E.G || E.over || flight || !$('#sheet').hidden) return; const l = $$('#cells .c.p'); if (l.length) waves = [go(l[Math.random() * l.length | 0], [{ transform: 'none' }, { transform: 'translateY(-7%) rotate(-7deg)' }, { transform: 'translateY(-7%) rotate(7deg)' }, { transform: 'none' }], 620, 'ease-in-out')]; }, 1700);
+let waves = []; // what moves on the squares themselves: they are used again for the next board
+/** All found: once the last one has landed a wave runs from her through all the others, and the scraps of this very quilt fly. She jumps last. */
 export function hop(cells) {
-  const l = cells.filter(e => e.classList.contains('p')), col = $$('#art>path').slice(0, E.G?.n || 8).map(p => p.getAttribute('fill')); l.forEach((e, k) => { go(e, [{ transform: 'none' }, { transform: 'translateY(8%) scale(1.15,.8)', offset: .16 }, { transform: 'translateY(-70%) scale(.92,1.16) rotate(-6deg)', offset: .46 }, { transform: 'translateY(4%) scale(1.14,.86)', offset: .76 }, { transform: 'none' }], 520, 'ease-in-out', k * 42); const r = box(e); later(() => burst(r.cx, r.cy, { n: 7, colors: col, size: 13, far: 95, up: 90, fall: 260, ms: 950 }), 120 + k * 42); });
-  rig.st.happy = true; later(() => { rig.st.happy = false; }, 900); const w = rig.host; if (w) go(w, [{ translate: '0 0' }, { translate: '0 -12%', scale: '.96 1.06' }, { translate: '0 0' }, { translate: '0 -8%' }, { translate: '0 0' }], 700, 'ease-in-out');
+  const g = E.G; if (!g) return; const n = g.n, quick = !!E.R, l = [...cells.keys()].filter(i => g.st[i] === 2), last = flight?.was === 2 ? flight.i : -1, o = last < 0 ? 0 : last, col = $$('#art>path').slice(0, n).map(p => p.getAttribute('fill'));
+  waves.forEach(a => a.cancel()); waves = []; for (const i of l) { const mine = i === last, at = mine ? 415 : (quick ? 40 : 125) + Math.hypot(i % n - o % n, (i / n | 0) - (o / n | 0)) * (quick ? 8 : 16), ms = quick ? 280 : mine ? 420 : 460, c = cell(i);
+    if (!mine || !quick) waves.push(go(cells[i], [{ transform: 'none' }, { transform: 'translateY(8%) scale(1.15,.8)', offset: .16 }, { transform: 'translateY(-70%) scale(.92,1.16) rotate(-6deg)', offset: .46 }, { transform: 'translateY(4%) scale(1.14,.86)', offset: .76 }, { transform: 'none' }], ms, 'ease-in-out', at));
+    later(() => { if (here(g)) burst(c.x, c.y, { n: n > 8 ? 5 : 7, colors: col, size: 13, far: 95, up: 90, fall: 260, ms: quick ? 420 : 950 }); }, quick ? 60 : at + 90); }
+  rig.st.happy = true; later(() => { rig.st.happy = false; }, 900); body([{ translate: '0 0' }, { translate: '0 -5.5%', scale: '.97 1.05' }, { translate: '0 0' }, { translate: '0 -3.5%' }, { translate: '0 0' }], 700);
 }
