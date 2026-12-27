@@ -167,9 +167,13 @@ const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) wh
 export const knows = id => id in where && !/^(play|end|open|odds)$/.test(id);
 const loaded = {};
 /** The module, loaded once. Rejects when it can't be reached, and the next call tries again. */
-export const lazy = name => loaded[name] ??= MODS[name]().catch(e => { delete loaded[name]; throw e; });
+// Right after a release a file can be missing for a moment. guard.js, on the website, asks for it until it is there, and then it is loaded once more.
+const WITH = { shop: ['album'], wardrobe: ['album'], social: ['album', 'signin'] }, mend = (name, stuck) => window.pdMend && navigator.onLine ? pdMend([name, ...(WITH[name] || [])], stuck) : Promise.resolve(false);
+export const lazy = name => loaded[name] ??= MODS[name]().catch(async e => { if (!await mend(name)) throw e; return MODS[name]().catch(e => { e.there = true; throw e; }); }).catch(e => { delete loaded[name]; throw e; });
+// Some browsers never ask again for a script that failed, or that got stuck. Then the page itself has to load again, once, and only from the home screen with nothing open. A board that was about to start is in the save.
+const afresh = () => cur.id === 'home' && $('#sheet').hidden && D.E.saveNow() === true && !!window.pdReload?.();
 /** The same, for something a player pressed: says so when it takes long or fails, and then resolves to null. */
-export async function need(name) { const t = setTimeout(() => toast('One moment…', 0), 350); let m = null, no = false; try { m = await lazy(name); } catch (e) { no = true; console.error(e); } clearTimeout(t); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
+export async function need(name) { const t = setTimeout(() => toast('One moment…', 0), 350); let m = null, no = false; const slow = setTimeout(async () => { if (await mend(name, true) && !m && !no) afresh(); }, 10000); try { m = await lazy(name); } catch (e) { no = true; console.error(e); if (e?.there && afresh()) return null; } clearTimeout(t); clearTimeout(slow); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
 
 /* ---------- every other screen: one shape, a poster with a black slab ---------- */
 export const VIEW = {};

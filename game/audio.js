@@ -466,32 +466,40 @@ function resume() {
 // The touch that unlocks audio wants its own tick at once, so those two tiny sounds and the
 // limiter curve are computed just after load, at 48 kHz (any context can play that).
 const early = {};
-if (typeof document !== 'undefined') {
-  setTimeout(() => {
-    if (ctx) return;
-    early.tap = compute('tap', ''); early.button = compute('button', '');
-    early.curve = limiterCurve();
-  }, 0);
+const quiet = (f) => { if (globalThis.requestIdleCallback) requestIdleCallback(f, { timeout: 300 }); else setTimeout(f, 24); };
+if (typeof document !== 'undefined') { // one at a time, so that no frame is late for them
+  const todo = [() => { early.tap = compute('tap', ''); }, () => { early.button = compute('button', ''); }, () => { early.curve = limiterCurve(); }];
+  const next = () => { if (ctx || !todo.length) return; todo.shift()(); quiet(next); };
+  quiet(next);
 }
 
 // Opening the sound engine takes a noticeable moment, so it happens in a quiet spell after loading and the
 // first touch only has to wake it. A touch that comes sooner does the whole job itself.
-let nudged = false;
+let nudged = false, filled = false;
 function setup() {
-  if (!build()) return false;
+  if (!ctx && !build()) return false;
+  fill(); return true;
+}
+function fill() {
+  if (filled) return; filled = true;
   for (const k of ['tap', 'button']) { // ready for the very first touch
     if (early[k]) store(k, early[k], 48000); else buffer(k);
   }
-  warm(); return true;
+  warm();
 }
-if (typeof document !== 'undefined') setTimeout(() => { try { if (!ctx && !document.hidden) setup(); } catch { /* the first touch tries again */ } }, 1400);
+if (typeof document !== 'undefined') setTimeout(() => { try { if (!ctx && !document.hidden && open()) quiet(safe(() => { if (!ctx && build()) quiet(safe(fill)); })); } catch { /* the first touch tries again */ } }, 1400);
 
-function build() {
+let opened = null; // the engine alone. build() puts the mixer on it
+function open() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return false;
+  if (!AC) return null;
   // Mix with whatever the player is already listening to, and respect the silent switch.
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* optional */ }
-  try { ctx = new AC({ latencyHint: 'interactive' }); } catch { ctx = new AC(); }
+  try { opened = new AC({ latencyHint: 'interactive' }); } catch { opened = new AC(); }
+  return opened;
+}
+function build() {
+  ctx = opened || open(); if (!ctx) return false;
   sr = ctx.sampleRate;
 
   const shaper = ctx.createWaveShaper();
@@ -505,6 +513,7 @@ function build() {
   window.addEventListener('pagehide', sleep);
   window.addEventListener('pageshow', onVisibility);
   ctx.onstatechange = () => { if (ctx.state === 'running' && musicOn && !document.hidden && !away) music.start(); };
+  ctx.onstatechange(); // where sound may start without a touch, it is running by now
   return true;
 }
 
@@ -754,7 +763,7 @@ const safe = (f) => (...a) => { try { f(...a); } catch { /* sound must never bre
 
 export const audio = {
   unlock: safe(() => {
-    if (!ctx && !setup()) return;
+    if (!filled && !setup()) return;
     if (!document.hidden) resume();
     if (nudged) return; nudged = true;
     const s = ctx.createBufferSource(); // iOS wants a source started inside the gesture

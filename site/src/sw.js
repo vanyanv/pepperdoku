@@ -91,14 +91,14 @@ async function page(e) {
     return await (await caches.open(CORE)).match(HOME) || net;
   } finally { clearTimeout(timer); }
 }
-async function code(url) {
+async function code(url, how) {
   const mine = await caches.open(CORE), hit = await mine.match(url); if (hit) return hit;
-  const r = await get(url); if (r.ok) mine.put(url, r.clone()).catch(() => {}); return r;
+  const r = await get(url, how); if (r.ok) mine.put(url, r.clone()).catch(() => {}); return r;
 }
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url), url = u.origin + u.pathname;
-  if (core.has(url)) e.respondWith(code(url)); // also the openings page in its frame
+  if (core.has(url)) e.respondWith(code(url, e.request.cache === 'reload' ? { cache: 'reload' } : undefined)); // also the openings page in its frame
   else if (pics.has(url)) { const range = e.request.headers.get('range'); e.respondWith(kept(url).then(r => range ? piece(r, range) : r)); }
   else if (e.request.mode === 'navigate' && (url === HOME || url === HOME + 'index.html')) e.respondWith(page(e));
 });
