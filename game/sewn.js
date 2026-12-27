@@ -48,28 +48,38 @@ export function land(i, pepper, pop, at) {
   settle(); const s = E.G, was = s.st[i]; look(i);
   const fly = (an, hid) => { const f = flight = { i, was, an, hid, till: performance.now() + 430 }; an.onfinish = () => { if (flight === f) flight = null; }; return an; };
   if (!pepper) { if (was === 1) threads([i]); return fly(pop.animate([{ transform: `${at} scale(1.7) rotate(-28deg)`, opacity: 1 }, { transform: `${at} scale(1)`, opacity: 1 }], { duration: 260, easing: BOUNCY })); }
-  const n = s.n, x = i % n, y = i / n | 0, c = cell(i);
+  const n = s.n;
   later(() => { if (!here(s) || s.st[i] !== 2) return; go($('#play .spot'), [{ translate: '0 0' }, { translate: '0 5px' }, { translate: '0 -2px' }, { translate: '0 0' }], 200, 'ease-out');
-    const l = []; let end = 0; for (let j = 0; j < n * n; j++) { const X = j % n, Y = j / n | 0, d = Math.hypot(X - x, Y - y); if (j === i || s.st[j] === 2) continue; const ruled = X === x || Y === y || s.r[j] === s.r[i]; if (!ruled && d > 2.3) continue; const q = cell(j); l.push([q.x, q.y, ruled ? .72 : .34, d * 30]); end = Math.max(end, d * 30); }
-    end += 300; fx.add(end, (g, k) => { g.fillStyle = '#fff'; for (const [X, Y, most, from] of l) { const t = (k * end - from) / 300; if (t <= 0 || t >= 1) continue; const z = c.w * Math.min(1, t / .35) * .84; g.globalAlpha = most * (1 - t); g.beginPath(); g.roundRect(X - z / 2, Y - z / 2, z, z, c.w * .16); g.fill(); } });
-    burst(c.x, c.y + c.w * .3, { n: 9, far: c.w * 1.15, size: c.w * .2, colors: ['#fff', '#ffbe14'], ms: 420 });
-    if (!s.won) { body([{ translate: '0 0', scale: '1 1' }, { translate: '0 3%', scale: '1.04 .95', offset: .18 }, { translate: '0 -5%', scale: '.97 1.05', offset: .5 }, { translate: '0 1%', scale: '1.02 .98', offset: .8 }, { translate: '0 0', scale: '1 1' }], 460); rig.squeeze(300); rig.flick(.14); } go($('#found'), [{ scale: '1.24 1.16' }, { scale: '1' }], 420, BOUNCY);
+    ripple(i, s); spray(i, n);
+    if (!s.won) { body([{ translate: '0 0', scale: '1 1' }, { translate: '0 3%', scale: '1.04 .95', offset: .18 }, { translate: '0 -5%', scale: '.97 1.05', offset: .5 }, { translate: '0 1%', scale: '1.02 .98', offset: .8 }, { translate: '0 0', scale: '1 1' }], 460); rig.squeeze(300); rig.flick(.14); } go($('#found'), [{ scale: '1.18 1.14' }, { scale: '1' }], 420, BOUNCY);
   }, 125);
   const hid = $$('#cells .c')[i]?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 415 });
   return fly(pop.animate([{ transform: `${at} translateY(-150%) scale(1.5,1.7) rotate(-9deg)`, opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `${at} translateY(8%) scale(1.42,.66)`, opacity: 1, offset: .3, easing: 'ease-out' }, { transform: `${at} translateY(-13%) scale(.9,1.2)`, opacity: 1, offset: .55, easing: 'ease-in-out' }, { transform: `${at} translateY(2%) scale(1.08,.94)`, opacity: 1, offset: .78 }, { transform: at, opacity: 1 }], { duration: 430 }), hid);
 }
-/** Loose threads where stitches go in: four at each square, all of them one drawing. wait(i): how much later than the first. */
-function threads(list, wait = () => 0) {
-  const l = list.map(i => { const c = cell(i); return [c.x, c.y, wait(i)]; }), w = cell(0).w, end = 230 + Math.max(...l.map(q => q[2])), D = [[.707, .707], [-.707, .707], [-.707, -.707], [.707, -.707]];
-  fx.add(end, (g, k) => { g.strokeStyle = '#fff'; g.lineWidth = w * .07; g.lineCap = 'round'; for (const [x, y, from] of l) { const t = (k * end - from) / 230; if (t < 0 || t >= 1) continue; const a = w * (.3 + .2 * t), b = w * (.3 + .42 * Math.min(1, t * 1.6)); g.globalAlpha = 1 - t; g.beginPath(); for (const [u, v] of D) { g.moveTo(x + u * a, y + v * a); g.lineTo(x + u * b, y + v * b); } g.stroke(); } });
+/** Spare things that lie on the board, made at the first use and used again. They are drawn at most once a time, and the browser moves them by itself. */
+const spare = {}; const some = (name, many, tag = 'i') => spare[name] ??= Array.from({ length: many }, () => { const e = document.createElement(tag); e.className = name; $('#pop').before(e); return e; });
+const run = (e, frames, o) => { e.getAnimations().forEach(a => a.cancel()); e.animate(frames, o); };
+/** What she rules out lights up, from her outwards: three rings, each drawn once. */
+function ripple(i, s) {
+  const n = s.n, x = i % n, y = i / n | 0, S = 32; some('ring', 3, 'canvas').forEach((c, k) => {
+    c.width = c.height = n * S; const g = c.getContext('2d'); g.fillStyle = '#fff';
+    for (let j = 0; j < n * n; j++) { const X = j % n, Y = j / n | 0, d = Math.hypot(X - x, Y - y); if (j === i || s.st[j] === 2 || (d < 2.3 ? 0 : d < 4.3 ? 1 : 2) !== k) continue; const ruled = X === x || Y === y || s.r[j] === s.r[i]; if (!ruled && k) continue; g.globalAlpha = ruled ? .72 : .34; g.beginPath(); g.roundRect((X + .08) * S, (Y + .08) * S, S * .84, S * .84, S * .16); g.fill(); }
+    c.style.transformOrigin = `${(x + .5) / n * 100}% ${(y + .5) / n * 100}%`; run(c, [{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'none' }], { duration: 320, delay: k * 75 });
+  });
 }
-E.on('cells', ({ list, why, from }) => {
+/** Crumbs of light where she lands. */
+function spray(i, n) { some('crumb', 9).forEach((e, k) => { const a = (k + rnd(-.3, .3)) / 9 * 6.283, r = 115 * rnd(.6, 1.1), at = (o, z, q) => `translate(${i % n * 100 + Math.cos(a) * r * o}%,${(i / n | 0) * 100 + 30 + Math.sin(a) * r * o}%) scale(${z}) rotate(${q}deg)`, z = rnd(.7, 1.25), q = rnd(-280, 280); run(e, [{ transform: at(0, .1, 0), opacity: 1 }, { transform: at(.6, z, q * .3), opacity: 1, offset: .25 }, { transform: at(.95, z, q * .7), opacity: 1, offset: .65 }, { transform: at(1, .05, q), opacity: 1 }], { duration: 420, easing: 'linear' }); }); }
+/** Loose threads where stitches go in. A finger that slides over the whole board costs no drawing. */
+let turn = 0; function threads(list) { const n = E.G.n, l = some('loose', 16); list.slice(-16).forEach((i, k) => { const at = `translate(${i % n * 100}%,${(i / n | 0) * 100}%)`; run(l[turn++ % 16], [{ transform: `${at} scale(.62)`, opacity: 1 }, { transform: `${at} scale(1.05)`, opacity: .4, offset: .62 }, { transform: `${at} scale(1.12)`, opacity: 0 }], { duration: 230, delay: k * 14, easing: 'ease-out' }); }); }
+/** Nothing of the last board stays on the next one. */
+const sweep = () => { settle(); for (const k in spare) for (const e of spare[k]) e.getAnimations().forEach(a => a.cancel()); };
+E.on('cells', ({ list, why }) => {
   if (flight && (why === 'slip' || E.G?.st[flight.i] !== flight.was)) settle(); // taken back, or something more important: nothing may hang over the board that isn't there
   if (!moves.on || ui.cur.id !== 'play' || !list.length) return; look(list.at(-1)); if (list.length < 2 || why === 'undo') return;
-  const n = E.G.n, l = list.filter(i => E.G.st[i] === 1); if (l.length) threads(l, from == null ? i => Math.min(12, l.indexOf(i)) * 14 : i => 125 + Math.hypot(i % n - from % n, (i / n | 0) - (from / n | 0)) * 26);
+  const l = why === 'fill' ? [] : list.filter(i => E.G.st[i] === 1); if (l.length) threads(l); // around a found Pepper the ripple says it
 });
-E.on('start', () => { spot = null; settle(); waves.forEach(a => a.cancel()); waves = []; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); sew(0, true); } });
-E.on('quit', () => { settle(); });
+E.on('start', () => { spot = null; sweep(); waves.forEach(a => a.cancel()); waves = []; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); sew(0, true); } });
+E.on('quit', () => { sewing?.(0); sweep(); });
 E.on('slip', i => { if (!here(E.G)) return; const g = E.G; go($('#play .spot'), [0, -9, 8, -6, 4, -2, 0].map(x => ({ translate: `${x}px 0` })), 300, 'linear'); rig.squeeze(420); rig.flick(-.2); body([{ rotate: '0deg' }, { rotate: '-3deg', translate: '-2% 4%' }, { rotate: '2.4deg', translate: '2% 4%' }, { rotate: '-1.4deg', translate: '0 3%' }, { rotate: '0deg', translate: '0 0' }], 520, '50% 70%');
   later(() => { const h = here(g) && $$('#lives svg')[Math.max(0, g.treats)]; if (!h) return; const r = box(h), red = /tomato|ff5a36/.test($('#play').style.getPropertyValue('--ink')) ? '#fff' : '#ff5a36'; for (const s of [-1, 1]) fx.add(760, (g, k) => { g.translate(r.cx + s * 26 * k, r.cy - 34 * k + 170 * k * k); g.rotate(s * .8 * k); g.globalAlpha = k > .8 ? (1 - k) * 5 : 1; const z = r.w / 28 * 1.35; g.scale(z, z); g.translate(-14, -14); g.beginPath(); if (s < 0) { g.moveTo(-2, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(-2, 30); } else { g.moveTo(30, -2); g.lineTo(14, -2); g.lineTo(11, 9); g.lineTo(17, 14); g.lineTo(12, 20); g.lineTo(14, 30); g.lineTo(30, 30); } g.clip(); g.fillStyle = red; g.strokeStyle = '#0f0d0e'; g.lineWidth = 3; g.fill(HEART); g.stroke(HEART); }); }, 20); });
 /** The heads on the board aren't stickers: now and then one of them moves. */
