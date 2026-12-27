@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## Next
+- The whole game moves now. Pepper breathes, blinks, twitches her ears, watches your finger and dozes off, in every outfit.
+- A board sews itself together. A found Pepper jumps into her square and the squares around her light up; a slip breaks a heart; the last one makes them all hop.
+- Posters follow your finger, pages arrive piece by piece, cards flip out of the album from where you tapped, and treats fly into their slots.
+- A new outfit bounces on, in the same moment as before.
+- None of it holds up a tap. With reduced motion switched on, everything stays still, and without a graphics chip Pepper stays a picture.
+
 ## 2.2.3 (2026-12-27)
 - If part of the game doesn't load at the start, it is fetched again by itself, and after that there is a button to try again.
 - Board styles and the next level come up sooner, sound no longer holds up the start, and saving is quicker for players with very many levels.

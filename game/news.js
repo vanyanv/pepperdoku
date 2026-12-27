@@ -14,6 +14,7 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => { E.S.acct.near = !everyone; E.save(); go('table'); }, play = i => home(i);
 export const NEWS = [
+  { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },
   { v: '2.1.0', items: [{ name: 'My quilt is back', text: 'The colorful board, as it always was. Candy is a louder one. Pick yours under Board style.', go: boards }] },
   { v: '2.0.0', letter: { title: 'I redecorated', word: 'New!' }, items: [
     { when: () => cards.free > 0, get name() { return `${word(cards.free)} ${cards.free === 1 ? 'pack' : 'packs'} on me`; }, text: 'A thank-you for being here early. Tap to open one.', go: () => go('gift') }, // only for whoever really has them
