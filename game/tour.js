@@ -1,0 +1,75 @@
+// A new player's first screen, the letter an update brings, the quick tour over the real home screen, and Pepper's free packs.
+import { E } from './engine.js';
+import { people } from './account.js';
+import { cards } from './collection.js';
+import * as ui from './ui.js';
+import { join, frame, have } from './signin.js';
+import { NEWS, newcomer, read, since, unread } from './news.js';
+const { $, VIEW, INK, go, home, toast, feel, head, pep, cat, pager, each } = ui;
+
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], word = n => WORDS[n] || String(n), low = n => word(n).toLowerCase();
+
+/* ---------- the first visit ---------- */
+VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'One cat. Many naps. Find them all.', back: null,
+  body: `<button class="poster" aria-label="Find her first nap"><span class="fit"><span>Hello</span></span>${pep('none')}</button>`,
+  acts: [['Find her first nap', start, 'go'], ...(people.api && !people.young() && !people.on() ? [['Sign in', () => join(() => home(0), () => go('hello'))]] : [])],
+  wire: s => each(s, '.poster', start) });
+let starting = false; async function start() { if (starting) return; starting = true; try { await E.play(0); } finally { starting = false; } }
+
+/* ---------- the letter ---------- */
+/** What came with 2.0. Only what is true for this player: nobody reads about packs they didn't get. */
+const lines = () => { const n = cards.free; return [
+  ['The whole game looks new', `${have()} all came along.`],
+  ['Boards to pick from', 'Four styles. One is made to be extra easy to see.'],
+  ['Five cards in every pack', 'And seven ways to open one.'],
+  ['Outfits', 'I dress up now. If you’re lucky, there’s one in your pack.'],
+  ['Stars', 'Packs give you some. Trade them for the one you want.'],
+  ...(n > 0 ? [[n > 1 ? `Your ${low(n)} packs are here` : 'Your free pack is here', 'They’re on me. Look under Cards.'.replace('They’re', n > 1 ? 'They’re' : 'It’s')]] : [])]; };
+VIEW.update = () => ({ ink: 'tomato', cls: 'sign letter', title: NEWS[0].letter?.title || 'I redecorated', note: 'Shall I show you round? It’s quick.', back: null,
+  body: `<div class="list plain"><div class="acchead" style="--c:${INK('tomato')}"><span class="fit"><span>New!</span></span>${cat('mail', 92, -34, 50)}</div>${lines().map(([a, b]) => `<div class="line two2"><span>${a}<small>${b}</small></span></div>`).join('')}<p class="fine">Love, Pepper</p></div>`,
+  acts: [['Show me', () => { read(); tour(); }, 'go'], ['Later', () => { put(E.VERSION); home(0); toast('The letter waits under News.'); }]] });
+// "Later" is for this device only: the dot on News stays, but the letter doesn't jump out again.
+const LATER = 'pepperdoku-later', put = v => { try { localStorage.setItem(LATER, v); } catch { } }, put0 = () => { try { return localStorage.getItem(LATER); } catch { return ''; } };
+
+/** What the home screen should start with: 'hello', 'update' or nothing. Main asks once, when the page is up and no friend's link is open. */
+export function greet() {
+  if (newcomer()) { read(); let kept = false; try { kept = JSON.parse(localStorage.getItem('pepperdoku1')).seen === E.VERSION; } catch { } if (!kept) return ''; go('hello'); return 'hello'; } // a browser that saves nothing would be greeted every time, so it isn't
+  if (unread().some(n => n.letter) && put0() !== E.VERSION) { go('update'); return 'update'; }
+  return '';
+}
+
+/* ---------- the tour, over the real posters ---------- */
+const STOPS = {
+  level: ['Swipe', () => 'Every part of the game is a poster now. Swipe sideways, or tap a button at the bottom.'],
+  daily: ['Streak', () => `${E.streak() > 1 ? `${E.streak()} days in a row, and not one got lost. ` : ''}The daily pays 15 treats now, a whole pack.`],
+  rush: ['Rush', () => `Still three minutes.${E.S.rush.best ? ' Your best came along too.' : ''}`],
+  cards: ['Cards', () => 'All of yours are here, repainted. Packs hold five now, and each kind opens in its own way.'],
+  outfits: ['Outfits', () => 'I dress up now. Outfits are rare, and each one changes the whole game’s color.'],
+  friends: ['Friends', () => people.young() || !people.api ? 'See who found me fastest.' : 'Race your friends every week. Nobody gets on your list until you say yes.'],
+};
+let on = false, at = -1, seen = new Set(), bar = null, tick = 0;
+const posters = () => [...pager.children], kind = i => Object.keys(STOPS).find(k => posters()[i].classList.contains('p-' + k)), way = () => posters().map((_, i) => i).filter(kind);
+const where = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => { const i = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); if (on && i !== at) stop(i); }); };
+export const touring = () => on;
+export function tour() {
+  if (!bar) { bar = document.createElement('div'); bar.id = 'tour'; $('#home').append(bar); }
+  seen = new Set(); on = true; at = -1; $('#home').classList.add('has', 'touring'); bar.hidden = false; home(0); pager.addEventListener('scroll', where, { passive: true }); stop(0);
+}
+function stop(i) {
+  if (!on || !kind(i)) return; at = i; seen.add(i); const [t, n] = STOPS[kind(i)], W = way(), left = W.filter(k => !seen.has(k)), nx = left.find(k => k > i) ?? left[0], gift = cards.free > 0;
+  bar.innerHTML = `<div class="slab" role="status"><b>${t}</b><i>${n()}</i></div><span class="pips2" role="img" aria-label="${seen.size} of ${W.length}">${W.map(k => `<i class="${seen.has(k) ? 'on' : ''}"></i>`).join('')}</span><div class="acts"><button class="go">${nx != null ? i ? 'Next' : 'Next poster' : gift ? 'And a present' : 'Done'}</button>${nx != null ? '<button>Skip</button>' : ''}</div>`;
+  bar.classList.toggle('first', i === 0); const home = $('#home'), sl = bar.querySelector('.slab'); home.style.removeProperty('--more'); const over = sl.scrollHeight - sl.clientHeight; if (over > 1 && !ui.land.matches) home.style.setProperty('--more', over + 'px'); ui.refit(home); head(sl.querySelector('b')); const [a, b] = bar.querySelectorAll('button');
+  a.onclick = () => { feel('light', 240); if (nx == null) finish(); else { ui.home(nx); stop(nx); } }; if (b) b.onclick = () => finish(true);
+}
+function finish(skip) {
+  end(); const n = cards.free; if (!skip && n > 0) return go('gift'); home(0);
+  if (n > 0) toast(n > 1 ? `Your ${low(n)} free packs are under Cards.` : 'Your free pack is under Cards.');
+}
+/** Also for anything that leaves the home screen in the middle of it. */
+export function end() { if (!on) return; on = false; pager.removeEventListener('scroll', where); $('#home').classList.remove('has', 'touring'); bar.hidden = true; bar.innerHTML = ''; $('#home').style.removeProperty('--more'); ui.posters(); ui.refit($('#home')); }
+
+/* ---------- free packs ---------- */
+VIEW.gift = () => { const n = cards.free; if (!n) { home(3); return null; } return { ink: 'leaf', cls: 'gift', title: n > 1 ? `${word(n)} on me` : E.S.lvl < 2 ? 'Your first pack' : 'One on me', note: n > 1 ? `${word(n)} free packs, for being here early. Open one now, keep the rest.` : 'A free pack. Go on, open it.',
+  back: () => { home(3); toast(n > 1 ? 'Your free packs are waiting here.' : 'Your free pack is waiting here.'); },
+  body: `<div class="step"><div class="top"><span class="fit rword"><span>For you</span></span><img class="present" src="fit/wsnow.webp" alt="A pack of cards"></div></div>`,
+  acts: [['Open one', () => go('packs', 0), 'go']] }; };

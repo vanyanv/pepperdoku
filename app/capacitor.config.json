@@ -2,7 +2,7 @@
   "appId": "app.vercel.pepperdoku",
   "appName": "PepperDoku",
   "webDir": "www",
-  "backgroundColor": "#35a3b5",
+  "backgroundColor": "#ff5a36",
   "zoomEnabled": false,
   "ios": {
     "allowsLinkPreview": false,

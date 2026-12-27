@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const at = p => fileURLToPath(new URL(p, import.meta.url));
 const { appId } = JSON.parse(readFileSync(at('capacitor.config.json'), 'utf8'));
-const version = /VERSION = '(\d+\.\d+\.\d+)'/.exec(readFileSync(at('../game/game.js'), 'utf8'))?.[1];
-if (!version || !/^[A-Za-z0-9.-]+$/.test(appId)) throw new Error('No usable version in game.js, or appId in capacitor.config.json');
+const version = /VERSION\s*=\s*'(\d+\.\d+\.\d+)'/.exec(readFileSync(at('../game/engine.js'), 'utf8'))?.[1];
+if (!version || !/^[A-Za-z0-9.-]+$/.test(appId)) throw new Error('No usable version in engine.js, or appId in capacitor.config.json');
 if (!existsSync(at('../site/node_modules/esbuild'))) throw new Error('Run "npm ci" in the site folder first');
 
 const env = { ...process.env, APP: '1', OUT: at('www'), API_URL: process.env.API_URL || 'https://pepperdoku.vercel.app' };

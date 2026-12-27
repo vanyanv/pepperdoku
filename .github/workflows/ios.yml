@@ -59,7 +59,7 @@ jobs:
           sleep 9; sim io "$UDID" screenshot out/2-home.png
           sleep 20; sim io "$UDID" screenshot out/3-later.png
           if ! kill -0 "$PID"; then echo '::error::The app crashed or closed itself'; exit 1; fi
-          # A page that never drew leaves plain teal behind.
+          # A page that never drew leaves plain orange behind.
           sips -s format bmp out/3-later.png --out later.bmp > /dev/null
           python3 -c '
           import struct, sys

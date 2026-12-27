@@ -4,45 +4,43 @@
 <meta charset="utf-8">
 <title>Privacy at PepperDoku</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#35a3b5">
+<meta name="theme-color" content="#2fbf6b">
 <meta name="description" content="What PepperDoku keeps about players, on the website and in the app, why, and how to delete it.">
 <style>
-:root{color-scheme:light;--teal:#35a3b5;--deep:#14566a;--ink:#24121f;--cream:#fff6e0;--soft:#5d4753}
+:root{color-scheme:light;--k:#0f0d0e;--paper:#fff}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--teal);color:var(--ink);font:500 17px/1.55 Gabarito,"Trebuchet MS","Avenir Next",system-ui,sans-serif;overflow-wrap:break-word;padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 28px) calc(env(safe-area-inset-left,0px) + 12px)}
-main,header,footer{max-width:680px;margin:0 auto}
-h1,h2{font-family:"Bagel Fat One",Gabarito,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;line-height:1.1;margin:0}
-h1{font-size:clamp(31px,9vw,44px)}
-h2{font-size:23px;padding:13px 18px;border-radius:15px;background:var(--f);outline:2px dashed rgba(255,250,232,.95);outline-offset:-6px}
-header{padding:0 4px 14px}
-header p{margin:8px 0 0}
-.home{display:inline-flex;align-items:center;gap:9px;min-height:46px;margin-bottom:14px;padding:0 17px 0 13px;border-radius:23px;background:var(--cream);color:var(--ink);font-weight:700;text-decoration:none}
+body{margin:0;background:var(--paper);color:var(--k);font:500 17px/1.5 Anybody,"Arial Black",system-ui,sans-serif;font-stretch:92%;overflow-wrap:break-word}
+main,header,footer{padding-left:calc(env(safe-area-inset-left,0px) + max(16px,50vw - 340px));padding-right:calc(env(safe-area-inset-right,0px) + max(16px,50vw - 340px))}
+h1,h2{font-weight:900;line-height:1.05;margin:0;font-stretch:88%}
+h1{font-size:clamp(46px,16vw,96px)}
+h2{font-size:27px;background:var(--f);border-block:5px solid var(--k);padding:16px max(16px,50vw - 340px) 14px;margin:0 calc(-1*max(16px,50vw - 340px)) 4px}
+header{background:#2fbf6b;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:22px}
+header p{margin:12px 0 0;font-weight:650}
+.home{display:inline-flex;align-items:center;gap:9px;min-height:48px;margin-bottom:30px;padding:0 18px 0 14px;background:var(--k);color:var(--paper);font-weight:800;text-decoration:none}
 .home svg{width:22px;height:22px}
-section{background:var(--cream);border-radius:20px;padding:6px 6px 14px;margin-bottom:12px}
-section>:not(h2){margin-left:14px;margin-right:14px}
-p{margin:12px 0 0}
-ul,ol{margin-top:12px;margin-bottom:0;padding-left:22px}
-li{margin-top:7px}
-li::marker{color:var(--deep);font-weight:700}
-a{color:var(--deep);font-weight:700;text-underline-offset:3px}
-header a:not(.home),footer a{color:var(--ink)}
-footer{padding:8px 4px 0;text-align:center}
-footer a{display:inline-block;padding:11px 12px}
-:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
-section:nth-of-type(8n+1){--f:#f7b32f}
-section:nth-of-type(8n+2){--f:#7fcbed}
-section:nth-of-type(8n+3){--f:#bfda4b}
-section:nth-of-type(8n+4){--f:#f7aecb}
-section:nth-of-type(8n+5){--f:#ab9df0}
-section:nth-of-type(8n+6){--f:#f9d44c}
-section:nth-of-type(8n+7){--f:#7ed6a5}
-section:nth-of-type(8n+8){--f:#f57c6e}
+section{padding-bottom:24px}
+section:first-child h2{border-top-width:5px}
+p{margin:14px 0 0}
+ul,ol{margin:14px 0 0;padding-left:24px}
+li{margin-top:8px}
+li::marker{font-weight:900}
+a{color:inherit;font-weight:750;text-decoration-thickness:2px;text-underline-offset:3px}
+footer{background:var(--k);color:var(--paper);padding-top:18px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+footer a{display:inline-block;padding:12px 16px 12px 0}
+:focus-visible{outline:4px solid var(--k);outline-offset:3px}
+footer :focus-visible{outline-color:var(--paper)}
+section:nth-of-type(6n+1){--f:#ffbe14}
+section:nth-of-type(6n+2){--f:#8fc7ff}
+section:nth-of-type(6n+3){--f:#ff8cbe}
+section:nth-of-type(6n+4){--f:#2fbf6b}
+section:nth-of-type(6n+5){--f:#ff7a5c}
+section:nth-of-type(6n+6){--f:#b99bff}
 </style>
 </head>
 <body>
 <header>
-<a class="home" href="./"><svg viewBox="-28 -28 56 56" aria-hidden="true"><g fill="#24121f"><ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5" transform="rotate(-23 -17 -5)"/><ellipse cx="-6.5" cy="-15" rx="5.5" ry="8" transform="rotate(-6 -6.5 -15)"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8" transform="rotate(6 6.5 -15)"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5" transform="rotate(23 17 -5)"/></g></svg>PepperDoku</a>
+<a class="home" href="./"><svg viewBox="-28 -28 56 56" aria-hidden="true"><g fill="#fff"><ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5" transform="rotate(-23 -17 -5)"/><ellipse cx="-6.5" cy="-15" rx="5.5" ry="8" transform="rotate(-6 -6.5 -15)"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8" transform="rotate(6 6.5 -15)"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5" transform="rotate(23 17 -5)"/></g></svg>PepperDoku</a>
 <h1>Privacy</h1>
 <p>Last updated December 24, 2026. This covers the PepperDoku website and app.</p>
 </header>
@@ -62,9 +60,9 @@ section:nth-of-type(8n+8){--f:#f57c6e}
 <ul>
 <li>which levels you opened, and when</li>
 <li>your dailies: when you started, each guess and hint with its time, and your result</li>
-<li>what the server needs to fill your card chests, including which chests you opened</li>
+<li>what the server needs for your card packs, including which packs you opened</li>
 </ul>
-<p>We use this to run the dailies and chests and to keep the scores fair. It has no name or email with it. If you make an account later, it moves to the account.</p>
+<p>We use this to run the dailies and packs and to keep the scores fair. It has no name or email with it. If you make an account later, it moves to the account.</p>
 </section>
 <section id="age">
 <h2>Your age</h2>
@@ -124,7 +122,7 @@ section:nth-of-type(8n+8){--f:#f57c6e}
 </section>
 <section id="delete">
 <h2>Deleting your data</h2>
-<p><b>With an account:</b> tap your name on the home screen, then Account, then Delete my account, and tap again to confirm. This removes your email address, nickname, saved progress, times, points and sign-ins from our database right away. It can’t be undone. If you opened a daily in the last few days, a scrambled mark made from your email address stays for about three days, so nobody plays the same daily twice.</p>
+<p><b>With an account:</b> tap More on the home screen, then Account, then Delete my account, and confirm it. This removes your email address, nickname, saved progress, times, points and sign-ins from our database right away. It can’t be undone. If you opened a daily in the last few days, a scrambled mark made from your email address stays for about three days, so nobody plays the same daily twice.</p>
 <p><b>Without an account:</b> while online, open Settings and tap Erase my progress. If you opened a daily today or yesterday, the server keeps that record and the scrambled key it belongs to. Erase again a few days later to remove those too.</p>
 <p>Erase before you remove the app or clear your browser. Your device holds the only key to that data, so we can’t find it for you afterward.</p>
 </section>
@@ -135,11 +133,11 @@ section:nth-of-type(8n+8){--f:#f57c6e}
 <section id="children">
 <h2>Children</h2>
 <p>Accounts are for players who are 13 or older. If your country sets a higher age for this, please ask a parent or guardian before you make one.</p>
-<p>When the game learns that a player is under 13, it doesn’t ask for an email address or a nickname, and it stops inviting them to sign up. Every level, daily and chest can still be played. From then on, the game sends our server only what it needs to work:</p>
+<p>When the game learns that a player is under 13, it doesn’t ask for an email address or a nickname, and it stops inviting them to sign up. Every level, daily and pack can still be played. From then on, the game sends our server only what it needs to work:</p>
 <ul>
 <li>the random key of the device, which we keep in scrambled form</li>
 <li>that a daily was opened, and when, to deal its puzzle</li>
-<li>what is needed to fill the card chests, including which ones were opened</li>
+<li>what is needed for the card packs, including which ones were opened</li>
 <li>a report about another player’s nickname, if the player sends one</li>
 </ul>
 <p>Guesses, times and results stay on the device. As with any website, the internet address is seen and counted in scrambled form, as described under “Keeping it fair and safe”. We use none of this to contact or profile a child, or for advertising. Anything the game sent before the question was answered can be removed with Erase my progress, as described above.</p>

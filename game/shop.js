@@ -1,0 +1,143 @@
+// Packs, treats, stars, the odds, opening a pack, and what was in it.
+//
+// The opening itself is a page of its own, open/, in a frame. It gets five cards, plays, and hands back. While the pack screen is
+// quiet, the frame and the pictures of the next pack are fetched ahead (the pack is dealt from a seed, so what it will hold is
+// known), so a tap opens it at once. Nothing ever waits for the frame: when it is late, broken or can't draw, the five cards are
+// simply shown, and they were written down before anything moved.
+import { E } from './engine.js';
+import { people } from './account.js';
+import { cards } from './collection.js';
+import { LIST, LOOKS, item, secret } from './data.js';
+import { DAILY, FULL, KIND, PACKS, SEVENTH } from './packs.js';
+import { face, kindOf, tight } from './album.js';
+import * as ui from './ui.js';
+const { $, FISH, INK, VIEW, app, cat, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast } = ui;
+
+const NAPS = () => { const n = cards.dailies || 0; return n % 7 || (n && E.S.daily[E.dayKey()] ? 7 : 0); };
+const line = (t, small, b = '') => `<div class="line two2"><span>${t}<small>${small}</small></span>${b ? `<b>${b}</b>` : ''}</div>`;
+
+/* ---------- treats and stars: what playing pays, and what it buys ---------- */
+VIEW.treats = () => {
+  const { treats: today, most, toGo } = cards.day, done = !!E.S.daily[E.dayKey()], t = cards.treats;
+  return {
+    ink: 'marigold', cls: 'sign', title: some(t, 'treat'), note: 'You play, Pepper eats. Treats are never sold.', back: () => home(3),
+    body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>Snack time</span></span>${cat('party', 92, -44, 66)}</div>
+      ${line('The daily nap', `${DAILY} treats, exactly one pack. ${done ? 'Done for today.' : 'Today’s is waiting.'}`, DAILY)}
+      ${line(`Seven daily naps${ui.seven(NAPS())}`, `${toGo} more to go. A missed day doesn’t start it over.`, SEVENTH)}
+      ${line(`Levels, endless and Rush<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`, today >= most ? 'Her bowl is full for today. Levels still count.' : `${today} of ${most} today. Up to 3 for each of your first ${FULL} levels, then 1.`)}
+      ${line('Cards you already have', 'They turn back into 1 to 60 treats.')}
+      ${cards.free ? line('Free packs', 'For any pack that costs 15. They don’t run out.', cards.free) : ''}</div>`,
+    acts: [['Open a pack', () => go('packs'), 'go'], ['Stars', () => go('stars')]], wire: tight,
+  };
+};
+const a_ = t => `${/^[aeiou]/.test(t) && !/^u[a-z]i/.test(t) ? 'an' : 'a'} ${t}`;
+function goal(W) {
+  if (!W.length) return 'You have everything stars can get.'; const have = cards.stars, far = W.find(t => cards.wish(t.id) > have), n = W.filter(t => cards.wish(t.id) <= have).length;
+  return `${n ? `Enough for ${n === 1 ? W[0].name : `any of the first ${n}`}. ` : ''}${far ? `${cards.wish(far.id) - have} more for ${far.kind === 6 ? 'a Secret Baby' : a_(kindOf(far).toLowerCase())}.` : ''}`.trim();
+}
+VIEW.stars = () => {
+  const W = LIST.filter(t => cards.wish(t.id) && !cards.own(t.id)).map((t, i) => [cards.wish(t.id), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]), have = cards.stars, rows = [...new Set(W.map(t => cards.wish(t.id)))];
+  return {
+    ink: 'violet', cls: 'sign', title: some(have, 'star'), note: goal(W), back: () => home(3),
+    body: `<div class="list plain"><div class="acchead" style="--c:${INK('violet')}"><span class="fit"><span>Make a wish</span></span>${pep('icedragon')}</div>${line('Every pack gives stars', '1 for a 15-treat pack, 4 for a 60-treat pack. They work in every set and never run out.')}
+      ${rows.map(n => { const l = W.filter(t => cards.wish(t.id) === n); return `<h2 class="wish">${n} stars<small>${[...new Set(l.map(t => t.outfit ? `${KIND[t.kind]}s` : t.kind === 6 ? 'Secret Babies' : 'Mega rare cards'))].join(' and ')}</small></h2><div class="three">${l.map(t => `<button class="kard sm r${t.r} ${t.outfit ? 'suit' : 'no hid'} ${have >= n ? '' : 'dim'}" style="--pi:${t.outfit ? INK(t.ink) : 'var(--k)'}" data-w="${t.id}" aria-label="${t.name}, ${kindOf(t)}, ${n} stars"><span class="pic">${t.outfit ? `<img loading="lazy" decoding="async" width="200" height="200" src="fit/${t.id}-h.webp" alt="">` : '<b>?</b>'}</span><span class="band"><span>${t.name}</span></span></button>`).join('')}</div>`; }).join('')}</div>`,
+    acts: [['Open a pack', () => go('packs'), 'go'], ['Treats', () => go('treats')]],
+    wire: s => each(s, '[data-w]', e => {
+      const t = item(e.dataset.w), n = cards.wish(t.id), have = cards.stars; if (have < n) return toast(`You have ${some(have, 'star')}. ${n - have} to go.`);
+      sheet(`<h2 class="ask2">${t.name}?</h2><p>That takes ${n} of your ${have} stars.</p>${row('n', 'Not yet')}${row('y', t.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); if (!cards.buy(t.id)) return; feel('success', 1); if (t.outfit) go('wardrobe', t.id, 'now'); else go('one', t.id, () => go('stars')); } });
+    }),
+  };
+};
+const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#c9a9ff" d="M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z"/></svg>';
+/** Treats, stars and free packs, top left. It opens the page that explains them. */
+const purse = () => { const t = cards.treats, s = cards.stars, f = cards.free; return `<button class="purse" data-purse aria-label="${some(t, 'treat')}, ${some(s, 'star')}${f ? `, ${some(f, 'free pack')}` : ''}. How to earn more">${FISH}${t.toLocaleString('en-US')}${STAR}${s.toLocaleString('en-US')}${f ? `<em>${f} free</em>` : ''}</button>`; };
+
+/* ---------- packs ---------- */
+const WAIT = 'Pepper is getting your next packs. She needs a connection for a moment.';
+const MONTH = 'January February March April May June July August September October November December'.split(' '), opens = p => { const [m, d] = PACKS[p].season[0].split('-').map(Number); return `Back ${MONTH[m - 1]} ${d}`; };
+/** What the big button says for a pack: [text, look]. */
+const offer = p => { const w = cards.why(p), n = PACKS[p].price; return w === 'free' ? ['Open one free', 'go'] : w === 'yes' ? [`Open, ${n} treats`, 'go'] : w === 'wait' ? ['One moment…', 'off'] : w === 'closed' ? [PACKS[p].season ? opens(p) : 'Not yet', 'off'] : [`${n - cards.treats} treats to go`, 'off']; };
+const press = p => { const w = cards.why(p); if (w === 'free' || w === 'yes') tear(p); else if (w === 'empty') go('treats'); else toast(w === 'wait' ? WAIT : `${LOOKS[p].name} is only sold at Christmas. ${PACKS[p].season ? `${opens(p)}.` : ''}`, 3500); };
+const shelf = () => LOOKS.map((_, p) => p).sort((a, b) => (cards.why(a) === 'closed') - (cards.why(b) === 'closed') || a - b); // what isn't sold today stands at the end
+let last = 0;
+VIEW.packs = (p = last) => {
+  const order = shelf(); let i = Math.max(0, order.indexOf(p)); last = p = order[i];
+  const note = p => `${cards.why(p) === 'closed' ? `${opens(p)}` : LOOKS[p].when}. Five cards in each.`;
+  return {
+    ink: LOOKS[p].ink, title: LOOKS[p].name, note: note(p), back: () => home(3),
+    body: `<div class="side" tabindex="0" role="group" aria-label="Packs, swipe sideways">${order.map((p, k) => { const { have, all } = cards.set(p); return `<div style="--ink:${INK(LOOKS[p].ink)}"><span class="fit"><span>${LOOKS[p].does}</span></span><img class="w" ${Math.abs(k - i) < 2 ? '' : 'loading="lazy"'} decoding="async" width="640" height="1130" src="open/a/w${LOOKS[p].file}.webp" alt="${LOOKS[p].name} pack"><small class="tag">${have} of ${all} found</small></div>`; }).join('')}</div>${purse()}<span class="pips" aria-hidden="true">${order.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button class="arr l" aria-label="Pack before"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M17 3L5 16l12 13" fill="none" stroke="currentColor" stroke-width="6"/></svg></button><button class="arr r" aria-label="Next pack"><svg viewBox="0 0 20 32" aria-hidden="true"><path d="M3 3l12 13L3 29" fill="none" stroke="currentColor" stroke-width="6"/></svg></button>`,
+    acts: [[offer(p)[0], () => press(order[i]), offer(p)[1]], ['Album', () => go('album', order[i])], ['Odds', () => odds(order[i])]],
+    wire: s => {
+      const d = s.querySelector('.side'), title = s.querySelector('.slab b'), says = s.querySelector('.slab i'), b = s.querySelector('.acts button'), pips = [...s.querySelectorAll('.pips i')], arr = s.querySelectorAll('.arr'); let wide = [], W = 0;
+      const measure = () => { W = d.clientWidth; const t = title.textContent; wide = order.map(p => { ui.head(title, LOOKS[p].name); return title.style.fontStretch; }); ui.head(title, t); }; measure(); // once, so nothing is measured while a finger moves
+      const facts = () => { const p = last = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => e.classList.toggle('on', k === i)); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
+      const to = k => { d.scrollTo({ left: k * d.clientWidth, behavior: ui.calm.matches ? 'instant' : 'smooth' }); };
+      arr[0].onclick = () => { feel('light', 1); to(i - 1); }; arr[1].onclick = () => { feel('light', 1); to(i + 1); }; s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); };
+      d.scrollLeft = i * W; d.onscroll = () => { const k = Math.max(0, Math.min(order.length - 1, Math.round(d.scrollLeft / W))); if (k !== i) { i = k; facts(); feel('selection'); } else soon(order[i], 500); };
+      s.again = facts; s.sized = () => { measure(); d.scrollLeft = i * W; facts(); }; facts();
+    },
+  };
+};
+E.on('cards', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); E.on('people', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); });
+ui.onResize(() => { if (ui.cur.id === 'packs') $('#packs').sized?.(); });
+
+/* ---------- the odds, worked out from the rules every time ---------- */
+const often = c => { if (c > .995) return 'Every pack'; const n = 1 / c; if (n >= 1.75) return `1 in ${Math.round(n).toLocaleString('en-US')} packs`; let best = [1, 2]; for (let b = 2; b < 9; b++) { const a = Math.round(c * b); if (a < b && Math.abs(a / b - c) < Math.abs(best[0] / best[1] - c) - .012) best = [a, b]; } return `${best[0]} in ${best[1]} packs`; };
+const LINE = ['paper', 'cobalt', 'tomato', 'leaf', 'marigold', 'gold', 'pink', '', 'violet', 'pearl', 'paper', 'cobalt', 'tomato', 'marigold', 'violet', 'pearl'], nth = n => n + (n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : n % 10 === 1 && n !== 11 ? 'st' : 'th');
+function odds(p) {
+  const o = cards.odds(p), low = PACKS[p].low, table = l => `<table class="odds">${l.map(k => `<tr><th scope="row"><i style="background:${INK(LINE[k.kind])}"></i>${k.kind === 6 ? 'Secret Baby' : k.name.replace(' outfit', '')}</th><td>${k.kind === low ? `About ${Math.max(1, Math.round(k.each))} a pack` : often(k.chance)}</td></tr>`).join('')}</table>`;
+  sheet(`<h2>In ${LOOKS[p].name}</h2><p>Five cards. Treats come from playing. They are never sold.</p>${table(o.kinds)}${o.any ? `<h3 class="wish">Outfits<small>${often(o.any).replace(/^(1 in .*) packs$/, '$1 packs has one')}</small></h3>${table(o.outfits)}` : '<h3 class="wish">Outfits<small>None hide in this pack</small></h3>'}<p class="after">${o.by ? `A legendary is certain by your ${nth(o.by)} pack of this kind. ` : ''}${low ? 'No card' : 'A rare or better never'} comes twice until you have them all${low ? ' of its kind' : ''}.</p>${row('ok', 'Got it', '', 'go')}`, { ok: closeSheet });
+}
+
+/* ---------- the frame a pack is opened in ---------- */
+let frame = null, state = 'off', readyFor = '', due = 0, late = 0, opening = null; // state: off, coming, ready, or plain when this phone can't draw it
+const NEAR = new Set(['packs', 'open', 'haul', 'treats', 'stars', 'one']), HEX = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b' };
+const at = p => new URL(p, document.baseURI).href, post = m => { frame?.contentWindow?.postMessage(m, location.origin); }; // in braces: Safari takes a last call in place of its caller, and then the message seems to come from the frame itself
+/** Everything the frame has to know about a card. */
+const told = ({ id, outfit }) => {
+  const t = item(id); if (outfit) return { id: 'f_' + id, name: t.name, r: 7, kind: kindOf(t), fx: t.fx, fit: at(`fit/${id}.webp`), ray: HEX[t.ink] || HEX.cobalt, tag: LOOKS[t.pack].name };
+  return { id, name: t.name, r: t.kind, kind: kindOf(t), fx: t.fx, b: at(`l/${id}-b.webp`), f: t.art === 'f' || t.art === 'e' ? at(`l/${id}-f.webp`) : t.art === 'd' ? at(`l/${id}-d.webp`) : '', dep: t.art === 'd', film: t.art === 'v' ? at(`l/${id}.mp4`) : '', tag: secret(t) || t.kind === 8 ? LOOKS[t.pack].name : `${LOOKS[t.pack].name} ${t.n}/${cards.set(t.pack).all}` };
+};
+function boot() { // the frame loads, and gets its shaders ready
+  if (frame || state === 'plain') return; state = 'coming'; frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').style.setProperty('--ink', 'var(--k)'); $('#open').replaceChildren(frame);
+}
+/** Gives the graphics memory back. */
+function drop() { clearTimeout(due); clearTimeout(late); if (!frame) return; post({ do: 'free' }); const f = frame; frame = null; readyFor = ''; if (state !== 'plain') state = 'off'; setTimeout(() => f.remove(), 60); }
+const idle = fn => window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60);
+/** A while after the last move on the pack screen: the frame, then the next pack's pictures. */
+function soon(p, wait = 350) { clearTimeout(due); due = setTimeout(() => idle(() => { if (!NEAR.has(ui.cur.id) || ui.cur.id === 'open' || !cards.can(p)) return; if (state === 'off') boot(); else if (state === 'ready') warm(p); }), wait); }
+function warm(p) { if (navigator.connection?.saveData) return; const l = cards.peek(p); if (!l) return; const k = p + l.map(c => c.id).join(); if (k === readyFor) return; readyFor = k; post({ do: 'warm', p, cards: l.map(told) }); }
+addEventListener('message', e => {
+  if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return; const m = e.data?.pack;
+  if (m === 'ready') { state = 'ready'; if (opening) begin(); else soon(last, 0); }
+  else if (m === 'plain') { state = 'plain'; const f = frame; frame = null; f.remove(); if (opening) haul(); }
+  else if (m === 'playing') clearTimeout(late);
+  else if (m === 'opened') haul();
+});
+const px = k => { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(${k})`; app.append(e); const h = e.offsetHeight; e.remove(); return h; };
+const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, buzz: E.S.set.buzz !== false }); frame.focus(); };
+let deck = null; // the last pack: { p, got, stars, back }
+/** Opens a pack. It is paid and written down first. */
+function tear(p) {
+  if (opening) return; const r = cards.open(p); if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
+  if (state === 'plain') return haul(); opening = deck; boot(); setBack('open', haul); show('open'); if (state === 'ready') begin(); else late = setTimeout(haul, 1200); // not there yet: the cards themselves don't wait
+}
+/** The five cards. Also where every opening ends that couldn't be shown, or that somebody skipped. */
+function haul() { if (!deck) return; clearTimeout(late); const was = opening; opening = null; if (was) post({ do: 'stop' }); go('haul'); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && !opening) drop(); else if (!document.hidden && NEAR.has(ui.cur.id)) soon(last); });
+onShow(id => { if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, 700); });
+
+/* ---------- what was in it ---------- */
+let asks = null; // signin.js, once it is there
+VIEW.haul = () => {
+  const { p, got, stars, back } = deck, set = cards.set(p), w = cards.why(p), can = w === 'free' || w === 'yes', fresh = got.filter(d => d.fresh), best = fresh.findLast(d => d.kind > 0);
+  const guest = people.api && !people.on() && !people.young?.() && E.S.lvl < 3 && cards.stars <= stars, out = () => home(3); // somebody's very first pack
+  lazy('signin').then(m => { asks = m; }).catch(() => { });
+  return {
+    ink: LOOKS[p].ink, title: `${set.have} of ${set.all}`, note: `${fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
+    body: `<span class="fit rword"><span>Yours</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard r${d.outfit ? 7 : d.kind}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
+    acts: guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['Album', () => go('album', p)]]
+      : [[w === 'free' ? `Next free one, ${cards.free} left` : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['Album', () => go('album', p)]],
+    wire: s => each(s, '.haul .kard', (e, i) => { const d = got[i]; if (d.outfit) go('wardrobe', d.id); else go('one', d.id, () => go('haul')); }),
+  };
+};

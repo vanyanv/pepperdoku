@@ -1,0 +1,117 @@
+// The home screen: six posters side by side, each with one real number, and the buttons along the bottom.
+import { E } from './engine.js';
+import { people } from './account.js';
+import { cards } from './collection.js';
+import { audio } from './audio.js';
+import * as ui from './ui.js';
+const { $, app, INK, go, toast, feel, pep, some, calm, land, pager, poseOf, headOf, onShow, onResize } = ui;
+
+export const PACK = 15, inkOf = () => cards.ink || 'marigold';
+const num = n => n.toLocaleString('en-US'), nth = n => num(n) + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+/** How many of the seven naps are in. Right after the seventh the row stays full until the next day. */
+export const naps = () => { const d = cards.dailies || 0; return d % 7 || (d && E.S.daily[E.dayKey()] ? 7 : 0); };
+const sizeOf = i => { const n = E.levelInfo(i).n; return n ? `, ${n} by ${n}` : ''; };
+
+/* ---------- where you stand among your friends: asked for once the page is up, and again when it may have changed ---------- */
+let race = null, asked = 0;
+export async function standing(again) {
+  if (!people.api || !people.on() || people.me().pals < 1 || document.hidden || !again && Date.now() - asked < 3e5) return; asked = Date.now();
+  try { const { rows } = await people.standings('best', true), i = rows.findIndex(r => r.me); race = i < 0 ? null : { at: i + 1, of: rows.length, gap: i ? rows[i - 1].points - rows[i].points : 0, name: i ? rows[i - 1].name : '', low: !rows[i].points }; posters(); } catch { asked = 0; }
+}
+
+/* ---------- the posters ---------- */
+const own = () => cards.found ?? 0, outfits = () => cards.outfits || { have: 0, all: 0 };
+const kard = (k, r, id, name, n) => `<span class="kard ${k} r${r}" aria-hidden="true"><span class="pic"><img src="t/${id}.webp" alt=""></span><span class="band"><span>${name}</span><span class="paws">${ui.PAW.repeat(n)}</span></span></span>`;
+const POSTERS = [
+  { id: 'level', tab: 'Level', get ink() { return inkOf(); }, big: () => num(E.S.lvl + 1), word: () => 'Play', art: '<span data-worn></span>',
+    note: () => `Level ${num(E.S.lvl + 1)}${sizeOf(E.S.lvl)}${E.S.cur.j?.id === E.S.lvl ? '. Right where you left it.' : ''}`, go: () => E.play() },
+  { id: 'daily', tab: 'Daily', ink: 'cobalt', big: () => E.streak() || 'New', word: () => 'Daily nap', art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
+    note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : 'Today’s pays a pack.'}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
+  { id: 'rush', tab: 'Rush', ink: 'marigold', big: () => E.S.rush.best || '3:00', word: () => 'Rush', art: `<span class="cat"><img class="r1" src="${poseOf('run')}" alt="" loading="lazy"><img class="r2" src="${poseOf('run2')}" alt="" loading="lazy"></span>`,
+    note: () => E.S.rush.best ? `Your best is ${some(E.S.rush.best, 'board')} in one run.` : 'As many boards as you can in three minutes.', go: () => E.rush() },
+  { id: 'cards', tab: 'Cards', ink: 'pink', big: () => own(), word: () => 'Cards', art: `<span class="cat"><img class="w" src="fit/wsnow.webp" alt="" loading="lazy">${kard('k1', 4, 'northern', 'Northern lights', 3)}${kard('k2', 1, 'globe', 'Snow globe', 2)}</span>`,
+    note: () => { const f = cards.free, n = cards.treats / PACK | 0; return f > 1 ? `${f} free packs from Pepper are waiting.` : f ? 'A free pack from Pepper is waiting.' : n > 1 ? `${num(n)} packs are ready to open.` : n ? 'A pack is ready to open.' : `${some(PACK - cards.treats, 'more treat', 'more treats')} for a pack.`; }, go: () => go('packs') },
+  { id: 'outfits', tab: 'Outfits', ink: 'leaf', big: () => outfits().all, word: () => 'Outfits', art: `<span class="pep"><img src="fit/astronaut.webp" alt="" loading="lazy"></span>`,
+    note: () => { const { have, all } = outfits(); return !have ? 'All of them hide in packs.' : have < all ? `She has ${have}. The other ${all - have} hide in packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
+  { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span>', word: () => 'Friends',
+    big: () => { const m = people.on() && people.me(); return !m ? 'Race' : m.pals > 0 ? race ? nth(race.at) : m.pals : 'Hi'; },
+    note: () => { if (!people.on()) return people.young() ? 'Friends come later. Everything else is yours.' : people.api ? 'Sign up to race your friends.' : 'You need a connection for this one.';
+      const m = people.me(); if (m.asks) return `${some(m.asks, 'player')} ${m.asks === 1 ? 'wants' : 'want'} to be friends.`; if (m.pals < 1) return 'Send your link and race each other every week.';
+      return !race ? 'A new race every week.' : race.at === 1 ? race.low ? 'Nobody has points yet this week.' : 'You lead this week.' : race.gap ? `${some(race.gap, 'point')} behind ${race.name} this week.` : `Level with ${race.name} this week.`; },
+    go: () => people.on() ? go('table') : people.young() ? toast('Friends come later. Everything else is yours.') : !people.api ? toast('That needs a connection.') : ui.need('signin').then(m => m?.join(() => go('table'), () => ui.home(5))) },
+];
+const ICON = { level: '<path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3z"/><path d="M18 18h11v11H18z" fill="none" stroke="currentColor" stroke-width="4"/>', daily: '<path d="M2 6h28v24H2zM7 1h5v8H7zM20 1h5v8h-5z"/><path d="M8 19l6 6L25 13" fill="none" stroke="var(--on)" stroke-width="4.5"/>', rush: '<path d="M12 0h8v5h-8zM16 5a13 13 0 1 0 .01 0z"/><path d="M16 11v8h6" fill="none" stroke="var(--on)" stroke-width="4"/>', cards: '<path d="M2 8l14-4 7 22-14 4z"/><path d="M15 3h15v23H15z" stroke="var(--on)" stroke-width="2.5"/>', outfits: '<path d="M1 5l12 6h6l12-6v21l-12-6h-6L1 26z"/><path d="M12 11h8v9h-8z" stroke="var(--on)" stroke-width="2.5"/>', friends: '<path d="M9 5l4 5h7l4-5v18l-4 5h-7l-4-5z"/><path d="M14 16h.01M20 16h.01" stroke="var(--on)" stroke-width="4" stroke-linecap="square"/><path d="M1 9l3 3h2v13H3l-2-3zM31 9l-3 3h-1v13h2l2-3z"/>' };
+const index = $('#index');
+pager.innerHTML = POSTERS.map(p => `<button class="poster p-${p.id}" style="--ink:${INK(p.ink)}"><span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span></button>`).join('');
+index.innerHTML = POSTERS.map(p => `<button style="--c:${INK(p.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICON[p.id]}</svg><span>${p.tab}</span></button>`).join('');
+const pEls = [...pager.children], tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), slab: e.querySelector('.slab') }));
+let at = 0;
+
+const CROWD = [['frostqueen', 74, 90, 104], ['pirate', 20, 92, 112], ['bee', 82, 40, 118], ['', 38, 30, 170]]; // outfit, eyes across, eyes above the slab, width. You are in front.
+/** What she wears: on the first poster, in the crowd, on the board, and the first poster's ink. */
+function dress() {
+  const w = ui.worn(), e = $('[data-worn]'); if (e.dataset.worn === w) return; e.dataset.worn = w; e.innerHTML = pep(w);
+  $('.crowd').innerHTML = CROWD.map(([o, x, y, s]) => `<img src="fit/${o || w}.webp" alt="" loading="lazy" style="--x:${x};--y:${y};--s:${s}">`).join('');
+  for (const el of [pEls[0], tabs[0]]) el.style.setProperty(el === pEls[0] ? '--ink' : '--c', INK(inkOf()));
+}
+const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return true; } return false; };
+/** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
+function posters(force) {
+  let any = force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; pEls[i].setAttribute('aria-label', `${p.id === 'level' ? '' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
+  if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+}
+let stale = true;
+function room() { // the slab is as high as the longest note needs, so it never jumps while swiping
+  const h = $('#home'); h.style.removeProperty('--more'); if (!land.matches) { const over = Math.max(...bits.map(b => b.slab.scrollHeight - b.slab.clientHeight)); if (over > 1) h.style.setProperty('--more', over + 4 + 'px'); } ui.refit(h);
+}
+function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); pEls[k].tabIndex = k === i ? 0 : -1; }); if (i === 2) E.stockRush(); }
+{ const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }); pEls.forEach(e => io.observe(e)); }
+const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
+
+let busy = false; // two quick taps open one board
+pEls.forEach((e, i) => { e.onclick = async () => { if (busy || pet.busy()) return; busy = true; feel('light', 1); try { await POSTERS[i].go(); } finally { busy = false; } }; });
+tabs.forEach((t, i) => { t.onclick = () => { feel('selection', 1); if (Math.abs(i - at) > 1 && !calm.matches) { ui.wipe(INK(POSTERS[at].ink), () => slide(i)); spot(i); } else slide(i, true); }; });
+index.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = tabs.indexOf(document.activeElement); if (d && tabs[i + d]) { e.preventDefault(); tabs[i + d].focus(); tabs[i + d].click(); } });
+
+/* ---------- petting: hold her, or stroke up and down. Sideways still swipes ---------- */
+const HEARTS = '<svg viewBox="0 0 28 28"><path fill="#ff5a36" stroke="#0f0d0e" stroke-width="3" d="M14 25L3 13V7l4-4h4l3 3 3-3h4l4 4v6z"/></svg>';
+export const pet = (() => {
+  let p = null, hold = 0, timer = 0, ended = -1e9, joy = 0, sang = false, hearts = 0, beat = 0;
+  const cat = () => pEls[at].querySelector('.pep,.cat');
+  const lean = f => { if (!calm.matches) cat()?.animate(f.map(translate => ({ translate })), { duration: 420, easing: 'steps(5)' }); };
+  function heart(x, y) {
+    if (calm.matches || hearts > 5) return; hearts++; const h = document.createElement('i'), dx = Math.random() * 50 - 25; h.innerHTML = HEARTS; h.style.cssText = 'position:absolute;left:0;top:0;width:34px;height:34px;z-index:5;pointer-events:none'; $('#home').append(h);
+    const go = (k, s) => `translate(${x - 17 + dx * k}px,${y - 40 - 110 * k}px) scale(${s})`; h.animate([{ transform: go(0, .3) }, { transform: go(.2, 1.15), offset: .2 }, { transform: go(.8, 1), opacity: 1, offset: .8 }, { transform: go(1, .9), opacity: 0 }], { duration: 1200, easing: 'steps(16)' }).onfinish = () => { hearts--; h.remove(); };
+  }
+  function begin() { clearTimeout(hold); if (!p || p.on) return; p.on = true; joy = 0; sang = false; audio.purr(1); lean(['0 0', '0 1.2%', '0 0']); timer = setInterval(tick, 380); tick(); pEls[at].classList.add('petted'); }
+  function tick() { if (document.hidden || !p?.on) return stop(); joy += 380; heart(p.x, p.y); feel('selection'); if (joy > 5000 && !sang) { sang = true; audio.play('meow'); lean(['0 0', '0 -3%', '0 -3%', '0 0']); } }
+  function stop() { clearTimeout(hold); clearInterval(timer); if (p?.on) { ended = performance.now(); audio.purr(0); pEls.forEach(e => e.classList.remove('petted')); } p = null; }
+  pager.addEventListener('pointerdown', e => {
+    stop(); const el = e.target.closest('.poster'), i = pEls.indexOf(el); if (e.button || ![0, 1, 4].includes(i)) return; const r = app.getBoundingClientRect(), top = el.querySelector('.fit').getBoundingClientRect().bottom, slab = bits[i].slab.getBoundingClientRect();
+    if (e.clientY < top || (land.matches ? e.clientX > slab.left : e.clientY > slab.top)) return; p = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, y0: e.clientY, l: r.left, t: r.top }; hold = setTimeout(begin, 320);
+  });
+  pager.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; p.x = e.clientX - p.l; p.y = e.clientY - p.t; if (!p.on && Math.abs(e.clientY - p.y0) > 14) begin(); }, { passive: true });
+  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) pager.addEventListener(k, e => { if (p && e.pointerId === p.id) stop(); }); pager.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', stop); pager.addEventListener('scroll', stop, { passive: true });
+  /** One pat, for a button: the same purr without a finger on her. */
+  function pat() { const r = app.getBoundingClientRect(); audio.play(Math.random() < .5 ? 'meow' : 'purr'); feel('success'); lean(['0 0', '0 1.5%', '0 -4%', '0 0']); for (const x of [.35, .5, .65]) heart(r.width * x * (land.matches ? .6 : 1), r.height * .5); }
+  return { stop, pat, busy: () => performance.now() - ended < 350 };
+})();
+
+/* ---------- the two corner buttons ---------- */
+const letter = $('#letterTab');
+async function dot() { const m = await ui.lazy('news').catch(() => null), n = m ? m.unread().length : 0; letter.classList.toggle('dot', !!n); letter.setAttribute('aria-label', n ? 'News, one unread letter' : 'News'); }
+letter.onclick = () => { feel('light', 1); go('news'); };
+$('#more').onclick = async () => { feel('light', 1); (await ui.need('menus'))?.menu(); };
+
+/* ---------- in and out ---------- */
+function home(i) {
+  if (E.G) E.quit(); dress(); $('#home').hidden = false; posters(); ui.show('home', true); if (i != null) { spot(i); slide(i); } else slide(at); standing();
+}
+ui.plug({ home, posters, dress });
+onShow((id, was) => { if (was === 'home') pet.stop(); });
+onResize(() => { if (ui.cur.id === 'home') { room(); slide(at); } else stale = true; });
+const later = () => { clearTimeout(later.t); later.t = setTimeout(() => { if (ui.cur.id === 'home') { dress(); posters(); } else stale = true; }, 60); };
+for (const k of ['saved', 'people', 'adopt', 'cards', 'set']) E.on(k, later); E.on('news', dot); E.on('people', () => { if (!people.on()) race = null; });
+/** The first paint. */
+export function first() { ui.dress(); spot(0); posters(true); }
+export const settle = () => { dot(); standing(); E.ready().then(() => posters()); };

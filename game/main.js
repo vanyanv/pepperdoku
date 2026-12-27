@@ -1,0 +1,68 @@
+// Start-up and wiring. Only what the home screen needs is imported here; everything else loads on first use, and is
+// fetched while the player looks at the posters.
+import { E } from './engine.js';
+import { people } from './account.js';
+import { cards } from './collection.js';
+import { audio } from './audio.js';
+import { native } from './native.js';
+import { center } from './center.js';
+import * as ui from './ui.js';
+import { first, settle, standing } from './home.js';
+const { app, home, toast, need, lazy, onShow } = ui;
+
+ui.link({ E, people, cards, audio, native }); E.link({ people, cards });
+const S = () => E.S, sound = () => { audio.setSound(S().set.sound); audio.setMusic(S().set.music); };
+const remind = () => native.remind(S().set.nap ? S().set.napAt : null, !!S().daily[E.dayKey()]);
+
+/* ---------- what the engine says to everybody ---------- */
+let board = false; // is play.js there to draw what the engine starts?
+const loadBoard = () => lazy('play').then(m => { board = true; return m; });
+E.on('start', async g => { // a board that was quicker than its screen waits for it, with its clock stopped
+  if (board) return; E.pause(); const m = await need('play'); if (E.G !== g) return; if (!m) { E.quit(); return; } board = true; E.resume(); E.emit('start', g);
+});
+E.on('toast', t => toast(t.text ?? t, t.ms)); let making = false;
+E.on('busy', on => { if (on) { making = true; toast('One moment…', 0); } else if (making) { making = false; toast(''); } });
+E.on('adopt', () => { sound(); ui.text(); home(0); }); // the save was replaced: another tab, another player, or a fresh start
+E.on('saved', () => native.saved()); E.on('saved', () => { full = false; });
+E.on('invite', () => arrive()); E.on('set', k => { if (k === 'sound' || k === 'music') sound(); });
+let full = false; const kept = () => { if (E.saveNow() !== false || full) return; full = true; toast('This browser isn’t saving your game. Check that it has room left, and that it isn’t in private mode.', 7000); };
+
+/* ---------- back: the phone's gesture, the browser's button ---------- */
+// One entry in the history stands for "not on the home screen". Going back uses it up, and it is put back when there is still something to go back from.
+const deep = () => ui.cur.id !== 'home' || !ui.$('#sheet').hidden, mark = () => { if (deep() && !history.state?.pd) try { history.pushState({ pd: 1 }, ''); } catch { } };
+onShow(mark); ui.onSheet(mark);
+addEventListener('popstate', () => { if (people.linked()) return; /* a friend's link, not the back button */ if (history.state?.pd) return; if (deep()) { ui.goBack(); mark(); } else history.back(); });
+
+/* ---------- when something goes wrong ---------- */
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true); // a picture that didn't come is better than a broken one
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG' && e.target.style.visibility === 'hidden') e.target.style.visibility = ''; }, true);
+addEventListener('online', () => { if (ui.cur.id === 'home') document.querySelectorAll('#home img').forEach(i => { if (i.style.visibility === 'hidden') { const s = i.src; i.src = ''; i.src = s; } }); standing(true); });
+
+/* ---------- sound wakes at the first touch; background and back ---------- */
+addEventListener('pointerdown', () => audio.unlock(), { capture: true, passive: true }); addEventListener('touchend', () => audio.unlock(), { passive: true }); // some iPhones only wake sound here
+let day = E.dayKey();
+const rest = () => { native.flush(); remind(); }, wake = () => { remind(); if (E.dayKey() !== day) { day = E.dayKey(); if (['home', 'month'].includes(ui.cur.id)) home(); } else if (ui.cur.id === 'home') { ui.posters(); standing(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); else wake(); });
+native.watch(() => { audio.rest(true); E.rest(); rest(); }, () => { audio.rest(false); E.wake(); wake(); }); // the app hears it from iOS as well, which is surer
+native.late = () => { E.adopt('Welcome back. Everything you’ve done is here.'); center.again(); remind(); people.refresh(); };
+native.tapped(() => { if (ui.cur.id === 'home' && ui.$('#sheet').hidden) ui.go('month'); });
+
+/* ---------- the first screen ---------- */
+ui.text(); sound(); first(); app.classList.add('ready'); requestAnimationFrame(() => native.ready());
+
+const arrive = async () => { const m = await need('social'); return !!m && !!await m.arrive(); };
+/** Pepper says hello to a new player, and brings a returning one a letter when an update has something new. Never over anything else. */
+const newcomer = !S().seen && !S().lvl && !S().naps && !S().acct.on;
+async function greet() {
+  if (people.linked() && await arrive().catch(() => false)) return; // a friend's link comes first
+  if (S().seen === E.VERSION || ui.cur.id !== 'home' || !ui.$('#sheet').hidden) return; const m = await lazy('tour').catch(() => null); // offline before it was ever loaded: next time
+  if (m && ui.cur.id === 'home' && ui.$('#sheet').hidden && !E.G) m.greet();
+}
+if (newcomer || people.linked()) greet(); else setTimeout(greet, ui.calm.matches ? 0 : 700);
+
+const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 400));
+const soon = () => idle(async () => { // one after the other, so a tap never waits behind them
+  await loadBoard().catch(() => { }); for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour']) await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r)));
+});
+if (document.readyState === 'complete') soon(); else addEventListener('load', soon);
+setTimeout(() => { settle(); remind(); kept(); }, 600); setTimeout(() => center.start(() => cards.count ?? 0), 1200);

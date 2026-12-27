@@ -1,9 +1,9 @@
 # PepperDoku for iPhone
 
-The same game files as the website, packed inside an iPhone app with [Capacitor](https://capacitorjs.com). The app plays offline and talks to the website only for accounts, dailies, chests and the leaderboard.
+The same game files as the website, packed inside an iPhone app with [Capacitor](https://capacitorjs.com). The app plays offline and talks to the website only for accounts, dailies, packs and the leaderboard.
 
 - The app's id is in one place: `appId` in `capacitor.config.json`.
-- The version comes from `VERSION` in `game/game.js`.
+- The version comes from `VERSION` in `game/engine.js`.
 - Nothing you change in `www/` or `ios/App/App/public/` lasts. Change `game/` and run `npm run sync`.
 
 ## Play it on your own iPhone

@@ -1,0 +1,99 @@
+/* Packs, treats, stars, the odds, what a pack held, the album, one card, and the wardrobe. The card itself (.kard) is in app.css. */
+
+/* Cards you don't have, large cards, outfits as cards */
+.kard.no .pic,.kard.no .band{background:var(--pi,var(--c))}
+.kard .pic img.turned{inset:-5% -6%;width:112%;height:110%;max-width:none}
+.kard.hid:is(.r6,.r9) .pic{background:conic-gradient(var(--k) 25%,var(--pink) 0 50%,var(--k) 0 75%,var(--pink) 0) 0 0/28px 28px}
+.kard.hid .pic b{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:auto;font-size:64px;font-weight:900;line-height:1;color:var(--paper);-webkit-text-stroke:8px var(--k);paint-order:stroke fill}
+.kard .pic .suit1{object-position:50% 20%}
+.kard.big{touch-action:none;cursor:grab;transition:transform .18s}.kard.big.held{transition:none;cursor:grabbing}.kard.big:active{background:var(--paper)}
+.deal{perspective:900px}
+.kard.big .pic{overflow:visible}
+.kard.big .cat{transform:translate(var(--mx,0),var(--my,0)) scale(var(--out,1.09));transform-origin:50% 88%;z-index:3;will-change:transform;transition:transform .18s}
+.kard.big.held .cat{transition:none}
+.kard.big .near{--out:1.03;-webkit-mask-size:100% 100%;mask-size:100% 100%;transform-origin:50% 70%}
+.kard.big:is(.edge,:has(.near)) .pic{overflow:hidden}
+.kard.big.pop .cat:not(.near){animation:pop2 .3s steps(1)}
+@keyframes pop2{0%{transform:scale(.6)}25%{transform:scale(1.3) rotate(-4deg)}50%{transform:scale(1) rotate(3deg)}75%{transform:scale(1.14)}}
+.kard.big .film{opacity:0;z-index:4}.kard.big.live .film{opacity:1}
+
+/* Packs */
+.side{position:absolute;inset:0 0 var(--slab);display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.side::-webkit-scrollbar{display:none}
+.side>div{position:relative;flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;background:var(--ink);overflow:hidden;contain:strict;height:100%;--top:calc(var(--st) + 56px);--word:min(15cqh,34cqw)}
+.side .fit{left:12px;right:12px;top:var(--top);height:var(--word)}
+.side .w{position:absolute;height:auto;width:min(86cqw,42cqh);left:50%;top:calc(var(--top) + var(--word) - 14px);transform:translateX(-50%) rotate(-5deg)}
+.side .tag{position:absolute;left:0;bottom:0;background:var(--k);color:var(--paper);font-size:min(calc(17px*var(--tx)),26px);font-weight:800;padding:7px 14px}
+.purse{position:absolute;left:0;top:var(--st);height:48px;padding:0 14px 0 10px;background:var(--k);color:var(--paper);display:flex;align-items:center;gap:7px;font-weight:900;font-size:24px;z-index:4}
+.purse svg:not(.fish){width:22px;height:22px;margin-left:6px;flex:none}
+.purse em{font-style:normal;background:var(--marigold);color:var(--k);padding:3px 8px;margin-left:4px;font-size:19px;white-space:nowrap}
+.purse:active{background:var(--marigold);color:var(--k)}
+.pips{position:absolute;right:14px;top:calc(var(--st) + 18px);z-index:3;display:flex;gap:4px;pointer-events:none}
+.pips i{width:11px;height:11px;border:2.5px solid var(--k)}.pips i.on{background:var(--k)}
+.scr:has(.purse em) .pips{gap:2px;right:8px;top:calc(var(--st) + 19px)}.scr:has(.purse em) .pips i{width:9px;height:9px;border-width:2px}
+.arr{position:absolute;top:calc((100cqh - var(--slab))*.56);width:48px;height:72px;display:grid;place-items:center;background:var(--k);color:var(--paper);z-index:3;opacity:0;pointer-events:none}
+.arr.l{left:0}.arr.r{right:0}.arr svg{width:18px}.arr:disabled{visibility:hidden}.arr:focus-visible{opacity:1}
+.arr:active{background:var(--paper);color:var(--k)}
+@media(hover:hover) and (pointer:fine){.arr{opacity:1;pointer-events:auto}}
+@container (max-width:330px){.purse{font-size:20px;gap:5px;padding-right:9px}.purse em{font-size:16px;padding:3px 6px}.purse svg:not(.fish){margin-left:2px}.pips{right:6px;gap:2px}.pips i{width:8px;height:8px;border-width:2px}.scr:has(.purse em) .pips{top:calc(var(--st) + 54px)}}
+.openf{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--k)}
+
+/* What it held: three small, two large. --a is the width of a small one, so that both rows fit what is left of the height */
+.haul{position:absolute;inset:calc(var(--st) + 13cqh - 6px) 0 var(--slab);display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;align-items:center;align-content:space-evenly;padding:0 1.5cqw;--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 13cqh - 92px)/3.3)}
+.haul .kard{grid-column:span 2;--cw:var(--a);--kb:26px;--pw:min(16px,calc(var(--a)*.15));--kl:4px;--kp:4px;transform:rotate(var(--r,-2deg));animation:deal .3s steps(1) calc(var(--i)*70ms) backwards}
+.haul .kard:nth-child(2){--r:1.5deg}.haul .kard:nth-child(3){--r:-1deg}.haul .kard:nth-child(5){--r:2deg}
+.haul .kard:nth-child(n+4){grid-column:span 3;--cw:min(calc(var(--a)*1.48),46cqw);--kb:32px;--pw:16px;--kl:5px;--kp:6px}
+.haul .band{font-size:15px;font-stretch:58%;padding:0 6px}
+.haul .kard:nth-child(-n+3) .band{justify-content:center;padding:0}.haul .kard:nth-child(-n+3) .band>span:first-child{display:none}
+@keyframes deal{0%{translate:0 60cqh}40%{translate:0 -20px}70%{translate:0 8px}}
+.new{position:absolute;left:-8px;top:-8px;z-index:6;background:var(--k);color:var(--paper);font-weight:900;font-size:min(calc(16px*var(--tx)),22px);line-height:1.3;padding:6px 10px;display:inline-flex;align-items:center;gap:4px}
+.new .fish{width:22px;height:16px}
+@container (max-height:640px){#haul .rword{display:none}.haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 92px)/3.3)}.haul .new{padding:3px 7px}
+.haul .kard:nth-child(n+4) .band{justify-content:center;padding:0}.haul .kard:nth-child(n+4) .band>span:first-child{display:none}}
+@container (max-width:389px){.haul .kard .band{justify-content:center;padding:0}.haul .kard .band>span:first-child{display:none!important}}
+@container (min-aspect-ratio:1/1){#haul .rword{display:block}.haul{top:calc(var(--st) + 18cqh - 12px);grid-template-columns:repeat(5,1fr);align-content:center;--a:min(18cqw,(82cqh - var(--st) - 60px)/1.36)}.haul .kard:nth-child(n){grid-column:auto;--cw:var(--a);--kb:26px;--kl:4px;--kp:4px;--pw:min(16px,2.4cqw)}.haul .kard .band{justify-content:center;padding:0}.haul .kard .band>span:first-child{display:none!important}}
+
+/* Treats, stars, odds */
+.bowl{display:block;height:22px;border:3px solid var(--k);margin:7px 0 5px;background:var(--paper);overflow:hidden}.bowl i{display:block;height:100%;background:var(--marigold);transform-origin:0 0}
+.wish{font-size:26px;font-weight:900;font-stretch:84%;line-height:1.1;padding:18px 14px 8px;margin:0}.wish small{display:block;font-size:min(calc(17px*var(--tx)),28px);font-weight:800;font-stretch:88%;line-height:1.2;margin-top:3px}
+#panel .odds{width:100%;border-collapse:collapse;font-size:min(calc(17px*var(--tx)),25px);font-weight:800}
+.odds :is(th,td){padding:12px 16px;border-top:2px solid #5b5657;font-weight:800;text-align:left;line-height:1.15}.odds td{text-align:right;font-size:min(calc(22px*var(--tx)),27px);font-weight:900;font-stretch:84%}
+.odds i{display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-3px;border:2px solid var(--paper)}
+#panel .after{padding-top:12px;border-top:2px solid #5b5657}
+@container (max-width:389px){#panel .odds{font-size:min(calc(16px*var(--tx)),20px)}#panel .odds td{font-size:min(calc(19px*var(--tx)),21px);font-stretch:74%}.odds :is(th,td){padding-inline:10px}}
+
+/* The album. Every card has its height from its width, so what is out of sight costs nothing and nothing jumps. */
+#album .set:first-child{border-top:0}#album section:first-child .set{height:calc(36cqw + var(--st));border-top:0}
+#album .set img{position:absolute;width:32cqw;height:auto;right:3cqw;top:calc(100% - 27cqw);transform:rotate(8deg)}
+#album section{background:var(--c)}
+.three{--n:3;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;padding:10px 10px 16px;background:var(--c);--cw:calc((100cqw - 20px - 8px*(var(--n) - 1))/var(--n))}
+.three .kard{height:calc((var(--cw) - 12px)*4/3 + 35px);width:100%}
+.three.batch{--h:calc((var(--cw) - 12px)*4/3 + 35px);--rows:var(--r3);padding-block:0;height:calc(var(--rows)*(var(--h) + 8px));align-content:start;content-visibility:auto}.set+.batch{padding-top:10px;height:calc(var(--rows)*(var(--h) + 8px) + 10px)}.batch:last-child{border-bottom:8px solid var(--c);box-sizing:content-box}
+.three .kard em{right:0;top:0}
+@container (min-width:560px){.three{--n:5}.three.batch{--rows:var(--r5)}}
+#stars .three{background:none}#stars .three .kard{height:auto}
+#stars .kard.suit .pic{background:var(--pi)}#stars .kard .band{--kb:auto;min-height:38px;padding:3px 6px;font-size:15px;line-height:1.05;white-space:normal;text-align:center;font-stretch:72%}#stars .kard .band>span:first-child{overflow-wrap:anywhere}
+#stars .kard.dim .pic{opacity:.45}#stars .kard.dim{background:#cfc9ca}
+
+/* One card */
+.deal{position:absolute;left:50%;top:calc(var(--st) + 13cqh);transform:translateX(-50%);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 13cqh - 92px)*.735))}
+.sec{background:conic-gradient(var(--pink) 25%,#ff6cae 0 50%,var(--pink) 0 75%,#ff6cae 0) 0 0/80px 80px}
+@container (min-aspect-ratio:1/1){.deal{top:calc(var(--st) + 18cqh);--cw:min(60cqw,calc((82cqh - var(--st) - 80px)*.75));--kb:38px}}
+/* on a small phone the card takes the place of the word */
+@container (max-height:620px){#one .rword{display:none}.deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:40px}.deal .band{font-size:16px;padding:0 7px}.deal .kard{--pw:16px}}
+@container (max-height:620px) and (min-aspect-ratio:1/1){.deal{--cw:min(60cqw,calc((100cqh - var(--st) - 88px)*.735))}}
+@container (max-width:300px){.huge #wardrobe .acts button:not(.go){font-size:15px}:is(#one,#treats,#stars,#packs,#wardrobe) .slab b{font-size:41px}}
+/* twice the text on a narrow phone: the words below the card already say its name */
+@container (max-width:340px) and (max-aspect-ratio:1/1){.huge :is(#one,#haul) .rword{display:none}.huge .deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:38px}.huge .deal .band{justify-content:center}.huge .deal .band>span:first-child{display:none}.huge .haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 84px)/3.3)}.huge .new{font-size:16px;padding:2px 6px}}
+
+/* Outfits */
+#wardrobe{touch-action:pan-y}
+#wardrobe .in{--rail:78px;--free2:(100cqh - var(--slab) - var(--rail) - var(--st))}
+#wardrobe .fit{left:12px;right:12px;top:calc(var(--st) + 14px);height:13cqh}
+#wardrobe .pep{--w:min(156cqw,calc(var(--free2)*1.02));--b:calc(var(--slab) + var(--rail) + var(--free2)*.36 - var(--w)*.615)}
+.rail{position:absolute;left:0;right:0;bottom:var(--slab);height:78px;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;background:var(--k);gap:4px;padding:4px 0 2px;scrollbar-width:none;z-index:3;touch-action:pan-x}
+.rail::-webkit-scrollbar{display:none}
+.rail button{position:relative;flex:0 0 72px;height:72px;background:var(--c);overflow:hidden}
+.rail img{width:88px;height:88px;max-width:none;margin:-4px 0 0 -8px}
+.rail button[aria-current=true]::before{content:"";position:absolute;inset:0;border:6px solid var(--paper);z-index:1}
+.rail button.own::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;background:var(--k) var(--tick) center/16px no-repeat;z-index:1}

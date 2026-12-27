@@ -1,46 +1,73 @@
-// Everything that needs the website's server: the leaderboard, signing in, and keeping progress on an account.
-// The game never waits for any of it. Without the page's "pd-api" address this file does nothing.
+// Everything that needs the website's server: signing in, keeping progress on an account, the leaderboards, friends and reports.
+// Data in, data out: the screens ask, and get an answer or an error whose .message can be shown as it is. The game never waits for any of it.
+// Without the page's "pd-api" address there is no server, and playing goes on without one.
+//
+// An error has .told (the server or this file says what is wrong, in words for the player) and .no (asking again won't help).
+// Through E: 'people' when something the screens show has changed, 'lapsed' when the account has signed this device out (the player has been told already),
+// 'invite' when a friend's link was opened while the game is running, and 'toast' { text, ms }.
+import { E } from './engine.js';
+import { native } from './native.js';
 import { createReview } from './review.js';
 import { createFriends } from './friends.js';
-import { SEED, bookOf, favourite, hasSeeds } from './cards.js';
-import { DEAR, RULE, WEEK_BEST, levelPoints, pointsBy } from './points.js';
+import { PRICE, SEED, bookOf, earned, favourite, hasSeeds } from './cards.js';
+import { RULE, levelPoints, pointsBy } from './points.js';
 
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const num = n => (n || 0).toLocaleString('en-US');
+const meta = name => document.querySelector(`meta[name="${name}"]`)?.content || '';
+const ONLINE = 'That did not go through. Check your connection and try again.', GONE = 'You are signed out on this device. Your progress is still here.';
+const refuse = (message, more) => Object.assign(new Error(message), { no: true, told: true, ...more });
 
-export function createAccount(g) {
-  const { $, audio, toast, save, saveNow, pose, clock, dayKey, calm, tap, native = {} } = g;
-  const API = document.querySelector('meta[name="pd-api"]')?.content || '', ACCOUNT = API.replace(/board$/, 'account');
-  const S = () => g.state, on = () => !!API && S().acct.on, ONLINE = 'That did not go through. Check your connection and try again.';
+function createPeople() {
+  const API = meta('pd-api'), ACCOUNT = API.replace(/board$/, 'account');
+  const S = () => E.S, on = () => !!API && S().acct.on, save = () => E.save(), saveNow = () => E.saveNow(), dayKey = () => E.dayKey();
+  const toast = (text, ms) => E.emit('toast', { text, ms });
+  let full = () => { const b = bookOf(S().cards); return earned(S()) + b.back - b.spent >= PRICE; }; // treats enough for a pack?
+  const g = { get state() { return S(); }, labels: () => E.emit('people'), full: () => full(), unpark: who => E.unpark(who) };
+  let era = 0; const mark = () => `${era} ${on()} ${S().acct.email}`; // changes whenever somebody signs in or out, also in another tab, so an answer that was on its way for the one before is not taken for the next
+
+  /* ---------- telling the screens ---------- */
+  const me = () => { const A = S().acct, yes = on(); return { on: yes, name: S().me.name, email: yes ? A.email : '', points: yes ? A.points : 0, levels: yes ? A.levels : 0, rank: yes ? A.rank : 0, days: yes ? A.days : 0, best: yes ? A.best : 0, how: { ...A.how }, asks: yes ? A.asks : 0, pals: yes ? Math.max(0, A.pals) : 0, boss: yes && boss }; };
+  const facts = () => JSON.stringify([me(), young(), S().age.ok, S().blocked]); let shown = '';
+  function show() { const now = facts(); if (now === shown) return; shown = now; E.emit('people'); } // only when there is something new, so a screen may ask again on every 'people'
 
   /* ---------- old enough for an account? ---------- */
   // Asked once, before the first sign-up or log-in on a device. The save remembers only the outcome, never the month and year, and none of it goes to the server but "13 or older".
   // A no is kept with the day it was given, not with a birthday, which would give the birth month away. After a year the question may come again.
   const YEAR = 365 * 864e5, young = () => !on() && !!S().age.under && Date.now() - S().age.under < YEAR, asked = () => S().age.ok || young();
-  function aged13(yes) { S().age = { ok: yes, under: yes ? 0 : Date.now() }; if (!yes) S().post = {}; saveNow(); show(); g.labels(); if (!on() && $('dMe').open && step && (!yes || step === 'age')) go(entry()); }
+  function aged13(yes) { S().age = { ok: yes, under: yes ? 0 : Date.now() }; if (!yes) S().post = {}; saveNow(); show(); }
   const entry = () => young() ? 'young' : S().age.ok ? 'email' : 'age';
   let phone = null; // on iPhone the system may know, and then there is no question. launch: only where the law wants apps to look at every start, so nobody else gets a sheet they didn't ask for
   const askPhone = launch => phone ??= native.age(launch).then(r => { if (r?.known === true && typeof r.under === 'boolean' && !on() && !young()) aged13(!r.under); }).catch(() => { }).finally(() => { phone = null; });
+  /** To wait for before the first step of signing in: the iPhone may answer the age question itself. A phone that says nothing is quick about it, and an answer after that comes as 'people'. */
+  async function prepare() { if (API && native.app && !on() && !asked()) await Promise.race([askPhone(), new Promise(r => setTimeout(r, 500))]); if (entry() === 'email') human(); return entry(); }
+  /** The answer to the question. month: 0 to 11, as in Date. The birthday itself isn't asked, so in the month of the 13th one the answer is still no. */
+  function age(year, month) {
+    const d = new Date(), y = +year, m = +month; if (year === '' || month === '' || year == null || month == null || !Number.isInteger(y) || !Number.isInteger(m) || m < 0 || m > 11) throw refuse('Pick a month and a year first.');
+    const months = (d.getFullYear() - y) * 12 + d.getMonth() - m; if (months < 0) throw refuse('That month hasn’t come yet.'); aged13(months > 156); if (entry() === 'email') human(); return entry();
+  }
 
   /* ---------- talking to the server ---------- */
   const myKey = () => S().me.key ||= [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   async function talk(url, body, extra) { // refusals carry .no, anything else is worth trying again later
-    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 14000), key = !young() && S().me.key; // a young player only looks at the leaderboard
+    if (!API) throw refuse('There is no leaderboard here.');
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 14000), key = !young() && S().me.key, my = mark(), lost = status => Object.assign(new Error(ONLINE), { no: false, told: false, status }); // a young player only looks at the leaderboard
     try {
-      const pass = native.app && on() ? await native.session() : null, own = native.app && { 'x-pepper-app': g.version, ...(pass && { authorization: 'Bearer ' + pass }) }, more = own && { credentials: 'omit' }; // the app has no cookies. A keychain that doesn't answer is like no connection
-      const r = await fetch(url, body ? { method: 'POST', headers: own ? { ...own, ...extra } : extra, body: JSON.stringify(body), signal: stop.signal, ...more } : { headers: { ...own, ...(key && { 'x-pepper-key': key }) }, signal: stop.signal, ...more }), j = await r.json();
-      if (r.status === 426) old();
-      if (!r.ok) { if (r.status === 401 && on() && (!native.app || pass === await native.session())) lapsed(); throw Object.assign(new Error(j.error || ''), { no: r.status >= 400 && r.status < 500 && r.status !== 429 && r.status !== 426, told: r.status < 503 && !!j.error, status: r.status }); } return j;
-    } finally { clearTimeout(t); }
+      const pass = native.app && on() ? await native.session() : null, own = native.app && { 'x-pepper-app': E.VERSION, ...(pass && { authorization: 'Bearer ' + pass }) }, more = own && { credentials: 'omit' }; // the app has no cookies. A keychain that doesn't answer is like no connection
+      const r = await fetch(url, body ? { method: 'POST', headers: own ? { ...own, ...extra } : extra, body: JSON.stringify(body), signal: stop.signal, ...more } : { headers: { ...own, ...(key && { 'x-pepper-key': key }) }, signal: stop.signal, ...more });
+      const j = await r.json().catch(() => null); if (r.status === 426) old(); if (!j || typeof j !== 'object') throw lost(r.status); // a hotel's sign-in page, say
+      if (!r.ok) {
+        if (r.status === 401 && on() && my === mark() && (!native.app || pass === await native.session())) lapsed();
+        const told = r.status < 503 && !!j.error; throw Object.assign(new Error(r.status === 401 ? GONE : told ? j.error : ONLINE), { no: r.status >= 400 && r.status < 500 && r.status !== 429 && r.status !== 426, told, status: r.status });
+      } return j;
+    } catch (e) { throw 'told' in e ? e : lost(); } finally { clearTimeout(t); }
   }
   const board = body => talk(API, { ...body, key: myKey() }), account = (body, extra) => talk(ACCOUNT, body, extra);
   // Before a sign-in email goes out, the browser shows that it isn't a script. Without a ticket the server still sends a few a day.
-  const HUMAN = !native.app && document.querySelector('meta[name="pd-human"]')?.content; let guard = null;
+  const HUMAN = !native.app && meta('pd-human'); let guard = null;
   const human = () => HUMAN ? guard ??= import(new URL(HUMAN, document.baseURI).href).catch(() => { guard = null; }) : null;
   async function mailCode(email) { const slow = new Promise(r => setTimeout(r, 5000)), h = HUMAN && await Promise.race([(async () => (await human())?.ticket())().catch(() => { }), slow]); return account({ do: 'code', email, over13: S().age.ok }, h || undefined); }
   let aged = false; const old = () => { if (!aged) { aged = true; toast('There’s a newer PepperDoku in the App Store. Until you update, you can play on and your progress stays right here.', 8000); } }; // once a visit is enough
-  const why = e => e.told ? e.message : ONLINE;
-  function lapsed() { S().acct.on = false; if (native.app) native.keep(null); saveNow(); show(); toast('You are signed out on this device. Your progress is still here.', 4500); }
+  const why = e => e?.told && e.message || ONLINE;
+  function lapsed() { era++; boss = false; S().acct.on = false; if (native.app) native.keep(null); saveNow(); show(); toast(GONE, 4500); E.emit('lapsed'); }
 
   /* ---------- the daily time ---------- */
   // From the day in "pd-dealt" on, the server deals the daily and hears every guess as it is made. The board never waits for an answer.
@@ -63,7 +90,7 @@ export function createAccount(g) {
   // Each solve waits here with its moves until the server has checked it, also while signed out or offline.
   // From the day in "pd-watched" on, only levels the server saw being opened earn points, so its clock can tell how long they took.
   const WATCH = document.querySelector('meta[name="pd-watched"]')?.content || '9999', seen = new Set(); let opening = null, rest = 0;
-  const watch = i => { if (API && !young() && !opening && navigator.onLine && !seen.has(i) && Date.now() > rest) opening = board({ do: 'open', lvl: i }).then(() => { seen.add(i); g.opened?.(i); }, () => { rest = Date.now() + 4000; }).finally(() => { opening = null; }); };
+  const watch = i => { if (API && !young() && !opening && navigator.onLine && !seen.has(i) && Date.now() > rest) opening = board({ do: 'open', lvl: i }).then(() => { seen.add(i); if (E.G?.mode === 'j' && E.G.id === i && !E.G.won && !E.G.lost) E.emit('tools'); }, () => { rest = Date.now() + 4000; }).finally(() => { opening = null; }); };
   const scores = i => !young() && (seen.has(i) || dayKey() < WATCH);
   const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return Math.min(pointsBy(w.rule, +i, w.n, { misses: w.miss || 0, hints: n('h'), finds: n('f') }), w.prior ? levelPoints(w.n, w.prior) : Infinity); };
   function solved(i, n, ms, log, how) { // answers the points it will bring, or null when it brings none
@@ -120,165 +147,75 @@ export function createAccount(g) {
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   let boss = false; // may this account look after the leaderboard? Asked anew on every visit
   function take(j) { const A = S().acct; boss = !!j.boss; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
-  function befriended(n) { const A = S().acct; if (A.pals >= 0 && n > A.pals) { if (g.screen !== 'home') return; toast('You have a new friend! See who under Leaderboard.', 4500); } A.pals = n; } // somebody said yes. News for the home screen, never in the middle of a game
-  async function refresh() { if (!on()) return; try { await post(); await count(); take(await account({ do: 'me', rev: S().acct.rev })); await sync(); saveNow(); show(); g.labels(); pals.tidy(); } catch { } }
+  function befriended(n) { const A = S().acct; if (A.pals >= 0 && n > A.pals) { if (E.G || E.R) return; toast('You have a new friend! See who under Friends.', 4500); } A.pals = n; } // somebody said yes. Never in the middle of a game, so then it waits
+  async function refresh() { if (!on()) return; const my = mark(); try { await post(); await count(); if (!on() || my !== mark()) return; const j = await account({ do: 'me', rev: S().acct.rev }); if (!on() || my !== mark()) return; take(j); await sync(); saveNow(); show(); pals.tidy(); } catch { } }
   const all = () => { post(); refill(); if (on()) { count(); sync(); } };
 
-  /* ---------- home ---------- */
-  function show() {
-    if (!API) return; const A = S().acct; const into = young() ? 'How I’m doing' : 'Sign up or log in'; $('meT').textContent = on() ? S().me.name || 'My account' : into; $('bMe').setAttribute('aria-label', on() ? 'My account' : into);
-    const asks = on() ? A.asks : 0; $('bLead').classList.toggle('new', !!asks); $('nPals').hidden = !asks; $('nPals').textContent = asks; $('bPals').hidden = $('rankWho').hidden = young(); $('bPals').setAttribute('aria-label', asks ? `My friends, ${asks} waiting for your answer` : 'My friends');
-    $('tLead').textContent = asks ? 'Friend request' : on() && A.rank && A.points ? `You’re number ${num(A.rank)}` : 'Who’s on top';
+  /* ---------- the leaderboards ---------- */
+  /** span: 'best' this week, 'day' today, 'all'. Answers { rows, me, of }: me is null when not on it, and me.held when Pepper is double-checking. A day's rows have total and helps, the others points and levels. off: today's time stayed on this device. */
+  async function standings(span = 'best', friends = false) {
+    const none = { rows: [], me: null, of: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
+    if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count();
+    if (friends && !on()) throw refuse(GONE, { status: 401 });
+    const j = await talk(`${API}?day=${day}&span=${span}${friends ? '&of=friends' : ''}`), rows = j.rows.filter(r => r.me || !S().blocked.includes(r.name));
+    if (on() && my === mark()) { if (!j.me) refresh(); if (span === 'all' && !friends) { S().acct.rank = j.me?.rank || 0; show(); } }
+    return { rows, me: j.me || null, of: j.of || 0, off: span === 'day' && !!S().daily[day]?.off };
   }
-
-  /* ---------- the leaderboard ---------- */
-  let tab = 'best', asks = 0;
-  const TABS = [['best', 'This week'], ['day', 'Today'], ['all', 'All time']], sums = () => tab !== 'day';
-  function leaders(t = 'best') { g.quit(); tab = t; g.show('leaders'); tabs(); }
-  const near = () => S().acct.near && !young(); // only friends, or everyone
-  function tabs() { $('rankWho').innerHTML = [[0, 'Everyone'], [1, 'Friends']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${!!v === near()}">${t}</button>`).join(''); $('rankTabs').innerHTML = TABS.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === tab}">${t}</button>`).join(''); standings(); }
-  const wide = (art, text) => { const li = el('li', null, 'wide'), i = el('img'); i.alt = ''; li.append(i, el('span', text)); pose(i, art); return li; };
-  const place = j => `Number ${num(j.me.rank)}${near() && j.of > 1 ? `\u00a0of\u00a0${num(j.of)}` : ''}`;
-  function mine(j) {
-    const A = S().acct, b = $('rankMe'), btn = $('rankGo'), wait = Object.keys(S().wins).length; let head, line; btn.hidden = on() || young();
-    if (young()) { head = 'Have a look around'; line = 'These are other players. Your own treats, times and naps are under “How I’m doing”.'; }
-    else if (!on() && near()) { head = 'Race your friends'; line = 'Sign up or log in to add friends and get a leaderboard of your own.'; }
-    else if (!on()) { head = sums() ? wait ? `${num(Object.entries(S().wins).reduce((s, [i, w]) => s + worthOf(i, w), 0))} points waiting` : 'Put your name up here' : j?.me ? `Number ${num(j.me.rank)} so far` : 'Put your name up here'; line = 'Sign up or log in to join the leaderboard and keep your progress.'; }
-    else if (sums()) { head = j?.me ? place(j) : tab === 'best' ? 'No points this week' : 'No points yet'; line = j?.me?.held ? 'Pepper is double-checking your score. Until then only you can see it.' : j?.me ? `${num(j.me.points)} points, ${num(j.me.levels)} ${j.me.levels === 1 ? 'level' : 'levels'} ${tab === 'best' ? 'counted' : 'solved'}` : 'Solve a level to get on the board.'; if (wait) line += `, ${num(wait)} more to count`; }
-    else { head = j?.me ? place(j) : 'Not on this one yet'; line = j?.me ? j.me.held ? 'Pepper is double-checking your time. Until then only you can see it.' : `Your time is ${clock(j.me.total)}.` : 'Finish today’s nap to get a time.'; }
-    $('rankH').textContent = head; $('rankP').textContent = line; b.style.setProperty('--f', on() ? '#f7b32f' : '#f7aecb'); pose($('rankCat'), on() ? 'trophy' : 'peek');
-  }
-  function person(r) { // a name on the overall board opens that player's page, and one on today's the sheet to report or hide them
-    if (!sums() && g.screen === 'leaders') { if (r.me) return el('span', r.name, 'who'); const b = el('button', null, 'who'); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, report or hide`); b.onclick = () => { audio.play('button'); about(r.name); }; return b; } const b = el('button', null, 'who'), c = r.fav && g.card(r.fav); if (c) b.append(c); b.append(el('span', r.name)); b.setAttribute('aria-label', `${r.name}, see how they’re doing`);
-    b.onclick = async () => { audio.play('button'); if (b.disabled) return; b.disabled = true; const my = asks, at = g.screen; try { const j = await talk(`${API}?book=${encodeURIComponent(r.name)}`); if (my === asks && g.screen === at) { from = at; g.visit(j); } } catch (e) { if (my === asks && g.screen === at) toast(why(e), 4000); } b.disabled = false; }; return b;
-  }
-  let from = 'leaders'; // where another player's page was opened
-  function alone() { const li = wide('yarn', S().acct.pals > 0 ? 'None of your friends are up here yet. Tell them to get going.' : 'Just you so far. Add a friend and race them.'), b = el('button', 'Add a friend', 'btn'); b.onclick = () => { audio.play('button'); pals.open(); }; li.append(b); return li; }
-  async function standings() {
-    const my = ++asks, k = dayKey(), box = $('rows'), live = () => my === asks && g.screen === 'leaders', slow = setTimeout(() => { if (live()) box.replaceChildren(wide('sleep', 'Waking Pepper up…')); }, 250); $('boardT').textContent = ''; mine(); const only = near();
-    if (only && !on()) { clearTimeout(slow); return box.replaceChildren(wide('party', 'Only you and the friends you add, side by side.')); }
-    try {
-      if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count(); if (!live()) return;
-      const j = await talk(`${API}?day=${k}&span=${tab}${only ? '&of=friends' : ''}`); clearTimeout(slow); if (!live()) return; mine(j); if (on() && !j.me) refresh(); if (on() && tab === 'all' && !only) { Object.assign(S().acct, { rank: j.me?.rank || 0 }); show(); }
-      const rows = j.rows.filter(r => r.me || !S().blocked.includes(r.name)); box.replaceChildren(...rows.map(r => {
-        const li = el('li', null, (sums() ? 'pts' : '') + (r.me ? ' me' : '')), n = el('b', num(r.rank), r.rank < 4 ? 'medal m' + r.rank : ''); li.append(n, person(r));
-        if (sums()) li.append(el('small', `${num(r.levels)} ${r.levels === 1 ? 'level' : 'levels'}`), el('span', num(r.points))); else li.append(el('small', r.helps ? `+${clock(r.helps * 20000)}` : ''), el('span', clock(r.total))); return li;
-      }));
-      if (only && !rows.some(r => !r.me)) box.append(alone());
-      else if (!rows.length) box.replaceChildren(wide('yarn', young() ? 'Nobody is up here yet.' : sums() ? 'Nobody is up here yet. Be the first.' : 'Nobody yet. Finish today’s nap and be the first.'));
-      $('boardT').textContent = sums() ? (tab === 'best' ? `Your best ${WEEK_BEST} levels this week and all your dailies. It starts fresh every Monday. ` : 'Every level you have ever solved, and every daily. ') + 'Bigger boards are worth more. Each hint or wrong guess halves a level’s points, and the 8-ball leaves a quarter. Only your first solve counts. Dailies add up to 100.' : (S().daily[k]?.off ? 'Today’s time stayed on this device. A time only counts when you are online from the first tap to the last. ' : '') + (k < DEAR ? 'Each wrong guess, hint or find adds 20 seconds.' : 'Each wrong guess or hint adds 2 minutes, and the 8-ball 4.') + ' Time away from the puzzle counts too, up to 5 minutes.';
-    } catch { clearTimeout(slow); if (live()) box.replaceChildren(wide('box', 'The leaderboard needs a connection. Everything else works without one.')); }
-  }
+  /** Levels the server hasn't counted yet, and the points they will bring. */
+  const waiting = () => { const W = Object.entries(S().wins); return { levels: W.length, points: W.reduce((s, [i, w]) => s + worthOf(i, w), 0) }; };
+  /** Another player's page: { name, how, rank, points, levels, naps, rush, streak, own, shiny, fav }. */
+  const book = name => talk(`${API}?book=${encodeURIComponent(name)}`);
 
   /* ---------- a player who shouldn't be up there ---------- */
-  let whom = '', opened = 0; // reports go to whoever looks after the leaderboard; hiding somebody stays on this device
-  function about(name) { whom = name; opened++; $('whoH').textContent = name; $('dWho').returnValue = ''; $('dWho').showModal(); }
-  async function report(what) {
-    const name = whom, mine = opened, shut = () => { if (mine === opened) $('dWho').close(); }, both = [$('whoName'), $('whoElse')]; for (const b of both) b.disabled = true;
-    try { await board({ do: 'report', who: name, what }); shut(); toast('Thank you. Pepper will take a good look.', 4000); } catch (e) { toast(why(e), 4000); shut(); } for (const b of both) b.disabled = false;
-  }
-  tap('whoName', () => report('name')); tap('whoElse', () => report('other'));
-  tap('whoHide', () => { const s = S(); if (!s.blocked.includes(whom)) s.blocked = [...s.blocked, whom].slice(-500); saveNow(); $('dWho').close(); pals.shun(whom); if (g.screen === 'leaders') standings(); else leaders(tab); toast(`${whom} is hidden. You can undo that in Settings.`, 4000); });
-  function hidden() { // in Settings: who is hidden, and the way back
-    const box = $('hid'), list = API ? S().blocked : []; box.hidden = !list.length; box.replaceChildren(el('b', 'Hidden from your leaderboard'), ...list.map(name => { const r = el('div', null, 'row'), b = el('button', 'Show again', 'link'); b.type = 'button'; b.setAttribute('aria-label', `Show ${name} again`); b.onclick = () => { audio.play('tap'); S().blocked = S().blocked.filter(n => n !== name); saveNow(); hidden(); }; r.append(el('span', name), b); return r; }));
-  }
+  const report = twice('report', async (name, what) => { await board({ do: 'report', who: name, what: what === 'name' ? 'name' : 'other' }); }); // to whoever looks after the leaderboard
+  function hide(name) { const s = S(); if (!name || name === s.me.name) return; if (!s.blocked.includes(name)) s.blocked = [...s.blocked, name].slice(-500); saveNow(); show(); pals.shun(name); } // stays on this device, and works offline
+  function unhide(name) { S().blocked = S().blocked.filter(n => n !== name); pals.spare(name); saveNow(); show(); }
 
-  const pals = createFriends({
-    api: !!API, native, young, $, audio, toast, pose, tap, buzz: g.buzz, board, why, on, person, quit: () => g.quit(), home: () => g.home(), join: then => open(null, then), leaders: () => { S().acct.near = true; leaders(); },
-    get state() { return S(); }, get screen() { return g.screen; }, guest: () => g.guest(), show: id => id ? g.show(id) : show(),
-  });
-  const looks = createReview({ $, audio, toast, clock, board, why });
-  tap('meR', () => { close(); g.quit(); g.show('review'); looks(); });
+  const pals = createFriends({ E, native, board, on, young, show, refuse, twice });
+  const looks = createReview({ board, twice });
 
   /* ---------- signing in ---------- */
-  // One patch of quilt per step, and Pepper reacts to what is being typed.
-  let step = '', email = '', isNew = false, busy = false, resend = 0, after = null, either = null, sure = 0; // either: runs when the sheet closes, signed in or not
-  const STEPS = {
-    age: { f: '#ab9df0', cat: 'shy', h: 'When were you born?', p: 'Just the month and year. I forget them right away.', label: 'Month and year', go: 'Next' },
-    young: { f: '#7ed6a5', cat: 'joy', h: 'Let’s just play!', p: 'I can’t make you an account right now, and that’s okay. Every level, nap and card is still yours, and your progress stays right here on this device.', go: 'Let’s play' },
-    email: { f: '#f7b32f', cat: 'wave', h: 'Pepper says hi', p: 'Sign up or log in, and your levels, cards and streak follow you to any phone.', label: 'Your email', go: 'Send my code', note: 'New or coming back, it’s the same step. No password, and other players only ever see your nickname, your scores and your Pepper cards.' },
-    code: { f: '#7fcbed', cat: 'mail', h: 'You’ve got mail', p: () => `Pepper carried 6 digits to ${email}`, label: 'The 6 digits', go: 'Let me in', note: 'Nothing there? Check the junk folder.' },
-    name: { f: '#f7aecb', cat: 'hat', h: 'What should we call you?', p: 'This is the name on the leaderboard.', label: 'Your nickname', go: 'That’s me' },
-    party: { f: '#bfda4b', cat: 'party', h: () => `Hi, ${S().me.name}!`, p: () => isNew ? 'Your progress is safe with Pepper now.' : 'Welcome back. Everything you’ve done is here.', go: 'Let’s play' },
-    me: { f: '#ab9df0', cat: 'trophy', h: () => S().me.name || 'My account', p: () => S().acct.email, go: 'See the leaderboard' },
-  };
-  const cat = $('meCat'), input = $('meIn'), stage = $('stage'), val = v => typeof v === 'function' ? v() : v;
-  const hop = (k = 1) => { if (!calm.matches) cat.animate([{ transform: 'none' }, { transform: `scale(${1 + .05 * k},${1 - .07 * k})` }, { transform: `translateY(${-7 * k}%) scale(${1 - .03 * k},${1 + .05 * k})` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); };
-  const face = (name, k) => { if (cat.dataset.pose === name) return; pose(cat, name); hop(k); };
-  function confetti() {
-    if (calm.matches) return; const cols = ['#f7b32f', '#f57c6e', '#7fcbed', '#fff6e0', '#ab9df0', '#dc2f45'];
-    for (let i = 0; i < 26; i++) { const b = el('i', null, 'bit'), a = Math.random() * 6.28, r = 90 + Math.random() * 130; b.style.background = cols[i % 6]; stage.append(b); b.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r * .7 - 50}px) rotate(${r * 3}deg)`, opacity: 1, offset: .55 }, { transform: `translate(${Math.cos(a) * r * 1.2}px,${Math.sin(a) * r * .7 + 130}px) rotate(${r * 6}deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.4,1)' }).finished.then(() => b.remove(), () => b.remove()); }
-  }
-  function go(to) {
-    step = to; const T = STEPS[to], asks = !!T.label, order = ['email', 'code', 'name'], at = to === 'party' ? 3 : order.indexOf(to); $('dMe').dataset.step = to; stage.style.setProperty('--f', T.f); cat.style.setProperty('--x', '0%');
-    $('meH').textContent = val(T.h); $('meP').textContent = val(T.p); $('meGo').textContent = T.go; $('meNote').textContent = T.note || ''; $('meNote').hidden = !T.note; $('meErr').textContent = '';
-    $('steps').hidden = ['me', 'age', 'young'].includes(to) || (at > 1 && !isNew); $('steps').innerHTML = order.map((_, i) => `<i class="${i < at ? 'y' : i === at ? 'at' : ''}"></i>`).join('');
-    $('meAsk').hidden = !asks; $('meL').textContent = T.label || ''; $('digits').hidden = to !== 'code'; input.hidden = to === 'age'; $('born').hidden = to !== 'age'; born(); input.value = to === 'email' ? email : to === 'name' ? S().me.name : '';
-    Object.assign(input, { type: to === 'email' ? 'email' : 'text', inputMode: to === 'email' ? 'email' : to === 'code' ? 'numeric' : 'text', autocomplete: to === 'email' ? 'email' : to === 'code' ? 'one-time-code' : 'nickname', maxLength: to === 'email' ? 200 : to === 'code' ? 7 : 14, autocapitalize: to === 'name' ? 'words' : 'off', placeholder: to === 'email' ? 'you@example.com' : '' });
-    $('meMore').hidden = !['code', 'me'].includes(to); $('meA').hidden = false; $('meC').hidden = to !== 'me'; $('meR').hidden = to !== 'me' || !boss; sure = 0;
-    if (to === 'code') { $('meA').textContent = 'Use another email'; $('meB').textContent = 'Send a new code'; }
-    if (to === 'me') { $('meA').textContent = 'Change nickname'; $('meB').textContent = 'Sign out'; $('meC').textContent = 'Delete my account'; }
-    if (to === 'email') human(); digits(); pose(cat, T.cat); if (!calm.matches) stage.animate([{ transform: 'rotateX(80deg) scale(.94)' }, { transform: 'rotateX(-10deg) scale(1.02)', offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
-    if (asks) (to === 'age' ? $('bornM') : input).focus({ preventScroll: true }); else $('meGo').focus({ preventScroll: true });
-    if (to === 'party') { audio.play('win'); g.buzz([20, 50, 40]); confetti(); setTimeout(() => step === 'party' && hop(1.4), 350); }
-  }
-  function born() { // empty every time, so no answer is waiting there and none stays behind
-    const list = (id, first, all) => $(id).replaceChildren(...[['', first], ...all].map(([v, t]) => { const o = el('option', t); o.value = v; return o; })), y = new Date().getFullYear();
-    list('bornM', 'Month', Array.from({ length: 12 }, (_, i) => [i, new Date(2000, i, 1).toLocaleString('en-US', { month: 'long' })])); list('bornY', 'Year', Array.from({ length: 110 }, (_, i) => [y - i, y - i]));
-  }
-  function answer() { // the birthday itself isn't asked, so in the month of the 13th one the answer is still no
-    const m = $('bornM').value, y = $('bornY').value, d = new Date(); if (!m || !y) return wrong('Pick a month and a year first.');
-    const months = (d.getFullYear() - y) * 12 + d.getMonth() - m; if (months < 0) return wrong('That month hasn’t come yet.'); audio.play('place', { step: 2, of: 6 }); aged13(months > 156);
-  }
-  function digits() { const v = input.value.replace(/\D/g, '').slice(0, 6); $('digits').replaceChildren(...Array.from({ length: 6 }, (_, i) => el('i', v[i] || '', i === v.length ? 'at' : v[i] ? 'y' : ''))); }
-  function wrong(t) { $('meErr').textContent = t; if (step === 'code') { input.value = ''; digits(); } face('puzzled'); audio.play('wrong'); g.buzz([30, 40, 30]); if (!calm.matches) $('meAsk').animate([{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-5px)' }, { transform: 'none' }], { duration: 300 }); (step === 'age' ? $('bornM') : input).focus({ preventScroll: true }); }
-  $('born').onchange = () => { $('meErr').textContent = ''; face('shy'); };
-  input.addEventListener('input', () => {
-    $('meErr').textContent = ''; const n = input.value.length;
-    if (step === 'email') { face(n ? 'peek' : 'wave'); cat.style.setProperty('--x', Math.min(9, n * .75 - 9) * !!n + '%'); }
-    if (step === 'code') { digits(); const d = input.value.replace(/\D/g, '').length; face(d ? 'shy' : 'mail'); if (d) audio.play('tap', { step: d - 1 }); if (d === 6) submit(); }
-    if (step === 'name' && n) hop(.5);
+  /** Two taps on the same thing are one request, and both get its answer. */
+  function twice(what, fn) { const going = new Map(); return (...a) => { const k = what + JSON.stringify(a); if (!going.has(k)) going.set(k, fn(...a).finally(() => { going.delete(k); })); return going.get(k); }; }
+  const AGAIN = 30000; let mailed = { email: '', at: 0 }, tries = 0; // mailed: who the last code went to, and when
+  const wait = () => Math.max(0, Math.ceil((mailed.at + AGAIN - Date.now()) / 1000)), tooYoung = () => refuse('Let’s just play!', { young: true });
+  /** Sends a code. The same address again within half a minute gets no second mail: sent is false, and the first code still works. wait: seconds until a new one can be asked for. */
+  const sendCode = twice('code', async email => {
+    const to = String(email ?? '').trim(); if (!to) throw refuse('Type your email first.'); if (young()) throw tooYoung(); if (!S().age.ok) throw refuse('Pick a month and a year first.', { age: true });
+    if (to === mailed.email && wait()) return { email: to, sent: false, wait: wait() };
+    const my = ++tries; try { await mailCode(to); } catch (e) { throw young() ? tooYoung() : e; } if (young()) throw tooYoung(); if (my === tries) mailed = { email: to, at: Date.now() }; return { email: to, sent: true, wait: wait() }; // another address typed meanwhile is the one that counts
   });
-  async function submit() {
-    if (busy) return; const v = input.value.trim(), to = step; if (to === 'age') return answer(); if (to === 'young') return close(); if (to === 'party') { close(); return either ? 0 : after ? after() : g.home(); } if (to === 'me') { close(); return leaders(); }
-    if (!v) return wrong(to === 'email' ? 'Type your email first.' : to === 'code' ? 'Type the 6 digits from the email.' : 'Type a nickname first.');
-    busy = true; const b = $('meGo'), text = b.textContent; b.textContent = to === 'email' ? 'Sending…' : 'One moment…'; b.disabled = true; let next = '';
-    try {
-      if (to === 'email') { await mailCode(v); if (young()) throw 0; email = v; resend = Date.now() + 30000; next = 'code'; audio.play('place', { step: 2, of: 6 }); }
-      else if (to === 'code') { const j = await account({ do: 'enter', email, otp: v, over13: S().age.ok, key: S().me.key || undefined }); if (young()) { account({ do: 'out' }, j.token && { authorization: 'Bearer ' + j.token }).catch(() => { }); throw 0; } if (native.app) native.keep(j.token); isNew = j.isNew || !j.name; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); g.labels(); sync(); count().then(show); filledFor = ''; fill(); next = j.name ? 'party' : 'name'; }
-      else { S().me.name = (await account({ do: 'name', name: v })).name; saveNow(); show(); next = isNew ? 'party' : 'me'; audio.play('star', { step: 2 }); }
-    } catch (e) { if (!young()) wrong(why(e)); } // the phone may answer the age question while we wait. Then the sheet has moved on, and nothing here counts any more
-    busy = false; b.disabled = false; if (!young()) b.textContent = text; if (next && $('dMe').open) go(next); else if (next && next !== 'code') show();
-  }
-  $('meForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
-  let opens = false;
-  const close = () => { if ($('dMe').open) $('dMe').close(); };
-  async function open(then, whatever) {
-    if (!API || opens) return void whatever?.(); if (native.app && !on() && !asked()) { opens = true; await Promise.race([askPhone(), new Promise(r => setTimeout(r, 500))]); opens = false; if (document.querySelector('dialog[open]')) return void whatever?.(); } // a phone that says nothing is quick about it. A sheet of its own covers ours, and its answer moves ours along
-    after = then || null; either = whatever || null; isNew = false; if (!$('dMe').open) $('dMe').showModal(); fit(); go(on() ? S().me.name ? 'me' : 'name' : entry()); if (on()) { if (!S().me.name) isNew = true; refresh().then(() => { $('meR').hidden = step !== 'me' || !boss; }); } }
-  $('dMe').addEventListener('close', () => { step = ''; born(); input.blur(); show(); if (g.screen === 'leaders') standings(); const f = either; either = null; f?.(); });
-  tap('meA', () => { if (step === 'code') go('email'); else { isNew = false; go('name'); } });
-  tap('meB', async () => {
-    if (busy) return; busy = true;
-    try {
-      if (step === 'code') { const s = Math.ceil((resend - Date.now()) / 1000); if (s > 0) $('meErr').textContent = `You can ask for another in ${s} seconds.`; else { await mailCode(email); if (step !== 'code') return void (busy = false); resend = Date.now() + 30000; $('meErr').textContent = 'A new code is on its way.'; face('mail'); } }
-      else { await post(); await count(); S().acct.dirty = true; await sync(); if (S().acct.dirty) throw new Error(); await account({ do: 'out' }); leave('Signed out. Your progress is waiting on your account.'); }
-    } catch (e) { $('meErr').textContent = why(e); } busy = false;
+  /** Signs in with the code. isNew: there is no nickname yet, so that is the next step. */
+  const enterCode = twice('enter', async code => {
+    const otp = String(code ?? '').replace(/\D/g, ''), { email } = mailed; if (young()) throw tooYoung(); if (!email) throw refuse('Type your email first.', { email: true }); if (otp.length !== 6) throw refuse('Type the 6 digits from the email.');
+    const j = await account({ do: 'enter', email, otp, over13: S().age.ok, key: S().me.key || undefined }).catch(e => { throw young() ? tooYoung() : e; });
+    if (young()) { account({ do: 'out' }, j.token && { authorization: 'Bearer ' + j.token }).catch(() => { }); throw tooYoung(); } // the phone may answer the age question while we wait. Then nothing here counts any more
+    era++; if (native.app) native.keep(j.token); mailed = { email: '', at: 0 }; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); show(); sync(); count(); filledFor = ''; fill(); return { isNew: j.isNew || !j.name, name: j.name || '' };
   });
-  tap('meC', async () => {
-    if (busy) return; if (!sure) { sure = 1; $('meC').textContent = 'Tap again to delete everything for good'; face('puzzled'); return; } busy = true;
-    try { await account({ do: 'delete' }); leave('Your account, score and progress are gone.', true); } catch (e) { $('meErr').textContent = why(e); } busy = false;
+  const setName = twice('name', async name => { const v = String(name ?? '').trim(), my = mark(); if (!v) throw refuse('Type a nickname first.'); if (!on()) throw refuse(GONE); const j = await account({ do: 'name', name: v }); if (my !== mark()) throw refuse(GONE); S().me.name = j.name; saveNow(); show(); return j.name; });
+  /** Signs out, once everything is safe on the account. Without a connection it can't be, so then the player stays signed in. */
+  const signOut = twice('out', async () => {
+    if (!on()) return; const still = () => { if (!on()) throw refuse(GONE, { status: 401 }); };
+    await post(); await count(); still(); if (syncing) await syncing; S().acct.dirty = true; await sync(); still(); if (S().acct.dirty) throw Object.assign(new Error(ONLINE), { no: false, told: false }); await account({ do: 'out' }); leave();
   });
-  function leave(t, gone) { boss = false; clearTimeout(soon); seen.clear(); S().acct.on = false; if (native.app) native.keep(null); close(); g.reset(gone ? '' : tagOf(S().acct.email)); show(); toast(t, 4500); }
-  // Phones draw the keyboard over the page, so the sheet follows the part that is still visible.
-  const vv = window.visualViewport; function fit() { if (!vv || !$('dMe').open) return; const s = $('dMe').style; s.height = vv.height + 'px'; s.top = vv.offsetTop + 'px'; $('dMe').classList.toggle('small', vv.height < 560); }
-  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
+  /** Deletes the account and everything on it, for good. */
+  const erase = twice('delete', async () => { if (!on()) throw refuse(GONE); clearTimeout(soon); if (syncing) await syncing; await account({ do: 'delete' }); leave(true); });
+  function leave(gone) { era++; boss = false; clearTimeout(soon); seen.clear(); mailed = { email: '', at: 0 }; const { email } = S().acct; S().acct.on = false; if (native.app) native.keep(null); E.reset(gone ? '' : tagOf(email)); show(); }
 
   if (API) {
-    $('bMe').hidden = $('bLead').hidden = false; $('menu').classList.add('api'); tap('bMe', () => on() && S().me.name || young() ? g.stats() : open()); tap('bLead', () => leaders()); tap('rankGo', () => open(() => leaders(tab)));
-    $('rankTabs').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); tab = v; tabs(); } };
-    $('rankWho').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); S().acct.near = v === '1'; save(); tabs(); } };
-    addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); if (native.app && !on() && !asked()) setTimeout(() => on() || asked() || askPhone(true), 300); setTimeout(refresh, 1500); setTimeout(refill, 2500);
+    addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); E.on('adopt', show); shown = facts();
+    if (native.app && !on() && !asked()) setTimeout(() => on() || asked() || askPhone(true), 300); setTimeout(refresh, 1500); setTimeout(refill, 2500);
   }
-  return { api: !!API, on, young, fill, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, about, hidden, back: () => from === 'friends' ? pals.open() : leaders(tab), pal: name => pals.badge(name), linked: () => !!API && pals.linked(), invited: () => API ? pals.arrive() : null, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+  return {
+    api: !!API, on, young, me, why, show: unhide,
+    entry, prepare, age, sendCode, wait, enterCode, setName, signOut, erase,
+    standings, waiting, book, report: (name, what) => report(name, what), hide, hiddenNames: () => [...S().blocked],
+    pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
+    linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
+    review: looks.review, judge: looks.judge,
+    tell, watch, solved, begin, post, scores, dealt, deal, changed, refresh, fill, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }),
+    /** Whether there are treats enough for a pack, so its seeds are worth fetching. collection.js knows better than the old chests do. */
+    set full(fn) { full = fn; },
+  };
 }
+export const people = createPeople();

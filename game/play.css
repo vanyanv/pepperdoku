@@ -1,0 +1,165 @@
+/* The board. Everything here is flat color; only transform and opacity move. Sizes come from the room #app has (cqw, cqh).
+   --B is the side of the board: as large as the width allows, or as the height leaves after the rows around it. */
+#app.field{max-width:none}
+#app.field #panel{left:50%;right:auto;width:min(100%,560px);transform-origin:50% 100%;margin-left:max(-50%,-280px)}
+#play{--bar:52px;--md:78px;--tl:64px;--talk:min(calc(80px + 95px*(var(--tx) - 1)),max(84px,24cqh));--B:min(100cqw,calc(100cqh - var(--st) - var(--sb) - var(--bar) - var(--md) - var(--tl) - var(--talk)))}
+.desk{position:absolute;inset:0;display:grid;grid-template:var(--st) var(--bar) minmax(0,1fr) var(--B) var(--md) calc(var(--tl) + var(--sb))/minmax(0,1fr)}
+/* Every row has a size of its own, so new words in one never lay out the others. */
+.bar,.count,.spot,#mode,.under{contain:layout size}
+.bar{grid-row:2;display:flex;align-items:stretch;min-width:0;padding-right:max(12px,var(--sr))}
+.bar button{flex:none;width:60px;background:var(--k);color:var(--paper);display:grid;place-items:center}
+.bar button svg{width:26px;height:26px}.bar button:active{background:var(--paper);color:var(--k)}
+.bar p,.bar time{align-self:center;font-weight:900;font-size:min(calc(24px*var(--tx)),30px,7cqw);line-height:1.1;font-stretch:84%;white-space:nowrap}
+.bar p{flex:1 1 auto;min-width:0;padding-left:14px;overflow:hidden;text-overflow:ellipsis}
+.bar time{flex:none;contain:layout size;width:calc(var(--long,4)*.66em + 20px);height:1.2em;text-align:right;padding:0 12px 0 8px;font-variant-numeric:tabular-nums;transform-origin:70% 50%}
+.bar time.hurry{background:var(--k);color:var(--paper);outline:5px solid var(--k);padding-right:6px;margin-right:16px}
+#name.far{font-stretch:72%}@container (max-width:430px){.large #name.far span{display:none}}@container (max-width:340px){#name.far span{display:none}}
+#lives{flex:none;display:flex;align-items:center;gap:3px}
+#lives svg{width:min(28px,7cqw);height:min(28px,7cqw);fill:var(--k);stroke:var(--k);stroke-width:2.6}
+#lives .gone{fill:none}#lives .hit{animation:lose .36s steps(1)}
+@keyframes lose{0%{transform:scale(1.7)}30%{transform:scale(1.3) rotate(-14deg)}60%{transform:scale(1.15) rotate(10deg)}}
+
+/* Pepper looks over the edge of the board and says what is going on. Her size follows the room above the board. */
+.count{grid-row:3;position:relative;container-type:size;min-height:0;overflow:hidden}
+.nook{position:absolute;inset:0;margin:auto;max-width:640px;--w:min(92cqw,212cqh,540px)}
+#watch{position:absolute;inset:0;transform-origin:28% 100%;will-change:transform}
+#watch .pep{left:calc(var(--w)*-.224);bottom:calc(var(--w)*-.62)}
+#watch .pep img{clip-path:polygon(0 0,100% 0,100% 46%,79% 46%,79% 100%,0 100%)}
+.talk{position:absolute;left:calc(var(--w)*.57);right:10px;bottom:0;height:min(100%,calc(var(--w)*.75));display:flex;flex-direction:column;justify-content:center;gap:clamp(0px,3cqh,8px)}
+.wide .talk{left:calc(var(--w)*.64)}
+.talk *{-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.one{white-space:nowrap}
+#found{font-weight:900;font-size:clamp(20px,24cqh,min(46px,11.5cqw));line-height:1;font-stretch:84%;letter-spacing:-.01em;white-space:nowrap}
+#msg{font-size:min(calc(var(--ms,16px)*var(--tx)),max(15px,min(17cqh,7.4cqw)));line-height:1.18;font-weight:700;font-stretch:84%;overflow-wrap:break-word}
+#msg.loud{font-weight:850}#msg.long{font-stretch:72%}
+.huge .nook{--w:0px}.huge #watch{display:none}.huge .talk{left:12px;height:100%}
+@container (max-height:110px){#msg{font-stretch:78%;line-height:1.12}#msg.long{font-stretch:66%}}
+
+/* The squares */
+.spot{grid-row:4;position:relative;z-index:1;display:grid;justify-content:center;align-content:center}
+#board{position:relative;width:var(--B);height:var(--B);background:var(--k);outline:4px solid var(--k);touch-action:none;contain:layout style;forced-color-adjust:none}
+#art,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lines{z-index:1}
+#cells{position:absolute;inset:0;display:flex;flex-direction:column}
+.r{flex:1 1 0;min-height:0;display:flex}.r>.c{flex:1 1 0;min-width:0}
+.c{position:relative;font-style:normal;--x:polygon(38% 32%,50% 44%,62% 32%,68% 38%,56% 50%,68% 62%,62% 68%,50% 56%,38% 68%,32% 62%,44% 50%,32% 38%)}
+#pop{--x:polygon(38% 32%,50% 44%,62% 32%,68% 38%,56% 50%,68% 62%,62% 68%,50% 56%,38% 68%,32% 62%,44% 50%,32% 38%)}
+[data-b=d] :is(.c,#pop),#press{--x:polygon(31% 21%,50% 40%,69% 21%,79% 31%,60% 50%,79% 69%,69% 79%,50% 60%,31% 79%,21% 69%,40% 50%,21% 31%)}
+.k0{--c:var(--c0);--g:var(--ground0);--m:var(--mark0);--h:var(--home0);--f:var(--faint0)}
+.k1{--c:var(--c1);--g:var(--ground1);--m:var(--mark1);--h:var(--home1);--f:var(--faint1)}
+.k2{--c:var(--c2);--g:var(--ground2);--m:var(--mark2);--h:var(--home2);--f:var(--faint2)}
+.k3{--c:var(--c3);--g:var(--ground3);--m:var(--mark3);--h:var(--home3);--f:var(--faint3)}
+.k4{--c:var(--c4);--g:var(--ground4);--m:var(--mark4);--h:var(--home4);--f:var(--faint4)}
+.k5{--c:var(--c5);--g:var(--ground5);--m:var(--mark5);--h:var(--home5);--f:var(--faint5)}
+.k6{--c:var(--c6);--g:var(--ground6);--m:var(--mark6);--h:var(--home6);--f:var(--faint6)}
+.k7{--c:var(--c7);--g:var(--ground7);--m:var(--mark7);--h:var(--home7);--f:var(--faint7)}
+.k8{--c:var(--c8);--g:var(--ground8);--m:var(--mark8);--h:var(--home8);--f:var(--faint8)}
+.k9{--c:var(--c9);--g:var(--ground9);--m:var(--mark9);--h:var(--home9);--f:var(--faint9)}
+.k10{--c:var(--c10);--g:var(--ground10);--m:var(--mark10);--h:var(--home10);--f:var(--faint10)}
+/* Both layers of a square are always there and only change what they show, so a move never needs a new layout. */
+.c::before,.c::after{content:"";position:absolute;inset:0;pointer-events:none}.c::after{clip-path:var(--x)}
+.r>.c{contain:layout size}
+.c.x{background:var(--g)}
+.c.x::after{background:var(--m)}
+[data-b=c] .c:not(.no):not(.bad)::after{clip-path:inset(36%)}
+.c.no,.c.bad{background:var(--k)}.c.no::after,.c.bad::after{background:var(--paper)}
+[data-b=c] .c.no,[data-b=c] .c.bad{background:var(--paper)}[data-b=c] .c.no::after,[data-b=c] .c.bad::after{background:var(--k)}
+.c.bad{z-index:3;animation:shake .32s steps(1)}
+@keyframes shake{0%{transform:translateX(-22%) scale(1.3)}20%{transform:translateX(20%) scale(1.3)}40%{transform:translateX(-14%) scale(1.15)}60%{transform:translateX(12%) scale(1.15)}80%{transform:translateX(-6%)}}
+.c.p{background:var(--h);outline:3px solid var(--k);outline-offset:-1px;z-index:2}
+.c::before{inset:-24% -12% 0}
+.c.p::before{background:var(--hd) center/100% 100% no-repeat}
+[data-b=c] .c.p{outline:0;z-index:3}
+.c.m.m.m.m::after,.c.gm.gm.gm::after{clip-path:none}.c.m::after,#press.gm::after,.c.gm::after{background:var(--paw) center/66% no-repeat}
+/* What a hint, a wrong guess or the first lesson points at. The rest steps back. */
+.c.dim:not(.p):not(.x):not(.m):not(.no)::after{background:var(--paper);opacity:.8;clip-path:none}
+.c.dim.m{background:rgba(255,255,255,.8)}[data-b=c] .c.dim.m{background:rgba(15,13,14,.74)}
+.c.dim.x::after{opacity:.3}.c.dim.m::after{opacity:.3}
+[data-b=a] .c.dim.x:not(.no),[data-b=b] .c.dim.x:not(.no){background:var(--f)}
+[data-b=c] .c.dim:not(.p):not(.x):not(.m)::after{background:var(--k);opacity:.74}
+[data-b=c] .c.dim.p:not(.no):not(.bad)::after{clip-path:none;background:var(--k);opacity:.5}
+.c.tgt{background:var(--k);z-index:2}
+.c.tgt.tgt.tgt.tgt::after{background:var(--paper);clip-path:var(--x)}
+.c.tgt.gx::after{animation:tick .9s steps(1) infinite}@keyframes tick{0%{transform:none}50%{transform:scale(.74)}}
+.c.tgt.gp{background:var(--paper);outline:5px solid var(--k);outline-offset:-5px}
+.c.tgt.tgt.tgt.tgt.gp::after,[data-b=c] .c.tgt.tgt.tgt.tgt.gp::after{background:var(--hd) center/88% 88% no-repeat;clip-path:none}
+.c.at{outline:5px solid var(--k);outline-offset:-1px;background:var(--paper);z-index:3}
+[data-b=c] .c.tgt{background:var(--paper);outline:4px solid var(--marigold);outline-offset:-2px}[data-b=c] .c.tgt.tgt.tgt.tgt::after{background:var(--k)}
+[data-b=c] .c.at{outline:5px solid var(--marigold)}
+.r>.c:focus-visible{outline:4px solid var(--k);outline-offset:-4px;box-shadow:inset 0 0 0 7px var(--paper);z-index:4}
+.r>.c.x:focus-visible,.r>.c.p:focus-visible{outline-offset:-3px}
+/* Where the finger is, and what lifting it will do */
+#press{position:absolute;left:0;top:0;width:calc(100%/var(--n));height:calc(100%/var(--n));background:var(--paper);outline:4px solid var(--k);outline-offset:-2px;z-index:4;visibility:hidden;pointer-events:none;will-change:transform}
+#press::after{content:"";position:absolute;inset:0;pointer-events:none}
+#press.gx::after{background:var(--k);clip-path:var(--x)}
+#press.gp::after{background:var(--hd) center/96% 96% no-repeat}
+#pop{position:absolute;left:0;top:0;width:calc(100%/var(--n));height:calc(100%/var(--n));z-index:5;opacity:0;pointer-events:none;will-change:transform,opacity}
+#pop.x{background:var(--m);clip-path:var(--x)}#pop.m{background:var(--paw) center/66% no-repeat}#pop.p{background:var(--hd) center 100%/124% 124% no-repeat}
+[data-b=c] #pop.x{clip-path:inset(36%)}
+#lens{position:absolute;left:0;top:0;width:138px;height:138px;border:5px solid var(--paper);outline:4px solid var(--k);background:var(--k);z-index:6;visibility:hidden;pointer-events:none;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:1px;overflow:hidden;will-change:transform}
+#lens .c{background:var(--c)}#lens .c.x{background:var(--g)}#lens .c.no{background:var(--k)}#lens .c.p{background:var(--h);outline:0}#lens .c.off{background:var(--k)}
+#lens .c:nth-child(5){outline:5px solid var(--k);outline-offset:-5px;z-index:3}
+#lens .c.gx{background:var(--paper)}#lens .c.gx::after{background:var(--k);clip-path:var(--x)}#lens .c.gp{background:var(--paper)}#lens .c.gp::after{background:var(--hd) center/88% 88% no-repeat;clip-path:none}#lens .c.gm::after{clip-path:none}
+#lens .c.go::after{background:none}
+#stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);background:var(--k);color:var(--paper);border:5px solid var(--paper);outline:5px solid var(--k);padding:.16em .4em .2em;font-weight:900;font-size:calc(var(--B)*.115);line-height:1;font-stretch:84%;white-space:nowrap;z-index:7;pointer-events:none}
+
+/* What a tap does, and help */
+#mode{grid-row:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:var(--line) solid var(--k)}
+#mode button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;font-weight:900;font-size:min(calc(21px*var(--tx)),26px);line-height:1;font-stretch:84%;overflow:hidden}
+#mode button+button{border-left:var(--line) solid var(--k)}
+#mode button[aria-pressed=true]{background:var(--paper)}
+#mode svg{flex:none;width:25px;height:25px}
+#mode em{flex:none;width:44px;height:44px;margin:0 -4px;background:var(--hd) center/100% 100% no-repeat}
+.under{grid-row:6;background:var(--k);color:var(--paper);padding-bottom:var(--sb)}
+#tools,#hintbar{position:absolute;inset:0 0 var(--sb);display:flex}.off{visibility:hidden}
+#tools button,#hintbar button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:800;font-size:min(calc(17px*var(--tx)),24px);line-height:1;font-stretch:84%;white-space:nowrap;overflow:hidden}
+#tools button+button{border-left:2px solid #6b6667;flex-grow:1.2}#tools #find{flex-grow:1.5}
+#tools b{font-weight:900;font-size:1.35em;font-stretch:96%}#tools i{font-style:normal}
+#tools small{font-size:min(calc(15px*var(--tx)),18px);font-weight:800;font-stretch:84%;color:var(--marigold)}
+#tools button:active,#hintbar button:active{background:var(--paper);color:var(--k)}#tools button:active small{color:var(--k)}
+#tools button[aria-disabled=true]{color:#a29c9d}
+#hintbar button:first-child{flex-grow:1.6;background:var(--paper);color:var(--k);font-weight:900;font-size:min(calc(24px*var(--tx)),30px)}
+.large #mode button{font-stretch:60%}.large .bar p{font-stretch:64%}.large #tools button{font-stretch:64%}.large #tools i{display:none}
+
+@container (max-width:385px){#tools i{display:none}#mode button{font-size:min(calc(19px*var(--tx)),22px);font-stretch:76%;gap:5px}#mode em{width:36px;height:36px}#mode svg{width:21px;height:21px}}
+@container (min-width:386px) and (max-width:420px){#mode button{font-stretch:78%;gap:6px}#mode em{width:40px;height:40px}}
+@container (max-width:340px){.large #mode button{font-stretch:54%}.bar button{width:52px}.bar p,.bar time{font-size:19px;font-stretch:66%}.bar p{padding-left:10px}.bar time{padding:0 8px 0 4px}#mode button{gap:3px}#mode button{font-stretch:66%}#mode em{width:32px;height:32px}}
+
+/* Short phones give the rows' air to the board */
+@media (max-height:720px){#play{--bar:48px;--md:60px;--tl:52px}}
+@media (max-height:600px){#play{--bar:46px;--md:52px;--tl:48px}}
+@media (min-width:700px) and (min-height:600px){#play{--ms:20px;--talk:calc(104px + 95px*(var(--tx) - 1))}#mode button{font-size:min(calc(25px*var(--tx)),32px)}#tools button{font-size:min(calc(20px*var(--tx)),28px)}}
+/* Wider than tall: the board stands on the left, as tall as the window, and everything else beside it. A big window that is almost square has a larger board with everything above and below it. */
+@media (min-aspect-ratio:1/1) and (max-height:1050px),(min-aspect-ratio:7/6){
+#play{--bar:56px;--md:78px;--tl:66px;--side:clamp(236px,33vw,560px);--eb:env(safe-area-inset-bottom,0px);--et:env(safe-area-inset-top,0px);--B:min(calc(100cqh - var(--et) - var(--eb)),calc(100cqw - var(--sl) - var(--sr) - var(--side)))}
+.desk{grid-template:max(8px,var(--et)) var(--bar) minmax(0,1fr) var(--md) calc(var(--tl) + var(--eb))/calc(var(--sl) + var(--B)) minmax(0,560px);justify-content:center;border-left:0}
+.spot{grid-row:1/-1;grid-column:1;padding:var(--et) 0 var(--eb) var(--sl)}
+.bar{grid-row:2;grid-column:2;padding-left:4px}.count{grid-row:3;grid-column:2}#mode{grid-row:4;grid-column:2;margin-left:4px}.under{grid-row:5;grid-column:2;margin-left:4px}#tools,#hintbar{inset:0 var(--sr) var(--eb) 0}
+.bar p,.bar time{font-size:min(calc(24px*var(--tx)),30px)}#lives svg{width:26px;height:26px}
+}
+@media (min-aspect-ratio:1/1) and (max-height:540px){#play{--bar:48px;--md:58px;--tl:54px;--side:max(236px,min(33vw,340px))}}
+@media (min-aspect-ratio:1/1) and (max-width:960px){#tools i{display:none}#mode button{font-size:min(calc(18px*var(--tx)),20px);font-stretch:70%;gap:5px}#mode em{width:32px;height:32px}#mode svg{width:20px;height:20px}.bar button{width:52px}.bar p{font-stretch:74%;padding-left:10px}.bar p,.bar time{font-size:21px}#lives svg{width:22px;height:22px}}
+
+/* Board styles and the rules, on the sheet */
+.looks{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 14px}
+.looks button{display:block;border:4px solid #6b6667;background:var(--k);position:relative}
+.looks svg{display:block;width:100%;aspect-ratio:4/3;max-height:17cqh}
+.looks span{display:flex;align-items:center;min-height:44px;padding:4px 10px;font-weight:900;font-size:min(calc(20px*var(--tx)),30px);line-height:1.05;font-stretch:80%}
+.looks [aria-checked=true]{border-color:var(--paper)}.looks [aria-checked=true] span{background:var(--paper);color:var(--k)}
+.looks [aria-checked=true] span::after{content:"";flex:none;margin-left:auto;width:20px;height:12px;border:solid var(--k);border-width:0 0 5px 5px;transform:rotate(-45deg) translate(3px,-3px)}
+#panel .about{min-height:calc(74px*var(--tx))}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--line);margin:0 0 14px}
+.rules figcaption{font-size:min(calc(15px*var(--tx)),20px);line-height:1.2;padding:7px 4px 0 8px;font-stretch:80%}
+.mini{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);aspect-ratio:1;gap:2px;background:var(--k)}
+.mini i{background:center/56% no-repeat}.mini .x{background-image:var(--x1)}.mini .p{background-image:var(--hd);background-size:100% 100%}.mini .b{background-color:var(--k)!important;background-image:var(--xw)}
+
+/* What a board paid, on the poster after it */
+.earn{position:absolute;left:0;right:0;bottom:var(--slab);min-height:52px;background:var(--paper);border-top:var(--line) solid var(--k);display:flex;align-items:center;gap:9px;padding:0 12px;font-weight:900;font-size:21px;z-index:3}
+.earn u{flex:1;display:flex;gap:3px;text-decoration:none;min-width:0}.earn u i{flex:1;height:22px;border:3px solid var(--k)}.earn u .a{background:var(--k)}.earn u .b{background:var(--marigold);animation:fill .5s steps(1) 3}
+@keyframes fill{0%{background:var(--paper)}50%{background:var(--marigold)}}
+.earn small{font-size:min(calc(15px*var(--tx)),18px);font-weight:800;line-height:1.05;width:62px;flex:none;font-stretch:74%}
+.earn .seven{min-width:0;gap:2px}.earn .seven svg{width:82%}.earn .seven i{flex:1;max-width:32px;min-width:0}.earn.full{font-size:min(calc(16px*var(--tx)),21px);line-height:1.1;font-weight:800}.earn.full .fish{width:36px;height:26px}
+.extras{position:absolute;left:0;bottom:calc(var(--slab) + 60px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:3;max-width:100%}
+.extras>*{background:var(--k);color:var(--paper);font-weight:850;font-size:min(calc(17px*var(--tx)),24px);line-height:1.15;font-stretch:80%;padding:7px 14px;max-width:86cqw}
+.extras button{min-height:44px;background:var(--paper);color:var(--k);border:solid var(--k);border-width:4px 4px 4px 0}.extras button:active{background:var(--marigold)}
+@media (min-aspect-ratio:1/1) and (max-width:640px){.bar{padding-right:8px}.bar button{width:46px}.bar p{font-size:17px;font-stretch:54%;padding-left:7px}.bar time{font-size:18px;font-stretch:62%;padding:0 6px 0 4px}#lives{gap:1px}#lives svg{width:18px;height:18px}#mode button{font-size:18px;font-stretch:58%;gap:2px}#mode em{width:28px;height:28px;margin:0 -3px}#name.far span,.earn small{display:none}.earn{gap:6px;padding:0 8px}}
+@media (prefers-contrast:more){.talk *{font-weight:850}#tools button+button{border-color:#fff}}

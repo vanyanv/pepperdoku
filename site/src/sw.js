@@ -1,53 +1,81 @@
 // PepperDoku offline worker. build.mjs fills in the constants.
+//
+// Two stores. CORE holds one version's page and code, all or nothing, so a page never meets files of another version.
+// PICS holds pictures, films and later levels under a fingerprint of what is in them, not under their address. So it outlives
+// updates: a picture that did not change is never downloaded again, and one that no version needs any more is thrown away.
 const VERSION = '{{VERSION}}';
-const ASSETS = {{ASSETS}};
-const PHOTOS = {{PHOTOS}};
-const PACKS = {{PACKS}}; // later levels and the bigger animations, kept once they are used
-const CORE = `pepperdoku-core-${VERSION}`, ALBUM = 'pepperdoku-album-{{PHOTOS_ID}}', LEVELS = 'pepperdoku-levels-{{PACKS_ID}}';
+const FILES = {{CORE}}; // needed to play: complete before this version takes over
+const OTHER = {{OTHER}}; // folder -> name -> fingerprint
+const SOON = {{SOON}}; // small pictures most screens need, fetched quietly
+const SALES = {{SALES}}; // for each pack: from which day to which it is sold, or null, and its thumbnails
+const CORE = `pepperdoku-core-${VERSION}`, PICS = 'pepperdoku-pics';
 const HTML_TIMEOUT = 1200;
 
 const HOME = new URL('./', self.location).href;
 const abs = p => new URL(p, HOME).href;
-const assets = new Set(ASSETS.map(abs)), photos = new Set(PHOTOS.map(abs)), packs = new Set(PACKS.map(abs));
+const core = new Set(FILES.map(abs)), pics = new Map();
+for (const d in OTHER) for (const n in OTHER[d]) pics.set(abs(d + n), abs('-/' + OTHER[d][n]));
+// A file that was missing for a moment may be remembered as missing for a year, so ask past the browser's own memory once.
+const get = async (url, how) => { const r = await fetch(url, how); return r.ok ? r : fetch(url, { ...how, cache: 'reload' }); };
 const pool = async (list, n, fn) => { const q = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (q.length) await fn(q.shift()); })); };
 
 async function install() {
-  const core = await caches.open(CORE);
+  const mine = await caches.open(CORE);
   // The page has to be this very version, or it would ask for files this cache lacks.
   const page = await fetch(HOME, { cache: 'no-cache' });
   if (!page.ok || !(await page.clone().text()).includes(VERSION)) throw new Error('page and worker versions differ');
-  await pool(assets, 4, async url => {
-    // Names carry a content hash, so a copy from the previous version is as good as new.
-    const r = await caches.match(url) || await fetch(url);
+  await pool(core, 4, async url => {
+    // Names carry a content hash, so a copy from the previous version, or from a download that broke off, is as good as new.
+    const r = await caches.match(url) || await get(url);
     if (!r.ok) throw new Error(`${r.status} ${url}`);
-    await core.put(url, r);
+    await mine.put(url, r);
   });
-  await core.put(HOME, page);
+  await mine.put(HOME, page);
 }
 self.addEventListener('install', e => e.waitUntil(install()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  // Later levels and pictures already kept for offline play move along; only what changed is fetched again.
-  let missed = false;
-  for (const [name, list] of [[LEVELS, packs], [ALBUM, photos]]) for (const url of list) try {
-    const to = await caches.open(name); if (await to.match(url)) continue;
-    const r = await caches.match(url); if (r) await to.put(url, r);
-  } catch { missed = true; } // no room: the old copy stays where it is, and cacheFirst still finds it
-  for (const k of await caches.keys()) if (k.startsWith('pepperdoku-') && k !== CORE && k !== ALBUM && k !== LEVELS && !(missed && !k.startsWith('pepperdoku-core-'))) await caches.delete(k);
+  // Pictures and levels that older versions kept under their address move along. PICS drops what nothing needs any more.
+  const store = await caches.open(PICS), needed = new Set(pics.values()), old = (await caches.keys()).filter(k => k.startsWith('pepperdoku-') && k !== CORE && k !== PICS);
+  const have = new Set((await store.keys()).map(r => r.url));
+  let full = false;
+  for (const k of old) { const from = await caches.open(k); for (const q of await from.keys()) { const to = pics.get(q.url); if (to && !have.has(to)) try { await store.put(to, await from.match(q)); have.add(to); } catch { full = true; } } }
+  for (const url of have) if (!needed.has(url)) await store.delete(url);
+  for (const k of old) if (!full || k.startsWith('pepperdoku-core-')) await caches.delete(k); // no room: the old copies stay where they are, and kept() still finds them
   await self.clients.claim();
 })()));
 
-let filling = null;
-const fillAlbum = () => filling ??= (async () => {
-  const album = await caches.open(ALBUM);
-  for (const url of photos) if (!await album.match(url)) { const r = await fetch(url); if (r.ok) await album.put(url, r); }
-})().catch(() => {}).finally(() => { filling = null; });
+/** From the store, else from the network and into the store. A full phone still gets its picture. */
+async function kept(url, quiet) {
+  const key = pics.get(url), store = await caches.open(PICS), hit = await store.match(key) || await caches.match(url);
+  if (hit) return hit;
+  const r = await get(url, quiet ? { priority: 'low' } : undefined);
+  if (r.status === 200) { const put = store.put(key, r.clone()); if (quiet) await put; else await put.catch(() => {}); }
+  return r;
+}
+// Safari plays a film only if it gets the piece it asked for.
+async function piece(r, range) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range || ''); if (!m || r.status !== 200 || !m[1] && !m[2]) return r;
+  const all = await r.blob(), size = all.size, from = m[1] ? +m[1] : Math.max(0, size - m[2]), to = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+  if (from > to) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(all.slice(from, to + 1), { status: 206, headers: { 'Content-Type': r.headers.get('Content-Type') || 'video/mp4', 'Content-Range': `bytes ${from}-${to}/${size}`, 'Content-Length': String(to - from + 1), 'Accept-Ranges': 'bytes' } });
+}
 
+// The quiet part: one at a time, with a breath in between, and it stops at the first sign of trouble (offline, storage full).
+let queue = [], busy = null;
+const collect = urls => { queue = [...new Set([...urls.map(abs), ...queue])].filter(u => pics.has(u));
+  return busy ??= (async () => {
+    const store = await caches.open(PICS), have = new Set((await store.keys()).map(r => r.url));
+    while (queue.length) { const u = queue.shift(); if (have.has(pics.get(u))) continue; const r = await kept(u, true); if (!r.ok && r.status !== 404) break; have.add(pics.get(u)); await new Promise(f => setTimeout(f, 60)); }
+  })().catch(() => {}).finally(() => { queue = []; busy = null; }); };
+
+const sold = s => { if (!s) return true; const d = new Date().toISOString().slice(5, 10), [a, b] = s; return a <= b ? d >= a && d <= b : d >= a || d <= b; };
+const windows = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.frameType !== 'nested'); // the openings page is no second tab
 self.addEventListener('message', e => {
-  if (e.data?.type === 'photos') e.waitUntil(fillAlbum());
+  if (e.data?.type === 'keep' && Array.isArray(e.data.urls)) e.waitUntil(collect(e.data.urls.map(String)));
+  if (e.data?.type === 'soon') e.waitUntil(collect([...SOON, ...SALES.filter(([s]) => sold(s)).flatMap(s => s[1])]));
   if (e.data?.type === 'take-over' && e.data.v === VERSION) e.waitUntil((async () => {
-    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (open.length < 2) await self.skipWaiting(); // another tab may be mid-level on the old version
+    if ((await windows()).length < 2) await self.skipWaiting(); // another tab may be mid-level on the old version
   })());
 });
 
@@ -62,18 +90,14 @@ async function page(e) {
     return await (await caches.open(CORE)).match(HOME) || net;
   } finally { clearTimeout(timer); }
 }
-async function cacheFirst(e, name, url) {
-  const cache = await caches.open(name), hit = await cache.match(url) || name !== CORE && await caches.match(url);
-  if (hit) return hit;
-  const r = await fetch(e.request);
-  if (r.ok) e.waitUntil(cache.put(url, r.clone()));
-  return r;
+async function code(url) {
+  const mine = await caches.open(CORE), hit = await mine.match(url); if (hit) return hit;
+  const r = await get(url); if (r.ok) mine.put(url, r.clone()).catch(() => {}); return r;
 }
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url), url = u.origin + u.pathname;
-  if (e.request.mode === 'navigate') { if (url === HOME || url === HOME + 'index.html') e.respondWith(page(e)); return; }
-  if (assets.has(url)) e.respondWith(cacheFirst(e, CORE, url));
-  else if (packs.has(url)) e.respondWith(cacheFirst(e, LEVELS, url));
-  else if (photos.has(url)) { e.respondWith(cacheFirst(e, ALBUM, url)); e.waitUntil(fillAlbum()); }
+  if (core.has(url)) e.respondWith(code(url)); // also the openings page in its frame
+  else if (pics.has(url)) { const range = e.request.headers.get('range'); e.respondWith(kept(url).then(r => range ? piece(r, range) : r)); }
+  else if (e.request.mode === 'navigate' && (url === HOME || url === HOME + 'index.html')) e.respondWith(page(e));
 });

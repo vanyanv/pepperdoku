@@ -1,4 +1,4 @@
-// The app's id and version come from app/capacitor.config.json and game/game.js. "npm run sync" writes them to App.generated.xcconfig.
+// The app's id and version come from app/capacitor.config.json and game/engine.js. "npm run sync" writes them to App.generated.xcconfig.
 #include "App.generated.xcconfig"
 
 // ID_SUFFIX is ".dev" for builds run from Xcode, so they sit next to the real app on a phone,
