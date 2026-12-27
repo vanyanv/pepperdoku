@@ -117,12 +117,13 @@ function one(p, from) {
       const mine = () => { s.querySelector('.purse').outerHTML = purse(); s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); }; d.querySelectorAll('[data-n]').forEach(e => { e.querySelector('.tag').textContent = found(+e.dataset.n); }); };
       const facts = () => { const p = last = zoomed = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); if (ui.cur === s) ui.around(LOOKS[p].ink); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => e.classList.toggle('on', k === i)); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
       const to = k => { d.scrollTo({ left: k * d.clientWidth, behavior: ui.calm.matches ? 'instant' : 'smooth' }); };
+      b.addEventListener('pointerdown', () => { if (state === 'off' && cards.can(order[i])) boot(); }, { passive: true }); // somebody quicker than soon()
       arr[0].onclick = () => { feel('light', 1); to(i - 1); }; arr[1].onclick = () => { feel('light', 1); to(i + 1); }; s.querySelector('[data-all]').onclick = () => { feel('light', 1); back(); }; d.scrollLeft = i * W; d.onscroll = () => { if (d.clientWidth !== W) return; const k = Math.max(0, Math.min(order.length - 1, Math.round(d.scrollLeft / W))); if (k !== i) { i = k; facts(); feel('selection'); } else soon(order[i], 500); };
       s.again = () => { mine(); facts(); }; s.sized = () => { measure(); d.scrollLeft = i * W; facts(); }; facts();
     },
   };
 }
-E.on('cards', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); E.on('people', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); for (const e of ['online', 'offline']) addEventListener(e, () => { if (ui.cur.id === 'packs') $('#packs').again?.(); });
+E.on('cards', () => { if (ui.cur.id === 'packs' && !tearing) $('#packs').again?.(); }); E.on('people', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); for (const e of ['online', 'offline']) addEventListener(e, () => { if (ui.cur.id === 'packs') $('#packs').again?.(); });
 ui.onResize(() => { if (ui.cur.id === 'packs') $('#packs').sized?.(); else if (ui.cur.id === 'open' && frame) post({ do: 'fit', st: px('--st'), sb: px('--sb') }); }); // turned: the notch is somewhere else now
 
 /* ---------- the odds, worked out from the rules every time ---------- */
@@ -143,7 +144,7 @@ const told = ({ id, outfit }) => {
   return { id, name: t.name, r: t.kind, kind: kindOf(t), fx: t.fx, b: at(`l/${id}-b.webp`), f: t.art === 'f' || t.art === 'e' ? at(`l/${id}-f.webp`) : t.art === 'd' ? at(`l/${id}-d.webp`) : '', dep: t.art === 'd', film: t.art === 'v' ? at(`l/${id}.mp4`) : '', tag: secret(t) || t.kind === 8 ? LOOKS[t.pack].name : `${LOOKS[t.pack].name} ${t.n}/${cards.set(t.pack).all}` };
 };
 function boot() { // the frame loads, and gets its shaders ready
-  if (frame || state === 'plain') return; state = 'coming'; frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').style.setProperty('--ink', 'var(--k)'); $('#open').replaceChildren(frame);
+  if (frame || state === 'plain') return; state = 'coming'; frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').replaceChildren(frame);
 }
 /** Gives the graphics memory back. */
 function drop() { clearTimeout(due); clearTimeout(late); if (!frame) return; post({ do: 'free' }); const f = frame; frame = null; readyFor = ''; if (state !== 'plain') state = 'off'; setTimeout(() => f.remove(), 60); }
@@ -161,23 +162,25 @@ addEventListener('message', e => {
   else if (m === 'playing') clearTimeout(late);
   else if (m === 'opened') haul();
 });
-const px = k => { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(${k})`; app.append(e); const h = e.offsetHeight; e.remove(); return h; };
-const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, buzz: E.S.set.buzz !== false }); frame.focus(); };
+const far = {}; ui.onResize(() => { for (const k in far) delete far[k]; }); const px = k => far[k] ??= tall(k), tall = k => { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(${k})`; app.append(e); const h = e.offsetHeight; e.remove(); return h; };
+const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, buzz: E.S.set.buzz !== false }); ui.after(() => { if (ui.cur.id === 'open') frame?.focus(); }); };
+const DEEP = { sky: '#35c3d8', violet: '#a06bff' }; // these two are deeper in there, see open.css
+let tearing = false; // the pack screen doesn't count again while it is being left
 let deck = null; // the last pack: { p, got, stars, back }
 /** Opens a pack. It is paid and written down first. */
 function tear(p) {
-  if (opening) return; const r = cards.open(p); if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
-  if (state === 'plain') return haul(); opening = deck; boot(); setBack('open', haul); show('open'); if (state === 'ready') begin(); else late = setTimeout(haul, 1200); // not there yet: the cards themselves don't wait
+  if (opening) return; tearing = true; let r; try { r = cards.open(p); } finally { tearing = false; } if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
+  if (state === 'plain') return haul(); opening = deck; boot(); $('#open').style.setProperty('--ink', DEEP[LOOKS[p].ink] || INK(LOOKS[p].ink)); setBack('open', haul); show('open'); if (state === 'ready') begin(); else late = setTimeout(haul, 1200); // not there yet: the cards themselves don't wait
 }
 /** The five cards. Also where every opening ends that couldn't be shown, or that somebody skipped. */
 function haul() { if (!deck) return; clearTimeout(late); const was = opening; opening = null; if (was) post({ do: 'stop' }); go('haul'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && !opening) drop(); else if (!document.hidden && NEAR.has(ui.cur.id)) { if (ui.cur.id === 'packs' && zoomed == null) $('#packs').again?.(); /* it may be another day */ soon(last); } });
-onShow(id => { hold(); if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, 700); });
+onShow(id => { hold(); if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, id === 'packs' ? 350 : 700); });
 
 /* ---------- what was in it ---------- */
 let asks = null; // signin.js, once it is there
 /** One card at a time comes to life, the rarest outfit in the pack, once the cards lie still. */
-const lively = (s, got) => { const i = got.reduce((b, d, i) => item(d.id).world && (b < 0 || d.kind >= got[b].kind) ? i : b, -1); if (i > -1) setTimeout(() => { const k = s.querySelectorAll('.haul .kard')[i]; if (k && ui.cur === s && deck?.got === got) alive(k, item(got[i].id)); }, 900); };
+const lively = (s, got) => { const i = got.reduce((b, d, i) => item(d.id).world && (b < 0 || d.kind >= got[b].kind) ? i : b, -1); if (i > -1) setTimeout(() => { const k = s.querySelectorAll('.haul .kard')[i]; if (k && ui.cur === s && deck?.got === got) alive(k, item(got[i].id)); }, 600); };
 VIEW.haul = () => {
   const { p, got, stars, back } = deck, set = cards.set(p), w = cards.why(p), can = w === 'free' || w === 'yes', fresh = got.filter(d => d.fresh), best = fresh.findLast(d => d.kind > 0);
   const guest = people.api && !people.on() && !people.young?.() && E.S.lvl < 3 && cards.stars <= stars, out = () => home(3); // somebody's very first pack
