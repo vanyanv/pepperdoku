@@ -3,7 +3,7 @@
 //
 //   s.jar    { on, was, days }          see newJar in packs.js. on: the new rules have started on this device
 //   s.packs  { seed, keys, free, log }  seed: only for a game without a server. keys: the server's seeds, with a space between them
-//   s.picks  { wear, wearAt, card, cardAt }  the outfit Pepper wears and the card next to the name, with the moment each was picked
+//   s.picks  { wear, wearAt, card, cardAt }  the outfit Pepper wears and the favorite cards, with a space between them, with the moment each was picked
 import { BATCH, bookOf, earned, newSeed } from './cards.js';
 import { FREE, MOST, collection, dailies, earnedIn, joinJars, openStep, packSteps, packsIn, pay, step, tidyJar } from './packs.js';
 
@@ -25,9 +25,9 @@ export function purse(s, list) {
 }
 /** Today's bowl: { treats, most, boards, daily, dailies, toGo }. toGo: dailies until the next Deluxe pack. */
 export function bowl(s, today) { const [boards, treats, daily] = s.jar.days[today] || [0, 0, 0], n = dailies(s.jar); return { treats, most: MOST, boards, daily: !!daily, dailies: n, toGo: 7 - n % 7 }; }
-/** Puts an outfit on, or picks the card next to the name. what: "wear" or "card". '' takes it off. Only things that were found; won: ids of pieces won by playing. */
+/** Puts an outfit on, or picks the favorite cards, with a space between them. what: "wear" or "card". '' takes it off. Only things that were found; won: ids of pieces won by playing. */
 export function pick(s, list, what, id, at, won = []) {
-  if (id && !won.includes(id) && !(purse(s, list).own[id] && (what === 'wear') === (list.find(t => t.id === id)?.kind > 9))) return false; Object.assign(s.picks, { [what]: id, [what + 'At']: at }); return true;
+  if (id && !id.split(what === 'wear' ? '|' : ' ').every(id => won.includes(id) || purse(s, list).own[id] && (what === 'wear') === (list.find(t => t.id === id)?.kind > 9))) return false; Object.assign(s.picks, { [what]: id, [what + 'At']: at }); return true;
 }
 const terms = (s, list) => { const old = bookOf(s.cards), C = s.packs; return { list, had: [...Object.keys(old.own), ...Object.keys(old.shiny)], seed: C.seed, from: C.seed ? -1 : 0, keys: C.keys, free: C.free, most: earnedIn(s.jar) - old.spent + old.back }; };
 const rebuild = (s, list) => collection({ ...terms(s, list), log: s.packs.log });

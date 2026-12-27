@@ -1,6 +1,6 @@
 // Pepper cards on the page: the treat jar, chests, the card book, the big card you can tilt, and other players' books.
 // cards.js decides what is in a chest; this file only shows it.
-import { CARDS, EDITIONS, MAKE, PRICE, RARITY, bookOf, earned, favourite, hasSeeds, makeStep, newSeed, onSale, seedFor, setOf, take } from './cards.js';
+import { CARDS, EDITIONS, LEGEND_BY, MAKE, ODDS, PRICE, RARITY, SHINY, SHINY_BY, bookOf, earned, favourite, hasSeeds, makeStep, newSeed, onSale, seedFor, setOf, take } from './cards.js';
 
 const PRINT = '<ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5"/><ellipse cx="-6.5" cy="-15" rx="5.5" ry="8"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5"/>';
 const pawSvg = '<svg viewBox="-26 -26 52 50" aria-hidden="true">' + PRINT + '</svg>';
@@ -24,6 +24,8 @@ export function createCards(g) {
   }
 
   /* ---------- the card book ---------- */
+  const pc = v => Math.round(v * 100) + '%';
+  $('odds').textContent = `Each card is ${RARITY.map((r, i) => `${pc(ODDS[i])} ${r.toLowerCase()}`).join(', ').replace(/, (?=[^,]*$)/, ' or ')}, and ${pc(SHINY)} of them are shiny. Your first chest has a rare one or better. At least every ${SHINY_BY}th chest has a shiny one, and every ${LEGEND_BY}th a legendary.`;
   let tab = '', guest = null; // guest: another player's book, or null for your own
   const shown = () => guest || book();
   function label() { const n = jar(); $('tCards').textContent = n >= PRICE ? 'Chest ready' : plural(n, 'treat'); $('bCards').classList.toggle('ready', n >= PRICE); if (g.screen === 'cards' && !guest) draw(); }
@@ -89,9 +91,10 @@ export function createCards(g) {
     x.fillStyle = '#24121f'; x.textBaseline = 'middle'; x.font = '64px "Bagel Fat One",sans-serif'; x.fillText(c.name, 62, 1304, 876); x.font = '700 38px Gabarito,sans-serif'; x.fillText(`${kind(c, shiny)}, ${name(c.ed)} ${c.n} of ${setOf(c.ed).length}`, 64, 1360); x.textAlign = 'right'; x.fillText('PepperDoku', 936, 1360); return f;
   }
   async function share(c, shiny) {
-    const f = await paint(c, shiny), blob = await new Promise(r => f.toBlob(r, 'image/png')), file = new File([blob], `pepper-${c.id}${shiny ? '-shiny' : ''}.png`, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], text: `I found ${shiny ? 'a shiny ' : ''}“${c.name}” in PepperDoku` });
-    const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('Saved as a picture.');
+    const f = await paint(c, shiny), blob = await new Promise(r => f.toBlob(r, 'image/png')); if (!blob) throw new Error('no picture'); const file = new File([blob], `pepper-${c.id}${shiny ? '-shiny' : ''}.png`, { type: 'image/png' });
+    const text = `I found ${shiny ? 'a shiny ' : ''}“${c.name}” in PepperDoku`; if (g.native?.app) return g.native.share({ text, blob, name: file.name });
+    if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], text });
+    const a = document.createElement('a'); if (!('download' in a)) throw new Error('no downloads'); const u = URL.createObjectURL(blob); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('Your picture is on its way to your downloads.');
   }
 
   /* ---------- opening a chest ---------- */

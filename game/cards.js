@@ -13,7 +13,7 @@ export const EDITIONS = [
 ];
 export const RARITY = ['Regular', 'Rare', 'Legendary'];
 export const PRICE = 15, FIRST = 15, MAKE = [8, 20, 45], BACK = [1, 3, 8], SHINY_BY = 10, LEGEND_BY = 12;
-const ODDS = [.7, .25, .05], SHINY = .05; // at the latest, every 10th chest has a shiny one and every 12th a legendary one
+export const ODDS = [.7, .25, .05], SHINY = .05; // at the latest, every 10th chest has a shiny one and every 12th a legendary one
 
 // Every card is one of the game's own Pepper loops in front of a still scene (cards/<id>.webp).
 // x, w: left and width, b: bottom, all in % of the scene. flip: she faces the other way. 

@@ -2,8 +2,9 @@
 import { bookOf, earned } from '../game/cards.js';
 import { makingStep, starStep } from '../game/packs.js';
 import { absorb, act, alone, begin, bowl, dealt, filled, finished, freshPurse, open, packed, pick, purse } from '../game/purse.js';
+import { createCollection } from '../game/collection.js';
 import { madeUp } from './packs-list.mjs';
-let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); }, J = JSON.stringify, copy = x => JSON.parse(J(x));
+let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); }, J = JSON.stringify, near = (a, b) => Math.abs(a - b) < b * .03, copy = x => JSON.parse(J(x));
 const list = madeUp(), keys = ['1111111111111111', '2222222222222222', '3333333333333333'], stars = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [i, 3]));
 const save = (more = {}) => ({ stars: {}, daily: {}, late: {}, endless: { won: 0 }, rushed: 0, cards: { seed: '0123456789abcdef', from: -1, keys: '', log: '' }, ...freshPurse(), ...more });
 { const s = save({ stars: stars(4) }), was = J(s); ok('nothing happens before the new rules start', finished(s, 'level', 9, 3, '2027-02-01') === 0 && J(packed(s)) === '{}' && J(s) === was); }
@@ -22,4 +23,12 @@ const save = (more = {}) => ({ stars: {}, daily: {}, late: {}, endless: { won: 0
 { const s = save(); alone(s); begin(s); ok('a game without a server works too', filled(s) && open(s, list, 'classic').got.length === 5 && open(s, list, 'classic') === null); }
 ok('junk from the server or the account changes nothing', (() => { const s = save(); begin(s); const was = J(s); return !dealt(s, null) && !dealt(s, { keys: ['x'] }) && !absorb(s, null) && !absorb(s, { packs: { log: 'aaa' } }) && J(s) === was; })());
 { const s = save({ stars: stars(300) }); begin(s); dealt(s, { keys: Array.from({ length: 100 }, (_, i) => (i + '').padStart(16, '0')), free: 0, was: 1e6 }); s.packs.log = 'aefg'.repeat(200); purse(s, list); s.packs.log += 'a'; const t = performance.now(); open(s, list, 'snowed'); purse(s, list); const ms = performance.now() - t; ok(`the 802nd pack opens in ${ms.toFixed(1)} ms`, ms < 60, ms); }
+// the calls the screens use
+{ let s = save({ stars: stars(100) }), saves = 0, works = true, told = 0, day = '2027-02-01'; const c = createCollection({ list, state: () => s, today: () => day, saveNow: () => { if (works) saves++; return works; }, changed: () => told++, won: () => ['laurel'] });
+  ok('the screens see the treats', c.treats === 315 && c.stars === 0 && c.today === 0 && c.own('p0k0n1') === 0 && s.jar.on); ok('no seeds yet: wait', c.can('snowed') === 'wait' && c.open('snowed') === null); dealt(s, { keys, free: 2, was: 315 });
+  ok('free first', c.can('snowed') === 'free' && c.can('deluxe') === 'yes' && c.can('christmas') === 'closed' && c.can('x') === 'closed'); const n = saves, a = c.open('snowed'); ok('opened, saved and told at once', a.got.length === 5 && a.stars === 1 && c.free === 1 && saves === n + 1 && told && a.got.every(g => c.own(g.id) && typeof g.fresh === 'boolean'), a);
+  const t0 = c.treats, b = c.open('snowed', false); ok('or with treats', c.free === 1 && c.treats === t0 - 15 + b.back); works = false; const was = J(s); ok('nothing is taken when the phone cannot save', c.open('deluxe') === null && J(s) === was); works = true;
+  const miss = list.find(t => !t.kind && !c.own(t.id)), t1 = c.treats; ok('making one', c.price(miss.id) === 15 && c.make(miss.id).id === miss.id && c.treats === t1 - 15 && c.make(miss.id) === null && c.make('x') === null); ok('too few stars', c.wish('p0k10n0') === 30 && c.buy('p0k10n0') === null); s.packs.log += 'e'.repeat(4); s.jar.was += 900; for (let i = 0; i < 5; i++) c.open('deluxe', false); const suit = list.find(t => t.kind === 10 && !c.own(t.id)).id; ok('an outfit for 30 stars', c.stars >= 30 && c.buy(suit).outfit === true && c.stars < 30 && c.setWear(suit) && c.wear === suit, c.stars); ok('and off again', c.setWear('') && c.wear === '' && !c.setWear('p4k15n9') && c.setWear('laurel') && c.wear === 'laurel');
+  ok('favorites', c.setFav([miss.id, a.got[0].id]) && c.fav().join() === [miss.id, a.got[0].id].join() && !c.setFav(['p6k8n0x'])); ok('odds', near(1 / c.odds('deluxe').filter(o => o.kind > 9).reduce((x, o) => x + o.chance, 0), 25) && c.odds('classic').length === 3, c.odds('deluxe'));
+  ok('a day of play', c.pay('level', 3, 100) === 3 && c.pay('daily', 3, day) === 15 && c.pay('rush') === 1 && c.pay('endless') === 2 && c.today === 6 && c.dailies === 1 && c.day.toGo === 6); }
 console.log(bad ? 'FAILED ' + bad : 'purse: all passed'); process.exit(bad ? 1 : 0);

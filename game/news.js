@@ -9,6 +9,8 @@ const $ = id => document.getElementById(id);
 /** The end of January 1 in California: an account made before this gets 10 free packs when the new cards come out. */
 export const GIFT_UNTIL = Date.UTC(2027, 0, 2, 8);
 export const NEWS = [
+  { v: '1.21.0', title: 'I tidy up now', items: [
+    { name: 'Hide or report a name', text: 'Seen a nickname that hisses? Tap it on the leaderboard. You can hide it, or tell me and I’ll have it looked at.', go: 'See the leaderboard', button: 'bLead', color: '#f7b32f', pic: 'trophy.webp' }] },
   { v: '1.20.2', title: 'Ten packs, on me', until: GIFT_UNTIL, items: [
     { name: '10 free packs', alone: 'A thank-you for finding me so early.', text: 'Have an account by January 1, and 10 packs of my new cards are yours when they come out. Signed in already? Then you’re on my list.', go: 'My account', button: 'bMe', color: '#f7aecb', pic: 'cards' }] },
   { v: '1.20.1', title: 'Psst, a sneak peek', items: [
