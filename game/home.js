@@ -82,10 +82,10 @@ const HEARTS = '<svg viewBox="0 0 28 28"><path fill="#ff5a36" stroke="#0f0d0e" s
 export const pet = (() => {
   let p = null, hold = 0, timer = 0, ended = -1e9, joy = 0, sang = false, hearts = 0, beat = 0;
   const cat = () => pEls[at].querySelector('.pep,.cat');
-  const lean = f => { if (!calm.matches) cat()?.animate(f.map(translate => ({ translate })), { duration: 420, easing: 'steps(5)' }); };
+  const lean = f => { if (!calm.matches) cat()?.animate(f.map(translate => ({ translate })), { duration: 420, easing: 'ease-in-out' }); };
   function heart(x, y) {
     if (calm.matches || hearts > 5) return; hearts++; const h = document.createElement('i'), dx = Math.random() * 50 - 25; h.innerHTML = HEARTS; h.style.cssText = 'position:absolute;left:0;top:0;width:34px;height:34px;z-index:5;pointer-events:none'; $('#home').append(h);
-    const go = (k, s) => `translate(${x - 17 + dx * k}px,${y - 40 - 110 * k}px) scale(${s})`; h.animate([{ transform: go(0, .3) }, { transform: go(.2, 1.15), offset: .2 }, { transform: go(.8, 1), opacity: 1, offset: .8 }, { transform: go(1, .9), opacity: 0 }], { duration: 1200, easing: 'steps(16)' }).onfinish = () => { hearts--; h.remove(); };
+    const go = (k, s) => `translate(${x - 17 + dx * k}px,${y - 40 - 110 * k}px) scale(${s})`; h.animate([{ transform: go(0, .3) }, { transform: go(.2, 1.15), offset: .2 }, { transform: go(.8, 1), opacity: 1, offset: .8 }, { transform: go(1, .9), opacity: 0 }], { duration: 1200 }).onfinish = () => { hearts--; h.remove(); };
   }
   function begin() { clearTimeout(hold); if (!p || p.on) return; p.on = true; joy = 0; sang = false; audio.purr(1); lean(['0 0', '0 1.2%', '0 0']); timer = setInterval(tick, 380); tick(); pEls[at].classList.add('petted'); }
   function tick() { if (document.hidden || !p?.on) return stop(); joy += 380; heart(p.x, p.y); feel('selection'); if (joy > 5000 && !sang) { sang = true; audio.play('meow'); lean(['0 0', '0 -3%', '0 -3%', '0 0']); } }
