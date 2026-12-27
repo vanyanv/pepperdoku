@@ -4,7 +4,7 @@ import { cards } from './collection.js';
 import { LIST, LOOKS, PLAIN, PRIZES, item } from './data.js';
 import { kindOf, look, stamp } from './album.js';
 import * as ui from './ui.js';
-const { HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, head, home, pep } = ui;
+const { HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, home, pep } = ui;
 
 const WON = PRIZES.filter(t => t.outfit), SUITS = [PLAIN, ...LIST.filter(t => t.outfit)], shown = () => [...SUITS, ...WON.filter(t => cards.prizes || cards.own(t.id))];
 /** Her pictures, ready to be drawn, so an outfit is there the moment somebody asks for it. The sharp ones take 8 MB each once decoded: only a few
@@ -48,8 +48,8 @@ VIEW.wardrobe = (id = cards.wear, now = '') => {
       /** Everything but the picture changes at once; the picture, too: the small one when the sharp one is not there yet. The old outfit only stays while neither is. */
       st.to = async to => {
         if (to === st.at) return; const my = ++turn; plan++; const was = by.get(st.at), b = by.get(to), f = facts(to), q = tiny(to, true); if (!kept.get(to)?.ready) drop(to); const p = picture(to, true), a = L.findIndex(o => o.id === st.at), z = L.findIndex(o => o.id === to), k = (z - a + L.length) % L.length; way = k * 2 > L.length ? -1 : 1; st.at = to; feel('selection', 1); wake(to);
-        const box = [word.clientWidth, word.clientHeight]; if (box[0]) middle(b, true); // reads first
-        was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.o.ink)); ui.around(f.o.ink); note.textContent = f.note; head(title, f.title); fit(word, f.o.name);
+        const box = [word.clientWidth, word.clientHeight], [wide] = ui.heads(title, [f.title]); if (box[0]) middle(b, true); // reads first: a look at a box after the ink and the words have changed is one more layout
+        was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.o.ink)); ui.around(f.o.ink); note.textContent = f.note; title.textContent = f.title; title.style.fontStretch = wide; fit(word, f.o.name, box);
         acts.replaceChildren(...f.acts.map(([t, fn, c = '']) => { const e = document.createElement('button'); e.textContent = t; e.className = c; e.onclick = () => { feel('light', 1); fn(st); }; return e; })); s.style.setProperty('--an', f.acts.length); ui.roomy(s);
         if (!p.ready && !q.ready) await new Promise(r => { for (const w of [p.wait, q.wait]) w.then(ok => ok && r()); Promise.all([p.wait, q.wait]).then(r); }); if (my !== turn || !s.isConnected) return;
         const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();

@@ -24,7 +24,7 @@
 .nook{position:absolute;inset:0;margin:auto;max-width:640px;--w:min(92cqw,212cqh,540px)}
 #watch{position:absolute;inset:0;transform-origin:28% 100%;will-change:transform}
 #watch .pep{left:calc(var(--w)*-.224);bottom:calc(var(--w)*-.62)}
-#watch .pep img{clip-path:polygon(0 0,100% 0,100% 46%,79% 46%,79% 100%,0 100%)}
+#watch .pep img{clip-path:polygon(0 0,100% 0,100% 46%,79% 46%,79% 100%,0 100%)}#watch .pep .shut{clip-path:none}
 .talk{position:absolute;left:calc(var(--w)*.57);right:10px;bottom:0;height:min(100%,calc(var(--w)*.75));display:flex;flex-direction:column;justify-content:center;gap:clamp(0px,3cqh,8px)}
 .wide .talk{left:calc(var(--w)*.64)}
 .talk *{-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
