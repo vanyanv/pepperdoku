@@ -5,7 +5,7 @@ import { cards } from './collection.js';
 import * as ui from './ui.js';
 import { join, frame, have } from './signin.js';
 import { NEWS, items, newcomer, read, unread, word } from './news.js';
-const { $, VIEW, INK, go, home, toast, feel, head, pep, cat, pager, each } = ui;
+const { $, VIEW, INK, go, home, toast, feel, head, pep, cat, pager, each, worn } = ui;
 
 const low = n => word(n).toLowerCase();
 
@@ -21,7 +21,8 @@ let starting = false; async function start() { if (starting) return; starting = 
 const about = i => i.tour ? `${have()} came along.` : i.text;
 let told = -1; // the free packs the open letter speaks of
 const BIG = NEWS.find(n => n.letter); // smaller versions since then only show up under News
-VIEW.update = () => { const L = items(BIG); told = cards.free; return { ink: 'tomato', cls: 'sign letter', title: BIG.letter.title, note: 'Shall I show you round? It’s quick.', back: null,
+const TEASE = NEWS.slice(0, NEWS.indexOf(BIG)).find(n => n.tease), teased = () => TEASE ? items(TEASE) : [];
+VIEW.update = () => { const L = [...items(BIG), ...teased()]; told = cards.free; return { ink: 'tomato', cls: 'sign letter', title: BIG.letter.title, note: 'Shall I show you round? It’s quick.', back: null,
   body: `<div class="list plain"><div class="acchead" style="--c:${INK('tomato')}"><span class="fit"><span>New!</span></span>${cat('mail', 92, -34, 50)}</div>${L.map(i => `<button class="line two2"><span>${i.name}<small>${about(i)}</small></span></button>`).join('')}<p class="fine">Love, Pepper</p></div>`,
   acts: [['Show me', () => { read(); tour(); }, 'go'], ['Later', later]],
   wire: s => { ui.setBack('update', () => from === 'news' ? go('news') : later()); each(s, '.line', (e, k) => { read(); if (L[k].tour) tour(); else L[k].go(); }); } }; };
@@ -37,9 +38,17 @@ const packed = () => people.on() && !E.S.packs.keys && navigator.onLine !== fals
 /** What the home screen should start with: 'hello', 'update' or nothing. Main asks once, when the page is up and no friend's link is open. */
 export async function greet() {
   if (newcomer()) { read(); let kept = false; try { kept = JSON.parse(localStorage.getItem('pepperdoku1')).seen === E.VERSION; } catch { } if (!kept) return ''; go('hello'); return 'hello'; } // a browser that saves nothing would be greeted every time, so it isn't
-  if (!unread().some(n => n.letter) || put0() === BIG.v) return ''; await packed(); if (ui.cur.id !== 'home' || !$('#sheet').hidden || E.G || on) return ''; // they are doing something already: the letter waits under News, and for the next start
+  if (!unread().some(n => n.letter)) { if (!unread().includes(TEASE) || !teased().length || on) return ''; go(TEASE.tease); return TEASE.tease; }
+  if (put0() === BIG.v) return ''; await packed(); if (ui.cur.id !== 'home' || !$('#sheet').hidden || E.G || on) return ''; // they are doing something already: the letter waits under News, and for the next start
   go('update'); return 'update';
 }
+
+/* ---------- 1v1, before it is there ---------- */
+const side = (k, o, ink, name) => `<div class="half ${k}" style="--c:${INK(ink)}">${pep(o)}<span class="fit"><span>${name}</span></span></div>`;
+/** Two Peppers face to face. A tap on a button counts as read, so somebody who closes the game first sees it again. */
+VIEW.duel = () => { const me = worn(), done = fn => () => { read(); fn(); }; return { ink: 'k', cls: 'duel', title: '1v1 is coming', note: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', back: done(() => home()),
+  body: `<div class="split">${side('a', me === 'pirate' ? 'bee' : 'pirate', 'leaf', 'Friend')}${side('b', me, 'marigold', 'You')}<span class="fit num"><span>1v1</span></span></div>`,
+  acts: [['My friends', done(() => go('table')), 'go'], ['Can’t wait', done(() => home())]] }; };
 
 /* ---------- the tour, over the real posters ---------- */
 const STOPS = {

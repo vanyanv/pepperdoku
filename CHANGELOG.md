@@ -2,16 +2,17 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.5.0 (not released yet)
+## 2.6.0 (not released yet)
 - Hard levels say so: on the home screen, in the list of levels and on the board. About one level in five is hard, and it pays 3 extra treats, within the 60 a day.
 - The first wrong guess takes a fifth of a level's points instead of half. Each one after that halves them, as before. Hints, Find Pepper and the daily cost what they did.
 - The rule that two Peppers never touch is on the board at the start of a level, in turn with the one about rows, columns and patches.
 - When Pepper is found, the squares touching her can be crossed off by themselves. New players start with it on. For everybody else it stays off until they pick it in Settings, where her row, column and patch can be added, too.
-
-## 2.4.1 (2026-12-27)
 - Undo still works after going Home and coming back to a board, and after closing the game. The tool you picked (Cross, Maybe or Pepper) is still picked, too.
 - A double tap or a hold right after a wrong guess always counts. Only a single tap in Pepper mode is still ignored for a moment (0.3 seconds instead of 0.6), so a burst of taps can't cost two lives, and now the board says so.
 - Screen readers no longer find the last move of the board before on a new one.
+
+## 2.5.0 (2026-12-27)
+- Pepper announces 1v1 races between friends: a screen of its own that shows once, and a line under News. The races themselves come later.
 
 ## 2.4.0 (2026-12-27)
 - Outfits opens on all of them at once, on one screen: what Pepper wears first, then yours, then those still to find. Tap one and it grows into the big Pepper, and All outfits leads back.

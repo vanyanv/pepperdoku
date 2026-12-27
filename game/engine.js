@@ -7,7 +7,7 @@ import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 import { isHard } from './hard.js';
 
-const VERSION = '2.5.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.6.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -52,7 +52,7 @@ function rescue() { const b = JSON.parse(localStorage.getItem(SPARE)); if (b && 
 function load() {
   const d = S = fresh();
   try { disk = localStorage.getItem(KEY); const o = JSON.parse(disk); S = merge(d, o); if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) if (!(k in S) && k !== '__proto__') S[k] = o[k]; if (o && S.lvl >= 0 && !('jar' in o)) rescue(); if (typeof o?.set?.near !== 'boolean' && (o?.lvl > 0 || o?.naps > 0 || o?.acct?.on)) S.set.near = false; } catch { } // what this copy doesn't know, such as a field of the packs or of a newer version, is kept as it is
-  // near: only players who are new since 2.5 start with the squares around her crossed off. picked: it was chosen in Settings, so an account doesn't change it
+  // near: only players who are new since 2.6 start with the squares around her crossed off. picked: it was chosen in Settings, so an account doesn't change it
   S.lvl = Math.floor(S.lvl); if (![6, 7, 8, 9, 10].includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look) || S.set.look === 'd' && !S.set.own) S.set.look = 'q'; // 2.0 saved Clear for everybody who never picked a board: they get the quilt, whoever picked one keeps it
 }
 load();
