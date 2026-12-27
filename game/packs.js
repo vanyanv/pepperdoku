@@ -19,7 +19,7 @@ export const STARS = { 6: 100, 9: 300, 10: 30, 11: 50, 12: 75, 13: 100, 14: 150,
 export const REPEAT = [1, 3, 8, 8, 20, 30, 60, 0, 40, 60, 15, 20, 30, 40, 50, 60];
 
 /* ---------- what a day pays ---------- */
-export const DAILY = 15, SEVENTH = 60, FULL = 10, MOST = 60, ENDLESS = 2, RUSH = 1; // SEVENTH comes on top, for every 7th daily. FULL: boards a day that pay all their treats
+export const DAILY = 15, SEVENTH = 60, FULL = 10, MOST = 60, ENDLESS = 2, RUSH = 1, RACE = 5; // SEVENTH comes on top, for every 7th daily. FULL: boards a day that pay all their treats
 const whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), most) : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const real = k => { const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN; return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k; };
 /** A player's jar. was: the treats earned before these rules, which stay. days: for each day, how many levels, the treats from everything but the daily, and 1 if the daily was finished. */
@@ -28,7 +28,7 @@ export const newJar = (was = FIRST) => ({ was, days: {} });
 export function pay(jar, day, what, left = 1) {
   const d = jar.days[day] ??= [0, 0, 0];
   if (what === 'daily') { if (d[2]) return 0; d[2] = 1; return DAILY + (dailies(jar) % 7 ? 0 : SEVENTH); }
-  const n = what === 'endless' ? ENDLESS : what === 'rush' ? RUSH : ++d[0] > FULL ? 1 : Math.max(1, whole(left, 3)), got = Math.min(n, MOST - d[1]); d[1] += got; return got;
+  const n = what === 'endless' ? ENDLESS : what === 'rush' ? RUSH : what === 'race' ? RACE : ++d[0] > FULL ? 1 : Math.max(1, whole(left, 3)), got = Math.min(n, MOST - d[1]); d[1] += got; return got;
 }
 export const dailies = jar => Object.values(jar.days).reduce((s, d) => s + d[2], 0);
 export const earnedIn = jar => jar.was + Object.values(jar.days).reduce((s, d) => s + d[1], 0) + dailies(jar) * DAILY + Math.floor(dailies(jar) / 7) * SEVENTH;

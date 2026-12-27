@@ -21,13 +21,13 @@ const S = () => E.S, look = () => LOOKS.some(l => l[0] === S().set.look) ? S().s
 const play = $('#play') || app.insertBefore(Object.assign(document.createElement('section'), { id: 'play', className: 'scr', hidden: true }), app.querySelector('#wipe'));
 const PAWS = 'M20 34c-6 0-9-3-9-6 0-4 5-9 9-9s9 5 9 9c0 3-3 6-9 6zM8 23c-3 0-5-3-5-6s2-5 4-5 5 3 5 6-2 5-4 5zM32 23c-2 0-4-2-4-5s3-6 5-6 4 2 4 5-2 6-5 6zM15 16c-3 0-4-3-4-6s2-6 4-6 4 3 4 6-1 6-4 6zM25 16c-3 0-4-3-4-6s2-6 4-6 4 3 4 6-1 6-4 6z';
 play.innerHTML = `<div class="desk">
-  <div class="bar"><button id="pause" aria-label="Pause"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M8 2v22M18 2v22" stroke="currentColor" stroke-width="7"/></svg></button><p id="name"></p><time id="time" role="timer" aria-label="Time"></time><div id="lives" role="img"></div></div>
-  <div class="count"><div class="nook"><div id="watch" aria-hidden="true"></div><div class="talk"><b id="found"></b><p id="msg" role="status"></p></div></div></div>
+  <div class="bar"><button id="pause" aria-label="Pause"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M8 2v22M18 2v22" stroke="currentColor" stroke-width="7"/></svg></button><p id="name"></p><time id="time" role="timer" aria-label="Time"></time><div id="lives" role="img"></div><span id="score" role="img"></span></div>
+  <div class="count"><div class="nook"><div id="watch" aria-hidden="true"></div><div class="talk"><b id="found"></b><p id="msg" role="status"></p></div></div><div id="track"><div class="lanes" role="img"></div><p id="word" role="status"></p></div></div>
   <div class="spot"><div id="board" role="grid"><svg id="art" aria-hidden="true"></svg><div id="cells" role="presentation"></div><svg id="lines" aria-hidden="true"></svg><div id="press" aria-hidden="true"></div><div id="pop" aria-hidden="true"></div><div id="lens" aria-hidden="true">${'<i class="c"></i>'.repeat(9)}</div><p id="stamp" aria-hidden="true" hidden></p></div></div>
   <div id="mode" role="group" aria-label="What a tap does"><button data-m="cross"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 4l20 20M24 4L4 24" stroke="currentColor" stroke-width="7"/></svg><span>Cross</span></button><button data-m="maybe"><svg viewBox="0 0 40 38" aria-hidden="true"><path fill="currentColor" d="${PAWS}"/></svg><span>Maybe</span></button><button data-m="pepper"><em aria-hidden="true"></em><span>Pepper</span></button></div>
-  <div class="under"><div id="tools"><button id="undo"><span>Undo</span></button><button id="hint"><span>Hint <b></b></span><small hidden></small></button><button id="find"><span>Find<i> Pepper</i> <b></b></span><small hidden></small></button></div>
+  <div class="under"><div id="tools"><button id="undo"><span>Undo</span></button><button id="hint"><span>Hint <b></b></span><small hidden></small></button><button id="find"><span>Find<i> Pepper</i> <b></b></span><small hidden></small></button><button data-say="meow"><span>Meow</span></button><button data-say="hiss"><span>Hiss</span></button></div>
   <div id="hintbar" class="off"><button id="doit">Do it</button><button id="nohint">Close</button></div></div></div>`;
-const [board, box, press, pop, lens, msg, foundEl, watch, timeEl, livesEl, nameEl, stamp, artEl, linesEl] = ['board', 'cells', 'press', 'pop', 'lens', 'msg', 'found', 'watch', 'time', 'lives', 'name', 'stamp', 'art', 'lines'].map(id => $('#' + id));
+const word = $('#word'), [board, box, press, pop, lens, msg, foundEl, watch, timeEl, livesEl, nameEl, stamp, artEl, linesEl] = ['board', 'cells', 'press', 'pop', 'lens', 'msg', 'found', 'watch', 'time', 'lives', 'name', 'stamp', 'art', 'lines'].map(id => $('#' + id));
 const panes = [...lens.children], modes = [...play.querySelectorAll('#mode button')];
 
 play.style.setProperty('--paw', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 42 38"><path fill="#0f0d0e" stroke="#fff" stroke-width="5" paint-order="stroke" d="${PAWS}"/></svg>`)}")`);
@@ -35,8 +35,8 @@ play.style.setProperty('--paw', `url("data:image/svg+xml,${encodeURIComponent(`<
 /* ---------- the state of the picture ---------- */
 let G = null, n = 0, cells = [], shown = [], patch = []; // shown: the class each square has now, so an unchanged one is never touched
 let mode = 'cross', cur = 0, lesson = 0, slipped = false, readyAt = 0, geo = { x: 0, y: 0, w: 1 }, wearing = '';
-const over = () => !G || G !== E.G || !!G.won || !!G.lost, rushing = () => !!E.R;
-const say = (t, loud) => { if (msg.textContent !== t) msg.textContent = t; msg.className = `${loud ? 'loud' : ''}${t.length > 58 ? ' long' : ''}`; };
+const over = () => !G || G !== E.G || !!G.won || !!G.lost, rushing = () => !!E.R, racing = () => G?.mode === 'v', held = () => over() || E.stuck() > 0;
+const say = (t, loud) => { if (racing()) { if (word.textContent !== t) word.textContent = t; return; } if (msg.textContent !== t) msg.textContent = t; msg.className = `${loud ? 'loud' : ''}${t.length > 58 ? ' long' : ''}`; };
 const row = i => i / n | 0, col = i => i % n;
 
 const classOf = (i, st = G.st[i]) => `c k${patch[i]}${st === CROSS ? G.bad[i] ? ' x no' : ' x' : st === PEPPER ? ' p' : st === MAYBE ? ' m' : ''}`;
@@ -70,7 +70,7 @@ const warm = src => { if (kept.has(src)) return; const i = new Image(); i.decodi
 const winner = () => ui.worn() === 'none' ? ui.poseOf('party') : ui.fitOf();
 
 /* ---------- opening a board ---------- */
-const title = () => rushing() ? `${E.R.n} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => `Endless ${n}×${n}` }[G.mode]?.() || 'PepperDoku';
+const title = () => rushing() ? `${E.R.n} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => `Endless ${n}×${n}`, v: () => `Round ${G.id}` }[G.mode]?.() || 'PepperDoku';
 /** On a narrow phone a long number stands alone: "9,000" instead of "Level 9,0…". */
 const named = () => { const t = title(), m = /^(\D+)([\d,]{5,})$/.exec(t); nameEl.innerHTML = m ? `<span>${m[1]}</span>${m[2]}` : t; nameEl.classList.toggle('far', !!m); };
 const dayName = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
@@ -82,16 +82,16 @@ const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'm
 const wide = on => { if (app.classList.contains('field') !== on && (!on || innerWidth > 480)) app.classList.toggle('field', on); };
 ui.onShow(id => { if (id !== 'play' && app.classList.contains('field')) { wide(false); ui.refit(); } }, true);
 export function open(g = E.G) {
-  if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
+  if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
   wide(true); ui.closeSheet(); play.style.setProperty('--ink', INK(ground())); squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0;
   dressed(); warm(ui.headOf()); wait(() => warm(winner()), 900);
-  board.setAttribute('aria-label', `Board, ${n} by ${n}`); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing(); timeEl.classList.remove('hurry');
+  board.setAttribute('aria-label', `Board, ${n} by ${n}`); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing() && !racing(); timeEl.classList.remove('hurry');
   hintbar(false); setMode('cross'); lives(); found(); tools(); time(true); ui.setBack('play', pause);
   if (again) { if (rushing()) ui.wipe(inkWas || INK('marigold'), () => { }); } else ui.show('play');
   if (ready && !app.classList.contains('field')) ui.after(() => { if (G === g) measure(); }); else measure(); // laid out ahead of time: where it is was read then, and is only read again once the first picture is there
   const blank = !G.st.some(Boolean);
   if (G.mode === 'j' && G.id === 0 && S().stars[0] == null && G.found === 0) coach(blank ? 1 : 2);
-  else say(E.R?.n ? 'Next one. Go!' : G.found ? left() : S().lvl < 3 ? 'Tap or slide to cross. Double tap to place Pepper.' : 'One Pepper in each row, column and patch.');
+  else if (racing()) duel.word(); else say(E.R?.n ? 'Next one. Go!' : G.found ? left() : S().lvl < 3 ? 'Tap or slide to cross. Double tap to place Pepper.' : 'One Pepper in each row, column and patch.');
 }
 /** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
@@ -114,14 +114,14 @@ const left = () => { const k = n - G.found; return !k ? 'That’s all of them.' 
 const found = () => { const t = `${G.found} of ${n}`; if (foundEl.textContent !== t) foundEl.textContent = t; foundEl.classList.toggle('clean', !rushing() && G.found > 0 && !E.slipped()); audio.setParts?.(rushing() ? 1 : G.found / n); };
 let livesNow = '';
 function lives(hit) {
-  const all = rushing() ? 1 : 3, k = Math.max(0, G.treats), key = `${all}${k}`; if (key === livesNow && !hit) return; livesNow = key;
+  if (racing()) return;  const all = rushing() ? 1 : 3, k = Math.max(0, G.treats), key = `${all}${k}`; if (key === livesNow && !hit) return; livesNow = key;
   livesEl.innerHTML = Array.from({ length: all }, (_, i) => ui.HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`)).join(''); livesEl.setAttribute('aria-label', `${k} ${k === 1 ? 'life' : 'lives'} left`);
 }
 const setMode = m => { mode = m; for (const b of modes) { const on = String(b.dataset.m === m); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); } };
 const undoB = $('#undo'), helpers = [['hints', $('#hint'), 'Hint'], ['finds', $('#find'), 'Find Pepper']].map(([k, b, t]) => ({ k, b, t, c: b.querySelector('b'), s: b.querySelector('small'), was: '' }));
 function tools() {
   if (!G) return; undoB.setAttribute('aria-disabled', !E.canUndo);
-  for (const h of helpers) { const gone = rushing(), c = gone ? 0 : E.left(h.k), p = c ? E.price(h.k) : null, key = `${gone}${c}${p?.short}`; if (key === h.was) continue; h.was = key; h.b.hidden = gone; h.c.textContent = c; h.s.textContent = p?.short || ''; h.s.hidden = !p; h.b.setAttribute('aria-disabled', !c); h.b.setAttribute('aria-label', `${h.t}, ${c} left${p ? `, ${p.long}` : ''}`); }
+  for (const h of helpers) { const gone = rushing() || racing(), c = gone ? 0 : E.left(h.k), p = c ? E.price(h.k) : null, key = `${gone}${c}${p?.short}`; if (key === h.was) continue; h.was = key; h.b.hidden = gone; h.c.textContent = c; h.s.textContent = p?.short || ''; h.s.hidden = !p; h.b.setAttribute('aria-disabled', !c); h.b.setAttribute('aria-label', `${h.t}, ${c} left${p ? `, ${p.long}` : ''}`); }
 }
 let timeNow = ''; const ticks = timeEl.appendChild(document.createTextNode(''));
 function time(force) {
@@ -131,6 +131,11 @@ function time(force) {
 const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches || !e?.animate) return; const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0']; e.animate(y.map(v => ({ transform: `translateY(${v})` })), { duration: k === 'duck' ? 900 : 300, easing: k === 'duck' ? 'steps(6)' : 'steps(4)' }); };
 
 /* ---------- pointing things out: a hint, a wrong guess, the first lesson ---------- */
+/** What duel.js does on this screen: the words under the two lanes, a meow or a hiss, leaving. */
+export const duel = { word() { }, say() { }, leave() { } };
+let stuckT = 0; const unstick = () => { clearTimeout(stuckT); if (!play.classList.contains('stuck')) return; play.classList.remove('stuck'); stamp.hidden = true; plain(); };
+/** After a wrong guess in a race: how long she still sits in the yarn. */
+function stick() { const s = Math.ceil(E.stuck() / 1000); if (!s || over()) { unstick(); if (!over()) duel.word(); return; } play.classList.add('stuck'); stamp.textContent = `Stuck: ${s}`; stamp.hidden = false; stuckT = wait(stick, E.stuck() % 1000 + 5); }
 let lit = false, badT = 0;
 /** Back to plain squares. Costs nothing when nothing was lit. */
 function plain() { clearTimeout(badT); if (!lit) return; lit = false; for (let i = 0; i < n * n; i++) { const c = classOf(i); if (shown[i] !== c) shown[i] = cells[i].className = c; } }
@@ -150,6 +155,7 @@ function onSlip(i) {
   if (!G) return; slipped = true; letGo(); const { rule, at, text } = E.clash(i);
   const line = k => rule === 'row' ? row(k) === row(i) : rule === 'col' ? col(k) === col(i) : rule === 'patch' ? patch[k] === patch[i] : rule === 'touch' ? Math.abs(row(k) - row(at)) < 2 && Math.abs(col(k) - col(at)) < 2 : true;
   light(k => k === i ? ' bad' : k === at ? ' at' : line(k) ? '' : ' dim'); cells[i].setAttribute('aria-label', nameOf(i)); badT = wait(plain, 2600);
+  if (racing()) { clearTimeout(badT); stick(); act('duck'); ui.feel('error'); audio.play('wrong'); return; }
   lives(true); tools(); found(); act('duck'); say(text, true); aside(rushing() ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
   if (G.treats <= 1) warm(ui.poseOf('yarn'));
 }
@@ -166,10 +172,10 @@ function coach(k) {
 /* ---------- moves ---------- */
 /** Crosses or pencils squares, or clears them. A drag is one step for Undo. */
 function mark(list, v, what) {
-  if (over()) return; if (lesson) { if (list.length !== 1 || list[0] !== aim) return; if (lesson === 2) return say('Once more, a little faster. Or hold it until she shows up.', true); what = CROSS; v = true; }
+  if (held()) return; if (lesson) { if (list.length !== 1 || list[0] !== aim) return; if (lesson === 2) return say('Once more, a little faster. Or hold it until she shows up.', true); what = CROSS; v = true; }
   for (const i of list) (what === MAYBE ? E.maybe : E.cross).call(E, i, v);
 }
-function place(i, tapped) { if (over() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped); }
+function place(i, tapped) { if (held() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped); }
 /** What a tap on square i means now: true to set, false to clear, null for nothing. */
 const wish = (i, what) => { const st = G.st[i]; return st === PEPPER || G.bad[i] ? null : st !== what; };
 
@@ -193,7 +199,7 @@ function draw(i) { // the finger drags across square i
   const st = G.st[i]; if (st === PEPPER || G.bad[i]) return; if (hand.v ? hand.what === CROSS ? st === CROSS : st !== EMPTY : st !== hand.what) return; mark([i], hand.v, hand.what);
 }
 board.addEventListener('pointerdown', e => {
-  if (over() || e.button && e.button !== 2 || now() < readyAt) return; const i = at(e.clientX, e.clientY); if (i < 0) return; touchedAt = now();
+  if (held() || e.button && e.button !== 2 || now() < readyAt) return; const i = at(e.clientX, e.clientY); if (i < 0) return; touchedAt = now();
   if (e.button === 2) { if (!hand) place(i); return; }
   if (hand) { if (hand.drawn || hand.held) return; finish(); if (over()) return; } // two thumbs tapping fast: neither tap is lost
   const again = mode === 'cross' && lastTap.i === i && now() - lastTap.t < TWICE; lastTap = { i: again ? -1 : i, t: now() }; if (again) { try { board.setPointerCapture(e.pointerId); } catch { } return place(i, true); } // a double tap places her, and takes back what its first tap did
@@ -246,19 +252,19 @@ addEventListener('keydown', e => {
 /* ---------- buttons: they answer when the finger lands ---------- */
 let toolAt = -1e4;
 const tap = (b, fn) => { let last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; last = toolAt = now(); fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
-const undo = () => { if (over()) return; plain(); if (slipped) { slipped = false; return say('A wrong guess can’t be undone.'); } if (!E.canUndo) return say('Nothing to undo.'); E.undo(); ui.feel('light'); audio.play('untap'); if (!lesson) say('Undone.'); };
-const hint = () => { if (over() || lesson || rushing()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
-const find = () => { if (over() || lesson || rushing()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
+const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false; return say('A wrong guess can’t be undone.'); } if (!E.canUndo) return say('Nothing to undo.'); E.undo(); ui.feel('light'); audio.play('untap'); if (!lesson) say('Undone.'); };
+const hint = () => { if (over() || lesson || rushing() || racing()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
+const find = () => { if (over() || lesson || rushing() || racing()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
 const doIt = () => { if (!hinting) return; E.doHint(); };
-modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap or slide to cross. Double tap to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs a life.' }[mode]); }));
-tap(undoB, undo); tap($('#hint'), hint); tap($('#find'), find);
+modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap or slide to cross. Double tap to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
+play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); tap($('#hint'), hint); tap($('#find'), find);
 $('#doit').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; E.closeHint(); });
 
 /* ---------- the pause sheet ---------- */
 const { row: line, sheet, closeSheet } = ui, styleName = () => LOOKS.find(l => l[0] === look())[1];
 export function pause() {
   if (over() || ui.cur !== play) return; if (!$('#sheet').hidden) return closeSheet(); letGo();
-  menu();
+  if (racing()) return duel.leave(); menu();
 }
 function menu() {
   sheet(`<h2>${rushing() ? 'Rush' : title()} is paused</h2>` + line('look', 'Board style', styleName()) + line('how', 'How to play') + (rushing() ? '' : line('restart', 'Restart')) + line('home', 'Home', rushing() ? 'Ends this rush' : 'Your board waits') + line('go', 'Keep going', '', 'go'), {
@@ -269,7 +275,7 @@ function menu() {
 }
 $('#pause').onclick = pause;
 const leave = i => { stopEnd(); E.quit(); G = null; wide(false); ui.home(i); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && ui.cur === play && !over() && $('#sheet').hidden) { letGo(); menu(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ui.cur === play && !over() && $('#sheet').hidden) { letGo(); if (!racing()) menu(); } });
 /** Pick how the board looks. The board behind changes at once, and nothing about the game does. Also opened from Settings. */
 export function styles(from = closeSheet) {
   const k = look(), redraw = () => { E.save(); if (G) { play.style.setProperty('--ink', INK(ground())); paper(); } };
@@ -295,10 +301,10 @@ E.on('found', i => {
 E.on('slip', onSlip);
 E.on('hint', onHint);
 E.on('tools', () => { if (G && G === E.G) { if (hinting) wait(tools, 60); else tools(); found(); lives(); } }); // a hint covers the tools: their new numbers get a frame of their own
-E.on('say', t => { if (G && ui.cur === play && !coached) say(t, true); });
+E.on('say', t => { if (G && !racing() && ui.cur === play && !coached) say(t, true); });
 E.on('second', () => { if (ui.cur === play && !over()) time(); });
 /** An open hint and the marks of a wrong guess end with their board, or the next board would think they are still there. */
-const shut = () => { letGo(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
+const shut = () => { letGo(); unstick(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
 E.on('quit', shut);
 E.on('adopt', shut);
 E.on('rushclear', () => { letGo(); named(); time(true); hop(); audio.play('star', { step: 2 }); });
@@ -314,6 +320,8 @@ E.on('win', d => {
   if (d.perfect) { stamp.textContent = 'Perfect paws'; stamp.hidden = false; if (!calm.matches) stamp.animate([{ transform: 'translate(-50%,-50%) scale(2.2) rotate(-9deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.92) rotate(-3deg)', opacity: 1, offset: .5 }, { transform: 'translate(-50%,-50%) rotate(-4deg)', opacity: 1 }], { duration: 260, delay: 260, easing: 'steps(6)', fill: 'backwards' }); }
   after(d.perfect ? 1250 : 850, () => won(d));
 });
+/** A round of a race is done. What comes next is up to both, so duel.js says it. */
+E.on('raced', () => { if (!G) return; letGo(); plain(); found(); hop(); time(true); ui.feel('success'); wait(() => audio.play('win'), 140); });
 E.on('lose', () => { if (!G) return; letGo(); after(0, lost); });
 E.on('rushend', d => { letGo(); if (G) { if (d.why === 'time') ticks.nodeValue = '0:00'; } after(0, () => rushed(d)); });
 
@@ -321,7 +329,7 @@ E.on('rushend', d => { letGo(); if (G) { if (d.why === 'time') ticks.nodeValue =
 const PACK = 15, DAY = 60, { some, end, still, cheer, HIGH, go } = ui;
 const naps = () => { const k = cards.dailies || 0; return k % 7 || (k && S().daily[E.dayKey()] ? 7 : 0); };
 /** Treats earned drop straight into the next pack. After the daily, the row shows the seven naps instead. */
-function earned(paid, nap) {
+export function earned(paid, nap) {
   const today = Math.min(DAY, cards.today || 0); if (!paid) return `<div class="earn full" role="status">${ui.FISH}<span>${today >= DAY ? 'Her bowl is full for today. This still counts.' : 'No treats for this one.'}</span></div>`;
   const have = cards.treats, was = Math.max(0, have - paid), packs = have / PACK | 0, a = was % PACK, b = Math.min(PACK, a + paid);
   return `<div class="earn" role="img" aria-label="${some(paid, 'treat')} earned. ${nap ? `${naps()} of 7 naps.` : `${today} of ${DAY} from boards today.`}${packs ? ` ${some(packs, 'pack')} ready.` : ''}">${ui.FISH}+${paid}${nap ? ui.seven(naps()) : `<u>${Array.from({ length: PACK }, (_, i) => `<i class="${i < a ? 'a' : i < b ? 'b' : ''}"></i>`).join('')}</u>`}<small>${nap ? `${naps()} of 7 naps` : packs ? `${some(packs, 'pack')} ready` : `${today} of ${DAY} today`}</small></div>`;

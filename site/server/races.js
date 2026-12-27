@@ -86,6 +86,7 @@ export function races({ sql, now, limit, favourites, salt }) {
     async race({ account, race, round, from, moves, say }) {
       const { pid } = need(account), t = stamp(), said = SAYS.includes(say) ? JSON.stringify({ what: say, at: now() }) : null; let r = await one(race, pid); const me = side(r, pid);
       if (r.state === 'on' || r.state === 'asked') await (me === 'a' ? sql`update races set seen_a = ${t}::timestamptz, say_a = coalesce(${said}::jsonb, say_a) where id = ${r.id}` : sql`update races set seen_b = ${t}::timestamptz, say_b = coalesce(${said}::jsonb, say_b) where id = ${r.id}`);
+      if (r.state === 'asked' && me === 'a') { const [back] = await sql`select id from races where a = ${r.b} and b = ${pid} and state = 'asked' and id < ${r.id} and at > ${stamp(now() - RACE.ask)}::timestamptz order by id limit 1`; if (back) { await sql`update races set state = 'no' where id = ${r.id} and state = 'asked'`; return this.raceanswer({ account, race: back.id, yes: true }); } } // both asked in the same moment: one of the two asks becomes the race
       if (Array.isArray(moves) && moves.length) r = await guess(r, me, round, from, moves); return view(await settle(r, me), me);
     },
     async raceleave({ account, race }) {

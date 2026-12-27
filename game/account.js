@@ -232,7 +232,7 @@ function createPeople() {
     if (native.app && !on() && !asked()) setTimeout(() => on() || asked() || askPhone(true), 300); setTimeout(refresh, 1500); setTimeout(() => { refill(); repack(); }, 2500);
   }
   return {
-    api: !!API, on, young, me, why, show: unhide,
+    api: !!API, duels: !!meta('pd-duel'), /* 1v1 is there: only in builds made with DUEL=1 */ race: (what, body) => board({ do: what, ...body }), on, young, me, why, show: unhide,
     entry, prepare, age, sendCode, wait, enterCode, setName, signOut, signOutOthers, erase,
     standings, waiting, book, report: (name, what) => report(name, what), hide, hiddenNames: () => [...S().blocked],
     pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
