@@ -30,12 +30,12 @@ function parts(b) {
   if (id === 'album') { inView(inView($$('.batch', b), 3).flatMap(([e]) => [...e.children]), 15).forEach(([e], i) => go(e, [{ translate: `${(1 - i % 3) * 70}% 130%`, rotate: `${rnd(-16, 16)}deg` }, { translate: '0 0', rotate: '0deg' }], 460, SOFT, 50 + i * 24)); return; }
   if (id === 'wardrobe') { $$('.rail button', b).slice(0, 8).forEach((e, i) => go(e, [{ translate: '0 110%' }, { translate: '0 0' }], 360, BOUNCY, 90 + i * 28)); return; }
   // What can be tapped is in its place from the start, only what is in it moves: a tap in the first moment finds the right row.
-  const from = `${b.clientWidth * .6}px 0`; inView($$('.line,.wish,.ask,.table li,.pics>*,.fine,.cap,.part-h,.days,.facts dl>div', b), 16).forEach(([e], i) => { const row = e.matches('li') ? e.firstElementChild || e : e; for (const c of row.matches('button,.line,.ask') ? row.children : [row]) if (!c.querySelector('button')) go(c, [{ translate: from }, { translate: '0 0' }], 380, SOFT, 40 + i * 20); });
+  const from = `${b.clientWidth * .6}px 0`; inView($$('.line,.wish,.ask,.table li,.pics>*,.fine,.cap,.part-h,.days,.facts dl>div', b), 16).forEach(([e], i) => { const row = e.matches('li') ? e.firstElementChild || e : e; const pic = e.parentNode.matches('.pics'); for (const c of pic || row.matches('button,.line,.ask') ? row.children : [row]) if (!c.querySelector('button')) go(c, [pic ? { scale: '.6' } : { translate: from }, pic ? { scale: '1' } : { translate: '0 0' }], 340, SOFT, 30 + i * 11); });
 }
 /** From the poster to the board: she stays, everything around her changes. Only the first poster has her and the number of the level; from any other one she comes up behind the board. */
 function carry(b) {
   const post = $('.p-level.on'), from = post?.querySelector('.pep'), to = b.querySelector('#watch .pep'), num = post?.querySelector('.fit'), name = $('#name'), p = from && to && box(from), q = p && box(to), f = num && box(num), t = num && box(name); // all reads first
-  const an = rise(b, 190); b.classList.add('coming');
+  const an = rise(b, 190); if (p) b.classList.add('coming'); // she comes from outside of her corner
   if (to) rig.mount(to);
   if (p) { from.style.visibility = 'hidden'; to.style.transformOrigin = '0 0'; const fly = go(to, [{ transform: `translate(${p.x - q.x}px,${p.y - q.y}px) scale(${p.w / q.w})` }, { transform: 'none' }], 430, SOFT); once(fly, () => { from.style.visibility = to.style.transformOrigin = ''; fly.cancel(); }); }
   else if (to) go(to, [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 60);
