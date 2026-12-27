@@ -2,7 +2,7 @@
 // node tests/turn.cjs [address of the game's own files]      SHOTS=dir keeps pictures
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'), fs = require('fs'), path = require('path'), { look } = require('./fit.cjs');
 const URL_ = process.argv[2] || 'http://localhost:8123/', SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const save = JSON.stringify({ seen: '99.0.0', lvl: 160, age: { ok: true, under: 0 }, acct: { on: false }, set: { fill: false } });
+const save = JSON.stringify({ seen: '99.0.0', lvl: 160, age: { ok: true, under: 0 }, acct: { on: false }, set: { fill: false, near: false } });
 let fails = 0; const ok = (yes, name, more = '') => { if (!yes) fails++; console.log(yes ? 'ok  ' : 'FAIL', name, yes ? '' : more); };
 const NOTCH = { up: { top: 59, bottom: 34, left: 0, right: 0 }, side: { top: 0, bottom: 21, left: 59, right: 59 } };
 /** Buttons and words that lie under the notch, the round corners or the home bar, where they can't be scrolled out. */

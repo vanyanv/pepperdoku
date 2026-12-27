@@ -27,12 +27,15 @@ export function menu() {
 const NAPS = [[9, '9 am'], [13, '1 pm'], [19, '7 pm']], remind = () => native.remind(E.S.set.nap ? E.S.set.napAt : null, !!E.S.daily[E.dayKey()]);
 /** After any switch: saved, heard and seen at once. */
 export function apply(k) { audio.setSound(E.S.set.sound); audio.setMusic(E.S.set.music); if (k === 'large') { ui.text(); ui.refit(); ui.roomy(ui.cur); } if (k) E.emit('set', k); }
-const SWITCH = [['large', 'Bigger text', 'Your phone’s own text size counts too'], ['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', native.app ? '' : 'On phones that support it'], ['clock', 'Show the timer'], ['fill', 'Cross off for me', 'When you find Pepper, every square she rules out is crossed off. Easier.']];
+const SWITCH = [['large', 'Bigger text', 'Your phone’s own text size counts too'], ['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', native.app ? '' : 'On phones that support it'], ['clock', 'Show the timer']];
+/** What is crossed off by itself when she is found. */
+const AROUND = [['', 'Nothing'], ['near', 'Around her'], ['fill', 'All']], ABOUT = { '': 'You cross off every square yourself.', near: 'When you find Pepper, the squares touching her are crossed off.', fill: 'When you find Pepper, her row, column and patch are crossed off, too. Easier.' }, around = () => E.S.set.fill ? 'fill' : E.S.set.near ? 'near' : '';
 const legal = (path, t) => !document.querySelector('meta[name="pd-pages"]') ? '' : `<a class="line" href="${path}" target="_blank" rel="noopener"><span>${t}</span></a>`;
 VIEW.settings = (back = () => home()) => {
   const set = E.S.set, style = () => LOOKS.find(l => l[0] === set.look)?.[1] || LOOKS[0][1], on = people.on(), hid = people.hiddenNames().length;
   return { ink: 'paper', title: 'Settings', note: 'Free to play. No ads.', back,
     body: `<div class="list plain">${top('My way', pep(), 'leaf')}${line('style', 'Board style', style())}${SWITCH.map(([k, t, d]) => flip(k, t, set[k], d)).join('')}
+      <div class="line two2"><span id="aroundT">Cross off for me<small data-about role="status">${ABOUT[around()]}</small></span></div><div class="seg" role="radiogroup" aria-labelledby="aroundT">${AROUND.map(([v, t]) => `<button role="radio" data-around="${v}" aria-checked="${around() === v}">${t}</button>`).join('')}</div>
       ${native.app ? flip('nap', 'Daily nap reminder', set.nap, 'Once a day, unless you’ve found her already') + `<div class="seg" data-at role="radiogroup" aria-label="When to remind you" ${set.nap ? '' : 'hidden'}>${NAPS.map(([v, t]) => `<button role="radio" data-v="${v}" aria-checked="${set.napAt === v}">${t}</button>`).join('')}</div>` : ''}
       ${line('how', 'How to play')}${native.app ? line('center', center.live ? 'Open Game Center' : 'Sign in to Game Center') : ''}${line('news', 'What’s new')}
       ${on ? line('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? line('join', 'Sign up or log in') : ''}${hid ? line('hidden', 'Hidden players', num(hid)) : ''}${line('privacy', 'Privacy')}${people.api ? legal('/support', 'Help and questions') : ''}
@@ -47,6 +50,7 @@ VIEW.settings = (back = () => home()) => {
         },
       };
       each(s, '[data-k]', b => { const k = b.dataset.k; feel('selection', 1); if (DO[k]) return DO[k](b); set[k] = !set[k]; if (k === 'music') set.offered = true; b.setAttribute('aria-checked', set[k]); E.save(); apply(k); });
+      each(s, '[data-around]', b => { const v = b.dataset.around; set.near = v !== ''; set.fill = v === 'fill'; set.picked = true; E.save(); people.changed(); feel('selection', 1); s.querySelectorAll('[data-around]').forEach(e => e.setAttribute('aria-checked', e === b)); s.querySelector('[data-about]').textContent = ABOUT[v]; });
       each(s, '[data-v]', b => { set.napAt = +b.dataset.v; E.save(); feel('selection', 1); s.querySelectorAll('[data-v]').forEach(e => e.setAttribute('aria-checked', e === b)); remind(); });
       s.querySelectorAll('a.line').forEach(outside);
     } };
@@ -69,7 +73,8 @@ let page = -1; const tick = () => new Promise(requestAnimationFrame);
 VIEW.levels = (p, at) => {
   const now = Math.floor(E.S.lvl / PAGE), last = Math.ceil(all() / PAGE) - 1; page = Math.max(0, Math.min(last, p ?? now)); const a = page * PAGE, b = Math.min(all(), a + PAGE), ink = SHEET[page % 5];
   const perfect = Object.values(E.S.stars).filter(v => v > 2).length, sizes = [a, b - 1].map(i => E.levelInfo(i).n).filter(Boolean), of = Math.min(b, E.S.lvl) - a;
-  const cell = i => { const { open, stars } = E.levelInfo(i), n = i + 1, c = n > 9999 ? 'xl' : n > 999 ? 'l' : ''; return i === E.S.lvl ? `<button class="cur ${c}" data-n="${i}" aria-label="Level ${n}, the next one"><span>${num(n)}</span><img src="${headOf()}" alt=""></button>` : open ? `<button class="done ${c}" data-n="${i}" aria-label="Level ${n}, ${stars ? `${stars} of 3 hearts` : 'solved'}"><span>${n}</span>${stars ? `<i class="h${stars}" aria-hidden="true"></i>` : ''}</button>` : `<button class="far ${c}" aria-disabled="true" data-n="${i}" aria-label="Level ${n}, not open yet"><span>${n}</span></button>`; };
+  const tag = i => E.isHard(i) ? '<em aria-hidden="true">Hard</em>' : '';
+  const cell = i => { const { open, stars } = E.levelInfo(i), n = i + 1, c = n > 9999 ? 'xl' : n > 999 ? 'l' : ''; return i === E.S.lvl ? `<button class="cur ${c}" data-n="${i}" aria-label="Level ${n}, the next one${E.isHard(i) ? ', hard' : ''}"><span>${num(n)}</span>${tag(i)}<img src="${headOf()}" alt=""></button>` : open ? `<button class="done ${c}" data-n="${i}" aria-label="Level ${n}, ${stars ? `${stars} of 3 hearts` : 'solved'}"><span>${n}</span>${stars ? `<i class="h${stars}" aria-hidden="true"></i>` : ''}</button>` : `<button class="far ${c}" aria-disabled="true" data-n="${i}" aria-label="Level ${n}, not open yet${E.isHard(i) ? ', hard' : ''}"><span>${n}</span>${tag(i)}</button>`; };
   return { ink: 'k', title: 'Levels', note: `${num(E.S.lvl)} solved${perfect ? `, ${num(perfect)} with every heart` : ''}. ${num(all())} in all.`, back: () => home(0),
     body: `<div class="list"><div class="set" style="--c:${INK(ink)}"><span class="fit"><span>${num(a + 1)} to ${num(b)}</span></span><small>${of >= b - a ? 'All solved' : of > 0 ? `${of} solved` : 'Not open yet'}${sizes.length === 2 ? `, ${sizes[0] === sizes[1] ? `${sizes[0]} by ${sizes[0]}` : `${sizes[0]} by ${sizes[0]} to ${sizes[1]} by ${sizes[1]}`}` : ''}</small></div><div class="nums" style="--c:${INK(ink)}"></div></div>`,
     acts: [['Earlier', () => page && go('levels', page - 1), page ? '' : 'off'], [page === now ? 'Find a level' : 'My level', () => page === now ? find() : go('levels'), 'go'], ['Later', () => page < last && go('levels', page + 1), page < last ? '' : 'off']],

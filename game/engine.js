@@ -5,8 +5,9 @@ import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
+import { isHard } from './hard.js';
 
-const VERSION = '2.6.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.7.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -28,7 +29,7 @@ const KEY = 'pepperdoku1', LOOKS = 'qedcab';
 const fresh = () => ({
   seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
-  set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
+  set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   duel: { n: 8, tier: 3 }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
   acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [] },
 });
@@ -50,7 +51,8 @@ const SPARE = KEY + '-packs'; const forget = () => { try { localStorage.removeIt
 function rescue() { const b = JSON.parse(localStorage.getItem(SPARE)); if (b && b.key === S.me.key && b.who === S.acct.email) for (const k of ['jar', 'packs', 'picks']) S[k] = merge(freshPurse()[k], b[k]); }
 function load() {
   const d = S = fresh();
-  try { disk = localStorage.getItem(KEY); const o = JSON.parse(disk); S = merge(d, o); if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) if (!(k in S) && k !== '__proto__') S[k] = o[k]; if (o && S.lvl >= 0 && !('jar' in o)) rescue(); } catch { } // what this copy doesn't know, such as a field of the packs or of a newer version, is kept as it is
+  try { disk = localStorage.getItem(KEY); const o = JSON.parse(disk); S = merge(d, o); if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) if (!(k in S) && k !== '__proto__') S[k] = o[k]; if (o && S.lvl >= 0 && !('jar' in o)) rescue(); if (typeof o?.set?.near !== 'boolean' && (o?.lvl > 0 || o?.naps > 0 || o?.acct?.on)) S.set.near = false; } catch { } // what this copy doesn't know, such as a field of the packs or of a newer version, is kept as it is
+  // near: only players who are new since 2.6 start with the squares around her crossed off. picked: it was chosen in Settings, so an account doesn't change it
   S.lvl = Math.floor(S.lvl); if (![6, 7, 8, 9, 10].includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look) || S.set.look === 'd' && !S.set.own) S.set.look = 'q'; // 2.0 saved Clear for everybody who never picked a board: they get the quilt, whoever picked one keeps it
 }
 load();
@@ -218,7 +220,7 @@ function start(mode, id, own, from) {
 const word = ev => ev.map(([i, v]) => i.toString(36).padStart(2, '0') + v).join('');
 function steps(s, m) {
   if (typeof s !== 'string' || !s) return []; const out = s.split(' ').map(w => (w.match(/.{1,3}/g) || []).map(q => [parseInt(q.slice(0, 2), 36), +q[2], 0]));
-  return out.every(ev => ev.length && ev.every(([i, v]) => i < m && (v === 0 || v === CROSS || v === MAYBE))) ? out : []; // damaged: the board stays, only Undo starts over
+  return out.every(ev => ev.length && ev.every(([i, v]) => i >= 0 && i < m && (v === 0 || v === CROSS || v === MAYBE))) ? out : []; // damaged: the board stays, only Undo starts over
 }
 function stash() {
   if (!G || G.mode === 'x' || racing()) return; const key = G.slot, gone = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };
@@ -294,8 +296,9 @@ function place(i, ev = [], sure) {
     say(why.text); if (!G.treats) setTimeout(() => { if (G === g) lose(); }, 750); return 'slip';
   }
   put(i, FOUND, ev); G.found++; S.naps++; if (!slipped()) G.clean.add(rowOf(i)); cells([i], 'found');
-  if (racing()) emit('guess', [at, i]); else if (S.set.fill) { // in a race both do their own crossing off // cross off every square she rules out
-    const out = []; for (let j = 0; j < n * n; j++) if (!G.st[j] || G.st[j] === MAYBE) { const Y = j / n | 0, X = j % n; if (Y === y || X === x || G.r[j] === G.r[i] || (Math.abs(Y - y) < 2 && Math.abs(X - x) < 2)) { put(j, CROSS, ev); out.push(j); } }
+  if (racing()) emit('guess', [at, i]); else if (S.set.fill || S.set.near) { // in a race both do their own crossing off. Else cross off the squares around her, or with fill every square she rules out
+    const all = S.set.fill;
+    const out = []; for (let j = 0; j < n * n; j++) if (!G.st[j] || G.st[j] === MAYBE) { const Y = j / n | 0, X = j % n; if (all && (Y === y || X === x || G.r[j] === G.r[i]) || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2) { put(j, CROSS, ev); out.push(j); } }
     cells(out, 'fill', i);
   }
   emit('found', i); commit(ev); const k = n - G.found; say(k ? `Found her. ${k} still napping.` : 'That’s all of them.'); if (!k) win(); return 'found';
@@ -376,14 +379,14 @@ const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [
 const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a find'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
 function win() {
   if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); }
-  G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', seventh = false, points = 0, away = false, treats = 0;
+  G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', seventh = false, points = 0, away = false, treats = 0, hard = false;
   if (G.mode === 'j' && G.id < total()) {
     const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length, p = people.solved(G.id, G.n, ms, G.log, { misses: miss, hints: G.hints, finds: G.finds });
     if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else points = p; }
   }
   if (G.mode === 'j') {
     best = S.best[G.id] != null && ms < S.best[G.id]; set('best', G.id, Math.min(ms, S.best[G.id] ?? 1e12)); set('stars', G.id, Math.max(stars, S.stars[G.id] || 0));
-    if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; treats = pay('level', stars, dayKey()); } // only a first solve pays
+    if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; hard = isHard(G.id); treats = pay(hard ? 'hard' : 'level', stars, dayKey()); } // only a first solve pays
   }
   if (G.mode === 'd' && !S.daily[G.id]) {
     const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak(); // a day already solved from the calendar has no time to hand in
@@ -394,7 +397,7 @@ function win() {
   if (G.mode === 'l') S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) };
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
   S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh, points, worth: worth(G.n), away, treats, bowl: cards.today || 0, first: G.slot === 'j' });
+  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh, points, worth: worth(G.n), away, treats, hard, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
   if (!G) return; G.lost = true; runClock(false); if (!R) return emit('lose');
@@ -448,5 +451,5 @@ export const E = {
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
   play, playDaily, playLate, playEndless, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
   cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(i) : null,
-  race, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, dayKey, streak, total, slipped, paws, levelInfo, peek, near,
+  race, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, isHard, dayKey, streak, total, slipped, paws, levelInfo, peek, near,
 };

@@ -119,7 +119,7 @@ function createPeople() {
   })().catch(() => { }).finally(() => { counting = null; show(); });
 
   /* ---------- progress ---------- */
-  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, rushBest: s.rush.best, fast: s.fast, cards: s.cards, ...purse.packed(s) });
+  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, rushBest: s.rush.best, fast: s.fast, cards: s.cards, near: s.set.near, ...purse.packed(s) });
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
@@ -132,7 +132,7 @@ function createPeople() {
     const b = bookOf(C); return { seed: C.seed, log: C.log, from: known(C) ? C.from : -1, keys: known(C) && typeof C.keys === 'string' ? C.keys : '', fav: F.at && !F.fav ? '' : favourite(F.fav, b) || favourite(C.fav, b), at: F.at || 0 }; // the favorite picked, or taken away, last
   }
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
-    const s = S(); k = obj(k); s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
+    const s = S(); k = obj(k); if (!s.set.picked && whole(k.lvl, 0) > s.lvl) s.set.near = k.near === true; /* a new phone does what the player is used to */ s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
     s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
     s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.rush.best = Math.max(s.rush.best, whole(k.rushBest, 0)); s.fast = join(s.fast, obj(k.fast), (a, b) => Math.min(whole(a, 1e12), whole(b, 1e12))); s.cards = books(s.cards, obj(k.cards));
     if (purse.absorb(s, k)) toast('You had opened packs in two places, so one set stayed. The treats spent on the other are back in your jar.', 6000);

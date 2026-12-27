@@ -70,9 +70,13 @@ const lose = async E => { for (let k = 0; k < 3; k++) { await wait(700); E.guess
   E.stroke(() => E.cross(5), true); ok('a stroke that goes on after an undo is a new step', G.hist.length === 1 && G.hist[0].length === 1); E.undo();
   E.cross(1); E.stroke(() => { E.maybe(0); E.maybe(1); E.maybe(2); }); ok('a dragged maybe spares crosses', G.st[1] === 1 && G.st[0] === 4 && G.st[2] === 4); E.undo(); E.undo();
   const h = homeIn(G, 0); E.cross(h); E.guess(h, true); ok('a double tap is one undo', G.st[h] === 2 && G.hist.length === 1 && G.found === 1); E.undo(); ok('Pepper can be taken back', G.found === 0 && G.st[h] === 0);
+  E.guess(h); const by = t.got('cells').at(-1), nigh = i => Math.abs((i / n | 0) - (h / n | 0)) < 2 && Math.abs(i % n - h % n) < 2; ok('the squares touching her are crossed off', by.why === 'fill' && by.list.every(nigh) && by.list.length === [...Array(n * n).keys()].filter(i => i !== h && nigh(i)).length); E.undo(); ok('in one undo with her', G.st.every(v => !v) && !G.found);
+  E.S.set.near = false; t.log.length = 0; E.guess(h); ok('or nothing is', !t.got('cells').some(c => c.why === 'fill')); E.undo(); E.S.set.near = true;
   E.S.set.fill = true; E.guess(h); const fill = t.got('cells').at(-1); ok('easier: crosses what she rules out', fill.why === 'fill' && fill.from === h && fill.list.every(i => colOf(G.s, i / n | 0) !== i % n)); E.undo(); ok('and it is one undo', G.st.every(v => !v)); E.S.set.fill = false;
   await until(E.play()); let broke = 0; const off = E.on('tools', () => { broke++; throw new Error('screen'); }); E.cross(0); ok('a broken screen does not stop the rules', broke === 1 && E.G.st[0] === 1 && [...jobs.values()].length > 0); off(); for (const [id, j] of jobs) if (/throw e/.test(String(j.f))) jobs.delete(id); E.cross(1); ok('a listener can leave', broke === 1);
 }
+
+{ const near = async s => (await open(s)).E.S.set.near; ok('only new players start with crossing on', await near(null) === true && await near({ lvl: 4, set: { sound: false } }) === false && await near({ naps: 2 }) === false && await near({ lvl: 0 }) === true && await near({ lvl: 9, set: { near: true } }) === true); }
 
 /* ---------- slips, hush, turned boards, the log ---------- */
 {
@@ -111,7 +115,7 @@ const lose = async E => { for (let k = 0; k < 3; k++) { await wait(700); E.guess
     E.cross(free[0]); mark(); E.stroke(() => { E.cross(free[1]); E.cross(free[2]); E.cross(free[3]); }); mark(); E.maybe(h); mark(); E.guess(h); mark(); E.cross(free.at(-1)); mark(); E.G.tool = 'maybe'; E.quit(); await until(E.play()); ok('Undo is there after Home', E.canUndo && E.G !== g && E.G.hist.length === 5 && E.G.tool === 'maybe');
     E.saveNow(); t = await open(); E = t.E; await until(E.play()); ok('and after a reload', E.canUndo && E.G.hist.length === 5 && E.G.tool === 'maybe' && E.G.found === 1); const back = []; do back.push([...E.G.st].join('')); while (E.undo()); ok('every step goes back, in order', back.join() === seen.reverse().join() && E.G.found === 0 && !E.canUndo, back);
     E.cross(free[0]); E.guess(free[5]); E.quit(); await until(E.play()); while (E.undo()); ok('a wrong guess still can’t be undone', E.G.bad[free[5]] === 1 && E.G.treats === 2 && E.G.st[free[0]] === 0);
-    await until(E.play(2)); ok('another board has its own', !E.canUndo && !E.G.tool); E.quit(); const { j } = E.S.cur; for (const hist of ['zz1', '00', '002', 'x', 7]) { t = await open({ lvl: 6, stars: { 0: 3 }, cur: { j: { ...j, hist } } }); await until(t.E.play()); ok(`damaged steps (${hist}) cost only Undo`, !t.E.canUndo && t.E.G.treats === 2); }
+    await until(E.play(2)); ok('another board has its own', !E.canUndo && !E.G.tool); E.quit(); const { j } = E.S.cur; for (const hist of ['zz1', '-10', '00', '002', 'x', 7]) { t = await open({ lvl: 6, stars: { 0: 3 }, cur: { j: { ...j, hist } } }); await until(t.E.play()); ok(`damaged steps (${hist}) cost only Undo`, !t.E.canUndo && t.E.G.treats === 2); }
     t = await open({ lvl: 6 }); E = t.E; await until(E.play()); g = E.G; await wait(700); E.guess(wrongIn(g)); ok('a double tap right after a slip counts', E.guess(homeIn(g, 1), false, true) === 'found'); }
   // 1.2 kept a replay under a bare letter, and saves from before turned boards have no turn, losses, used or clean
   const lv = J.journey[2], h = [...lv.s].map((c, y) => y * lv.n + parseInt(c, 36)); const st2 = [...'0'.repeat(lv.n ** 2)]; st2[h[0]] = '2';

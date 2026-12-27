@@ -8,7 +8,7 @@ import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
-import { DAILY, FULL, KIND, PACKS, SEVENTH } from './packs.js';
+import { DAILY, FULL, HARD, KIND, PACKS, SEVENTH } from './packs.js';
 import { alive, face, kindOf, look, opens, tight } from './album.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, VIEW, app, cat, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast } = ui;
@@ -24,7 +24,7 @@ VIEW.treats = () => {
     body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>Snack time</span></span>${cat('party', 92, -44, 66)}</div>
       ${line('The daily nap', `${DAILY} treats, exactly one pack. ${done ? 'Done for today.' : 'Today’s is waiting.'}`, DAILY)}
       ${line(`Seven daily naps${ui.seven(NAPS())}`, `${toGo} more to go. A missed day doesn’t start it over.`, SEVENTH)}
-      ${line(`Levels, endless and Rush<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`, today >= most ? 'Her bowl is full for today. Levels still count.' : `${today} of ${most} today. Up to 3 for each of your first ${FULL} levels, then 1.`)}
+      ${line(`Levels, endless and Rush<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`, today >= most ? 'Her bowl is full for today. Levels still count.' : `${today} of ${most} today. Up to 3 for each of your first ${FULL} levels, then 1. Hard ones pay ${HARD} on top.`)}
       ${line('Cards you already have', 'They turn back into 1 to 60 treats.')}
       ${cards.free ? line('Free packs', 'For any pack that costs 15. They don’t run out.', cards.free) : ''}</div>`,
     acts: [['Open a pack', () => go('packs'), 'go'], ['Stars', () => go('stars')]], wire: tight,
