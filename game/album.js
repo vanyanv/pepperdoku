@@ -4,7 +4,7 @@ import { cards } from './collection.js';
 import { LIST, LOOKS, PRIZES, item, secret } from './data.js';
 import { KIND, PACKS } from './packs.js';
 import * as ui from './ui.js';
-const { $, INK, PAW, VIEW, calm, feel, go, home, share, show, some, toast, wipe } = ui;
+const { $, INK, PAW, VIEW, calm, feel, go, home, share, show, some, toast, wipe } = ui, tick = () => new Promise(requestAnimationFrame);
 
 /* ---------- a card ---------- */
 const MOON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0f0d0e" d="M12 1L6 4 3 10l3 6 6 3 6-3-5-1-3-5 1-5z"/></svg>', STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0f0d0e" d="M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z"/></svg>';
@@ -74,16 +74,23 @@ ui.onResize(() => { const s = ui.cur, b = s.querySelector('.slab b'); if (s.id =
 
 /* ---------- the album ---------- */
 const CARDS = LIST.filter(t => !t.outfit), SECRETS = CARDS.filter(secret).length, PACK = LOOKS.map((_, p) => CARDS.filter(t => t.pack === p)), WON = PRIZES.filter(t => !t.outfit);
-const small = t => { const n = cards.own(t.id), p = t.pack; return `<button class="kard sm r${t.kind} ${n ? '' : 'no'}" data-id="${t.id}" aria-label="${n || !secret(t) ? t.name : 'Secret card'}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : n ? '' : ', not found yet'}"><span class="pic">${n ? `<img loading="lazy" decoding="async" width="300" height="400" src="t/${t.id}.webp" alt="">` : turned(Math.max(0, p))}</span><span class="band">${marks(t.kind)}</span>${n > 1 ? `<em>${n}</em>` : ''}</button>`; };
-/** Fifteen at a time, five rows of three or three of five, with their height known: what is out of sight costs nothing. */
-const rows = l => { let h = ''; for (let i = 0; i < l.length; i += 15) { const part = l.slice(i, i + 15), n = part.length; h += `<div class="three batch" style="--r3:${Math.ceil(n / 3)};--r5:${Math.ceil(n / 5)}">${part.map(small).join('')}</div>`; } return h; };
+const small = t => { const n = cards.own(t.id), p = t.pack; return `<button class="kard sm r${t.kind} ${n ? '' : 'no'}" data-id="${t.id}" aria-label="${n || !secret(t) ? t.name : 'Secret card'}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : n ? '' : ', not found yet'}"><span class="pic">${n ? `<img loading="lazy" decoding="async" width="300" height="400" src="t/${t.id}.webp" alt="">` : turned(Math.max(0, p))}</span><span class="band"><i class="mk k${t.kind}"></i></span>${n > 1 ? `<em>${n}</em>` : ''}</button>`; };
+/** Fifteen at a time, five rows of three or three of five, with their height known: what is out of sight costs nothing. They start empty; the cards are put in below. */
+const rows = (l, put) => { let h = ''; for (let i = 0; i < l.length; i += 15) { const part = l.slice(i, i + 15), n = part.length; put.push(part); h += `<div class="three batch" style="--r3:${Math.ceil(n / 3)};--r5:${Math.ceil(n / 5)}"></div>`; } return h; };
+/** What is in sight at once, the rest when the screen has stopped sliding, or ahead of a finger that is quicker. Resolves when all is there. */
+async function fill(s, l, put) {
+  const b = [...l.querySelectorAll('.batch')], one = i => { if (put[i]) { b[i].innerHTML = put[i].map(small).join(''); put[i] = null; } }, near = n => { const y = l.scrollTop, h = l.clientHeight; b.map((e, i) => put[i] && e.offsetTop < y + h * n && e.offsetTop + e.offsetHeight > y - h * (n - 1) ? i : -1).forEach(i => i < 0 || one(i)); };
+  near(1); l.onscroll = () => near(2); const an = s.getAnimations(); await Promise.all(an.map(a => a.finished.catch(() => { }))); for (let i = 0; an.length && i < 3; i++) await tick(); // the screen under it is put away first
+  for (let i = 0; i < b.length; i++) if (put[i]) { await tick(); await tick(); if (!l.isConnected) return; one(i); } l.onscroll = null;
+}
+let touch = 0;
 VIEW.album = (at = 0) => {
-  const all = cards.set(), won = WON.filter(t => cards.prizes || cards.own(t.id));
+  const put = [], all = cards.set(), won = WON.filter(t => cards.prizes || cards.own(t.id));
   return {
     ink: 'k', title: `${all.have} of ${all.all}`, note: `And ${SECRETS} secrets nobody can see until they find one.`, back: () => home(3),
-    body: `<div class="list">${LOOKS.map((k, p) => { const { have, all } = cards.set(p); return `<section style="--c:${INK(k.ink)}"><div class="set"><h2 class="fit"><span>${k.name}</span></h2><small>${have} of ${all} found</small><img loading="lazy" decoding="async" src="t/w${k.file}.webp" alt=""></div>${rows(PACK[p])}</section>`; }).join('')}${won.length ? `<section style="--c:var(--paper)"><div class="set"><h2 class="fit"><span>Earned</span></h2><small>${won.filter(t => cards.own(t.id)).length} of ${won.length} won by playing</small></div>${rows(won)}</section>` : ''}</div>`,
+    body: `<div class="list">${LOOKS.map((k, p) => { const { have, all } = cards.set(p); return `<section style="--c:${INK(k.ink)}"><div class="set"><h2 class="fit"><span>${k.name}</span></h2><small>${have} of ${all} found</small><img loading="lazy" decoding="async" src="t/w${k.file}.webp" alt=""></div>${rows(PACK[p], put)}</section>`; }).join('')}${won.length ? `<section style="--c:var(--paper)"><div class="set"><h2 class="fit"><span>Earned</span></h2><small>${won.filter(t => cards.own(t.id)).length} of ${won.length} won by playing</small></div>${rows(won, put)}</section>` : ''}</div>`,
     acts: [['Open a pack', () => go('packs', at, () => go('album', at)), 'go'], ['Stars', () => go('stars')]],
-    wire: s => { const l = s.querySelector('.list'); l.onclick = e => { const b = e.target.closest('.kard'); if (b) go('one', b.dataset.id, () => { const now = item(b.dataset.id); if (b.isConnected) { if (cards.own(now.id) && b.classList.contains('no')) b.outerHTML = small(now); show('album', true); s.querySelector(`[data-id="${now.id}"]`)?.focus({ preventScroll: true }); } else go('album', now.pack); }); }; if (at > 0) l.scrollTop = l.children[at]?.offsetTop || 0; },
+    wire: s => { const l = s.querySelector('.list'); l.onpointerdown = e => { const b = e.target.closest('.kard:not(.no)'); clearTimeout(touch); if (b) touch = setTimeout(ahead, 50, b.dataset.id); }; l.onpointercancel = () => clearTimeout(touch); /* the finger is still down: a head start for the large picture, unless it scrolls */ l.onclick = e => { const b = e.target.closest('.kard'); if (b) go('one', b.dataset.id, () => { const now = item(b.dataset.id); if (b.isConnected) { if (cards.own(now.id) && b.classList.contains('no')) b.outerHTML = small(now); show('album', true); s.querySelector(`[data-id="${now.id}"]`)?.focus({ preventScroll: true }); } else go('album', now.pack); }); }; if (at > 0) l.scrollTop = l.children[at]?.offsetTop || 0; fill(s, l, put); },
   };
 };
 
