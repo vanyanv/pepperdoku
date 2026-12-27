@@ -6,7 +6,7 @@
 import { E } from './engine.js';
 import * as ui from './ui.js';
 import { awake, mine, rig } from './alive.js';
-import { enter, home } from './arrive.js';
+import { enter, home, settle } from './arrive.js';
 import { hop, land } from './sewn.js';
 import { dress, ended, sheet } from './prize.js';
 import { $$, fx } from './moves.js';
@@ -16,7 +16,7 @@ Object.assign(moves, { enter, land, hop, ended, dress, sheet, set });
 /** On, or off with nothing left behind. */
 function set(on = !calm.matches) {
   moves.on = on; document.documentElement.classList.toggle('mx', on);
-  if (on) { home(); rig.mount(mine()); awake(); } else { rig.stop(); fx.clear(); $$('.fit,.pep,.cat').forEach(e => { e.style.translate = ''; }); }
+  if (on) { home(); rig.mount(mine()); awake(); } else { settle(); rig.stop(); fx.clear(); $$('#pager .fit,#pager .slab>*').forEach(e => { e.style.translate = ''; }); }
 }
 E.on('start', () => { if (moves.on && ui.cur.id === 'play') queueMicrotask(() => rig.mount(mine())); });
 calm.addEventListener?.('change', () => set());

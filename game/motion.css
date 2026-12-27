@@ -3,12 +3,16 @@
 .rig{position:absolute;pointer-events:none}.rigged>img{opacity:0!important;animation:none!important}
 #watch .rig{clip-path:polygon(0 0,100% 0,100% 55.8%,79.3% 55.8%,79.3% 100%,0 100%)}
 .inkin{position:absolute;inset:0;background:var(--ink)}
-.flown{z-index:16;transform-origin:0 0}
+/* Home and the board are only invisible while they are away. Chrome (159) forgets now and then to show a part of them again that was moved by a script, and the board or the whole poster stays away: so they are told, not left to inherit it */
+#home:not([hidden]) :is(#pager,.poster,.poster .in>*,.slab>*),#play:not([hidden]) :is(.bar,.spot,.under,.talk,#mode,#mode button,#name,#watch,#watch>*){visibility:visible}
+.flown{z-index:16;transform-origin:0 0}#name,#play .talk{transform-origin:0 50%}
 .sew{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.loose{position:absolute;left:0;top:0;width:calc(100%/var(--n));height:calc(100%/var(--n));z-index:4;opacity:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M9 9L1.5 1.5M31 9l7.5-7.5M31 31l7.5 7.5M9 31l-7.5 7.5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat}.ring{position:absolute;inset:0;width:100%;height:100%;z-index:3;opacity:0;pointer-events:none}
 .crumb{position:absolute;left:0;top:0;width:calc(100%/var(--n));height:calc(100%/var(--n));z-index:5;opacity:0;pointer-events:none}.crumb::before{content:"";position:absolute;inset:40%;background:#fff;outline:2px solid var(--k)}.crumb:nth-of-type(2n)::before{background:#ffbe14}
 .mx #found{transform-origin:0 60%;align-self:flex-start;max-width:100%}
-.coming .count{overflow:visible}.coming .nook{overflow:visible}.coming .bar,.coming #mode,.coming .under{z-index:2;position:relative}
 @media (min-aspect-ratio:1/1){.coming #mode{animation:mxband .53s steps(1)}@keyframes mxband{40%{background:var(--ink)}}} /* beside the board she passes behind the buttons */
+.coming .count{overflow:visible}.coming .nook{overflow:visible}.coming .bar,.coming #mode,.coming .under{z-index:2;position:relative}.coming #mode button:not([aria-pressed=true]){background:var(--ink)} /* on its side she comes past behind them */
+/* on a screen that is away, or under a sheet, nothing goes on: see .away in ui.js */
+.mx :is(.scr[inert],.away) :is(.cat,.crowd img,.k1,.k2,.w,.who,.kard.big),.mx :is(.scr[inert],.away) .in::before,.mx :is(.scr[inert],.away) .in::after,.mx :is(.scr[inert],.away) .art::after{animation-play-state:paused!important}
 /* a pressed button sinks, and springs back */
 .mx :is(.acts button,#index button,#mode button,#tools button>*,.corner,.row,.seg button,.rail button,.pick>[data-p],.line>.sw,#more,#letterTab,.kard.sm){transition:scale .38s var(--bouncy)}
 .mx :is(.acts button,#index button,#mode button,.corner,.seg button,.rail button,.pick>[data-p],#more,#letterTab,.kard.sm).down{scale:.92;transition-duration:0s}
@@ -21,6 +25,9 @@
 .mx #pager .slab>*{animation:mxword linear both;animation-timeline:--pp}
 @keyframes mxnum{0%{translate:46% 0}50%{translate:0 0}100%{translate:-46% 0}}
 @keyframes mxword{0%{translate:24% 0}50%{translate:0 0}100%{translate:-24% 0}}}
+/* the words of a poster that is swiped go behind News and More, not through them */
+.mx :is(#more,#letterTab):not(:active,.down)::before{content:"";position:absolute;inset:-12px 0 -160px;background:var(--k);z-index:-1}
+@media (max-height:540px) and (min-aspect-ratio:1/1){.mx :is(#more,#letterTab)::before{display:none}} /* on its side they stand above the words */
 /* what stood still, or moved in jumps, breathes */
 .mx .on.p-daily .cat{animation:mxbreathe 3.4s ease-in-out infinite}@keyframes mxbreathe{50%{transform:scale(1.022,1.035)}}
 .mx .on.p-rush .cat{animation:mxrun .26s ease-in-out infinite alternate}@keyframes mxrun{0%{transform:translateY(1.5%) rotate(1deg)}100%{transform:translateY(-5%) rotate(-1.6deg)}}
@@ -50,4 +57,4 @@
 .mx .pep.now img:first-child{animation:none}
 .mx #lives .hit{animation:none}.mx .c.bad{animation:mxbad .3s linear}@keyframes mxbad{0%{transform:scale(1.3)}25%{transform:translateX(-14%) scale(1.25)}50%{transform:translateX(12%) scale(1.15)}75%{transform:translateX(-7%) scale(1.06)}}
 .mx .c.tgt.gx::after{animation:mxtick .9s ease-in-out infinite}@keyframes mxtick{50%{transform:scale(.68)}}
-.mx #toast{animation:mxtoast .34s var(--soft)}@keyframes mxtoast{0%{translate:0 -100%}}
+.mx #toast[style*=visible]{animation:mxtoast .34s var(--soft);box-shadow:0 -14px var(--paper)}@keyframes mxtoast{0%{translate:0 -100%}}
