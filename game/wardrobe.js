@@ -11,6 +11,8 @@ const WON = PRIZES.filter(t => t.outfit), SUITS = [PLAIN, ...LIST.filter(t => t.
 const kept = new Map();
 function picture(id) { let p = kept.get(id); if (!p) { const i = new Image(); i.decoding = 'async'; i.src = `fit/${id}.webp`; i.alt = ''; p = { i, ready: false }; p.wait = i.decode().then(() => { p.ready = true; }, () => { kept.delete(id); }); } kept.delete(id); kept.set(id, p); while (kept.size > 5) kept.delete(kept.keys().next().value); return p; }
 
+/** What makes the finest outfits move. Fetched when nothing else is going on, so nobody waits for it later. */
+let moves = null; const world = () => moves ||= import('./world.js').catch(e => { moves = null; throw e; }); (window.requestIdleCallback || setTimeout)(() => world().catch(() => { }));
 /** The outfit as a card, in the corner. It opens the card. */
 const mini = o => o.id === 'none' ? '' : `<button class="mini kard ${look(o)}" aria-label="${o.name} as a card">${stamp(o)}</button>`;
 const facts = id => {
@@ -28,17 +30,19 @@ VIEW.wardrobe = (id = cards.wear, now = '') => {
       const rail = s.querySelector('.rail'), by = new Map([...rail.children].map(b => [b.dataset.o, b])), word = s.querySelector('.fit'), note = s.querySelector('.slab i'), title = s.querySelector('.slab b'), acts = s.querySelector('.acts'); let turn = 0;
       const corner = () => { const e = s.querySelector('.mini'); if (e) e.onclick = () => { feel('light', 1); const id = st.at; go('one', id, () => go('wardrobe', id)); }; }; corner();
       /** On the poster only what she wears moves and glows. Its ink stays as it is. */
-      let glows = 0; const glow = wait => { clearTimeout(glows); const o = item(st.at); if (o.world && !ui.calm.matches) glows = setTimeout(() => import('./world.js').then(m => { const p = s.querySelector('.pep'); if (p?.isConnected && ui.cur === s && item(st.at) === o) m.live(p, o); }).catch(() => { }), wait); }; glow(700);
+      const glow = () => { const o = item(st.at); if (o.world && !ui.calm.matches) world().then(m => { const p = s.querySelector('.pep'); if (p?.isConnected && ui.cur === s && item(st.at) === o) m.live(p, o); }).catch(() => { }); };
+      /** Called with the tap, before her picture is there: what moves gets ready next to it. */
+      const wake = id => { const i = L.findIndex(o => o.id === id); if (!ui.calm.matches) world().then(m => { if (ui.cur === s && st.at === id) return m.ready(L[i], [1, -1].map(d => L[(i + d + L.length) % L.length]), L, () => ui.cur === s && s.isConnected); }).catch(() => { }); }; wake(id); glow();
       const near = i => { for (const d of [1, -1]) picture(L[(i + d + L.length) % L.length].id); };
       const middle = (b, smooth) => rail.scrollTo({ left: b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2, behavior: smooth && !ui.calm.matches ? 'smooth' : 'instant' });
       /** Everything but the picture changes at once; the picture follows as soon as it can be drawn, which for a neighbor is at once too. */
       st.to = async to => {
-        if (to === st.at) return; const my = ++turn, was = by.get(st.at), b = by.get(to), f = facts(to), p = picture(to); st.at = to; feel('selection', 1);
+        if (to === st.at) return; const my = ++turn, was = by.get(st.at), b = by.get(to), f = facts(to), p = picture(to); st.at = to; feel('selection', 1); wake(to);
         const box = [word.clientWidth, word.clientHeight]; if (box[0]) middle(b, true); // reads first
         was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.o.ink)); ui.around(f.o.ink); note.textContent = f.note; head(title, f.title); fit(word, f.o.name);
         acts.replaceChildren(...f.acts.map(([t, fn, c = '']) => { const e = document.createElement('button'); e.textContent = t; e.className = c; e.onclick = () => { feel('light', 1); fn(st); }; return e; })); s.style.setProperty('--an', f.acts.length); ui.roomy(s);
         if (!p.ready) await Promise.race([p.wait, new Promise(r => setTimeout(r, 900))]); if (my !== turn || !s.isConnected) return;
-        const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; e.append(p.i.isConnected ? p.i.cloneNode() : p.i); old.replaceWith(e); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow(1000); setTimeout(() => { if (my === turn) near(L.findIndex(o => o.id === to)); }, 120);
+        const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; e.append(p.i.isConnected ? p.i.cloneNode() : p.i); old.replaceWith(e); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow(); setTimeout(() => { if (my === turn) near(L.findIndex(o => o.id === to)); }, 120);
       };
       rail.onclick = e => { const b = e.target.closest('button'); if (b) st.to(b.dataset.o); }; middle(by.get(id)); setTimeout(() => near(L.findIndex(o => o.id === id)), 300);
       let x = null; const step = d => { const i = L.findIndex(o => o.id === st.at); st.to(L[(i + d + L.length) % L.length].id); };
