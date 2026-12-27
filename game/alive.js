@@ -26,7 +26,7 @@ export const rig = (() => {
   /** Where the eyes are in each outfit's picture: measured when the game is built. */
   const mid = [[208, 243, 25, 24], [286, 242, 25, 24]];
   function upload(s, img) { if (tex.has(s)) return tex.get(s); const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); eyes.set(s, EYES[s.replace(/^.*\/|\..*$/g, '')] || mid); tex.set(s, x); if (tex.size > 5) { const [k, o] = tex.entries().next().value; tex.delete(k); gl.deleteTexture(o); } return x; }
-  const st = { g: [0, 0], to: [0, 0], tilt: 0, tiltTo: 0, ear: [0, 0], earV: [0, 0], lid: 0, blink: -1e4, shut: 0, sleepy: 0, happy: false, held: 0, next: 1500, flick: 2600, wander: 0, t0: performance.now() };
+  const st = { q: 1, g: [0, 0], to: [0, 0], tilt: 0, tiltTo: 0, ear: [0, 0], earV: [0, 0], lid: 0, blink: -1e4, shut: 0, sleepy: 0, happy: false, held: 0, next: 1500, flick: 2600, wander: 0, t0: performance.now() };
   function draw(now) {
     raf = 0; if (!host) return; if (!host.isConnected || !moves.on) return stop(); raf = requestAnimationFrame(draw); if (document.hidden || host.closest('[inert]')) return;
     const t = now - st.t0;
@@ -35,7 +35,7 @@ export const rig = (() => {
     if (now > st.held && t > st.wander) { st.to = Math.random() < .35 ? [0, 0] : [rnd(-1, 1), rnd(-.6, .7)]; st.tiltTo = rnd(-.045, .045); st.wander = t + rnd(1100, 2600); }
     const k = now < st.held ? .2 : .085; for (const i of [0, 1]) { st.g[i] += (st.to[i] - st.g[i]) * k; st.earV[i] += (-st.ear[i] * .24); st.earV[i] *= .8; st.ear[i] += st.earV[i]; } st.tilt += (st.tiltTo - st.tilt) * .07;
     const b = (now - st.blink) / 190, bl = b < 1 && b > 0 ? Math.sin(b * Math.PI) * 1.25 : 0, want = st.happy || now < st.shut ? 1 : st.sleepy ? .52 : 0; st.lid += (want - st.lid) * .35; const L = Math.min(1, Math.max(bl, st.lid)), e = eyes.get(src);
-    gl.viewport(0, 0, cv.width, cv.height); gl.bindTexture(gl.TEXTURE_2D, tex.get(src)); gl.uniform4f(U.w, ...win); gl.uniform4f(U.e0, ...e[0]); gl.uniform4f(U.e1, ...e[1]); gl.uniform2f(U.g, ...st.g); gl.uniform2f(U.ear, ...st.ear); gl.uniform1f(U.br, .5 + .5 * Math.sin(t / 1000 * (st.sleepy ? 1.5 : 2.3))); gl.uniform1f(U.tilt, st.tilt); gl.uniform1f(U.lid, L); gl.uniform1f(U.t, t / 1000 % 600); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.viewport(0, 0, cv.width, cv.height); gl.bindTexture(gl.TEXTURE_2D, tex.get(src)); gl.uniform4f(U.w, ...win); gl.uniform4f(U.e0, ...e[0]); gl.uniform4f(U.e1, ...e[1]); const q = st.q += ((host.classList.contains('alive') ? .22 : 1) - st.q) * .12; /* world.js lays its light over the plain picture: under it she holds almost still, or the light would miss her */ gl.uniform2f(U.g, st.g[0] * q, st.g[1] * q); gl.uniform2f(U.ear, st.ear[0] * q, st.ear[1] * q); gl.uniform1f(U.br, .5 + .5 * Math.sin(t / 1000 * (st.sleepy ? 1.5 : 2.3))); gl.uniform1f(U.tilt, st.tilt * q); gl.uniform1f(U.lid, L); gl.uniform1f(U.t, t / 1000 % 600); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (cv.parentNode === host && !host.classList.contains('rigged')) host.classList.add('rigged');
   }
   function stop() { cancelAnimationFrame(raf); raf = 0; host?.classList.remove('rigged'); if (cv.parentNode) cv.remove(); host = null; }
