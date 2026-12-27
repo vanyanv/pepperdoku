@@ -146,7 +146,7 @@
 .bar{grid-row:2;grid-column:2;padding-left:4px}.count{grid-row:3;grid-column:2}.nook{right:var(--sr)}#mode{grid-row:4;grid-column:2;margin-left:4px;padding-right:var(--sr)}.under{grid-row:5;grid-column:2;margin-left:4px}#tools,#hintbar{inset:0 var(--sr) var(--eb) 0}
 .bar p,.bar time{font-size:min(calc(24px*var(--tx)),30px)}#lives svg{width:26px;height:26px}
 }
-@media (min-aspect-ratio:1/1) and (max-height:540px){#play{--bar:48px;--md:58px;--tl:54px;--side:max(244px,min(33vw,340px))}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){#play{--bar:48px;--md:58px;--tl:54px;--side:max(236px,min(33vw,340px))}}
 @media (min-aspect-ratio:1/1) and (max-width:960px){#tools i{display:none}#mode button{font-size:min(calc(18px*var(--tx)),20px);font-stretch:70%;gap:5px}#mode em{width:32px;height:32px}#mode svg{width:20px;height:20px}.bar button{width:52px}.bar p{font-stretch:74%;padding-left:10px}.bar p,.bar time{font-size:21px}#lives svg{width:22px;height:22px}}
 
 /* Beside the board the rows are as wide as that column, not as the window */
