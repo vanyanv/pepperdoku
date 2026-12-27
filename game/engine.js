@@ -46,7 +46,7 @@ const merge = (d, o) => {
 };
 let S = fresh(), disk = null; // disk: what this tab last read or wrote; anything else there came from another tab
 // A copy of the game from before the packs, still open in another tab, writes the save back without them. So they are kept a second time.
-const SPARE = KEY + '-packs';
+const SPARE = KEY + '-packs'; const forget = () => { try { localStorage.removeItem(SPARE); } catch { } }; // goes with whoever leaves this device
 function rescue() { const b = JSON.parse(localStorage.getItem(SPARE)); if (b && b.key === S.me.key && b.who === S.acct.email) for (const k of ['jar', 'packs', 'picks']) S[k] = merge(freshPurse()[k], b[k]); }
 function load() {
   const d = S = fresh();
@@ -84,7 +84,7 @@ function adopt(why) {
 }
 /** Signed out, or the account is gone. Open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try. more: progress that the account doesn't have yet, which waits, too. */
 function reset(who, more) {
-  quit(); const { seen, age, join, set, blocked, shut, hid, cur, parked, held, wins, left } = S; S = fresh(); if (who && more) { left[who] = more; const all = Object.keys(left); if (all.length > 5) delete left[all[0]]; }
+  quit(); forget(); const { seen, age, join, set, blocked, shut, hid, cur, parked, held, wins, left } = S; S = fresh(); if (who && more) { left[who] = more; const all = Object.keys(left); if (all.length > 5) delete left[all[0]]; }
   Object.assign(S, { seen, age, left, join: { ...join, lvl: true }, set, hid: who && blocked.length ? { ...hid, [who]: { blocked, shut } } : hid, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); emit('adopt', { why: 'reset', had: false });
 }
 function unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } if (S.held[who]) { S.wins = { ...S.wins, ...S.held[who] }; delete S.held[who]; }
@@ -92,7 +92,7 @@ function unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...
   const more = S.left[who]; delete S.left[who]; return more; }
 /** Erasing is not a second go at today's puzzle, or a refill. */
 function erase() {
-  quit(); const { seen, age, join, set, hints, finds, daily, late, cur, me, post, blocked, shut, hid, left } = S, k = dayKey(); people.forget?.(); S = fresh();
+  quit(); forget(); const { seen, age, join, set, hints, finds, daily, late, cur, me, post, blocked, shut, hid, left } = S, k = dayKey(); people.forget?.(); S = fresh();
   Object.assign(S, { seen, age, join, set, blocked, shut, hid, left, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) });
   if (daily[k]) S.daily[k] = daily[k]; if (late[k]) S.late[k] = late[k]; if (cur.d?.id === k) S.cur.d = cur.d; if (cur['l' + k]) S.cur['l' + k] = cur['l' + k]; saveNow(); emit('adopt', { why: 'erase', had: false });
 }
