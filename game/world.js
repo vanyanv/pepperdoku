@@ -270,7 +270,7 @@ export function live(host, t, { card = false, o = t.kind - 10 } = {}) {
     pace.frame(last = n, 'living'); // a slow phone gets fewer dots, not fewer pictures
     const most = card ? 1 : .6, d = Math.min(pace.dots('living', most), Math.sqrt((card ? 1e6 : 7.5e5) / (W * H))), w = Math.max(1, Math.round(W * d)), h = Math.max(1, Math.round(H * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const s = n / 1000, to = hold || [Math.sin(s * .9) * .62, Math.sin(s * .63 + 1) * .5]; for (const i of [0, 1]) k[i] += (to[i] - k[i]) * (hold ? .22 : .06);
-    g.viewport(0, 0, w, h); g.useProgram(P.P); tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); }); g.uniform2f(P.k, k[0], k[1]); g.uniform1f(P.t, s % 600); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!shown) { shown = true; host.classList.add('alive'); }
+    g.viewport(0, 0, w, h); g.useProgram(P.P); tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); }); g.uniform2f(P.k, k[0], k[1]); g.uniform1f(P.t, s % 600); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!shown) { shown = true; host.classList.add('alive'); last = n + 60; } // her picture is new on the screen, too: a second frame right behind it would make the page wait for it
   }
   function start() {
     g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); // the last outfit is still on it. The first picture is drawn as soon as the size is known, in this same frame
