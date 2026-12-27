@@ -1,7 +1,7 @@
 // The seven ways a pack opens: a page of its own, in a frame. shop.js sends the cards and shows them again afterwards.
 // It knows nothing about odds or treats. It hears { do: 'warm' | 'open' | 'stop' | 'free' } and says { pack: 'ready' | 'plain' |
 // 'playing' | 'opened' }. Whatever goes wrong in here ends with 'opened', and then shop.js shows the five cards itself.
-import{AURA,HER,SHAPES,VS,outfit}from'../world.js';
+import{AURA,HER,SHAPES,VS,outfit}from'../world.js';import{pacer}from'../pace.js';
 {
 const $=i=>document.getElementById(i),R=['Regular','Rare','Super rare','Full art','Legendary','Gold','Secret Baby','Outfit','Ultra rare','Mega rare'],MD=[0,0,1,2,0,3,0,4,5,6],LOOK=[0,1,1,0,2,0,3,0,0,0];
 let calm=false;{const q=matchMedia('(prefers-reduced-motion:reduce)'),f=()=>{calm=q.matches};f();q.addEventListener('change',f)}
@@ -123,7 +123,7 @@ if(uf.x<0.||uf.x>1.||uf.y<0.||uf.y>1.)f=vec4(0);if(out_&&c.y>(md>3.5?.974:.944))
 ag=aura(uf,f.a);au=halo(uf);
 #endif
 if(A<=0.){float w=step(c.y,md>3.5?.974:.944),e=min(min(c.x,1.-c.x),min(c.y,1.-c.y))+.082;ag*=smoothstep(0.,.05,e);gl_FragColor=(f+vec4(au*ag,ag*.75)*.8)*w*(1.-smoothstep(0.,.35,frost));return;}if(out_)sh*=1.-smoothstep(.8,.86,c.y);b*=1.-SHADE*sh*(1.-f.a);
-float band=dot(q,vec2(.8,.6))*2.2+k.x*.9-k.y*.6;vec4 fa=shiny>.5&&pat>.5?pattern(q):facet(q*(shiny>.5?30.:40.)+3.);float tilt=dot(fa.xy-.5,k*2.2+vec2(sin(t*.4),cos(t*.33))*.35);
+float band=dot(q,vec2(.8,.6))*2.2+k.x*.9-k.y*.6;vec4 fa=vec4(0.);if(r>.5||shiny>.5)fa=shiny>.5&&pat>.5?pattern(q):facet(q*(shiny>.5?30.:40.)+3.);float tilt=dot(fa.xy-.5,k*2.2+vec2(sin(t*.4),cos(t*.33))*.35);
 vec3 foil=vec3(0);float g=spark(q,16.)+.7*spark(q+7.7,27.);
 if(r<.5)foil=vec3(.9,.97,1.)*g*.85;
 else if(r<1.5)foil=hue(band)*pow(.5+.5*sin(band*9.),4.)*.42+hue(band+fa.x*.2)*g*1.1;
@@ -140,7 +140,7 @@ float dt=0.;vec3 me=r<.5?vec3(1.):r<1.5?hue(band*1.1+st*.15)*.55+.5:r<2.5?mix(ve
 if(md>.5&&md<1.5){float s2=box(pc-vec2(0.,-.012),vec2(5./14.-.05,.5-.062),.004);bo=smoothstep(-.0005,.0005,s2);ln=smoothstep(-.0055,-.0045,s2);vec2 dq=q*34.;dq.x+=mod(floor(dq.y),2.)*.5;float dd=smoothstep(.36,.3,length(fract(dq)-.5));me=mix(vec3(1.,.353,.212),mix(vec3(1.,.8,.25),hue(band*1.2+h1(floor(dq))*.4)*.6+.45,.55),dd*(.35+.65*pow(.5+.5*sin(band*4.+h1(floor(dq))*5.),2.)));if(shiny>.5)me=hue(band*1.6+dd*.3)*.6+.45;}
 if(md>1.5&&md<2.5){ln=smoothstep(-.0085,-.0075,sd);bo=0.;}
 if(md>2.5&&md<3.5)me=mix(vec3(.62,.38,.05),vec3(1.,.95,.62),pow(.5+.5*sin((q.x-q.y)*10.+k.x*6.+k.y*4.),2.));
-if(md>3.5&&md<4.5){float i=step(.5,fract((q.x+q.y)*8.+t*.1));me=ol<.5?mix(vec3(1.),vec3(.87),i):ol<1.5?mix(vec3(.31,.49,1.),vec3(.62,.76,1.),i):ol<2.5?mix(vec3(1.,.353,.212),vec3(1.,.72,.2),i):ol<3.5?mix(vec3(.85,.5,.05),vec3(1.,.96,.7),pow(.5+.5*sin((q.x-q.y)*12.+t*1.4+k.x*6.),3.)):ol<4.5?mix(vec3(.45,.22,1.),hue(q.x*.9+q.y*.6+t*.14+k.x*.4)*.75+.35,.62)+pow(.5+.5*sin((q.x+q.y)*14.-t*2.),8.)*.35:mix(hue(q.y*1.2-t*.12+k.x*.5)*.5+.5,vec3(1.,.93,.68),pow(.5+.5*sin((q.x+q.y)*10.+t*1.3),2.))+spark(q,30.)*.9;if(shiny>.5)me=mix(me,hue(band*1.6)*.6+.45,.5);}if(ultra){float fl2=vn(q*3.+vec2(t*.25,-t*.2)+k),w=q.x*.9+q.y*.6+fl2*.9+t*.12+k.x*.5;me=mix(vec3(.45,.22,1.),hue(w)*.75+.35,.62);float br=pow(.5+.5*sin(w*14.),6.);me+=br*.35+spark(q,30.)*.9;}if(mega){float s3=box(pc,vec2(5./14.-.021,.5-.021),.02);bo=max(smoothstep(.0035,.0025,abs(s3)),bo);ln=smoothstep(.0075,.0065,abs(s3))*(1.-bo);float w=atan(pc.y,pc.x)*2.+t*.8+k.x*4.-k.y*3.;me=mix(vec3(.75,.48,.1),vec3(1.,.95,.74),pow(.5+.5*sin(w*2.),2.))+pow(.5+.5*sin(w),24.)*.6;float ed=smoothstep(-.06,-.002,sd);vec4 dm=facet(q*44.);col+=(hue(dm.x+band)*.5+.5)*pow(max(0.,.5+dot(dm.xy-.5,k*3.+vec2(sin(t*.8),cos(t*.6)))),6.)*ed*ed*.3*(1.-bo)*smoothstep(.8,.3,dot(b,vec3(.33)));bo*=.96;}col=mix(col,vec3(.06,.05,.055),ln);col=mix(col,me,bo);if(out_)col*=1.-.4*sh*(1.-f.a)*bo;
+if(md>3.5&&md<4.5){float i=step(.5,fract((q.x+q.y)*8.+t*.1));me=ol<.5?mix(vec3(1.),vec3(.87),i):ol<1.5?mix(vec3(.31,.49,1.),vec3(.62,.76,1.),i):ol<2.5?mix(vec3(1.,.353,.212),vec3(1.,.72,.2),i):ol<3.5?mix(vec3(.85,.5,.05),vec3(1.,.96,.7),pow(.5+.5*sin((q.x-q.y)*12.+t*1.4+k.x*6.),3.)):ol<4.5?mix(vec3(.45,.22,1.),hue(q.x*.9+q.y*.6+t*.14+k.x*.4)*.75+.35,.62)+pow(.5+.5*sin((q.x+q.y)*14.-t*2.),8.)*.35:mix(hue(q.y*1.2-t*.12+k.x*.5)*.5+.5,vec3(1.,.93,.68),pow(.5+.5*sin((q.x+q.y)*10.+t*1.3),2.))+spark(q,30.)*.9;if(shiny>.5)me=mix(me,hue(band*1.6)*.6+.45,.5);}if(ultra){float fl2=vn(q*3.+vec2(t*.25,-t*.2)+k),w=q.x*.9+q.y*.6+fl2*.9+t*.12+k.x*.5;me=mix(vec3(.45,.22,1.),hue(w)*.75+.35,.62);float br=pow(.5+.5*sin(w*14.),6.);me+=br*.35+spark(q,30.)*.9;}if(mega){float s3=box(pc,vec2(5./14.-.021,.5-.021),.02);bo=max(smoothstep(.0035,.0025,abs(s3)),bo);ln=smoothstep(.0075,.0065,abs(s3))*(1.-bo);float w=atan(pc.y,pc.x)*2.+t*.8+k.x*4.-k.y*3.;me=mix(vec3(.75,.48,.1),vec3(1.,.95,.74),pow(.5+.5*sin(w*2.),2.))+pow(.5+.5*sin(w),24.)*.6;float ed=smoothstep(-.06,-.002,sd);if(ed>0.){vec4 dm=facet(q*44.);col+=(hue(dm.x+band)*.5+.5)*pow(max(0.,.5+dot(dm.xy-.5,k*3.+vec2(sin(t*.8),cos(t*.6)))),6.)*ed*ed*.3*(1.-bo)*smoothstep(.8,.3,dot(b,vec3(.33)));}bo*=.96;}col=mix(col,vec3(.06,.05,.055),ln);col=mix(col,me,bo);if(out_)col*=1.-.4*sh*(1.-f.a)*bo;
 col=mix(col,f.rgb/max(f.a,.001),f.a*(vid<.5?1.:0.));
 #ifdef PLACE
 vec4 n2=near(a-k*.05)*step(a.y,.875)*(1.-bo);col=col*(1.-n2.a)+n2.rgb;
@@ -150,12 +150,12 @@ if(shiny>.5)col+=foil*f.a*.07;
 vec4 tx=texture2D(T,c-k*vec2(.006,.004));col=col*(1.-tx.a)+tx.rgb;
 col+=fl*flakes(q-k*.05+4.,5.,.09)*.7;
 vec2 gp=c-.5-vec2(-k.x,-k.y)*.6;float gla=.12*exp(-dot(gp,gp)*5.);col+=gla;
-if(frost>.001){float z=texture2D(Z,c).r;float fr=0.;vec4 i1=facet(q*6.),i2=facet(q*17.+2.);float ice=.55+.25*i1.z+.3*smoothstep(.1,0.,i1.z)+.2*i2.z;float edge=(i1.x-.5)*.35+(i2.x-.5)*.25;fr=smoothstep(.42,.58,z*frost+edge*(1.-abs(z*2.-1.)));float low=.55*i1.y+.25*i2.y+.2*i2.z;vec3 ic;vec3 cc=texture2D(C,c).rgb;
+if(frost>.001){float z=texture2D(Z,c).r;if(z>0.){float fr=0.;vec4 i1=facet(q*6.),i2=facet(q*17.+2.);float ice=.55+.25*i1.z+.3*smoothstep(.1,0.,i1.z)+.2*i2.z;float edge=(i1.x-.5)*.35+(i2.x-.5)*.25;fr=smoothstep(.42,.58,z*frost+edge*(1.-abs(z*2.-1.)));float low=.55*i1.y+.25*i2.y+.2*i2.z;vec3 ic;vec3 cc=texture2D(C,c).rgb;
 if(cov<.5){float wm=clamp((fc.r-fc.b)*1.3,0.,1.);ic=mix(fc*mix(vec3(.16,.27,.4),vec3(.46,.28,.3),wm),fc*mix(vec3(.62,.8,.95),vec3(1.,.93,.9),wm),low);ic+=smoothstep(.09,0.,i1.z)*.34+smoothstep(.12,0.,i2.z)*.12;ic+=fc*.38*pow(.5+.5*sin(band*4.+i1.x*3.),5.)+g*.7+gla*.5;}
 else if(cov<1.5){fr=smoothstep(.5,.51,z*frost+edge*.5*(1.-abs(z*2.-1.)));float lip=smoothstep(.47,.5,z*frost+edge*.5*(1.-abs(z*2.-1.)))-smoothstep(.62,.66,z*frost+edge*.5*(1.-abs(z*2.-1.)));vec4 cr=facet(q*4.+9.);float li=.86+.22*dot(cr.xy-.5,vec2(.8,.7)+k)+.18*smoothstep(.05,.0,cr.z);ic=cc*li;ic+=.22*pow(max(0.,sin(band*3.+cr.x*4.)),8.);ic=mix(ic,vec3(.98,.96,.93),clamp(lip,0.,1.)*step(z,.995));}
 else if(cov<2.5){vec2 gc=q*230.;float n=h1(floor(gc)),n2=h1(floor(q*85.)+5.);float dot1=smoothstep(.62,.2,length(fract(gc)-.5+(n-.5)*vec2(.45,-.4)));float tw=pow(.5+.5*sin(n*60.+dot(k,vec2(8.,6.))*(n+.5)+t*1.3),14.),t2=pow(.5+.5*sin(n2*70.+dot(k,vec2(7.,9.))+t*.9),30.)*smoothstep(.5,.1,length(fract(q*85.)-.5));float sw=.5+.5*sin(band*4.+q.y*3.);ic=fc*(.5+.22*n+.22*sw)*(.78+.22*dot1)+tw*.35*dot1+t2*.9+g*.8;fr=smoothstep(.3,.7,z*frost+(n-.5)*.7*(1.-abs(z*2.-1.))+edge*.3);}
 else{float pw=cc.r;float sh2=.5+.5*sin(band*5.+pw*1.2);vec3 mt=fc*(.5+.5*pow(sh2,1.5))+.5*pow(sh2,9.);ic=mix(mt,mt*.62+fc*.05,pw)+.09*(h1(floor(q*420.))-.5);fr=smoothstep(.45,.52,z*frost+edge*.25*(1.-abs(z*2.-1.))+(h1(floor(vec2(q.x*60.,q.y*220.)))-.5)*.3*(1.-abs(z*2.-1.)));}
-col=mix(col,ic,fr*.985);}
+col=mix(col,ic,fr*.985);}}
 gl_FragColor=vec4(clamp(col,0.,1.)*A,A);if(out_&&c.y<(md>3.5?.974:.944))gl_FragColor+=f*(1.-A)*(1.-smoothstep(0.,.35,frost));}`;
 
 const cv=$('gl');let G,cur=null,shiny=false,frost=0,frostTo=0,drag=null,k=[0,0],kt=[0,0],cleared=0,onClear=null,loopOn=false,cover=null;
@@ -198,21 +198,25 @@ const TINT=[[.82,.93,1],[.35,.72,1],[1,.55,.35],[.4,1,.62],[1,.8,.3],[1,.68,.12]
 function paint(kind,r){const o=document.createElement('canvas');o.width=500;o.height=700;const x=o.getContext('2d');const paw=(X,Y,s,a)=>{x.save();x.translate(X,Y);x.rotate(a);x.beginPath();x.ellipse(0,s*.28,s*.42,s*.34,0,0,7);x.fill();for(const[a,b,t]of[[-.5,-.1,-.3],[-.18,-.42,-.1],[.18,-.42,.1],[.5,-.1,.3]]){x.beginPath();x.ellipse(a*s,b*s,s*.15,s*.2,t,0,7);x.fill()}x.restore()};
 if(kind===1){const[a,b]=WRAP[r];x.fillStyle=a;x.fillRect(0,0,500,700);if(r===7)for(let i=0;i<24;i++){x.fillStyle=RAY[i%5];x.beginPath();x.moveTo(i*70-600,700);x.lineTo(i*70-530,700);x.lineTo(i*70-110,0);x.lineTo(i*70-180,0);x.fill()}x.save();x.translate(250,350);x.rotate(-.5);x.fillStyle=b;x.globalAlpha=.16;for(let i=-10;i<10;i++)x.fillRect(i*74,-600,26,1200);x.restore();x.fillStyle=b;for(let j=0;j<7;j++)for(let i=0;i<5;i++)paw(50+i*110+(j%2)*55-28,46+j*104,40,(i*7+j*5)%3*.3-.3);x.fillStyle=b;x.fillRect(214,0,72,700);x.fillStyle=a;x.fillRect(224,0,8,700);x.fillRect(268,0,8,700)}
 else{x.fillStyle='#000';x.fillRect(0,0,500,700);x.fillStyle='#fff';for(let j=0;j<9;j++)for(let i=0;i<6;i++)paw(40+i*92+(j%2)*46-20,40+j*80,30,(i*5+j*3)%4*.25-.35)}return o}
-/* fewer dots when frames get slow: the picture stays, and so does the pace */
-let Q=1,mean=0,then=0;
-function draw(now){const gap=now-then;then=now;if(gap<200){mean=mean*.9+gap*.1;if(mean>23&&Q>.65){Q=Math.max(.65,Q-.12);mean=12}}const d=Math.min(2,devicePixelRatio||1)*Q,w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(!w)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-const t=now/1000;if(!drag&&!calm)kt=[Math.sin(t*.9)*.62,Math.sin(t*.63+1)*.5];for(const i of[0,1])k[i]+=(kt[i]-k[i])*(drag?.22:.06);frost+=(frostTo-frost)*.09;if(frostTo===0&&frost<.01)frost=0;
+/* fewer dots when frames get slow: the picture stays, and so does the pace. by: that part of the way in a 60th of a second, the same on every screen */
+const pace=pacer('gl','fx');let then=0,step=1;const by=f=>1-(1-f)**step;
+function draw(now){pace.frame(now,'gl');const gap=now-then;then=now;step=gap<200?gap*.06:1;const d=pace.dots('gl'),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(!w)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+const t=now/1000;if(!drag&&!calm)kt=[Math.sin(t*.9)*.62,Math.sin(t*.63+1)*.5];for(const i of[0,1])k[i]+=(kt[i]-k[i])*by(drag?.22:.06);frost+=(frostTo-frost)*by(.09);if(frostTo===0&&frost<.01)frost=0;
 cv.style.transform=`rotateX(${-k[1]*13}deg) rotateY(${k[0]*17}deg)`;G.viewport(0,0,w,h);const o=cur.o,v=o.v&&o.v.readyState>=2&&!o.v.paused;[o.B,o.F,o.T,v?o.V:blank,zt,ct].forEach((x,i)=>{G.activeTexture(G.TEXTURE0+i);G.bindTexture(G.TEXTURE_2D,x)});
-if(v){G.activeTexture(G.TEXTURE3);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(o.v.currentTime!==o.at){o.at=o.v.currentTime;G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,o.v)}}
+if(v){G.activeTexture(G.TEXTURE3);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(fresh(o)){G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,o.v)}}
 if(frost){G.activeTexture(G.TEXTURE4);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,zc)}
 const kind=cur.c.p.cover,U=o.K.U;G.useProgram(o.K.P);G.uniform2f(U.k,k[0],k[1]);G.uniform1f(U.t,calm?2:t%600);G.uniform1f(U.r,LOOK[cur.c.r]);G.uniform1f(U.md,MD[cur.c.r]);G.uniform1f(U.pat,cur.c.p.pat);G.uniform1f(U.fx,cur.c.fx||0);G.uniform1f(U.lv,level());G.uniform1f(U.dep,+!!cur.c.dep);G.uniform1f(U.shiny,+shiny);G.uniform1f(U.vid,+!!v);G.uniform1f(U.frost,frost);G.uniform1f(U.cov,kind);G.uniform1f(U.amb,cur.c.r>4?0:cur.c.p.amb);G.uniform3fv(U.fc,cur.c.r===7||cur.c.r===9?[0,.33,.67].map(o=>.62+.38*Math.cos(6.283*(t*.35+o))):(kind?GLIT:TINT)[cur.c.r]);G.drawArrays(G.TRIANGLE_STRIP,0,4)}
-const loop=n=>{if(!up||cv.hidden||!cur){loopOn=false;return}draw(n);requestAnimationFrame(loop)};
+/* a film has 24 pictures a second, and its clock moves on every frame: only a new picture goes to the chip. Where nobody says when that is, 30 a second are enough */
+const fresh=o=>{const v=o.v,tells=v.requestVideoFrameCallback;if(tells&&!o.asked){const f=()=>{o.next=true;v.requestVideoFrameCallback(f)};o.asked=true;v.requestVideoFrameCallback(f)}const at=v.currentTime;if(!o.next&&Math.abs(at-o.at)<(tells?.12:.03))return false;o.next=false;o.at=at;return true};
+/* nobody sees the card while the dark covers all of it: drawn once, then left alone until something opens */
+const covered=()=>mode==='night'&&N&&!N.done&&N.t>.45&&!(N.kind==='claw'?N.st.length:N.kind==='curtain'&&N.p>0);
+const loop=n=>{if(!up||cv.hidden||!cur){loopOn=false;return}if(!cur.drawn||!covered()){draw(n);cur.drawn=true}requestAnimationFrame(loop)};
 /* one card plays a tune, and glows with it */
 let AC,an,tune,src,lvl=0;const ears=()=>{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC||=new A;if(AC.state!=='running')AC.resume?.().catch?.(()=>{})};for(const e of['click','touchend','pointerup'])addEventListener(e,ears,{capture:true,passive:true});
 const getTune=()=>tune||=fetch('a/tune.mp3').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>AC.decodeAudioData(b,y,n)));
 const hush=()=>{const s=src;src=null;if(s?.g){s.g.gain.setTargetAtTime(0,AC.currentTime,.06);setTimeout(()=>{try{s.n.stop()}catch{}},400)}};
 async function play(then){hush();ears();if(!AC)return;const me=src={};try{const b=await getTune();if(src!==me)return;const n=AC.createBufferSource(),g=AC.createGain();if(!an){an=AC.createAnalyser();an.fftSize=512;an.connect(AC.destination)}g.gain.value=.8;n.buffer=b;n.connect(g);g.connect(an);n.start();me.n=n;me.g=g;n.onended=()=>{if(src===me){src=null;then?.()}}}catch{tune=null;if(src===me)src=null}}
-const lb=new Uint8Array(256),level=()=>{let v=0;if(src?.n&&an){an.getByteTimeDomainData(lb);for(const x of lb)v+=(x-128)**2;v=Math.min(1,Math.sqrt(v/256)/38)}lvl+=(v-lvl)*(v>lvl?.5:.12);return lvl};
+const lb=new Uint8Array(256),level=()=>{let v=0;if(src?.n&&an){an.getByteTimeDomainData(lb);for(const x of lb)v+=(x-128)**2;v=Math.min(1,Math.sqrt(v/256)/38)}lvl+=(v-lvl)*by(v>lvl?.5:.12);return lvl};
 /* how rare it is, also for an outfit */
 const rank=c=>c.r===7?[0,1,2,4,8,9][c.o]:c.r;
 const big=c=>{const m=$('mid'),r=c?rank(c):0;m.className=r>7?'big':'';m.style.setProperty('--ray2',r===9?'#ffd36b':'#a06bff');if(r>7)ink(r===9?'#1a0d3d':'#1c0a45')};
@@ -234,10 +238,10 @@ const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o
 let pr,su,buf;const MAX=9000,V=new Float32Array(MAX*10),tx={};let n=0,cur='',W=1,H=1,er=false;
 const setup=()=>{pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,VS));g.attachShader(pr,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pr);g.useProgram(pr);su=g.getUniformLocation(pr,'s');buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,V.byteLength,g.DYNAMIC_DRAW);[['p',2,0],['q',2,8],['c',4,16],['m',2,32]].forEach(([a,z,o])=>{const l=g.getAttribLocation(pr,a);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,z,g.FLOAT,false,40,o)});g.enable(g.BLEND)};setup();
 const flush=()=>{if(!n)return;g.bindTexture(g.TEXTURE_2D,tx[cur]||null);g.bufferSubData(g.ARRAY_BUFFER,0,V.subarray(0,n*10));g.drawArrays(g.TRIANGLES,0,n);n=0};
-const F={cv,w:0,h:0,dpr:2,
+const F={cv,w:0,h:0,
 tex(name,src){if(!tx[name])tx[name]=g.createTexture();g.bindTexture(g.TEXTURE_2D,tx[name]);for(const[a,b]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,a,b);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src)},
 has:k=>!!tx[k],
-begin(){const d=Math.min(F.dpr,devicePixelRatio||1);F.w=W=cv.clientWidth;F.h=H=cv.clientHeight;const a=Math.round(W*d),b=Math.round(H*d);if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}g.viewport(0,0,a,b);g.uniform2f(su,W,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);er=false;g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)},
+begin(){const d=pace.dots('fx');F.w=W=cv.clientWidth;F.h=H=cv.clientHeight;const a=Math.round(W*d),b=Math.round(H*d);if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}g.viewport(0,0,a,b);g.uniform2f(su,W,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);er=false;g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA)},
 end:flush,
 erase(on){if(on===er)return;flush();er=on;g.blendFunc(on?g.ZERO:g.ONE,g.ONE_MINUS_SRC_ALPHA)},
 use(k){if(k!==cur){flush();cur=k}},
@@ -486,9 +490,9 @@ try{await late(covers(p),1500)}catch{return me===run&&leave()}if(me!==run)return
 if(calm){say(p.name,SC[p.i].verb);bar(['Open it',()=>one(0)],['Skip',leave]);mode='still';loopFx();return}
 SC[p.i].init();say(p.name,SC[p.i].say);bar(['Do it for me',()=>{if(S.go||S.auto)return;SC[p.i].up?.();S.auto=1;S.at=0;S.adown=0}],['Skip',leave]);mode='scene';SND.whoosh();loopFx()}
 /* one clock for all of it */
-let last=0,on=false,slow=0,was=0;const loopFx=()=>{if(!on){on=true;last=performance.now();requestAnimationFrame(tick)}};
+let last=0,on=false;const loopFx=()=>{if(!on){on=true;last=performance.now();requestAnimationFrame(tick)}};
 function tick(now){const dt=Math.min(.034,(now-last)/1000);last=now;if(!up||(!mode&&!bits.length)){on=false;FX.begin();FX.end();return}
-slow+=((now-was>25?1:0)-slow)*.05;was=now;if(slow>.6&&FX.dpr>1){FX.dpr-=.5;slow=0}
+pace.frame(now,'fx');
 FX.begin();const c=S.p0&&SC[S.p0.i];S.b=box0();S.cx=FX.w/2;const m=$('mid').getBoundingClientRect();S.cy=m.top+m.height/2;S.sh*=Math.exp(-dt*7);const q=S.sh>.4?S.sh:0;$('st').style.transform=q&&!calm?`translate(${R1(q,-q)*.5}px,${R1(q,-q)*.5}px)`:'';
 if(mode==='still'&&S.i<0)sheet(flat);
 if(mode==='scene'||mode==='night'){const A=mode==='night'?NIGHT:c;if(S.auto&&!(mode==='scene'?S.go||S.in<1:N.done||!N.ready)){S.at+=dt;const[x,y,d]=A.ghost(S.at);if(d&&!S.adown){S.adown=1;A.down(x,y)}else if(d)A.move?.(x,y);else if(S.adown){S.adown=0;A.up?.()}}}

@@ -14,11 +14,12 @@ export function pacer(...names) {
     frame(now, name) {
       if (now === was) { seen.add(name); return; } // two canvases, one frame
       const gap = now - was; was = now; if (gap > 400 || gap < 0) { fresh(); seen.add(name); return; } // it stood still in between
-      seen.add(name); if (++n <= 0) return; sum += gap; if (gap > 20) late++; if (n < 40 && (sum < 1200 || n < 6)) return;
+      seen.add(name); if (++n <= 0) return; sum += gap; if (gap > (flat ? flat * 1.2 : 20)) late++; // one long hitch is not a slow chip
+      if (n < 40 && (sum < 1200 || n < 6)) return;
       const time = sum, avg = sum / n, used = names.filter(k => seen.has(k)), slow = avg > 18.2 && late > 3; fresh();
       if (flat && avg < flat * .85) { flat = 0; return; } // Low Power Mode is over
       if (!slow || flat && avg < flat * 1.15) {
-        from = null; good += time; if (good > 1500) tried = ''; if (flat || good < wait) return;
+        from = null; good += time; if (good > 1500) tried = ''; if (good < wait) return;
         const k = used.reverse().find(k => level[k]); if (k) { level[k]--; tried = k; good = 0; n = -6; } return;
       }
       good = 0; n = -6; // the first frames in a new size don't count
