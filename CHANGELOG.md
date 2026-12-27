@@ -2,6 +2,9 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.5.0 (2026-12-27)
+- Pepper announces 1v1 races between friends: a screen of its own that shows once, and a line under News. The races themselves come later.
+
 ## 2.4.0 (2026-12-27)
 - Outfits opens on all of them at once, on one screen: what Pepper wears first, then yours, then those still to find. Tap one and it grows into the big Pepper, and All outfits leads back.
 - The grid is whole in its first frame, and while it zooms the page has nothing else to do, so it stays smooth on screens with 120 pictures a second.

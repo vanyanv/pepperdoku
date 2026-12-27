@@ -1,6 +1,7 @@
 // What each version brought, in Pepper's words, and the page that lists it. She says it herself, so "me" is Pepper.
 import { E } from './engine.js';
 import { cards } from './collection.js';
+import { people } from './account.js';
 import * as ui from './ui.js';
 const { VIEW, INK, go, home, each, cat } = ui;
 
@@ -11,9 +12,11 @@ const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 export const word = n => WORDS[n] || String(n);
 
 /* Newest first. For a new version, add an entry on top. go: what a tap opens. when: only shown while this is true. tour: in the letter it starts the tour. In a getter, a text can say what is so right now.
+   tease: a screen that shows itself once, to players who have read the last letter. In that letter it is one more line.
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => { E.S.acct.near = !everyone; E.save(); go('table'); }, play = i => home(i);
 export const NEWS = [
+  { v: '2.5.0', tease: 'duel', items: [{ when: () => people.api && !people.young(), name: '1v1 is coming', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('duel') }] }, // goes when 1v1 itself is there
   { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },
   { v: '2.1.0', items: [{ name: 'My quilt is back', text: 'The colorful board, as it always was. Candy is a louder one. Pick yours under Board style.', go: boards }] },
   { v: '2.0.0', letter: { title: 'I redecorated', word: 'New!' }, items: [
