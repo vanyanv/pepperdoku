@@ -63,13 +63,13 @@
 .pick h2 small{font-size:min(calc(16px*var(--tx)),max(15px,5cqw));font-weight:800;font-stretch:84%;text-align:right}
 .pick>button:not(.purse){position:relative;display:flex;flex-direction:column;background:var(--c);overflow:hidden;contain:strict}
 .pick>button:focus-visible{outline-offset:-4px;box-shadow:none}
-.large .pick b{font-stretch:58%}.large .pick>button>small{font-stretch:66%}
+.large .pick b{font-stretch:58%;font-size:min(calc(18px*var(--tx)),25px,5.5cqw)}.large .pick>button>small{font-stretch:66%}
 .pick .art{container-type:size;position:relative;flex:1;min-height:0;width:100%;overflow:hidden}
 .pick .art>*{--pw:min(73cqh,96cqw)}.pick .wide .art>*{--pw:min(73cqh,54cqw)}
 .pick img{position:absolute;width:var(--pw);height:auto;max-width:none;top:7px;left:50%;transform:translateX(-50%) rotate(-3deg)}
 .pick .wide img{left:10px;transform:rotate(-3deg)}
-.pick .art em{position:absolute;font-style:normal;font-weight:900;left:calc(var(--pw) + 16px);right:4px;top:50%;transform:translateY(-50%);line-height:1.05;font-stretch:66%;font-size:min(calc(21px*var(--tx)),25px,calc((100cqw - var(--pw) - 20px)/2.9))}
-.pick .first .art em{left:calc(var(--pw) + 20px);color:var(--paper);-webkit-text-stroke:9px var(--k);paint-order:stroke fill;font-stretch:50%;line-height:.98;font-size:min(56px,33cqh,calc((100cqw - var(--pw) - 30px)/3))}
+.pick .art em{position:absolute;font-style:normal;font-weight:900;left:calc(var(--pw) + 16px);right:4px;top:50%;transform:translateY(-50%);line-height:1.05;font-stretch:66%;font-size:min(calc(21px*var(--tx)),25px,max(15px,calc((100cqw - var(--pw) - 20px)/3.15)))}
+.pick .first .art em{left:calc(var(--pw) + 20px);color:var(--paper);-webkit-text-stroke:9px var(--k);paint-order:stroke fill;font-stretch:50%;line-height:.98;font-size:min(56px,33cqh,calc((100cqw - var(--pw) - 30px)/3.5))}
 .pick .shutp:not(.wide) .art em{left:0;right:0;top:auto;bottom:0;transform:none;background:var(--k);color:var(--paper);padding:5px 8px;font-size:15px}
 /* The name is printed on the pack. Large text says it again below, and so does the button to a screen reader. */
 .pick b,.pick>button>small{background:var(--k);color:var(--paper);padding:0 8px;white-space:nowrap;line-height:1.15;flex:none}
@@ -87,7 +87,7 @@
 .zoom{position:absolute;right:0;bottom:var(--slab);height:48px;padding:0 14px 0 12px;background:var(--k);color:var(--paper);display:flex;align-items:center;gap:9px;font-weight:900;font-size:min(calc(18px*var(--tx)),26px);font-stretch:86%;z-index:3}
 .zoom svg{width:22px;height:22px}.zoom:is(:active,.down){background:var(--paper);color:var(--k)}
 @container (max-width:389px){.pick>button>b,.pick>button>small{padding-inline:8px 4px;font-stretch:58%}.pick>button>b{font-size:min(calc(18px*var(--tx)),25px,5.8cqw)}.pick>button>small{font-size:min(calc(15px*var(--tx)),21px)}.large .side .tag{bottom:48px}.zoom{padding:0 10px 0 9px;gap:7px;font-stretch:74%}.side .tag{font-stretch:74%;padding:0 10px}}
-@media (max-width:300px){.pick .wide:not(.first) .art em{font-size:15px;font-stretch:50%;left:calc(var(--pw) + 12px);right:0}}
+@media (max-width:300px){.large .pick b{font-stretch:50%}.pick .wide:not(.first) .art em{font-size:15px;font-stretch:50%;left:calc(var(--pw) + 12px);right:0}}
 
 /* What it held: three small, two large. --a is the width of a small one, so that both rows fit what is left of the height */
 .haul{position:absolute;inset:calc(var(--st) + 13cqh - 6px) 0 var(--slab);display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;align-items:center;align-content:space-evenly;padding:0 1.5cqw;--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 13cqh - 92px)/3.3)}
