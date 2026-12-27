@@ -52,7 +52,7 @@ async function film(k, t) {
   } catch { }
 }
 /** The finest outfits are alive: their place, their light and their clothes move. */
-export async function alive(k, t) { if (!t.world || calm.matches) return; try { const lies = new Promise(r => setTimeout(r, LIES)), { live, over } = await import('./world.js'); over(); await lies; if (k.isConnected) k.moves = live(k.querySelector('.pic'), t, { card: true }); } catch { } }
+export async function alive(k, t) { if (!t.world || calm.matches) return; try { const lies = new Promise(r => setTimeout(r, LIES)), { live, over } = await import('./world.js'); over(); await lies; if (k.isConnected && k.closest('.scr') === ui.cur) k.moves = live(k.querySelector('.pic'), t, { card: true }); } catch { } }
 /** The room and Pepper come together: until both are here the small picture stands. Else a slow phone shows a room without her, or an empty card. */
 function together(k, t) {
   const l = [...k.querySelectorAll('.pic img')]; let s; if (l.length < 2 && !t.outfit) return; if (t.outfit && !t.world) { s = new Image(); s.src = `t/o_${t.id}.webp`; s.alt = ''; k.querySelector('.pic').prepend(s); }
