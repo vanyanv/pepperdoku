@@ -6,7 +6,7 @@ import { cellOf, nextTurn, turned } from './turn.js';
 import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 
-const VERSION = '2.0.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.1.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -24,11 +24,11 @@ function link(o) { if (o.people) people = o.people; if (o.cards) cards = o.cards
 const pay = (...a) => Math.max(0, Number(cards.pay?.(...a)) || 0);
 
 /* ---------- saved progress (this browser only) ---------- */
-const KEY = 'pepperdoku1', LOOKS = 'dcab';
+const KEY = 'pepperdoku1', LOOKS = 'qedcab';
 const fresh = () => ({
   seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
-  set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, look: 'd', large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
+  set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
   acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [] },
 });
@@ -51,7 +51,7 @@ function rescue() { const b = JSON.parse(localStorage.getItem(SPARE)); if (b && 
 function load() {
   const d = S = fresh();
   try { disk = localStorage.getItem(KEY); const o = JSON.parse(disk); S = merge(d, o); if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) if (!(k in S) && k !== '__proto__') S[k] = o[k]; if (o && S.lvl >= 0 && !('jar' in o)) rescue(); } catch { } // what this copy doesn't know, such as a field of the packs or of a newer version, is kept as it is
-  S.lvl = Math.floor(S.lvl); if (![6, 7, 8, 9, 10].includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look)) S.set.look = 'd';
+  S.lvl = Math.floor(S.lvl); if (![6, 7, 8, 9, 10].includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look) || S.set.look === 'd' && !S.set.own) S.set.look = 'q'; // 2.0 saved Clear for everybody who never picked a board: they get the quilt, whoever picked one keeps it
 }
 load();
 // A move is written down when the browser has a moment, at most a second or two later. A slip, a win, a pack, leaving a board and going to
