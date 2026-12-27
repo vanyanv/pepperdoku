@@ -119,7 +119,7 @@ precision mediump float;
   function stop() { turn++; wants = null; cancelAnimationFrame(raf); clearTimeout(nap); raf = nap = 0; cover.disconnect(); size.disconnect(); rouse(); host?.classList.remove('rigged'); cv?.remove(); host = page = null; }
   /** Moves her into this .pep. */
   function mount(h) {
-    if (!moves.on || !h || h === host || h === wants) return; const img = h.querySelector('img'), s = img?.getAttribute('src'); if (!s || bad.has(s) || !chip()) return stop();
+    if (!moves.on || !h || h === host || h === wants) return; const img = [...h.querySelectorAll('img')].find(i => !/-s\.webp/.test(i.src)), s = img?.getAttribute('src'); if (!s || bad.has(s) || !chip()) return stop();
     const live = host?.classList.contains('rigged') && s === src && amp; if (!tex.has(s)) { stop(); fetched(h, img, s); return; }
     stop(); host = h; page = h.closest('.scr'); src = s; her = EYES[s.replace(/^.*\/|\..*$/g, '')] || MID; const v = tex.get(s); tex.delete(s); tex.set(s, v); if (!frame()) return stop();
     amp = live || 0; lit = 0; if (!live) st.lid = 0; st.sleepy = 0; spot = null; shown = tick = last = 0; [...h.querySelectorAll('img')].pop().after(cv); paint(performance.now()); if (!host) return;
@@ -127,7 +127,7 @@ precision mediump float;
   }
   /** Where she looks: at a point of the app, or of the window. */
   function look(x, y, ms = 1400, inApp = true) { if (!host) return; eyeing = [x, y, inApp]; st.held = performance.now() + ms; }
-  return { knows: h => tex.has(h.querySelector('img')?.getAttribute('src')), mount, stop, look, st, get host() { return host; }, get up() { return !!(raf || nap); }, give() { busy = true; }, blink: () => { st.blink = performance.now(); }, squeeze: ms => { st.shut = performance.now() + ms; }, flick: (a = .16) => { st.earV = [-a, a]; } };
+  return { knows: h => tex.has([...h.querySelectorAll('img')].pop()?.getAttribute('src')), mount, stop, look, st, get host() { return host; }, get up() { return !!(raf || nap); }, give() { busy = true; }, blink: () => { st.blink = performance.now(); }, squeeze: ms => { st.shut = performance.now() + ms; }, flick: (a = .16) => { st.earV = [-a, a]; } };
 })();
 /** The Pepper of the screen in front. */
 export function mine() { const c = ui.cur; return c.id === 'home' ? $('.poster.on .pep') : c.querySelector('.pep'); }
