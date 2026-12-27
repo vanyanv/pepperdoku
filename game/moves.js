@@ -9,7 +9,15 @@ export const later = (fn, ms) => setTimeout(fn, ms), rnd = (a, b) => a + Math.ra
 const spring = (z, w = 1) => { const p = []; for (let i = 0; i <= 32; i++) { const t = i / 32 * 5.2 * w, d = Math.sqrt(1 - z * z); p.push(i === 32 ? 1 : +(1 - Math.exp(-z * t * 1.6) * (Math.cos(d * t * 1.6) + z / d * Math.sin(d * t * 1.6))).toFixed(4)); } return `linear(${p.join(',')})`; };
 export const OK = CSS.supports('transition-timing-function', 'linear(0,1)'), SOFT = OK ? spring(.72) : 'cubic-bezier(.2,1.3,.4,1)', BOUNCY = OK ? spring(.46, 1.15) : 'cubic-bezier(.2,1.7,.4,1)', OUT = 'cubic-bezier(.2,.8,.2,1)';
 html.style.setProperty('--soft', SOFT); html.style.setProperty('--bouncy', BOUNCY);
-export const go = (e, frames, duration, easing = SOFT, delay = 0, o = {}) => e?.animate(frames, { duration, easing, delay, fill: 'backwards', ...o });
+/** Chrome moves an <svg> by itself only when it is told with `transform`. With translate, rotate or scale the page has to do it, in every frame. */
+const whole = f => { const { translate: t, rotate: r, scale: s, ...o } = f, l = v => v.trim().split(/\s+/).join(','); return t || r || s ? { ...o, transform: `translate(${l(t || '0 0')}) rotate(${r || '0deg'}) scale(${l(s || '1')})` } : f; };
+/** While an animation waits for its delay, and again when it ends, the browser asks the page for a frame. So the wait is written into the animation as its first stretch, and those of one moment end together, in steps of a tenth of a second. */
+const late = (f, ms, easing, delay) => { const all = Math.ceil((ms + delay) / 100) * 100, to = (delay + ms) / all; return [[{ ...f[0], easing: 'linear' }, { ...f[0], offset: delay / all, easing }, { ...f[1], offset: to }, ...to < 1 ? [f[1]] : []], all]; };
+export const go = (e, frames, duration, easing = SOFT, delay = 0, o = {}) => {
+  if (!e) return; if (e.ownerSVGElement === null) frames = frames.map(whole);
+  if (frames.length === 2 && !o.fill && frames.every(f => f.offset == null && !f.easing)) { [frames, duration] = late(frames, duration, easing, delay); delay = 0; easing = 'linear'; }
+  return e.animate(frames, { duration, easing, delay, fill: 'backwards', ...o });
+};
 
 /* ---------- one canvas for everything that flies ---------- */
 export const fx = (() => {

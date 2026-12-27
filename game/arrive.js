@@ -12,19 +12,24 @@ let pressed = null; app.addEventListener('click', e => { pressed = e.target.clos
 const undo = new Set(); export const settle = () => [...undo].forEach(f => f());
 /** f() exactly once: when `an` is over, or by settle(). */
 const once = (an, f) => { const end = () => { if (undo.delete(end)) f(); }; undo.add(end); an.addEventListener('finish', end); an.addEventListener('cancel', end); return an; };
+/** The tap itself only sends the page on its way, which the browser then does alone. Everything that wants to know where something is waits for the picture after it: then asking costs nothing, and in the tap it made the browser lay the page out twice.
+    `l` stays unseen until then, so that nothing shows in its place before it comes from somewhere else. The page is still below the edge in that picture, so nobody misses it. */
+const then = (b, l, fn) => { const h = [...l].map(e => e.animate([{ opacity: 0 }, { opacity: 0 }], 1000)), end = () => { undo.delete(end); h.forEach(a => a.cancel()); }; undo.add(end); ui.after(() => { if (!undo.has(end)) return; try { if (ui.cur === b && moves.on) fn(); } finally { end(); } }); };
 /** The screen that is on its way, and how much of the height it is still below its place, so that leaving or coming back early goes on from there. */
-let way = { s: null, at: () => 0 }; const below = (s, or) => way.s === s ? clamp(way.at(), 0, 1) : or, done = an => an.effect.getComputedTiming().progress ?? 1;
-/** The next color rises from below; what stands on it is moved by somebody else. */
-function rise(b, ms = 200) { const i = document.createElement('div'); i.className = 'inkin'; b.style.background = 'transparent'; b.prepend(i); const a = i.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: ms, easing: OUT }); way = { s: b, at: () => i.isConnected ? 1 - done(a) : 0 }; return once(a, () => { b.style.background = ''; i.remove(); }); }
+let air = null, way = { s: null, at: () => 0 }; /* air: what change() wants to happen once the page is on its way */ const below = (s, or) => way.s === s ? clamp(way.at(), 0, 1) : or, done = an => an.effect.getComputedTiming().progress ?? 1;
+/** The next color rises from below; what stands on it is moved by somebody else. under: behind the screen and not in it, for one whose own things aren't shown yet. */
+function rise(b, ms = 200, under) { const i = document.createElement('div'); i.className = 'inkin'; b.style.background = 'transparent'; if (under) { i.style.cssText = `z-index:5;--ink:${b.style.getPropertyValue('--ink')}`; b.before(i); } else b.prepend(i); const a = i.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: ms, easing: OUT }); way = { s: b, at: () => i.isConnected ? 1 - done(a) : 0 }; return once(a, () => { b.style.background = ''; i.remove(); }); }
 /** Which of these are on the screen once the page is in its place, with their boxes. The page itself is still one height below, so everything is measured from its own top. */
 const inView = (l, most = 24, page = ui.cur) => { const top = page.getBoundingClientRect().top, H = page.clientHeight, o = []; for (const e of l) { const r = e.getBoundingClientRect(), y = r.top - top; if (r.bottom > top && y < H) o.push([e, r]); if (o.length >= most || y > H * 1.2) break; } return o; };
 /** What is on a new page comes one after the other, the last piece within a third of a second. Taps work the whole time. */
 function parts(b) {
   if (!moves.on || ui.cur !== b) return; const word = b.querySelector('.in .fit'), her = b.querySelector('.in .pep,.in .who,.in .cat,.in .poster>img'), id = b.id, top = 60;
   if (id === 'play' || id === 'end' || id === 'open' || id === 'haul') return;
+  queueMicrotask(() => { // moved after everything below has been measured
   if (word && !$('#packs .ghost')) go(word, [{ translate: id === 'one' ? '0 -140%' : '0 -60%', scale: '1.05 .6' }, { translate: '0 0', scale: '1 1' }], 420, BOUNCY, top);
   if (her && id !== 'one' && id !== 'packs') go(her, [{ translate: '0 34%', scale: '.94 1.1' }, { translate: '0 0', scale: '1 1' }], 460, BOUNCY, top + 20);
   const t = b.querySelector(':scope>.slab b'); if (t) { go(t, [{ translate: '0 52px' }, { translate: '0 0' }], 340, SOFT, 70); go(t.nextElementSibling, [{ translate: '0 60px' }, { translate: '0 0' }], 340, SOFT, 90); } rowIn(b.querySelector(':scope>.acts'), [{ translate: '0 110%' }, { translate: '0 0' }], 260, SOFT, 40, 20);
+  });
   if (id === 'packs') { inView($$('.pick>[data-p] .art img', b)).forEach(([e], i) => go(e, [{ translate: '0 105%', rotate: '14deg' }, { translate: '0 0', rotate: '0deg' }], 480, BOUNCY, 70 + i * 34)); return; }
   // From here to the album the buttons stay where they are and only what is in them moves: a tap in the first moment finds the right one.
   if (id === 'month') { const l = [...b.querySelector('.cal').children].slice(8), n = l.findIndex(e => e.classList.contains('t')); l.forEach((e, i) => { if (!e.matches('button')) return; const d = n < 0 ? i / 7 : Math.hypot(i % 7 - n % 7, (i / 7 | 0) - (n / 7 | 0)); for (const c of e.children) go(c, [{ scale: '.2' }, { scale: '1' }], 320, BOUNCY, 60 + d * 22); }); return; }
@@ -39,28 +44,26 @@ function parts(b) {
 function carry(b, a) {
   if (ui.wide.matches) ui.refit(a); // on a computer the board is wider than the posters, and the number has just moved with it
   const post = $('.p-level.on'), from = post?.querySelector('.pep'), to = b.querySelector('#watch .pep'), num = post?.querySelector('.fit'), name = $('#name'), p = from && to && box(from), q = p && box(to), f = num && box(num), t = num && box(name); // all reads first
-  const an = rise(b, 190); if (p) b.classList.add('coming'); // she comes from outside of her corner
-  if (to) rig.mount(to);
+  if (to) rig.mount(to); // it measures too
+  if (p) b.classList.add('coming'); // she comes from outside of her corner
   if (p) { from.style.visibility = 'hidden'; to.style.transformOrigin = '0 0'; const fly = go(to, [{ transform: `translate(${p.x - q.x}px,${p.y - q.y}px) scale(${p.w / q.w})` }, { transform: 'none' }], 430, SOFT); once(fly, () => { from.style.visibility = to.style.transformOrigin = ''; fly.cancel(); }); }
   else if (to) go(to, [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 60);
   if (num) { const c = num.cloneNode(true); c.className = 'fit flown'; c.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;right:auto;bottom:auto`; app.append(c); num.style.visibility = 'hidden'; once(c.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .75 }, { transform: `translate(${t.x + 14 - f.x}px,${t.y - f.y}px) scale(${t.h / f.h})`, opacity: 0 }], { duration: 300, easing: OUT, fill: 'forwards' }), () => { c.remove(); num.style.visibility = ''; }); }
   once(go(name, [{ scale: '1.35 .8', opacity: 0 }, { opacity: 0, offset: .3 }, { scale: '1', opacity: 1 }], 420, BOUNCY, 90), () => b.classList.remove('coming'));
   go($('#play .bar'), [{ translate: '0 -140%' }, { translate: '0 0' }], 320, SOFT, 40); go($('#play .spot'), [{ translate: '0 105%' }, { translate: '0 0' }], 330, OUT); $$('#mode button').forEach((e, i) => go(e, [{ translate: '0 260%' }, { translate: '0 0' }], 320, SOFT, 40 + i * 24)); go($('#play .talk'), [{ scale: '0' }, { scale: '1' }], 360, SOFT, 200);
   go($('#play .under'), [{ translate: '0 120%' }, { translate: '0 0' }], 320, SOFT, 50);
-  sew(90); return an;
+  sew(90);
 }
 let lastNum = ''; /** The number on the level poster now, to see later whether it changed. */
 export const home = () => { lastNum = $('.p-level .fit span').textContent; };
 let tile = null; /** The tapped card leaves its place, turns over once in the air and lies down large: what was tapped is what lands. One that nobody has yet lies face down, and stays so. */
-function turn(b, from) {
-  const r = box(from), w = from.offsetWidth, h = from.offsetHeight, m = new DOMMatrix(getComputedStyle(from).transform), z = Math.atan2(m.b, m.a) * 57.3; tile = from; pressed = null; go(from, [{ opacity: 0 }, { opacity: 0 }], 240, 'linear');
-  queueMicrotask(() => {
+function turn(b, from) { tile = from; pressed = null; air = () => over(b, from); return rise(b, 180); }
+function over(b, from) {
+  const r = box(from), w = from.offsetWidth, h = from.offsetHeight, m = new DOMMatrix(getComputedStyle(from).transform), z = Math.atan2(m.b, m.a) * 57.3; go(from, [{ opacity: 0 }, { opacity: 0 }], 240, 'linear');
     const k = b.querySelector('.deal .kard'); if (!k) return; k.classList.add('came'); const q = box(k), no = k.matches('.no'), at = (x, y, s, t, o, u) => `translate(${x}px,${y}px) rotate(${o}deg) scale(${s},${t}) rotateY(${u}deg)`;
     go(k, [{ transform: at(r.cx - q.cx, r.cy - q.cy, w / k.offsetWidth, h / k.offsetHeight, z, no ? 0 : -360) }, { transform: at(0, 0, 1, 1, 0, 0) }], 520, SOFT); if (no) return;
     const e = document.createElement('i'), half = (v, o) => [{ opacity: v }, { opacity: v, offset: .25 }, { opacity: o, offset: .25 }, { opacity: o, offset: .75 }, { opacity: v, offset: .75 }, { opacity: v }]; e.className = 'over'; const back = (from.closest('section') || document).querySelector('.turned'); if (back?.naturalWidth) { const c = back.cloneNode(); c.loading = 'eager'; e.append(c); } k.append(e); // the same easing on all three, so the sides change when it stands on edge
     const an = go(e, half(0, 1), 520, SOFT); an.onfinish = an.oncancel = () => e.remove(); go(k.querySelector('.pic'), half(1, 0), 520, SOFT);
-  });
-  return rise(b, 180);
 }
 /** Back in the album: the page falls away, everything lies where it was, and the card drops into its place. */
 function lay(b, a) {
@@ -70,13 +73,14 @@ function lay(b, a) {
 export function enter(b, a, back) {
   const y = below(a, 0), z = below(b, 1); settle(); fx.clear();
   if (b.id === 'open' || b.id === 'haul') { rig.stop(); return b.animate([{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.7,.1,1)' }); } // an opening moves by itself, and so does what was in it: nothing of ours comes near them
-  queueMicrotask(() => { if (ui.cur !== b) return; const m = mine(); if (m) rig.mount(m); else rig.stop(); if (!back) parts(b); awake(); });
-  return once(change(b, a, y, z, back), () => { if (rig.host && !ui.cur.contains(rig.host)) rig.stop(); }); // she doesn't go on breathing on a screen that is away
+  awake(); const off = () => { if (rig.host && !ui.cur.contains(rig.host)) rig.stop(); };
+  if (b.id === 'play' && a.id === 'home') { then(b, [b], () => carry(b, a)); return once(rise(b, 190, true), off); }
+  air = null; const an = change(b, a, y, z, back), more = air; then(b, back ? [] : b.id === 'play' ? b.children : b.querySelector(':scope>.in')?.children || [], () => { more?.(); if (!back) parts(b); const m = mine(); if (m) rig.mount(m); else rig.stop(); });
+  return once(an, off); // she doesn't go on breathing on a screen that is away
 }
 /** y and z: how far below their places the screen that leaves and the one that comes are now, 0 to 1. */
 function change(b, a, y, z, back) {
-  if (b.id === 'play' && a.id === 'home') return carry(b, a);
-  if (b.id === 'play') { sew(120); go($('#watch .pep'), [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 90); return slide(b, a, z); }
+  if (b.id === 'play') { air = () => { sew(120); go($('#watch .pep'), [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 90); }; return slide(b, a, z); }
   if (b.id === 'one') { tile = null; if (pressed?.matches('.kard') && pressed.isConnected && pressed.offsetWidth) return turn(b, pressed); }
   if (b.id === 'album' && a.id === 'one' && back) return lay(b, a);
   return b.id === 'home' ? fall(b, a, y) : slide(b, a, z);
@@ -86,11 +90,11 @@ function fall(b, a, y) {
   a.style.zIndex = 6; b.style.zIndex = 1; const an = a.animate([{ transform: `translateY(${y * 100}%)` }, { transform: 'translateY(100%)' }], { duration: 210 - 110 * y, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }); way = { s: a, at: () => y + (1 - y) * done(an) };
   const end = () => { if (!undo.delete(end)) return; an.cancel(); if (ui.cur !== a) a.style.zIndex = 0; }; undo.add(end); an.addEventListener('finish', () => ui.after(() => ui.after(end))); // it stays down until ui.js has put it away, however long that takes
   go($('#pager'), [{ scale: '.93' }, { scale: '1' }], 360, SOFT); const n = $('.p-level .fit span'), was = lastNum; lastNum = n.textContent;
-  queueMicrotask(() => { // home.js says which poster only after this
-    const on = $('.poster.on'); if (ui.cur !== b || !on) return; b.style.setProperty('--ink', on.style.getPropertyValue('--ink')); // what shows around a poster that is a step away
+  air = () => { // home.js says which poster only after this
+    const on = $('.poster.on'), ink = on?.style.getPropertyValue('--ink'); if (!on) return; if (b.style.getPropertyValue('--ink') !== ink) b.style.setProperty('--ink', ink); // what shows around a poster that is a step away
     if (!was || n.textContent === was || on !== n.closest('.poster')) return; const f = n.parentNode, c = f.cloneNode(true); c.firstElementChild.textContent = was; f.after(c);
     once(go(c, [{ transform: 'none' }, { transform: 'translateY(-22%) rotate(-3deg)', offset: .25 }, { transform: 'translateY(170%) rotate(16deg)' }], 560, 'cubic-bezier(.4,0,.8,.6)', 260, { fill: 'both' }), () => c.remove()); const next = once(go(f, [{ translate: '0 -140%', scale: '.9 1.2' }, { translate: '0 0', scale: '1 1' }], 620, BOUNCY, 480), () => next.cancel()); later(() => { if (ui.cur === b) { rig.flick(.2); rig.squeeze(260); } }, 640);
-  });
+  };
   return an;
 }
 /** Every other page comes up from below, over the one before. */

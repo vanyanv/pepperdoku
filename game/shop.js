@@ -78,7 +78,7 @@ function all() {
       s.querySelector('[data-album]').onclick = () => { feel('light', 1); go('album'); };
       s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); };
       each(s, '[data-p]', e => { feel('light', 1); closer(e); });
-      s.sized = null; s.again = () => { if (s.querySelector('.ghost')) return; const y = s.querySelector('.pick').scrollTop, on = document.activeElement?.dataset?.p; go('packs'); s.querySelector('.pick').scrollTop = y; if (on) s.querySelector(`[data-p="${on}"]`)?.focus({ preventScroll: true }); };
+      setTimeout(() => { if (s.querySelector('.pick:not(.ghost)')) s.classList.add('lit'); }, 600); s.sized = null; s.again = () => { if (s.querySelector('.ghost')) return; const y = s.querySelector('.pick').scrollTop, on = document.activeElement?.dataset?.p; go('packs'); s.querySelector('.pick').scrollTop = y; if (on) s.querySelector(`[data-p="${on}"]`)?.focus({ preventScroll: true }); };
     },
   };
 }
@@ -115,7 +115,7 @@ function one(p, from) {
       const d = s.querySelector('.side'), title = s.querySelector('.slab b'), says = s.querySelector('.slab i'), b = s.querySelector('.acts button'), pips = [...s.querySelectorAll('.pips i')], arr = s.querySelectorAll('.arr'); let wide = [], W = 0;
       const measure = () => { W = d.clientWidth; wide = ui.heads(title, order.map(p => LOOKS[p].name)); }; measure(); // once, so nothing is measured while a finger moves
       const mine = () => { s.querySelector('.purse').outerHTML = purse(); s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); }; d.querySelectorAll('[data-n]').forEach(e => { e.querySelector('.tag').textContent = found(+e.dataset.n); }); };
-      const facts = () => { const p = last = zoomed = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); if (ui.cur === s) ui.around(LOOKS[p].ink); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => e.classList.toggle('on', k === i)); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
+      const facts = () => { const p = last = zoomed = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); if (ui.cur === s) ui.around(LOOKS[p].ink); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => { e.classList.toggle('on', k === i); d.children[k].classList.toggle('now', k === i); }); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
       const to = k => { d.scrollTo({ left: k * d.clientWidth, behavior: ui.calm.matches ? 'instant' : 'smooth' }); };
       arr[0].onclick = () => { feel('light', 1); to(i - 1); }; arr[1].onclick = () => { feel('light', 1); to(i + 1); }; s.querySelector('[data-all]').onclick = () => { feel('light', 1); back(); }; d.scrollLeft = i * W; d.onscroll = () => { if (d.clientWidth !== W) return; const k = Math.max(0, Math.min(order.length - 1, Math.round(d.scrollLeft / W))); if (k !== i) { i = k; facts(); feel('selection'); } else soon(order[i], 500); };
       s.again = () => { mine(); facts(); }; s.sized = () => { measure(); d.scrollLeft = i * W; facts(); }; facts();

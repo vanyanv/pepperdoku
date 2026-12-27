@@ -31,6 +31,7 @@ precision mediump float;
     gl_FragColor=eye(eye(tx(s),s,e0),s,e1);}`;
   const MID = [[208, 243, 23, 22], [286, 242, 23, 22], [0, 0, 1, 1], [32, 28, 25], [0, 0], 1], NAMES = ['w', 'e0', 'e1', 'fur', 'g', 'ear', 'tail', 'br', 'tilt', 'lid', 'head'], tex = new Map(), bad = new Set(), pace = pacer('pep');
   let cv = null, gl = null, U = null, lost = 0, lives = 3; // the chip can take everything back at any time, on iPhones whenever the app was away
+  let nap = 0, dozed = false, busy = false, beat = 0, was = 0;
   let host = null, page = null, src = '', her = MID, raf = 0, shown = 0, last = 0, tick = 0, amp = 0, lit = 0, wants = null, turn = 0, W = 0, H = 0, bw = 1, bh = 1, win = [0, 0, 1, 1];
 
   /* ---------- the chip ---------- */
@@ -47,8 +48,10 @@ precision mediump float;
     lives--; cv?.remove(); const c = cv = Object.assign(document.createElement('canvas'), { className: 'rig' }); lost = 0;
     c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c !== cv) return; lost = performance.now(); U = null; tex.clear(); stop(); });
     c.addEventListener('webglcontextrestored', () => { if (c !== cv) return; lost = 0; if (build() && moves.on) mount(mine()); });
-    try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: !globalThis.pdSoft });  } catch { gl = null; } if (!gl) { lives = 0; return false; } return build(); // no chip: a computer that would draw her with its processor keeps the plain picture. pdSoft is for tests
+    try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: !globalThis.pdSoft }); if (gl && !globalThis.pdSoft && drawn(gl)) gl = null; } catch { gl = null; } if (!gl) { lives = 0; return false; } return build(); // no chip: a computer that would draw her with its processor keeps the plain picture. pdSoft is for tests
   }
+  /** Chrome says yes to the question above even when its own processor would do the drawing: then every frame has to be fetched back by the page itself, 8 ms of a 16 ms frame and more. So it is asked by name. */
+  const drawn = g => { const e = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER))); };
   function upload(s, img, flat) {
     while (gl.getError() && !gl.isContextLost()); const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !flat);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -84,15 +87,18 @@ precision mediump float;
   }
 
   /* ---------- drawing ---------- */
-  const covered = () => document.hidden || page?.inert, wake = () => { if (host && !raf && !covered()) { tick = last = 0; raf = requestAnimationFrame(draw); awake(); } else if (covered()) rouse(); };
+  const covered = () => document.hidden || page?.inert, wake = () => { if (host && !raf && !nap && !covered()) { tick = last = 0; raf = requestAnimationFrame(draw); awake(); } else if (covered()) rouse(); };
   const cover = new MutationObserver(wake), size = new ResizeObserver(() => { if (host && (host.offsetWidth !== W || host.offsetHeight !== H)) { frame(); paint(performance.now()); } }); document.addEventListener('visibilitychange', wake);
   function draw(now) {
-    raf = 0; if (!host) return; if (!moves.on || page.hidden) return stop(); if (!host.isConnected) { stop(); return mount(mine()); } if (covered()) return; raf = requestAnimationFrame(draw); pace.frame(now, 'pep');
+    raf = 0; if (!host) return; if (!moves.on || page.hidden) return stop(); if (!host.isConnected) { stop(); return mount(mine()); } if (covered()) return;
+    if (!dozed) pace.frame(beat += now - was, 'pep'); was = now; dozed = false; // the pacer counts the frames that came right after another
+    if (busy && now - last < 34) { busy = false; raf = requestAnimationFrame(draw); return; } busy = false; // a finger just did something: this frame is for that, she is drawn in the next one
     if (shown > 1 && !host.classList.contains('rigged')) host.classList.add('rigged'); // her plain picture goes once the live one has been on the glass, which at first is the same
     mood(now); if (!tick || now - tick > 250) tick = now - 16.7; for (; now - tick > 8.4; tick += 16.667) step(now);
     // a blink, a glance, an ear: every frame. Only breathing, half of them looks the same. More than 60 a second is for nobody
     const quick = amp < 1 || now - st.blink < 210 || Math.abs((st.happy || now < st.shut ? 1 : st.sleepy ? .52 : 0) - st.lid) > .01 || Math.abs(st.earV[0]) + Math.abs(st.earV[1]) > .002 || Math.abs(st.to[0] - st.g[0]) + Math.abs(st.to[1] - st.g[1]) > .12;
-    if (now - last < (quick ? 9 : 30)) return; paint(last = now);
+    if (quick) raf = requestAnimationFrame(draw); else nap = setTimeout(() => { nap = 0; dozed = true; raf = requestAnimationFrame(draw); }, 20); // not even asked for the frames she isn't drawn in
+    if (now - last >= (quick ? 9 : 30)) paint(last = now);
   }
   function paint(now) {
     const x = tex.get(src); if (!x || !U) return stop(); const d = dense(), w = Math.max(1, Math.round(bw * d)), h = Math.max(1, Math.round(bh * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -110,7 +116,7 @@ precision mediump float;
     win = [x0, y0, x1 - x0, y1 - y0]; bw = win[2] * W; bh = win[3] * H; cv.style.cssText = `left:${x0 * 100}%;top:${y0 * 100}%;width:${win[2] * 100}%;height:${win[3] * 100}%`;
     if (board) { const X = (.79 - x0) / win[2] * 100, Y = (.46 - y0) / win[3] * 100; cv.style.clipPath = `polygon(0 0,100% 0,100% ${Y}%,${X}% ${Y}%,${X}% 100%,0 100%)`; } return true; // as the plain one on the board is cut in play.css
   }
-  function stop() { turn++; wants = null; cancelAnimationFrame(raf); raf = 0; cover.disconnect(); size.disconnect(); rouse(); host?.classList.remove('rigged'); cv?.remove(); host = page = null; }
+  function stop() { turn++; wants = null; cancelAnimationFrame(raf); clearTimeout(nap); raf = nap = 0; cover.disconnect(); size.disconnect(); rouse(); host?.classList.remove('rigged'); cv?.remove(); host = page = null; }
   /** Moves her into this .pep. */
   function mount(h) {
     if (!moves.on || !h || h === host || h === wants) return; const img = h.querySelector('img'), s = img?.getAttribute('src'); if (!s || bad.has(s) || !chip()) return stop();
@@ -121,14 +127,14 @@ precision mediump float;
   }
   /** Where she looks: at a point of the app, or of the window. */
   function look(x, y, ms = 1400, inApp = true) { if (!host) return; eyeing = [x, y, inApp]; st.held = performance.now() + ms; }
-  return { knows: h => tex.has(h.querySelector('img')?.getAttribute('src')), mount, stop, look, st, get host() { return host; }, get up() { return !!raf; }, blink: () => { st.blink = performance.now(); }, squeeze: ms => { st.shut = performance.now() + ms; }, flick: (a = .16) => { st.earV = [-a, a]; } };
+  return { knows: h => tex.has(h.querySelector('img')?.getAttribute('src')), mount, stop, look, st, get host() { return host; }, get up() { return !!(raf || nap); }, give() { busy = true; }, blink: () => { st.blink = performance.now(); }, squeeze: ms => { st.shut = performance.now() + ms; }, flick: (a = .16) => { st.earV = [-a, a]; } };
 })();
 /** The Pepper of the screen in front. */
 export function mine() { const c = ui.cur; return c.id === 'home' ? $('.poster.on .pep') : c.querySelector('.pep'); }
 
 /* ---------- what she notices ---------- */
 let held = false; // a finger that rests on the glass keeps her eyes on it
-const see = e => { if (!moves.on) return; rig.look(e.clientX, e.clientY, held ? 6e4 : 1400, false); awake(); };
+const see = e => { if (!moves.on) return; rig.give(); rig.look(e.clientX, e.clientY, held ? 6e4 : 1400, false); awake(); };
 addEventListener('pointermove', see, { passive: true }); addEventListener('pointerdown', e => { held = true; see(e); }, { passive: true });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (held) { held = false; rig.st.held = Math.min(rig.st.held, performance.now() + 1400); } }, { capture: true, passive: true });
 addEventListener('keydown', () => { if (moves.on) awake(); }, { passive: true });
