@@ -19,27 +19,33 @@ const drop = id => { for (const [k, p] of kept) if (k !== id && !p.i.complete) {
 /** What makes the finest outfits move. Fetched when nothing else is going on, so nobody waits for it later. */
 let moves = null; const world = () => moves ||= import('./world.js').catch(e => { moves = null; throw e; }); (window.requestIdleCallback || setTimeout)(() => world().catch(() => { }));
 /** The outfit as a card, in the corner. It opens the card. */
-const mini = o => o.id === 'none' ? '' : `<button class="mini kard ${look(o)}" aria-label="${o.name} as a card">${stamp(o)}</button>`;
+const mini = o => o.id === 'none' || !cards.own(o.id) ? '' : `<button class="mini kard ${look(o)}" aria-label="${o.name} as a card">${stamp(o)}</button>`;
+/** The page of an outfit has its ink once it's hers. Until then it's gray, so nobody takes a try-on for the real thing. */
+const inkFor = o => cards.own(o.id) ? o.ink : 'ash';
 const facts = id => {
   const o = item(id), own = !!cards.own(id), on = cards.wear === id, cost = cards.wish(id);
-  return { o, own, on, title: on ? 'Wearing it' : own ? 'Yours' : 'Not found yet', note: on ? 'On every screen, and on the board.' : own ? 'Wear it and the whole game changes ink.' : o.by ? `${o.by}, and it’s yours.` : `${kindOf(o).replace(' outfit', '')}. Hiding in ${LOOKS[o.pack].name}, or yours for ${cost} stars.`,
+  return { o, own, on, ink: inkFor(o), title: on ? 'Wearing it' : own ? 'It’s hers' : 'Not hers yet', note: on ? 'On every screen, and on the board.' : own ? 'Wear it and the whole game changes ink.' : o.by ? `${o.by}, and it’s yours.` : `Just trying it on. Hiding in ${LOOKS[o.pack].name}, or yours for ${cost} stars.`,
     acts: [on ? ['Go play', () => home(0), 'go'] : own ? ['Wear it', () => wear(id), 'go'] : o.by ? ['Go play', () => home(0), 'go'] : ['Find it in packs', () => go('packs', o.pack, () => go('wardrobe', id)), 'go'], ...(own || o.by ? [] : [[`${cost} stars`, () => go('stars')]]), ['Random', s => s.to(s.luck())]] };
 };
 /** The grid's pictures (t/o_<id>.webp, 7 KB), all of them fetched and drawn once as soon as nothing else is going on, and then kept: the grid is whole in the first frame. */
-const tiles = new Map(), tile = id => { let i = tiles.get(id); if (!i) { i = new Image(180, 240); i.alt = ''; i.decoding = 'sync'; i.onerror = () => { if (tiles.get(id) === i) tiles.delete(id); }; i.src = `t/o_${id}.webp`; tiles.set(id, i); } return i; };
+const tiles = new Map(), tile = id => { const k = `${cards.own(id) ? 'o' : 'n'}_${id}`; let i = tiles.get(k); if (!i) { i = new Image(180, 240); i.alt = ''; i.decoding = 'sync'; i.onerror = () => { if (tiles.get(k) === i) tiles.delete(k); }; i.src = `t/${k}.webp`; tiles.set(k, i); } return i; };
 const early = async () => { if (navigator.connection?.saveData) return; for (const o of shown()) { const i = tile(o.id); await i.decode().catch(() => { }); } }; (window.requestIdleCallback || setTimeout)(() => early());
 
 /** Every outfit at once: go('wardrobe'). One of them up close: go('wardrobe', 'pirate'). */
 VIEW.wardrobe = (id, now) => id == null ? all() : one(id, now);
 
-/* All outfits on one screen. What she wears comes first and is as wide as it takes to fill the last row; then hers, then those still to find, the rarest first. */
-const COLS = 5;
+/* All outfits on one screen, in two parts. Hers: large, in full color, and what she wears comes first and is as wide as it takes to fill the last row.
+ * Still to find: smaller, on charcoal, only her outline in the outfit's ink. */
 const order = () => { const on = item(cards.wear), l = shown().filter(o => o !== on); return [on, ...l.filter(o => cards.own(o.id)), ...l.filter(o => !cards.own(o.id))]; };
+/** How many next to each other: [upright, on its side], for n of hers and m to find. */
+const across = (n, m) => [[m ? n < 4 ? 3 : n < 13 ? 4 : 5 : 5, m ? n < 7 ? 6 : 10 : 10], [m > 18 ? 6 : m > 8 ? 5 : 4, m > 18 ? 12 : 10]];
 function all() {
-  const L = order(), n = L.length, own = L.filter(o => o !== PLAIN && cards.own(o.id)).length, left = L.filter(o => !cards.own(o.id)).length, wide = COLS - (n - 1) % COLS;
+  const L = order(), hers = L.filter(o => cards.own(o.id)), rest = L.filter(o => !cards.own(o.id)), own = hers.length - 1, [H, M] = across(hers.length, rest.length), wide = c => c - (hers.length - 1) % c, rows = (n, c) => Math.ceil(n / c);
+  const html = (o, i) => { const mine = cards.own(o.id), [a, b] = mine ? H : M, x = i ? 1 : wide(a), y = i ? 1 : wide(b); return `<button class="${mine ? 'own' : 'no'} ${x > 1 ? 'wide' : ''} ${y > 1 ? 'wide2' : ''} ${i ? '' : 'on'}" data-o="${o.id}" style="--c:${INK(o.ink)};--a:${60 / a * x};--b:${60 / b * y}" aria-label="${o.name}${i ? mine ? ', yours' : ', not found yet' : ', wearing it'}">${i ? '' : `<em>Wearing<br>${o.name}</em>`}<small>${o.name}</small></button>`; };
+  const band = (t, n) => `<h2>${t}<b>${n}</b></h2>`;
   return {
-    ink: 'k', cls: 'grid', title: left ? `${own} of ${n - 1}` : `All ${n - 1}`, note: `${left ? own ? 'Ticked ones are hers. ' : 'They all hide in packs. ' : 'She has every single one. '}Tap one to try it on.`, back: () => home(4),
-    body: `<div class="suits" role="group" aria-label="Outfits">${L.map((o, i) => { const mine = cards.own(o.id), w = i ? 1 : wide; return `<button class="${mine ? 'own' : 'no'} ${w > 1 ? 'wide' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)};grid-column:span ${w}" aria-label="${o.name}${i ? mine ? ', yours' : ', not found yet' : ', wearing it'}">${w > 1 ? `<em>Wearing<br>${o.name}</em>` : `<small>${o.name}</small>`}</button>`; }).join('')}</div>`,
+    ink: 'k', cls: 'grid', title: rest.length ? `${own} of ${L.length - 1}` : `All ${L.length - 1}`, note: rest.length ? 'The big ones are hers. Tap any to try it on.' : 'She has every single one. Tap one to try it on.', back: () => home(4),
+    body: `<div class="suits ${rest.length ? '' : 'full'}" role="group" aria-label="Outfits" style="--ra:${rows(hers.length, H[0])};--rb:${rows(hers.length, H[1])};--ma:${rows(rest.length, M[0]) || 1};--mb:${rows(rest.length, M[1]) || 1}">${band('Hers', own)}${hers.map(html).join('')}${rest.length ? band('Still to find', rest.length) + rest.map(o => html(o, 1)).join('') : ''}</div>`,
     wire: s => { s.querySelectorAll('[data-o]').forEach(e => e.prepend(tile(e.dataset.o))); ui.each(s, '[data-o]', e => { feel('light', 1); closer(e); }); s.querySelectorAll('[data-o]').forEach(e => { e.onpointerdown = () => { tiny(e.dataset.o, true); picture(e.dataset.o, true); }; }); },
   };
 }
@@ -54,7 +60,7 @@ const block = (r, b, ink) => { const e = document.createElement('i'); e.classNam
 const from = (r, b) => { const w = Math.min(r.width, r.height * .9); return `translate(${r.left + w / 2 - b.left - b.width / 2}px,${r.top + r.height / 2 - b.top - b.height * .44}px) scale(${w / b.width * 1.35})`; };
 function closer(e) {
   const id = e.dataset.o, r = e.getBoundingClientRect(), g = e.closest('.suits'), b = g.getBoundingClientRect(), y = g.scrollTop; let over; still = new Promise(r => { over = r; }); const s = go('wardrobe', id); if (ui.calm.matches || !s?.querySelector) return over(); ui.hush(180);
-  const p = s.querySelector('.pep'), pb = p.getBoundingClientRect(), [k, small] = block(r, b, item(id).ink); g.classList.add('ghost'); g.inert = true; g.style.cssText = `width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; s.prepend(g, k); if (y) g.scrollTop = y;
+  const p = s.querySelector('.pep'), pb = p.getBoundingClientRect(), [k, small] = block(r, b, inkFor(item(id))); g.classList.add('ghost'); g.inert = true; g.style.cssText = `width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; s.prepend(g, k); if (y) g.scrollTop = y;
   p.style.transformOrigin = '50% 44%'; p.animate([{ transform: from(r, pb) }, { transform: 'none' }], ZOOM).onfinish = a => { a.target.cancel(); p.style.transformOrigin = ''; };
   s.querySelectorAll('.in>.fit,.mini,.rail,.zoom').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: ZOOM.duration }));
   k.animate([{ transform: small }, { transform: 'none' }], ZOOM).onfinish = () => { g.remove(); k.remove(); over(); if (p.isConnected && ui.cur === s) ui.moves.wake?.(); }; setTimeout(over, 600);
@@ -62,14 +68,14 @@ function closer(e) {
 function back(id) {
   living?.stop(); living = null; ui.moves.rest?.(); // she holds still while she shrinks
   const was = $('#wardrobe .pep'), { width, height, left, bottom } = getComputedStyle(was), pb = was.getBoundingClientRect(), s = go('wardrobe'), e = s.querySelector(`[data-o="${id}"]`), g = s.querySelector('.suits'); if (!e) return; e.focus({ preventScroll: true }); if (g.scrollHeight > g.clientHeight) e.scrollIntoView({ block: 'nearest' }); if (ui.calm.matches) return; ui.hush(180);
-  const r = e.getBoundingClientRect(), b = g.getBoundingClientRect(), [k, small] = block(r, b, item(id).ink), h = Object.assign(document.createElement('div'), { className: 'suits ghost floor' }); h.inert = true; h.style.height = b.height + 'px'; was.classList.remove('now'); Object.assign(was.style, { width, height, left, bottom: 'auto', top: pb.top - b.top + 'px', transformOrigin: '50% 44%' }); h.append(k, was); g.after(h);
+  const r = e.getBoundingClientRect(), b = g.getBoundingClientRect(), [k, small] = block(r, b, inkFor(item(id))), h = Object.assign(document.createElement('div'), { className: 'suits ghost floor' }); h.inert = true; h.style.height = b.height + 'px'; was.classList.remove('now'); Object.assign(was.style, { width, height, left, bottom: 'auto', top: pb.top - b.top + 'px', transformOrigin: '50% 44%' }); h.append(k, was); g.after(h);
   was.animate([{ transform: 'none' }, { transform: from(r, pb) }], ZOOM); k.animate([{ transform: 'none' }, { transform: small }], ZOOM); h.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: ZOOM.duration }).onfinish = () => h.remove();
 }
 
 const one = (id, now = '') => {
   const L = order(); if (!L.some(o => o.id === id)) id = 'none'; const f = facts(id), st = { at: id, to: null, luck: null };
   return {
-    ink: f.o.ink, title: f.title, note: f.note, back: () => back(st.at),
+    ink: f.ink, cls: f.own ? '' : 'try', title: f.title, note: f.note, back: () => back(st.at),
     body: `<span class="fit"><span>${f.o.name}</span></span>${pep(id, now)}${mini(f.o)}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All outfits</button><div class="rail" role="group" aria-label="Outfits">${L.map(o => { const own = cards.own(o.id); return `<button class="r${o.r} ${own ? 'own' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)}" ${o.id === id ? 'aria-current="true"' : ''} aria-label="${o.name}${own ? ', yours' : ', not found yet'}"><img loading="lazy" fetchpriority="low" decoding="async" width="88" height="88" src="fit/${o.id}-${o.world ? 'w' : 'h'}.webp" alt=""></button>`; }).join('')}</div>`,
     acts: f.acts.map(([t, fn, c]) => [t, () => fn(st), c]),
     wire: s => {
@@ -90,7 +96,7 @@ const one = (id, now = '') => {
       st.to = async to => {
         if (to === st.at) return; const my = ++turn; plan++; const was = by.get(st.at), b = by.get(to), f = facts(to), q = tiny(to, true); if (!kept.get(to)?.ready) drop(to); const p = picture(to, true), a = L.findIndex(o => o.id === st.at), z = L.findIndex(o => o.id === to), k = (z - a + L.length) % L.length; way = k * 2 > L.length ? -1 : 1; st.at = to; feel('selection', 1); wake(to);
         const box = [word.clientWidth, word.clientHeight], [wide] = ui.heads(title, [f.title]); if (box[0]) middle(b, true); // reads first: a look at a box after the ink and the words have changed is one more layout
-        was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.o.ink)); ui.around(f.o.ink); note.textContent = f.note; title.textContent = f.title; title.style.fontStretch = wide; fit(word, f.o.name, box);
+        was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.ink)); s.classList.toggle('try', !f.own); ui.around(f.ink); note.textContent = f.note; title.textContent = f.title; title.style.fontStretch = wide; fit(word, f.o.name, box);
         acts.replaceChildren(...f.acts.map(([t, fn, c = '']) => { const e = document.createElement('button'); e.textContent = t; e.className = c; e.onclick = () => { feel('light', 1); fn(st); }; return e; })); s.style.setProperty('--an', f.acts.length); ui.roomy(s);
         if (!p.ready && !q.ready) await new Promise(r => { for (const w of [p.wait, q.wait]) w.then(ok => ok && r()); Promise.all([p.wait, q.wait]).then(r); }); if (my !== turn || !s.isConnected) return;
         const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); if (ui.moves.on) ui.moves.dress(e); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();

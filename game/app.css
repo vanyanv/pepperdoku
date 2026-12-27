@@ -4,7 +4,7 @@
    Heights that hold such text are minimums, or grow with --tx.
    A phone on its side gets two panels: see "On its side" at the end. Art in cqw, cqh and var(--slab) fits both. */
 @font-face{font-family:Anybody;src:url(anybody.woff2) format('woff2');font-weight:400 900;font-stretch:50% 150%;font-display:block}
-:root{--k:#0f0d0e;--paper:#fff;--tomato:#ff5a36;--cobalt:#4f7dff;--marigold:#ffbe14;--pink:#ff8cbe;--leaf:#2fbf6b;--violet:#a578ff;--sky:#8fc7ff;
+:root{--k:#0f0d0e;--paper:#fff;--tomato:#ff5a36;--cobalt:#4f7dff;--marigold:#ffbe14;--pink:#ff8cbe;--leaf:#2fbf6b;--violet:#a578ff;--sky:#8fc7ff;--ash:#aaa2a4;--char:#2b2728;
 --gold:linear-gradient(110deg,#d99a12,#ffe9a0 45%,#e0a01c 70%,#ffd35a);--pearl:linear-gradient(110deg,#fff,#ffe7a8 40%,#ffd1ee 70%,#cfe4ff);
 --line:5px;--st:max(12px,env(safe-area-inset-top,0px));--sb:max(14px,env(safe-area-inset-bottom,0px));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--tx:1}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -159,6 +159,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 #home .acts{bottom:calc(var(--nav) + var(--sb));height:var(--act);padding-bottom:0}
 #home .slab{padding:10px 142px calc(var(--nav) + var(--sb) + 4px) 16px;height:calc(var(--slab) + 1px)}
 #home .poster:is(:active,.down) .slab{background:var(--paper);color:var(--k)}
+#home{overflow:clip} /* a focused button must not push the page up */
 #pager{position:absolute;inset:0;display:flex;overflow-x:scroll;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
 #pager::-webkit-scrollbar{display:none}
 #pager .poster{touch-action:pan-x;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
@@ -203,6 +204,19 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 @keyframes nod{0%{transform:rotate(4deg)}50%{transform:rotate(5.5deg) translateY(-3px)}}
 .p-friends .in{--numb:calc(var(--slab) + 122*var(--u))}
 .crowd img{position:absolute;inset:auto;height:auto;max-width:none;width:calc(var(--s)*var(--u));left:calc(50cqw + (var(--x) - 50 - .484*var(--s))*var(--u));bottom:calc((var(--y) - .774*var(--s))*var(--u))}
+
+/* Cards and outfits: what is yours, and two buttons on the picture */
+.hit{position:absolute;inset:0;width:100%;height:100%}
+.poster:has(.duo){--duo:calc(38px + 18px*var(--tx));--low:calc(var(--slab) + var(--duo));--free:(100cqh - var(--slab) - var(--duo))}
+.poster:has(.duo) .in{--slab:var(--low)}
+.duo{position:absolute;left:0;right:0;bottom:var(--slab);height:var(--duo);display:flex;background:var(--k);border-top:var(--line) solid var(--k);z-index:2}
+.duo button{flex:1;min-width:0;background:var(--k);color:var(--paper);font-weight:900;font-size:min(calc(20px*var(--tx)),26px,6cqw);font-stretch:80%;text-align:center;white-space:nowrap;border-bottom:2px solid #6b6667}
+.duo .go{background:var(--paper);color:var(--k);border-bottom-color:var(--k)}.duo button:is(:active,.down){background:var(--marigold);color:var(--k)}
+#home .poster:has(.hit:is(:active,.down)) .slab{background:var(--paper);color:var(--k)}#home .poster:has(.duo button:active) .slab{background:var(--k);color:var(--paper)}
+.heads{position:absolute;left:10px;bottom:calc(var(--slab) + 10px);display:flex;flex-direction:column-reverse;gap:5px;z-index:1}
+.heads i{position:relative;width:52px;height:52px;border:4px solid var(--k);background:var(--c);overflow:hidden;font-style:normal}.heads img{position:absolute;width:62px;height:62px;left:-9px;top:-4px;max-width:none}
+.heads .n{background:var(--k);color:var(--paper);display:grid;place-items:center;font-weight:900;font-size:19px;font-stretch:80%}
+.down_ .pic img{inset:-5% -6%;width:112%;height:110%;max-width:none}
 
 /* Levels */
 .nums{display:grid;align-content:start;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:dense;gap:4px;background:var(--k);border-bottom:4px solid var(--k)}
@@ -287,6 +301,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 #index{left:auto;width:calc(var(--side) + 1px);padding-right:var(--sr)}
 #more,#letterTab{bottom:auto;top:calc(var(--st) - 6px);width:76px;height:70px;right:var(--sr)}#letterTab{right:calc(76px + var(--sr))}
 .poster{height:100%}
+#home .poster:has(.duo) .in{bottom:var(--duo)}.poster:has(.duo) .in{--slab:0px;--free:100cqh}.duo{right:var(--side);bottom:0;--duo:52px}.poster:has(.duo){--duo:52px}.heads{left:calc(10px + var(--sl));}.heads i:nth-child(n+4){display:none}
 .month{--ch:max(41px,calc((100cqh - 90px - var(--eb))/var(--rows,6) - 3px))}.in .fit.none,.month .in>.fit{display:none}.month .cal{top:0;max-height:none;align-content:safe end}
 .nums .cur span{top:6px}
 }
