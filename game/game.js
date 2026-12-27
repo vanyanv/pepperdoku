@@ -9,6 +9,7 @@ import { createCards } from './cardbook.js';
 import { createJoin } from './join.js';
 import { createStats } from './stats.js';
 import { NEWS, news, putAway, since } from './news.js';
+import { freshPurse } from './purse.js';
 import { endHello, welcome } from './hello.js';
 
 const VERSION = '1.20.2'; // shown in Settings; CHANGELOG.md says what each one brought
@@ -27,7 +28,7 @@ const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${S
 
 /* ---------- saved progress (this browser only) ---------- */
 const KEY = 'pepperdoku1';
-const fresh = () => ({ seen: '', join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
+const fresh = () => ({ seen: '', join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(), set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, clock: true, offered: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
 let S = fresh();
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => { const out = { ...d }; if (o && typeof o === 'object') for (const k in d) { const a = d[k], b = o[k]; if (typeof a === 'number') { if (Number.isFinite(b) && b >= 0) out[k] = b; } else if (typeof a === 'boolean' || typeof a === 'string') { if (typeof b === typeof a) out[k] = b; } else if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = Object.keys(a).length ? merge(a, b) : b; } return out; };

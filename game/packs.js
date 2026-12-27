@@ -62,10 +62,11 @@ export const FREE = 10;
 /** Everyone with an account by the end of January 1, 2027 in California gets ten free packs, each for any pack of 15 treats. */
 export const freePacks = at => Number.isFinite(at) && at < Date.UTC(2027, 0, 2, 8) ? FREE : 0;
 
-const sorted = new WeakMap();
+const sorted = new WeakMap(), worked = new WeakMap();
 const shelves = list => { let s = sorted.get(list); if (!s) { s = PACKS.map(() => KIND.map(() => [])); for (const t of list) s[t.pack]?.[t.kind]?.push(t); sorted.set(list, s); } return s; };
 /** The chance of every kind in each slot of a pack, with the outfits shared out. This is what the page with the odds shows, too. */
-export function odds(list, k) {
+export function odds(list, k) { let o = worked.get(list); if (!o) worked.set(list, o = []); return o[k] ??= share(list, k); }
+function share(list, k) {
   const P = PACKS[k], shelf = shelves(list)[k], has = SHARE.map((w, i) => shelf[10 + i].length ? w : 0), all = has.reduce((a, b) => a + b, 0);
   return P.slots.map(slot => { const o = KIND.map((_, r) => shelf[r].length ? slot[r] || 0 : 0); if (all) has.forEach((w, i) => { o[10 + i] = (slot.outfit || 0) * w / all; }); o[P.low] = 0; o[P.low] = 1 - o.reduce((a, b) => a + b, 0); return o; });
 }

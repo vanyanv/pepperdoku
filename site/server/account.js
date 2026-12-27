@@ -17,7 +17,8 @@ export function tidy(save) {
   const only = (o, most, key, good) => { const out = {}; let n = 0; if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) { if (n >= most) break; if (key.test(k) && good(o[k])) { out[k] = o[k]; n++; } } return out; };
   for (const [f, most, key, good] of [['stars', 40000, /^\d{1,6}$/, count], ['daily', 4000, /^\d{4}-\d\d-\d\d$/, small], ['late', 4000, /^\d{4}-\d\d-\d\d$/, small]]) if (f in s) s[f] = only(s[f], most, key, good);
   for (const f of ['won', 'rushed']) if (f in s && !count(s[f])) s[f] = 0;
-  if ('jar' in s) s.jar = tidyJar(s.jar); if ('packs' in s) s.packs = typeof s.packs?.log === 'string' && s.packs.log.length <= 60000 ? { log: s.packs.log } : { log: '' };
+  if ('jar' in s) s.jar = tidyJar(s.jar); if ('packs' in s) s.packs = typeof s.packs?.log === 'string' && s.packs.log.length <= 60000 ? { log: s.packs.log, of: /^[0-9a-f]{16}$/.test(s.packs.of) ? s.packs.of : '' } : { log: '' };
+  if ('picks' in s) { const p = s.picks || {}, id = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : ''; s.picks = { wear: id(p.wear), wearAt: count(p.wearAt) ? p.wearAt : 0, card: id(p.card), cardAt: count(p.cardAt) ? p.cardAt : 0 }; }
   if ('cards' in s && JSON.stringify(s.cards ?? null).length > 61000) s.cards = {}; return s;
 }
 
