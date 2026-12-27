@@ -59,9 +59,10 @@ function draw(el, W, H) {
 }
 /** Fits the text of a .fit box to that box. */
 export function fit(el, text) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, el.clientWidth, el.clientHeight); }
-/** Every .fit, title and card name inside `s`: first all reads, then all writes. */
-export function refit(s = cur) {
-  names(s);
+/** Every .fit, title and card name inside `s`: first all reads, then all writes. slab: a new screen, whose slab may have to grow for its note. That is looked at first,
+    so that costs no layout of its own. */
+export function refit(s = cur, slab) {
+  if (slab) grow(s); names(s);
   const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e)), k = [...s.querySelectorAll(BAND)].map(e => room(e));
   f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52)); k.forEach(a => narrow(...a, 84, 50));
 }
@@ -132,6 +133,8 @@ addEventListener('pointerup', () => { if (!down) return; if (downT) light(); dow
 /** On a computer the page around the game takes the color of the screen, so a poster fills the window. See .around in app.css. */
 export const wide = matchMedia('(min-width:640px) and (min-height:541px)');
 export function around(ink) { document.body.style.setProperty('background-color', ink && wide.matches ? INK(ink) : ''); }
+/** The first moments of a movement look the same as standing still. They are skipped, so the first picture after a tap has already moved. */
+const lead = (a, ms = 16) => { if (!calm.matches) a.currentTime = ms; return a; };
 const seen = [], first = []; /** fn(id, was) after every change of screen, once it has been drawn. `now`: before that, in the same frame. */
 export const onShow = (fn, now) => { (now ? first : seen).push(fn); };
 /** After the next picture is on the glass: for everything a tap doesn't have to wait for. */
@@ -140,22 +143,24 @@ export const after = fn => { let done = false; const go = () => { if (!done) { d
 const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
 const away = s => { if (s.hidden) return; s.classList.add('away'); after(() => { if (s !== cur) s.hidden = true; }); };
-export function show(id, back) {
-  const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 220); cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
-  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); refit(b);
-  const an = b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' });
+export function show(id, back, slab) {
+  const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 140); /* by then it is as good as there */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
+  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); refit(b, slab);
+  const an = lead(b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' }));
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
 }
 /** The color of the screen that was there leaves upwards, over whatever mid() puts underneath. */
 export function wipe(ink, mid) {
   const w = $('#wipe'); w.style.background = ink; w.style.visibility = 'visible'; mid();
-  w.animate(calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: 'translateY(-101%)' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.6,0,.9,.6)' }).onfinish = () => { w.style.visibility = 'hidden'; };
+  lead(w.animate(calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: 'translateY(-101%)' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.6,0,.9,.6)' }), 40).onfinish = () => { w.style.visibility = 'hidden'; };
 }
 let tt = 0; /** A line at the top. ms 0 keeps it until the next one; an empty text takes it away. */
 export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt); e.textContent = t || ''; e.style.visibility = t ? 'visible' : 'hidden'; if (t && ms) tt = setTimeout(() => { e.style.visibility = 'hidden'; }, ms); };
 
 /* ---------- the modules that are not needed on the home screen ---------- */
-const MODS = { play: () => import('./play.js'), shop: () => import('./shop.js'), album: () => import('./album.js'), wardrobe: () => import('./wardrobe.js'), signin: () => import('./signin.js'), social: () => import('./social.js'), tour: () => import('./tour.js'), news: () => import('./news.js'), menus: () => import('./menus.js') };
+/** A module, and what it needs: asked for together and not one after the other. */
+const both = (...l) => Promise.all(l).then(m => m[0]);
+const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), news: () => import('./news.js'), menus: () => import('./menus.js') };
 const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table who asks find stats review', tour: 'hello gift update', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
@@ -181,12 +186,13 @@ export function go(id, ...args) {
   s.innerHTML = `<div class="in">${v.body || ''}</div>${v.title ? `<div class="slab"><b role="heading" aria-level="1" tabindex="-1">${v.title}</b><i>${v.note || ''}</i></div>` : ''}${v.acts ? buttons(v.acts) : ''}${v.back === null ? '' : `<button class="corner" aria-label="Back">${CLOSE}</button>`}`;
   s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); v.acts[i][1](b); }; });
   const b = s.querySelector(':scope>.corner'), sb = s.querySelector('.slab b'); if (b) b.onclick = v.back || (() => home());
-  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) refit(s); else show(id); roomy(s); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
+  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) refit(s, true); else show(id, false, true); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
 }
 /** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
-/** With large text the slab grows until its note fits. */
-export function roomy(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return; const over = e.scrollHeight - e.clientHeight; if (over > 1) { s.style.setProperty('--more', over + 'px'); refit(s); } }
+/** With large text the slab grows until its note fits. True when it had to. */
+function grow(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return false; const over = e.scrollHeight - e.clientHeight; if (over > 1) s.style.setProperty('--more', over + 'px'); return over > 1; }
+export const roomy = s => { if (grow(s)) refit(s); };
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
@@ -204,7 +210,7 @@ export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs =
   s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
   const p = s.querySelector('.poster'); p.setAttribute('aria-label', [big, ...[...s.querySelector('.slab').children].map(e => e.textContent), main].join('. ').replace(/([.!?])\. /g, '$1 ')); let own = false; s.onpointerdown = () => { own = true; }; // the finger that won by holding still has to lift: that is not a tap here
   const mine = f => e => { if (own || !e.detail) f(e.currentTarget); }; p.onclick = mine(go); [...s.lastElementChild.children].forEach((e, i) => { e.onclick = mine(acts[i][1]); });
-  if (cur === s) refit(s); else show('end'); roomy(s); focusOn(s.querySelector('.slab b')); return s;
+  if (cur === s) refit(s, true); else show('end', false, true); focusOn(s.querySelector('.slab b')); return s;
 }
 /** Text, and a picture when there is one ({ blob, name }). */
 export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
@@ -231,10 +237,10 @@ export const onSheet = fn => { opened.push(fn); };
 /** Rows from the bottom edge. wire maps each data-a to what it does; it gets the button. */
 export function sheet(html, wire = {}, { ink, shut: leave } = {}) {
   const s = $('#sheet'), p = $('#panel'), was = s.hidden; if (was) { from = document.activeElement; if (cur.id === 'play') { held = true; D.E?.pause(); } }
-  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 160 : 0);
+  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 100 : 0);
   const hd = p.querySelector('h2') || p.querySelector('.row'); hd.id = 'sheetT'; if (hd.tagName === 'H2') hd.tabIndex = -1; s.hidden = false; if (!was) p.scrollTop = 0;
   p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); after(() => { under(); if (hd.isConnected && !s.hidden && !p.contains(document.activeElement)) hd.focus({ preventScroll: true }); });
-  if (was) p.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' });
+  if (was) lead(p.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' }));
   if (was) after(() => opened.forEach(f => f()));
   return p;
 }

@@ -64,10 +64,14 @@ let stale = true;
 function room() { // the slab is as high as the longest note needs, so it never jumps while swiping
   const h = $('#home'); h.style.removeProperty('--more'); if (!land.matches) { const over = Math.max(...bits.map(b => b.slab.scrollHeight - b.slab.clientHeight)); if (over > 1) h.style.setProperty('--more', over + 4 + 'px'); } ui.refit(h);
 }
-function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); pEls[k].tabIndex = k === i ? 0 : -1; }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === 2) E.stockRush(); }
+// What a poster or a button opens is asked for once the poster lies still in front, or while the finger is still down, in case it isn't here yet:
+// on a slow line that is all a player waits for.
+const NEEDS = { daily: 'menus', cards: 'shop', outfits: 'wardrobe', friends: 'social' }, ask = m => { ui.lazy(m).catch(() => { }); }, early = (e, m) => m && e.addEventListener('pointerdown', () => ask(m), { passive: true });
+function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); pEls[k].tabIndex = k === i ? 0 : -1; }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === 2) E.stockRush(); clearTimeout(spot.t); spot.t = NEEDS[POSTERS[i].id] && setTimeout(() => ask(NEEDS[POSTERS[i].id]), 250); }
 { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }), look = on => pEls.forEach(e => on ? io.observe(e) : io.unobserve(e)); look(true); onShow((id, was) => { if (id === 'home' || was === 'home') look(id === 'home'); }); } // not while a board is up: it costs a little in every frame
 const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
 
+pEls.forEach((e, i) => early(e, NEEDS[POSTERS[i].id])); tabs.forEach((e, i) => early(e, NEEDS[POSTERS[i].id]));
 let busy = -1; // two quick taps open one board
 pEls.forEach((e, i) => { e.onclick = async () => { if (busy === i || pet.busy()) return; busy = i; feel('light', 1); try { await POSTERS[i].go(); } finally { if (busy === i) busy = -1; } }; });
 tabs.forEach((t, i) => { t.onclick = () => { feel('selection', 1); if (Math.abs(i - at) > 1 && !calm.matches) { ui.wipe(INK(POSTERS[at].ink), () => slide(i)); spot(i); } else slide(i, true); }; });
@@ -100,7 +104,7 @@ export const pet = (() => {
 /* ---------- the two corner buttons ---------- */
 const letter = $('#letterTab');
 async function dot() { const m = await ui.lazy('news').catch(() => null), n = m ? m.unread().length : 0; letter.classList.toggle('dot', !!n); letter.setAttribute('aria-label', n ? 'News, one unread letter' : 'News'); }
-letter.onclick = () => { feel('light', 1); go('news'); };
+early(letter, 'news'); early($('#more'), 'menus'); letter.onclick = () => { feel('light', 1); go('news'); };
 $('#more').onclick = async () => { feel('light', 1); (await ui.need('menus'))?.menu(); };
 
 /* ---------- in and out ---------- */
