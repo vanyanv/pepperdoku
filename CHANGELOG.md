@@ -4,6 +4,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 
 ## 2.0.0 (2026-12-27)
 - The whole game looks new: six posters on the home screen, one swipe apart, and every screen in the same style.
+- A new icon for home screens and browser tabs: Pepper's face on orange.
 - Four boards to pick from. The new standard one, Clear, has a pattern on every patch, thick borders and colors chosen for color-blind players.
 - Packs hold five cards now. There are seven packs, each with its own way to open it, and 172 cards.
 - 28 outfits for Pepper, from packs or for stars.
