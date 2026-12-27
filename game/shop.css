@@ -161,11 +161,14 @@
 .suits button{position:relative;background:var(--c);overflow:hidden;contain:strict}
 .suits img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
 .suits .wide img{width:50%}
-.suits em{position:absolute;left:52%;right:2px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:900;font-size:min(calc(19px*var(--tx)),4.7cqw);font-stretch:58%;line-height:1.05;color:var(--k)}
+.suits em{position:absolute;left:52%;right:2px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:900;font-size:max(15px,min(calc(19px*var(--tx)),4.7cqw));font-stretch:50%;line-height:1.05;color:var(--k)}
 .suits small{display:none}
-.suits .no img{opacity:.62}.suits .no{background:#3a3638}
+.suits .no{background:#3a3638}.suits .no::before{content:"";position:absolute;inset:0;background:#3a3638;opacity:.38;z-index:1}.suits small{z-index:1}
 .suits .own::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;background:var(--k) var(--tick) center/16px no-repeat}
 .suits button:focus-visible::after{outline:0}
-.suits.ghost{z-index:3}.suits.ghost.floor{z-index:0;display:block}
+.suits.ghost{z-index:0;will-change:transform}.suits.ghost.floor{z-index:3;display:block;background:none;overflow:hidden;padding:0;bottom:auto;will-change:opacity}.inkb{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;will-change:transform}#wardrobe .floor .pep{will-change:transform}
+@container (max-width:389px){.suits .wide img{width:46%}.suits em{left:46%;right:0}}
 @container (min-width:520px){.suits small{display:block;position:absolute;left:0;bottom:0;max-width:calc(100% - 24px);padding:3px 7px;background:var(--k);color:var(--paper);font-size:15px;font-weight:800;font-stretch:64%;white-space:nowrap}.suits .no small{max-width:100%}}
-@container (min-aspect-ratio:1/1){.suits{grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(60px,1fr)}.suits em{font-size:15px;font-stretch:50%}}
+@container (min-aspect-ratio:1/1){.suits{grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(60px,1fr)}.suits .wide img{width:40%}.suits em{font-size:15px;left:38%;right:0;font-stretch:50%}}
+@media (max-height:540px) and (min-aspect-ratio:1/1){#wardrobe .suits small{display:none}}
+@media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){#wardrobe .suits{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(56px,1fr)}#wardrobe .suits .wide img{width:32%}#wardrobe .suits em{left:29%}}

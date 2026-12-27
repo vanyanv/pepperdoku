@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## Next
+- Outfits opens on all of them at once, on one screen: what Pepper wears first, then yours, then those still to find. Tap one and it grows into the big Pepper, and All outfits leads back.
+- The grid is whole in its first frame, and while it zooms the page has nothing else to do, so it stays smooth on screens with 120 pictures a second.
+
 ## 2.3.1 (2026-12-27)
 - Boards and the win screen drop fewer frames on devices without a graphics chip.
 

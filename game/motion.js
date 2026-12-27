@@ -12,7 +12,7 @@ import { dress, ended, sheet } from './prize.js';
 import { $$, fx } from './moves.js';
 const { calm, moves } = ui;
 
-Object.assign(moves, { enter, land, hop, ended, dress, sheet, set });
+Object.assign(moves, { enter, land, hop, ended, dress, sheet, set, rest: rig.stop, wake: () => rig.mount(mine()) });
 /** On, or off with nothing left behind. */
 function set(on = !calm.matches) {
   moves.on = on; document.documentElement.classList.toggle('mx', on);

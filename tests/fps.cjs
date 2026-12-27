@@ -2,6 +2,7 @@
 // node tests/fps.cjs           prints the worst second and the longest job of every page, and fails when one is over the budgets below
 //   ONLY=home,board,packs,cards,outfits,people,levels,rest   some parts      PAGE=album    pages whose name has that in it      VIEW=phone,desk
 //   RUNS=4   how often a page may try: other programs only ever make it slower, so the first run within the budget counts      WHY=1   what the longest jobs did
+//   HZ=120   counts the places of a screen with 120 pictures a second (8.3 ms)
 //   GAME=folder   another copy of the game      LOCK=folder   for several of these at once: they measure one after the other
 // About eight minutes for everything, on a computer that does nothing else. One part takes a minute.
 //
@@ -9,13 +10,13 @@
 // one entry inside the other, so entries are joined first; adding them up counts every task double. The drawing itself is not judged:
 // there is no graphics chip here, and what moves on the compositor stays smooth meanwhile. So 60 here means "the page is never in the way".
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const GAME = path.resolve(process.env.GAME || path.join(__dirname, '../game')), RUNS = +process.env.RUNS || 4, ONLY = process.env.ONLY?.split(','), PAGE = process.env.PAGE && new RegExp(process.env.PAGE), LOCK = process.env.LOCK, SLOT = 1000 / 60, nap = ms => new Promise(r => setTimeout(r, ms));
+const GAME = path.resolve(process.env.GAME || path.join(__dirname, '../game')), RUNS = +process.env.RUNS || 4, ONLY = process.env.ONLY?.split(','), PAGE = process.env.PAGE && new RegExp(process.env.PAGE), LOCK = process.env.LOCK, HZ = +process.env.HZ || 60, SLOT = 1000 / HZ, nap = ms => new Promise(r => setTimeout(r, ms));
 // slow: how many times slower than this computer. A cheap Android phone, a laptop.
 const VIEWS = { phone: { size: [390, 844], dots: 3, touch: true, slow: 4 }, desk: { size: [1440, 900], dots: 2, touch: false, slow: 1.5 } };
 /** Pages that draw with WebGL. Without a graphics chip the page waits in "Commit" until that is drawn by hand, 70 ms at a time. That wait says nothing about a phone, so it is left out here. */
-const GL = /^(opening|five cards|outfits|living outfit|outfit card)/;
+const GL = /^(opening|five cards|outfits|outfit, zoom|living outfit|outfit card)/;
 /** [pictures in the worst second, longest job in ms]. Room for a busy moment of the computer, but not for a page that got slow. */
-const BUDGET = { phone: [46, 60], desk: [55, 35] }, OWN = {};
+const BUDGET = HZ > 60 ? { phone: [HZ - 6, 20], desk: [HZ - 3, 12] } : { phone: [46, 60], desk: [55, 35] }, OWN = {};
 
 /* ---------- a player who has everything, and a pretend server ---------- */
 const how = { perfect: 61, one: 20, more: 9 }, day = i => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), HEADS = fs.readdirSync(GAME + '/fit').filter(f => /-h\.webp$/.test(f)).map(f => f.slice(0, -7));
@@ -35,7 +36,7 @@ const PARTS = {
   board: { 'board 5x5': size(5), 'board 8x8': size(8), 'board 11x11': size(11), 'hint': [`E.play(150).then(()=>E.hint())`, 'play'], 'after a board': [`(async()=>{const s=LV[0];await E.play(0);for(let y=0;y<s.length;y++)E.guess(y*s.length+ +s[y])})()`, 'end', 3500] },
   packs: { 'all packs': go('packs'), 'one pack': go('packs', 0), 'opening': [`(async()=>{ui.go('packs',0);await nap(2500);document.querySelector('#packs .acts button').click()})()`, 'open', 5000], 'five cards': [`(async()=>{ui.go('packs',0);await nap(2500);document.querySelector('#packs .acts button').click();await nap(300);ui.goBack()})()`, 'haul', 4500], 'treats': go('treats'), 'stars': go('stars') },
   cards: { 'album': go('album'), 'cut-out card': one(`t.art==='f'&&!t.outfit`), 'deep card': one(`t.art==='d'`), 'film card': one(`t.art==='v'`), 'mega card': one(`t.kind===9`), 'outfit card': one(`t.world`) },
-  outfits: { 'outfits': go('wardrobe'), 'living outfit': [`ui.go('wardrobe',LIST.find(t=>t.kind===14).id)`, 'wardrobe'] },
+  outfits: { 'outfits': go('wardrobe'), 'outfit, zoom in': [`(async()=>{ui.go('wardrobe');await nap(700);document.querySelector('[data-o=samurai]').click()})()`, 'wardrobe'], 'outfit, zoom out': [`(async()=>{ui.go('wardrobe','samurai');await nap(1500);document.querySelector('[data-all]').click()})()`, 'wardrobe', 2500], 'living outfit': [`ui.go('wardrobe',LIST.find(t=>t.kind===14).id)`, 'wardrobe'] },
   people: { ...Object.fromEntries('table who stats asks seek review account nick guard age young email code hi gone'.split(' ').map(n => [n, go(n)])) },
   levels: { 'levels': go('levels'), 'month': go('month'), 'endless': go('endless'), 'pictures': go('pictures') },
   rest: { ...Object.fromEntries('settings privacy hidden news hello update gift'.split(' ').map(n => [n, go(n)])) },
@@ -51,10 +52,10 @@ async function measure(b, p, fn, gl) {
   const main = ev.filter(e => e.pid === pid && e.tid === tid && e.ph === 'X'), from = main.reduce((m, e) => Math.min(m, e.ts), Infinity), to = main.reduce((m, e) => Math.max(m, e.ts + (e.dur || 0)), 0), jobs = [];
   for (const e of main.filter(e => /RunTask$/.test(e.name) && e.dur > 200).sort((a, b) => a.ts - b.ts)) { const l = jobs.at(-1); if (l && e.ts < l.ts + l.dur) l.dur = Math.max(l.dur, e.ts + e.dur - l.ts); else jobs.push({ ts: e.ts, dur: e.dur }); } // a task inside a task counts once
   if (gl) for (const c of main.filter(e => e.name === 'Commit')) { const k = jobs.findIndex(j => j.ts <= c.ts && j.ts + j.dur >= c.ts + c.dur), j = jobs[k]; if (j) jobs.splice(k, 1, { ts: j.ts, dur: c.ts - j.ts }, { ts: c.ts + c.dur, dur: j.ts + j.dur - c.ts - c.dur }); } // see GL
-  const n = Math.max(60, Math.floor((to - from) / 1000 / SLOT)), busy = new Float64Array(n + 1); for (const j of jobs) { const a = (j.ts - from) / 1000, z = a + j.dur / 1000; for (let i = Math.floor(a / SLOT); i <= n && i * SLOT < z; i++) busy[i] += Math.min(z, (i + 1) * SLOT) - Math.max(a, i * SLOT); }
-  let lost = 0, most = 0; for (let i = 0; i < n; i++) { lost += busy[i] > SLOT - .7; if (i > 59) lost -= busy[i - 60] > SLOT - .7; most = Math.max(most, lost); }
+  const n = Math.max(HZ, Math.floor((to - from) / 1000 / SLOT)), busy = new Float64Array(n + 1); for (const j of jobs) { const a = (j.ts - from) / 1000, z = a + j.dur / 1000; for (let i = Math.floor(a / SLOT); i <= n && i * SLOT < z; i++) busy[i] += Math.min(z, (i + 1) * SLOT) - Math.max(a, i * SLOT); }
+  let lost = 0, most = 0; for (let i = 0; i < n; i++) { lost += busy[i] > SLOT - .7; if (i > HZ - 1) lost -= busy[i - HZ] > SLOT - .7; most = Math.max(most, lost); }
   const long = jobs.sort((a, b) => b.dur - a.dur).slice(0, 3), why = long.filter(j => j.dur > 12000).map(j => `${(j.dur / 1000).toFixed(1)} ms at ${Math.round((j.ts - from) / 1000)}: ` + main.filter(e => JOBS.test(e.name) && e.dur > 1500 && e.ts >= j.ts && e.ts + e.dur <= j.ts + j.dur).sort((a, b) => b.dur - a.dur).slice(0, 5).map(e => `${e.name} ${e.args?.data?.functionName || e.args?.data?.type || ''} ${(e.dur / 1000).toFixed(1)}`).join(' | '));
-  return { fps: 60 - most, longest: +((long[0]?.dur || 0) / 1000).toFixed(1), why };
+  return { fps: HZ - most, longest: +((long[0]?.dur || 0) / 1000).toFixed(1), why };
 }
 /** A real finger or wheel, down and back up. */
 async function scroll(p, d, touch, [x, top, bottom]) {
