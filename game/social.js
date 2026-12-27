@@ -34,10 +34,27 @@ function standing(j) { // the line in the slab
   return span === 'day' ? `You are ${place(me)} with ${clock(me.total)}.` : `You are ${place(me)} with ${some(me.points, 'point')}.${more}`;
 }
 const line = r => { const me = r.me, day = span === 'day'; return `<li class="${me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${num(r.rank)}. ${esc(r.name)}${me ? ', you' : ''}, ${day ? clock(r.total) : some(r.points, 'point')}"><i class="${r.rank > 999 ? 'far' : ''}">${num(r.rank)}</i><img src="${headOf(me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><b>${esc(r.name)}</b><em>${day ? clock(r.total) : num(r.points)}</em></button></li>`; };
+const frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
+/** Resolves when the screen has stopped sliding in, and the one under it is away. What takes the browser long waits for that. */
+const settled = async s => { const a = s.getAnimations(); if (a.length) { await Promise.all(a.map(a => a.finished.catch(() => { }))); await frames(3); } };
+// A long list is drawn in boxes of five rows, your own row outside them so it can stick to the edge. What is in sight comes at once, the other boxes stand empty at their size and are filled one every other frame, and ahead of a finger that scrolls faster than that.
+const BOX = 5, ROW = 87; let todo = [], filling = 0; // ROW: the height in social.css with its line. todo: the rows of the empty boxes, in order
+function boxes(l, few) { // few: only the first box, where nothing is sliding in that should be full already
+  todo = []; const g = []; for (const r of l) if (r.me) g.push(r); else if (g.at(-1)?.length < BOX) g.at(-1).push(r); else g.push([r]);
+  let y = 0; return g.map(x => { if (x.me) { y += ROW; return line(x); } const at = y; y += x.length * ROW; const now = at < (few && !spot ? 1 : spot + innerHeight) && y > spot - ROW; if (!now) todo.push(x); return `<div class="g" style="--n:${x.length}">${now ? x.map(line).join('') : ''}</div>`; }).join('');
+}
+async function fill(s) {
+  const my = ++filling, rest = todo, ol = s.querySelector('ol'), from = spot; if (!rest.length) return; await settled(s);
+  while (rest.length) {
+    await frames(2); if (my !== filling || !here('table')) return; const g = [...ol.querySelectorAll('.g:empty')], n = spot === from ? 1 : g.filter(e => e.offsetTop < spot + innerHeight * 2).length || 1;
+    for (const e of g.slice(0, n)) e.innerHTML = rest.shift().map(line).join('');
+  }
+  ui.names(ol); // once for all of them: it measures only the first row
+}
 const says = (n, t, extra = '') => `<li class="says">${cat(n, 50, 0)}<p>${t}</p>${extra}</li>`;
-function rows(j) {
+function rows(j, few) {
   if (!j) return ''; const l = [...j.rows]; if (j.me && !l.some(r => r.me) && signedIn()) l.push({ ...j.me, name: E.S.me.name, me: true }); // further down than the list goes
-  const alone = near() && !l.some(r => !r.me); return l.map(line).join('') + (alone ? says('box', people.me().pals ? 'None of your friends are up here yet. Tell them to get going.' : 'Just you so far. Add a friend and race them.') : !l.length ? says('yarn', people.young() ? 'Nobody is up here yet.' : span === 'day' ? 'Nobody yet. Finish today’s board and be the first.' : 'Nobody is up here yet. Be the first.') : '') + '<li class="how"><button data-how>How points work</button></li>';
+  const alone = near() && !l.some(r => !r.me); return boxes(l, few) + (alone ? says('box', people.me().pals ? 'None of your friends are up here yet. Tell them to get going.' : 'Just you so far. Add a friend and race them.') : !l.length ? says('yarn', people.young() ? 'Nobody is up here yet.' : span === 'day' ? 'Nobody yet. Finish today’s board and be the first.' : 'Nobody is up here yet. Be the first.') : '') + '<li class="how"><button data-how>How points work</button></li>';
 }
 /** when: 'best', 'day' or 'all', for a button that promises one of them. */
 VIEW.table = when => {
@@ -48,7 +65,7 @@ VIEW.table = when => {
     acts: young ? [['Play', () => home(0), 'go']] : on ? [['Add a friend', invite, 'go'], [n ? `${num(n)} asking` : 'Requests', () => go('asks')]] : [['Sign up or log in', () => join(() => go('table'), () => go('table')), 'go']],
     wire: s => {
       each(s, '[data-side]', e => { E.S.acct.near = e.dataset.side === '0'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
-      const ol = s.querySelector('ol'); ol.onscroll = () => { spot = ol.scrollTop; }; ol.scrollTop = spot; wireRows(s); if (out) asked++; else load(s);
+      const ol = s.querySelector('ol'); ol.onscroll = () => { spot = ol.scrollTop; }; ol.scrollTop = spot; wireRows(s); fill(s); if (out) asked++; else load(s);
     } };
 };
 /** Another list on the same screen. In place, because go() would ignore the next tap for a moment, and somebody who looks around taps quickly. */
@@ -57,11 +74,12 @@ function turn(s) {
   t.querySelectorAll('.seg button').forEach((b, i) => s.querySelectorAll('.seg button')[i].setAttribute('aria-pressed', b.getAttribute('aria-pressed')));
   s.querySelector('ol').replaceChildren(...t.querySelector('ol').childNodes); s.querySelector('.slab b').textContent = v.title; s.querySelector('.slab i').textContent = v.note; ui.refit(s); ui.roomy(s); v.wire(s);
 }
-function wireRows(s) { ui.names(s); each(s, '[data-n]', e => who(e.dataset.n, () => go('table'))); each(s, '[data-how]', how); }
+function wireRows(s) { s.querySelector('ol').onclick = e => { const b = e.target.closest('[data-n],[data-how]'); if (b) b.dataset.n == null ? how() : who(b.dataset.n, () => go('table')); }; }
 async function load(s) {
   const my = ++asked, k = key(), ol = s.querySelector('ol'), live = () => my === asked && here('table') && k === key(), slow = kept.has(k) ? 0 : setTimeout(() => { if (live()) ol.innerHTML = says('curl', 'Waking Pepper up…'); }, 250);
   if (people.on() && !people.known() && signedIn()) people.pals().catch(() => { }); // the link for "Add a friend", fetched ahead: phones only share right after a tap
-  try { const j = await people.standings(span, near()); clearTimeout(slow); if (!live()) return; kept.set(k, j); const at = spot; ol.innerHTML = rows(j); ol.scrollTop = at; s.querySelector('.slab i').textContent = standing(j); ui.roomy(s); wireRows(s); }
+  try { const j = await people.standings(span, near()); clearTimeout(slow); if (!live()) return; const same = kept.has(k) && JSON.stringify(kept.get(k)) === JSON.stringify(j), note = s.querySelector('.slab i'); kept.set(k, j); await settled(s); if (!live()) return; // the same list again stays as it is
+    if (!same) { const at = spot; ol.innerHTML = rows(j, true); if (at) ol.scrollTop = at; ui.names(ol); fill(s); await frames(1); if (!live()) return; } if (note.textContent !== standing(j)) { note.textContent = standing(j); ui.roomy(s); } }
   catch (e) { clearTimeout(slow); if (!live()) return; const say = e.told ? esc(e.message) : 'The leaderboard needs a connection. Everything else works without one.'; if (kept.has(k)) return toast(people.why(e), 4000); ol.innerHTML = says('box', say, '<button data-again>Try again</button>'); s.querySelector('.slab i').textContent = 'Pepper couldn’t fetch the list.'; each(s, '[data-again]', () => { ol.innerHTML = ''; s.querySelector('.slab i').textContent = standing(); load(s); }); }
 }
 const how = () => sheet(`<h2 class="ask2">How points work</h2><p>${span === 'day' ? `The fastest find of today’s board. Each wrong guess or hint adds ${E.dayKey() < DEAR ? '20 seconds' : '2 minutes, and Find Pepper 4'}. Time away from the board counts too, up to 5 minutes. A time only counts when you’re online from the first tap to the last.` : `${span === 'best' ? `Your best ${WEEK_BEST} levels this week and all your dailies. It starts fresh every Monday.` : 'Every level you have ever solved, and every daily.'} Bigger boards are worth more. Each hint or wrong guess halves a level’s points, and Find Pepper leaves a quarter. Only your first solve counts. Dailies add up to 100.`}</p>${row('n', 'Got it', '', 'go')}`, { n: closeSheet });
@@ -163,9 +181,13 @@ export async function arrive() {
 }
 
 /* ---------- looking after the leaderboard ---------- */
-VIEW.review = (page = null) => ({ ink: 'violet', cls: 'sign', title: 'Lookout', note: 'Who waits for a look, and everybody on the board.', back: () => go('account'),
-  body: `<div class="list plain cases">${page ? page.parts.map((p, i) => `<h2 class="part-h">${esc(p.title)}</h2>${p.list.length ? p.list.map((r, k) => `<div class="case ${r.odd}"><b>${esc(r.name)}</b>${[r.why, ...r.signs].filter(Boolean).map(t => `<em>${esc(t)}</em>`).join('')}<p>${esc(r.facts)}</p><div>${r.acts.map((a, n) => `<button data-at="${i} ${k} ${n}">${esc(a.text)}</button>`).join('')}</div></div>`).join('') : `<p class="fine">${esc(p.none)}</p>`}`).join('') : '<p class="fine first" role="status">Fetching the list…</p>'}</div>`,
+/** far: how many pieces to draw at once. The rest follows, a few every other frame. */
+VIEW.review = (page = null, far = Math.ceil(innerHeight / 120)) => {
+  const all = page ? page.parts.flatMap((p, i) => [`<h2 class="part-h">${esc(p.title)}</h2>`, ...p.list.length ? p.list.map((r, k) => `<div class="case ${r.odd}"><b>${esc(r.name)}</b>${[r.why, ...r.signs].filter(Boolean).map(t => `<em>${esc(t)}</em>`).join('')}<p>${esc(r.facts)}</p><div>${r.acts.map((a, n) => `<button data-at="${i} ${k} ${n}">${esc(a.text)}</button>`).join('')}</div></div>`) : [`<p class="fine">${esc(p.none)}</p>`]]) : ['<p class="fine first" role="status">Fetching the list…</p>'];
+  return { ink: 'violet', cls: 'sign', title: 'Lookout', note: 'Who waits for a look, and everybody on the board.', back: () => go('account'), body: `<div class="list plain cases">${all.splice(0, far).join('')}</div>`,
   wire: s => {
-    if (!page) return void people.review().then(j => { if (here('review')) go('review', j); }, e => { if (here('review')) s.querySelector('.fine').textContent = people.why(e); });
-    each(s, '[data-at]', b => { const [i, k, n] = b.dataset.at.split(' '), a = page.parts[i].list[k].acts[n]; if (a.twice && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to do it'; b.classList.add('sure'); return; } const y = s.querySelector('.list').scrollTop; press(b, async () => { const j = await people.judge(a); if (here('review')) go('review', j).querySelector('.list').scrollTop = y; }); });
-  } });
+    if (!page) return void people.review().then(async j => { await settled(s); if (here('review')) go('review', j); }, e => { if (here('review')) s.querySelector('.fine').textContent = people.why(e); });
+    const list = s.querySelector('.list'), more = async () => { while (await frames(2), all.length && list.isConnected && here('review')) list.insertAdjacentHTML('beforeend', all.splice(0, 3).join('')); }; more();
+    list.onclick = e => { const b = e.target.closest('[data-at]'); if (!b) return; const [i, k, n] = b.dataset.at.split(' '), a = page.parts[i].list[k].acts[n]; if (a.twice && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to do it'; b.classList.add('sure'); return; } const y = list.scrollTop; press(b, async () => { const j = await people.judge(a); if (here('review')) go('review', j, [...list.children].filter(c => c.offsetTop < y + innerHeight).length).querySelector('.list').scrollTop = y; }); };
+  } };
+};
