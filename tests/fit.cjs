@@ -20,7 +20,7 @@ const GAME_ROUTES = {
   win: 'E.play(0).then(async () => { const s = await solution(); for (let y = 0; y < s.length; y++) E.guess(y * s.length + +s[y]); await wait(2600); })',
   lose: 'E.play(1).then(async () => { const s = await solution(), n = s.length; for (let y = 0, k = 0; y < n && k < 3; y++) { E.guess(y * n + (+s[y] + 1) % n); k++; await wait(750); } await wait(1500); })',
   menu: 'ui.home(0); document.querySelector("#more").click()',
-  ...Object.fromEntries('packs treats stars album wardrobe table stats month levels endless pictures settings privacy hidden news update hello age young email code nick hi account who gone guard asks gift review'.split(' ').map(v => [v, `ui.go("${v}")`])),
+  ...Object.fromEntries('packs treats stars album wardrobe table stats month levels endless pictures settings privacy hidden news update duel hello age young email code nick hi account who gone guard asks gift review'.split(' ').map(v => [v, `ui.go("${v}")`])),
   stranger: 'people.book("WWWWWWWWWWWWWW").then(j => ui.go("who", { ...j, name: "WWWWWWWWWWWWWW" }))',
   card: 'ui.go("one", cards.LIST?.[0]?.id ?? "angel")', locked: 'ui.go("one", "dragon")', odds: 'Promise.resolve(ui.go("packs", 0)).then(async () => { await wait(300); [...document.querySelectorAll("#packs .acts button")].find(b => /odds/i.test(b.textContent)).click(); })',
 };
