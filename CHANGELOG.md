@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.2.2 (2026-12-27)
+- A new outfit shows, and moves, right after the tap. The album, levels and calendar open more smoothly, cards and packs sooner.
+- The Hint button works again after leaving a board with a hint open.
+
 ## 2.2.1 (2026-12-27)
 - Smoother on slow phones: the packs, opening one, treats, stars, a single card, outfits that move, and the leaderboard.
 - An opening lowers its sharpness when a phone can't keep up, and gets it back once it can.

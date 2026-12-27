@@ -6,7 +6,7 @@ import { cellOf, nextTurn, turned } from './turn.js';
 import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 
-const VERSION = '2.2.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.2.2'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
