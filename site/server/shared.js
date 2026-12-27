@@ -1,5 +1,5 @@
 // Pieces both server functions use.
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 
 export const DAY = 864e5, MINUTE = 60000;
 export const hash = t => createHash('sha256').update(t).digest('hex');
@@ -32,13 +32,26 @@ export function network(ip, parts = 4) { // one home can hold endless IPv6 addre
   if (!ip.includes(':')) return ip; const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip); if (v4) return v4[1];
   const [a, b] = ip.toLowerCase().split('::').map(s => s ? s.split(':') : []); return [...a, ...(b ? Array(Math.max(0, 8 - a.length - b.length)).fill('0') : []), ...(b || [])].slice(0, parts).map(x => x.replace(/^0+(?=.)/, '')).join(':');
 }
-export const limiter = ({ sql, salt, now }) => async (req, what, span, most, { why = 'Too many tries. Please wait a little.', by = 1, at = now(), parts } = {}) => { // at: for a count that is given back later, so both land on the same day
+export const limiter = ({ sql, salt, now }) => { const full = new Map(); return async (req, what, span, most, { why = 'Too many tries. Please wait a little.', by = 1, at = now(), parts } = {}) => { // at: for a count that is given back later, so both land on the same day. full: the counts that are known to be used up, so asking on doesn't reach the database
   const ip = req ? network((req.headers.get('x-forwarded-for') || '').split(',')[0].trim(), parts) : '', slot = Math.floor(at / span), k = hash(`${salt}:${Math.floor(at / DAY)}:${what}:${ip}`).slice(0, 32);
+  if (by === 1 && full.get(k) === slot) throw new Refuse(why, 429);
   const [r] = await sql`insert into hits (k, slot, c, at) values (${k}, ${slot}, ${by}::int, ${new Date(now()).toISOString()}::timestamptz) on conflict (k) do update set c = case when hits.slot = excluded.slot then hits.c + ${by}::int else ${by}::int end, slot = excluded.slot, at = excluded.at returning c`;
-  if (r.c > most) throw new Refuse(why, 429);
+  if (r.c > most) { if (by === 1) { if (full.size > 5000) full.clear(); full.set(k, slot); } else full.delete(k); throw new Refuse(why, 429); }
   if (Math.random() < .01) await sql`delete from hits where at < ${new Date(now() - 3 * DAY).toISOString()}::timestamptz`;
-  return r.c;
-};
+  if (by < 0) full.delete(k); return r.c;
+}; };
+/** Runs something for one player at a time. Whoever comes meanwhile waits a moment, and then hears that the server is busy, which every copy of the game tries again later. */
+export async function alone({ sql, salt, now }, what, fn) {
+  const k = hash(`${salt}:alone:${what}`).slice(0, 32), mine = randomInt(1, 2 ** 47), stamp = t => new Date(t).toISOString();
+  for (let tries = 0; tries < 12; tries++) {
+    const got = await sql`insert into hits (k, slot, c, at) values (${k}, ${mine}, 1, ${stamp(now())}::timestamptz) on conflict (k) do update set slot = excluded.slot, at = excluded.at where hits.at < ${stamp(now() - 20000)}::timestamptz returning 1 as ok`;
+    if (got.length) try { return await fn(); } finally { await sql`delete from hits where k = ${k} and slot = ${mine}`; }
+    await new Promise(r => setTimeout(r, 100 + Math.random() * 150));
+  }
+  throw new Refuse('busy', 503);
+}
+/** How one player is known to another besides the nickname, which can change. Everybody gets another one for the same player, so it tells nothing to anybody else. */
+export const pairId = (salt, me, you) => hash(`${salt}:pair:${me}:${you}`).slice(0, 12);
 // The overall score: every level counts once, at its first solve, and each daily adds a smaller bonus.
 export const tally = (sql, pid) => sql`
   update players p set points = coalesce(v.points, 0) + coalesce(d.points, 0), levels = coalesce(v.n, 0)
@@ -51,22 +64,37 @@ export const solvedHow = async (sql, pid) => (await sql`
 export const DEALT = '2026-12-26';
 /** From this day on a level earns points only if the server saw it being opened. build.mjs tells the game. */
 export const WATCHED = '2026-12-29';
-/** Sign-in codes a day: new players and those with an account, on the website and in the app. Each has its own share, and all of them fit under the 100 mails a day that Resend sends for free. */
-export const MAILS = { web: 50, webKnown: 30, app: 10, appKnown: 8, all: 98 };
+/** Sign-in codes a day: new players and those with an account, on the website and in the app. On the website each has its own share. The app, and browsers that fail the bot check (inside the website's shares), have one for both, so what is left of it tells nobody who has an account. All of them fit under the 100 mails a day that Resend sends for free. */
+export const MAILS = { web: 50, webKnown: 30, app: 18, unsure: 20, all: 98, again: 10 }; // again: how many of these can be codes for a mailbox that already had three that day
 /** One mailbox can be written in many ways. Only for counting: an account always keeps the address as it was typed. */
 export const inbox = email => { const at = email.lastIndexOf('@'), host = email.slice(at + 1).normalize('NFKC').replace(/\.$/, ''), g = /^(gmail|googlemail)\.com$/.test(host), who = email.slice(0, at).replace(/(.)\+.*$/, '$1'); return `${g ? who.replaceAll('.', '') : who}@${g ? 'gmail.com' : host}`; };
 /** A mark that an address already had its go at a day's puzzle, kept three days so deleting an account isn't a second go. */
 export const goneKey = (salt, email, day) => hash(`${salt}:gone:${inbox(email)}:${day}`).slice(0, 32);
-// Names that look the same are the same: case, accents, spacing, 0/o, 1/l/i and Cyrillic or Greek twins.
-const TWINS = Object.fromEntries([...'авеёкмнорстухіјѕԁԛԝαβεικμνορτυχ01iɑı|'].map((c, i) => [c, [...'abeekmhopctyxljsdqwabelkmvoptyxollall'][i]]));
+/** A mark that lasts a year, made from an email address, for what must not end with a new account: somebody's no, and a nickname taken away. what: the player who said no, or the nickname as lookOf writes it. */
+export const lasting = (salt, email, kind, what) => hash(`${salt}:${kind}:${inbox(email)}:${what}`).slice(0, 32);
+/** Writes down marks that last. */
+export const mark = (sql, now, keys) => sql`insert into hits (k, slot, c, at) select value, 0, 1, ${new Date(now + 365 * DAY).toISOString()}::timestamptz from jsonb_array_elements_text(${JSON.stringify([...new Set(keys)])}::jsonb) on conflict (k) do update set at = excluded.at`;
+// Names that look the same are the same: case, accents, spacing, 0/o, 1/l/i and Cyrillic, Greek or Armenian twins.
+const TWINS = Object.fromEntries([...'авеёкмнорстухіјѕԁԛԝαβεικμνορτυχ01iɑı|օսոհզցյøɵđɗɖħłƚŧƭƙƈƀɓƃɠɲƞƥƿƴƶʋɔɩɨɛǝəɯ'].map((c, i) => [c, [...'abeekmhopctyxljsdqwabelkmvoptyxollallounhqgjoodddhllttkcbbbgnnppyzvolleeem'][i]]));
 export const lookOf = s => [...s.normalize('NFKD').toLowerCase().replace(/[\p{M} _.'-]/gu, '')].map(c => TWINS[c] || c).join('');
-const RESERVED = new Set(['admin', 'administrator', 'moderator', 'mod', 'official', 'staff', 'support', 'system', 'pepperdoku'].map(lookOf));
+const RESERVED = new Set(['mod', 'official', 'staff', 'system'].map(lookOf)), NEVER = ['admin', 'moderator', 'support', 'pepperdoku', 'hitler'].map(lookOf), FINE = new RegExp(['badminton', 'supporter'].map(lookOf).join('|'), 'g'); // the first as a whole name, the others also inside one. FINE: words that hold one and mean no harm
+// Every letter of a name comes from one alphabet, so nobody can write another player's name with look-alikes. Japanese and Korean are written with more than one. The signs that go with a letter, as in Hindi or Thai, belong to its alphabet.
+const plain = 'Cyrillic Greek Armenian Hebrew Arabic Devanagari Bengali Gurmukhi Gujarati Tamil Telugu Kannada Malayalam Sinhala Thai Lao Myanmar Khmer Georgian Ethiopic'.split(' ').map(s => new RegExp(`^\\p{Script=${s}}$`, 'u'));
+const ALPHABETS = [/^(?![\u01c0-\u01c3])[a-z\u00aa\u00ba\u00c0-\u024f\u1e00-\u1eff]$/iu, ...plain, /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]$/u, /^[\p{Script=Hangul}\p{Script=Han}]$/u];
+/** Players by nickname, however it is written. looked: the name that `look` was worked out from. Names that are new or were written elsewhere are worked out first. */
+export async function called(sql, name) {
+  for (let more = true; more;) {
+    const l = await sql`select pid, name from players where name is not null and looked is distinct from name limit 1000`; more = l.length === 1000;
+    if (l.length) await sql`update players p set look = x.look, looked = x.name from jsonb_to_recordset(${JSON.stringify(l.map(p => ({ ...p, look: lookOf(p.name) })))}::jsonb) as x(pid text, name text, look text) where p.pid = x.pid and p.name = x.name`;
+  }
+  return sql`select p.pid, p.name from players p join accounts a on a.pid = p.pid where p.look = ${lookOf(name)} and p.looked = p.name`;
+}
 export function nickname(t, rude) {
   const s = String(t ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
-  if ([...s].length < 2 || [...s].length > 14 || !/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(s)) throw new Refuse('Use 2 to 14 letters or numbers.');
+  if ([...s].length < 2 || [...s].length > 14 || !/^[\p{L}0-9][\p{L}\p{M}0-9 _.'-]*$/u.test(s) || /(^|[^\p{L}\p{M}])\p{M}|\p{M}{3}/u.test(s)) throw new Refuse('Use 2 to 14 letters or numbers.');
   if (/[\p{Default_Ignorable_Code_Point}]/u.test(s)) throw new Refuse('Use 2 to 14 letters or numbers.');
   const bare = s.replace(/[ _.'-]/g, ''), spelled = /(^|[ _.'-])[\p{L}\p{N}]([ _.'-]+[\p{L}\p{N}]){2,}($|[ _.'-])/u.test(s); // "a b c" is read as one word
-  if (rude(s) || (spelled && rude(bare)) || RESERVED.has(lookOf(s))) throw new Refuse('Please pick a different name.');
-  if (['Latin', 'Cyrillic', 'Greek'].filter(k => new RegExp(`\\p{Script=${k}}`, 'u').test(s)).length > 1) throw new Refuse('Please use one alphabet.'); // look-alike letters copy someone else's name
+  if (rude(s) || (spelled && rude(bare)) || RESERVED.has(lookOf(s)) || NEVER.some(w => lookOf(s).replace(FINE, '').includes(w))) throw new Refuse('Please pick a different name.');
+  const letters = s.match(/[\p{L}\p{M}]/gu) || []; if (!ALPHABETS.some(a => letters.every(c => a.test(c)))) throw new Refuse('Please use one alphabet.'); // look-alike letters copy someone else's name
   return s;
 }

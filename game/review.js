@@ -8,7 +8,7 @@ const num = n => (n || 0).toLocaleString('en-US'), many = (n, w) => `${num(n)} $
 /** review() and judge(act) both answer { at, parts: [{ title, none, list: [{ name, odd, why, signs, facts, acts }] }] }.
  *  odd: '' or 'odd' or 'off', for how it looks. none: what to say when the list is empty. acts: [{ text, act, id, day, twice }], any of them goes to judge(). twice: takes something away, so ask once more. */
 export function createReview({ board, twice }) {
-  const card = (r, odd, facts, acts, signs = []) => ({ name: r.name || 'No nickname', odd: !odd ? '' : odd === 'hidden' ? 'off' : 'odd', why: odd ? WHY[odd] || odd : '', signs: signs.map(s => SIGN[s.why]?.(s) || s.why), facts, acts: acts.filter(Boolean).map(([text, act, day]) => ({ text, act, id: r.id, ...(day && { day }), twice: act === 'hide' || act === 'name' })) });
+  const card = (r, odd, facts, acts, signs = []) => ({ name: r.name || 'No nickname', odd: !odd ? '' : odd === 'hidden' ? 'off' : 'odd', why: odd ? WHY[odd] || odd : '', signs: signs.map(s => SIGN[s.why]?.(s) || s.why), facts, acts: acts.filter(Boolean).map(([text, act, day]) => ({ text, act, id: r.id, ...(day ? { day } : act === 'name' && { name: r.name || '' }), twice: act === 'hide' || act === 'name' })) });
   const player = p => card(p, p.odd, `${many(p.points, 'point')}, ${many(p.levels, 'level')}${p.today ? `, ${num(p.today)} in the last day` : ''}.${p.typical ? ` Usually ${clock(p.typical)} a level, boards up to ${p.size} by ${p.size}.` : ''}${p.signs?.length || p.read == null ? '' : p.more ? ` Too early to say how they play: ${many(p.more, 'more board')} to go.` : ` No signs of copied answers in ${many(p.read, 'board')}.`}`,
     [(p.odd || p.signs?.length) && [p.odd === 'hidden' ? 'Put back' : 'Looks fine', 'ok'], p.odd !== 'hidden' && ['Take off the board', 'hide'], p.name && ['Remove nickname', 'name']], p.signs);
   const time = t => { const slips = t.misses + t.hints + t.finds; return card(t, t.odd, `Daily of ${new Date(t.day + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}: ${clock(t.ms)}, ${slips ? `${num(slips)} slips or hints` : 'no slips'}.`, [[t.odd === 'hidden' ? 'Put back' : 'Looks fine', 'ok', t.day], t.odd !== 'hidden' && ['Take off the board', 'hide', t.day]]); };
@@ -23,6 +23,6 @@ export function createReview({ board, twice }) {
   const page = j => { seen = j.at; return sorted(j); };
   return {
     review: async () => page(await board({ do: 'review' })),
-    judge: twice('judge', async ({ id, act, day }) => { const go = line.then(() => board({ do: 'judge', id, act, seen, ...(day && { day }) })).then(page); line = go.catch(() => { }); return go; }),
+    judge: twice('judge', async ({ id, act, day, name }) => { const go = line.then(() => board({ do: 'judge', id, act, seen, ...(day && { day }), ...(name && { name }) })).then(page); line = go.catch(() => { }); return go; }),
   };
 }

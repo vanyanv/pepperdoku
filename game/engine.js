@@ -29,8 +29,8 @@ const fresh = () => ({
   seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
   set: { sound: true, music: false, buzz: true, fill: false, prints: false, bold: false, look: 'd', large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
-  naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [],
-  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} },
+  naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
+  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [] },
 });
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => {
@@ -64,16 +64,18 @@ function adopt(why) {
   const had = !!G; clearTimeout(saveT); drop(); load(); emit('adopt', { why: why ? 'late' : 'tab', had });
   if (why || had) toast(why || 'PepperDoku was used in another tab, so this one caught up.', 4500);
 }
-/** Signed out, or the account is gone. Open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try. */
-function reset(who) {
-  quit(); const { seen, age, join, set, blocked, cur, parked, held, wins } = S; S = fresh();
-  Object.assign(S, { seen, age, join: { ...join, lvl: true }, set, blocked, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); emit('adopt', { why: 'reset', had: false });
+/** Signed out, or the account is gone. Open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try. more: progress that the account doesn't have yet, which waits, too. */
+function reset(who, more) {
+  quit(); const { seen, age, join, set, blocked, shut, hid, cur, parked, held, wins, left } = S; S = fresh(); if (who && more) { left[who] = more; const all = Object.keys(left); if (all.length > 5) delete left[all[0]]; }
+  Object.assign(S, { seen, age, left, join: { ...join, lvl: true }, set, hid: who && blocked.length ? { ...hid, [who]: { blocked, shut } } : hid, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); emit('adopt', { why: 'reset', had: false });
 }
-function unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } if (S.held[who]) { S.wins = { ...S.wins, ...S.held[who] }; delete S.held[who]; } }
+function unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } if (S.held[who]) { S.wins = { ...S.wins, ...S.held[who] }; delete S.held[who]; }
+  const h = S.hid[who]; if (h) { if (Array.isArray(h.blocked)) S.blocked = [...new Set([...S.blocked, ...h.blocked.filter(n => typeof n === 'string')])].slice(-500); S.shut = { ...S.shut, ...h.shut }; delete S.hid[who]; }
+  const more = S.left[who]; delete S.left[who]; return more; }
 /** Erasing is not a second go at today's puzzle, or a refill. */
 function erase() {
-  quit(); const { seen, age, join, set, hints, finds, daily, late, cur, me, post, blocked } = S, k = dayKey(); people.forget?.(); S = fresh();
-  Object.assign(S, { seen, age, join, set, blocked, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) });
+  quit(); const { seen, age, join, set, hints, finds, daily, late, cur, me, post, blocked, shut, hid, left } = S, k = dayKey(); people.forget?.(); S = fresh();
+  Object.assign(S, { seen, age, join, set, blocked, shut, hid, left, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) });
   if (daily[k]) S.daily[k] = daily[k]; if (late[k]) S.late[k] = late[k]; if (cur.d?.id === k) S.cur.d = cur.d; if (cur['l' + k]) S.cur['l' + k] = cur['l' + k]; saveNow(); emit('adopt', { why: 'erase', had: false });
 }
 

@@ -45,3 +45,12 @@ create index if not exists reports_by on reports (by);
 alter table players add column if not exists barred jsonb not null default '[]'; -- nicknames taken away from this player, as lookOf writes them
 -- Five-card packs. jar: { was, from }, the treats an account had when it first met them and that day. Nothing before that day is counted again.
 alter table players add column if not exists jar jsonb;
+-- opened: the player's chests or packs have been opened, so what they are made from stays for good. kept: so many batches of packs come from before signing up, the later ones have their own secret. snow: how many steps the pack log had at most while Christmas packs were sold.
+alter table players add column if not exists opened boolean not null default false, add column if not exists kept int, add column if not exists snow int not null default 0;
+update players p set opened = true from accounts a where a.pid = p.pid and not p.opened and (coalesce(a.save->'cards'->>'log', '') <> '' or coalesce(a.save->'packs'->>'log', '') <> '');
+-- look: the nickname as lookOf writes it, to find a player by. looked: the nickname it was worked out from.
+alter table players add column if not exists look text, add column if not exists looked text;
+create index if not exists players_look on players (look);
+create index if not exists players_name on players (name);
+-- shown: what others see of a player's cards and outfit, worked out when the game is saved, so nobody else's page needs the saved game.
+alter table accounts add column if not exists shown jsonb;

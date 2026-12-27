@@ -41,10 +41,11 @@ export const open = (s, list, id, free) => act(s, list, openStep(id, free));
 export const filled = s => !!s.packs.seed || packsIn(s.packs.log) < BATCH * (s.packs.keys ? s.packs.keys.split(' ').length : 0);
 /** A game without a server makes its own seed. */
 export const alone = s => { s.packs.seed ||= newSeed(); s.packs.free = 0; };
-/** What the server answered to { do: 'packs' }. It knows best which seeds, free packs and old treats are the player's. */
+/** What the server answered to { do: 'packs' }. It knows best which seeds, free packs and old treats are the player's. Answers false when it is no use, and 'anew' when the packs opened here were from somebody else's seeds, so they can't stay. */
 export function dealt(s, j) {
   if (!Array.isArray(j?.keys) || !j.keys.length || !j.keys.every(k => typeof k === 'string' && /^[0-9a-f]{16}$/.test(k))) return false;
-  s.packs.seed = ''; s.packs.keys = j.keys.join(' '); s.packs.free = Number.isInteger(j.free) ? Math.max(0, Math.min(FREE, j.free)) : 0; if (Number.isFinite(j.was) && j.was >= 0) s.jar.was = Math.floor(j.was); return true;
+  const keys = j.keys.join(' '), had = s.packs.keys; const anew = !!had && !!s.packs.log && first(had) !== first(keys); if (anew) s.packs.log = ''; // a guest's packs, and an account with packs of its own
+  s.packs.seed = ''; s.packs.keys = had.startsWith(keys) ? had : keys; /* seeds that packs were opened with never go away */ s.packs.free = Number.isInteger(j.free) ? Math.max(0, Math.min(FREE, j.free)) : 0; if (Number.isFinite(j.was) && j.was >= 0) s.jar.was = Math.floor(j.was); return anew ? 'anew' : true;
 }
 
 /* ---------- the account ---------- */

@@ -103,6 +103,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .line{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:64px;padding:8px 16px;font-weight:850;font-size:calc(19px*var(--tx));line-height:1.15;font-stretch:88%;border-bottom:3px solid var(--k)}
 .line>span:first-child{min-width:0;overflow-wrap:break-word}
 .line small{font-size:calc(15px*var(--tx));font-weight:700;text-align:right;min-width:min-content;overflow-wrap:break-word;line-height:1.25}
+.line small.addr{min-width:0;overflow-wrap:anywhere}
 .line>b{font-size:34px;font-weight:900;flex:none}
 button.line:active,a.line:active{background:var(--marigold)}
 .line .sw{border-color:var(--k)}

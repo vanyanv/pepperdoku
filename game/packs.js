@@ -15,7 +15,7 @@ export const KIND = ['Regular', 'Rare', 'Super rare', 'Full art', 'Legendary', '
 export const MAKING = { 0: 15, 1: 60, 2: 100, 3: 120, 4: 225, 5: 400, 8: 500 };
 /** Stars to choose one, by kind. */
 export const STARS = { 6: 100, 9: 300, 10: 30, 11: 50, 12: 75, 13: 100, 14: 150, 15: 250 };
-/** Treats a repeat gives back, by kind. */
+/** Treats a repeat gives back, by kind. All of a pack together never give back more than it cost. */
 export const REPEAT = [1, 3, 8, 8, 20, 30, 60, 0, 40, 60, 15, 20, 30, 40, 50, 60];
 
 /* ---------- what a day pays ---------- */
@@ -70,7 +70,7 @@ function share(list, k) {
   const P = PACKS[k], shelf = shelves(list)[k], has = SHARE.map((w, i) => shelf[10 + i].length ? w : 0), all = has.reduce((a, b) => a + b, 0);
   return P.slots.map(slot => { const o = KIND.map((_, r) => shelf[r].length ? slot[r] || 0 : 0); if (all) has.forEach((w, i) => { o[10 + i] = (slot.outfit || 0) * w / all; }); o[P.low] = 0; o[P.low] = 1 - o.reduce((a, b) => a + b, 0); return o; });
 }
-const empty = (had = []) => ({ own: Object.fromEntries([...had].map(id => [id, 1])), spent: 0, back: 0, stars: 0, free: 0, packs: 0, dry: PACKS.map(() => 0) });
+const empty = (had = []) => ({ own: Object.fromEntries([...had].map(id => [id, 1])), spent: 0, back: 0, stars: 0, free: 0, packs: 0, steps: 0, dry: PACKS.map(() => 0) });
 /** What the next pack holds: five things, the most special last. Only regulars may come twice while others of their kind are missing. */
 function deal(list, b, seed, k) {
   const P = PACKS[k], shelf = shelves(list)[k], roll = dice(`${seed}:pack:${b.packs}`), mine = new Set();
@@ -90,16 +90,17 @@ export const makingStep = (list, t) => '+' + place(list, t), starStep = (list, t
  * Takes one step on top of a collection, in place, and tells what came of it, or null when it can't be.
  * C: { list, seed, from, keys, most, free }. The seeds are as in cards.js. most: the treats there are to spend. free: the free packs.
  */
-export function step(b, C, s) {
+export function step(b, C, s, blank) {
   const jar = C.most - b.spent + b.back;
   if (s.length === 3) {
     const t = C.list[parseInt(s.slice(1), 36)], price = t && (s[0] === '+' ? MAKING : STARS)[t.kind]; if (!price || b.own[t.id] || (s[0] === '+' ? jar : b.stars) < price) return null;
-    if (s[0] === '+') b.spent += price; else b.stars -= price; b.own[t.id] = 1; return { made: t };
+    if (s[0] === '+') b.spent += price; else b.stars -= price; b.own[t.id] = 1; b.steps++; return { made: t };
   }
   const k = s.toLowerCase().charCodeAt(0) - 97, P = PACKS[k], free = s < 'a'; if (!P || !shelves(C.list)[k][P.low].length || (free ? P.price > 15 || b.free >= C.free : jar < P.price)) return null;
   const seed = seedFor(C, b.packs); if (!seed) return null;
-  const got = deal(C.list, b, seed, k).map(t => { const fresh = !b.own[t.id], back = fresh ? 0 : REPEAT[t.kind]; b.own[t.id] = (b.own[t.id] || 0) + 1; b.back += back; return { item: t, fresh, back }; });
-  if (free) b.free++; else b.spent += P.price; b.stars += P.stars; b.packs++; b.dry[k] = got.some(g => g.item.kind === 4) ? 0 : b.dry[k] + 1; return { got };
+  let left = P.price; // repeats give back what the pack cost at most, or a script could live off them
+  const got = deal(C.list, b, seed, k).map(t => { if (blank) return { item: t, fresh: false, back: 0 }; const fresh = !b.own[t.id], back = fresh ? 0 : Math.min(REPEAT[t.kind], left); left -= back; b.own[t.id] = (b.own[t.id] || 0) + 1; b.back += back; return { item: t, fresh, back }; });
+  if (free) b.free++; else b.spent += P.price; b.stars += P.stars; b.packs++; b.steps++; b.dry[k] = got.some(g => g.item.kind === 4) ? 0 : b.dry[k] + 1; return { got };
 }
-/** The whole collection from its log. had: the ids of cards from the old chests, which count as found. It ends at the first step that can't be. */
-export function collection({ list, seed, from = -1, keys = '', log, most = Infinity, free = 0, had }) { const b = empty(had), C = { list, seed, from, keys, most, free }; for (const s of packSteps(log)) if (!step(b, C, s)) break; return b; }
+/** The whole collection from its log. had: the ids of cards from the old chests, which count as found. blank: tells for a step and its place whether nothing comes of it. It ends at the first step that can't be. */
+export function collection({ list, seed, from = -1, keys = '', log, most = Infinity, free = 0, had, blank = () => false }) { const b = empty(had), C = { list, seed, from, keys, most, free }; let i = 0; for (const s of packSteps(log)) if (!step(b, C, s, blank(s, i++))) break; return b; }

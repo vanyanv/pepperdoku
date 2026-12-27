@@ -24,6 +24,15 @@ function createPeople() {
   const toast = (text, ms) => E.emit('toast', { text, ms });
   let full = () => { const b = bookOf(S().cards); return earned(S()) + b.back - b.spent >= PRICE; }; // treats enough for a pack?
   const g = { get state() { return S(); }, labels: () => E.emit('people'), full: () => full(), unpark: who => E.unpark(who) };
+  const ids = new Map(); /* the server's word for the players in the lists. It stays the same when they take another nickname */
+  /** list: [name, id] of everybody in a list that just came. Whoever is hidden stays hidden, also with a new nickname, and also when two of them have swapped theirs. */
+  function know(list) {
+    const s = S(), H = s.shut ??= {}, off = new Set(), now = []; list = list.filter(([name, id]) => typeof id === 'string' && id && typeof name === 'string');
+    for (const [name, id] of list) { ids.set(name, id); if (H[id] && H[id] !== name) { off.add(H[id]); H[id] = name; now.push(name); } }
+    if (now.length) { const on = new Set(Object.values(H)); s.blocked = [...new Set([...s.blocked.filter(n => !off.has(n) || on.has(n)), ...now])]; }
+    const known = new Set(Object.values(H)); let more = false; for (const [name, id] of list) if (s.blocked.includes(name) && !known.has(name)) { H[id] = name; more = true; } // hidden before the server had a word for them
+    if (now.length || more) save(); for (const name of now) pals.shun(name);
+  }
   let era = 0; const mark = () => `${era} ${on()} ${S().acct.email}`; // changes whenever somebody signs in or out, also in another tab, so an answer that was on its way for the one before is not taken for the next
 
   /* ---------- telling the screens ---------- */
@@ -69,7 +78,7 @@ function createPeople() {
   async function mailCode(email) { const slow = new Promise(r => setTimeout(r, 5000)), h = HUMAN && await Promise.race([(async () => (await human())?.ticket())().catch(() => { }), slow]); return account({ do: 'code', email, over13: S().age.ok }, h || undefined); }
   let aged = false; const old = () => { if (!aged) { aged = true; toast('There’s a newer PepperDoku in the App Store. Until you update, you can play on and your progress stays right here.', 8000); } }; // once a visit is enough
   const why = e => e?.told && e.message || ONLINE;
-  function lapsed() { era++; boss = false; S().acct.on = false; if (native.app) native.keep(null); saveNow(); show(); toast(GONE, 4500); E.emit('lapsed'); }
+  function lapsed() { era++; ids.clear(); boss = false; S().acct.on = false; if (native.app) native.keep(null); saveNow(); show(); toast(GONE, 4500); E.emit('lapsed'); }
 
   /* ---------- the daily time ---------- */
   // From the day in "pd-dealt" on, the server deals the daily and hears every guess as it is made. The board never waits for an answer.
@@ -141,8 +150,9 @@ function createPeople() {
   // Five-card packs: seeds for the next ones, the free packs, and the treats brought along. Asked again until the account's saved game is there.
   let dealing = null, dealtFor = '';
   const packs = () => dealing ??= (async () => {
-    if (!API || !S().jar?.on) return; const s = S(), who = s.acct.email, log = s.packs.log, j = await board({ do: 'packs', log }); if (S() !== s || s.acct.email !== who || !purse.dealt(s, j)) return;
-    if (j.ready) dealtFor = who + '|' + Math.floor(packsIn(log) / BATCH); saveNow(); g.labels(); if (on()) changed();
+    if (!API || !S().jar?.on) return; const s = S(), who = s.acct.email, log = s.packs.log, j = await board({ do: 'packs', log }); if (S() !== s || s.acct.email !== who) return; const was = JSON.stringify([s.packs, s.jar.was]), done = purse.dealt(s, j); if (!done) return;
+    if (done === 'anew') toast('You had opened packs in two places, so one set stayed. The treats spent on the other are back in your jar.', 6000);
+    if (j.ready) dealtFor = who + '|' + Math.floor(packsIn(log) / BATCH); if (JSON.stringify([s.packs, s.jar.was]) === was) return; saveNow(); g.labels(); if (on()) changed(); // only something new is worth saving, or asking and saving would go round and round
   })().catch(() => { }).finally(() => { dealing = null; });
   const repack = () => { const s = S(); if (API && s.jar?.on && navigator.onLine && (!purse.filled(s) || dealtFor !== s.acct.email + '|' + Math.floor(packsIn(s.packs.log) / BATCH))) packs(); };
   let syncing = null, soon = 0;
@@ -156,7 +166,7 @@ function createPeople() {
   const changed = (wait = 1200) => { refill(); repack(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   let boss = false; // may this account look after the leaderboard? Asked anew on every visit
-  function take(j) { const A = S().acct; boss = !!j.boss; g.unpark(tagOf(j.email)); Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  function take(j) { const A = S().acct; boss = !!j.boss; const left = g.unpark(tagOf(j.email)); if (left) { absorb(left); if (S().packs.log && !S().packs.keys && typeof left.keys === 'string') S().packs.keys = left.keys; } /* what they did here after the account had signed them out */ Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   function befriended(n) { const A = S().acct; if (A.pals >= 0 && n > A.pals) { if (E.G || E.R) return; toast('You have a new friend! See who under Friends.', 4500); } A.pals = n; } // somebody said yes. Never in the middle of a game, so then it waits
   async function refresh() { if (!on()) return; const my = mark(); try { await post(); await count(); if (!on() || my !== mark()) return; const j = await account({ do: 'me', rev: S().acct.rev }); if (!on() || my !== mark()) return; take(j); await sync(); saveNow(); show(); pals.tidy(); } catch { } }
   const all = () => { post(); refill(); repack(); if (on()) { count(); sync(); } };
@@ -167,7 +177,7 @@ function createPeople() {
     const none = { rows: [], me: null, of: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
     if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count();
     if (friends && !on()) throw refuse(GONE, { status: 401 });
-    const j = await talk(`${API}?day=${day}&span=${span}${friends ? '&of=friends' : ''}`), rows = j.rows.filter(r => r.me || !S().blocked.includes(r.name));
+    const j = await talk(`${API}?day=${day}&span=${span}${friends ? '&of=friends' : ''}`); if (my === mark()) know(j.rows.filter(r => !r.me).map(r => [r.name, r.id])); const rows = j.rows.filter(r => r.me || !S().blocked.includes(r.name));
     if (on() && my === mark()) { if (!j.me) refresh(); if (span === 'all' && !friends) { S().acct.rank = j.me?.rank || 0; show(); } }
     return { rows, me: j.me || null, of: j.of || 0, off: span === 'day' && !!S().daily[day]?.off };
   }
@@ -178,10 +188,10 @@ function createPeople() {
 
   /* ---------- a player who shouldn't be up there ---------- */
   const report = twice('report', async (name, what) => { await board({ do: 'report', who: name, what: what === 'name' ? 'name' : 'other' }); }); // to whoever looks after the leaderboard
-  function hide(name) { const s = S(); if (!name || name === s.me.name) return; if (!s.blocked.includes(name)) s.blocked = [...s.blocked, name].slice(-500); saveNow(); show(); pals.shun(name); } // stays on this device, and works offline
-  function unhide(name) { S().blocked = S().blocked.filter(n => n !== name); pals.spare(name); saveNow(); show(); }
+  function hide(name) { const s = S(); if (!name || name === s.me.name) return; if (!s.blocked.includes(name)) s.blocked = [...s.blocked, name].slice(-500); if (ids.has(name)) { s.shut ??= {}; s.shut[ids.get(name)] = name; const all = Object.keys(s.shut); if (all.length > 500) delete s.shut[all[0]]; } saveNow(); show(); pals.shun(name); } // stays on this device, and works offline
+  function unhide(name) { const s = S(); s.blocked = s.blocked.filter(n => n !== name); for (const id in s.shut) if (s.shut[id] === name) delete s.shut[id]; pals.spare(name); saveNow(); show(); }
 
-  const pals = createFriends({ E, native, board, on, young, show, refuse, twice });
+  const pals = createFriends({ E, native, board, on, young, show, refuse, twice, know, ids });
   const looks = createReview({ board, twice });
 
   /* ---------- signing in ---------- */
@@ -193,14 +203,16 @@ function createPeople() {
   const sendCode = twice('code', async email => {
     const to = String(email ?? '').trim(); if (!to) throw refuse('Type your email first.'); if (young()) throw tooYoung(); if (!S().age.ok) throw refuse('Pick a month and a year first.', { age: true });
     if (to === mailed.email && wait()) return { email: to, sent: false, wait: wait() };
-    const my = ++tries; try { await mailCode(to); } catch (e) { throw young() ? tooYoung() : e; } if (young()) throw tooYoung(); if (my === tries) mailed = { email: to, at: Date.now() }; return { email: to, sent: true, wait: wait() }; // another address typed meanwhile is the one that counts
+    const my = ++tries; let pass; try { ({ pass } = await mailCode(to)); } catch (e) { throw young() ? tooYoung() : e; } if (young()) throw tooYoung(); if (my === tries) mailed = { email: to, at: Date.now(), pass }; return { email: to, sent: true, wait: wait() }; // another address typed meanwhile is the one that counts
   });
   /** Signs in with the code. isNew: there is no nickname yet, so that is the next step. */
   const enterCode = twice('enter', async code => {
-    const otp = String(code ?? '').replace(/\D/g, ''), { email } = mailed; if (young()) throw tooYoung(); if (!email) throw refuse('Type your email first.', { email: true }); if (otp.length !== 6) throw refuse('Type the 6 digits from the email.');
-    const j = await account({ do: 'enter', email, otp, over13: S().age.ok, key: S().me.key || undefined }).catch(e => { throw young() ? tooYoung() : e; });
+    const otp = String(code ?? '').replace(/\D/g, ''), { email, pass } = mailed; if (young()) throw tooYoung(); if (!email) throw refuse('Type your email first.', { email: true }); if (otp.length !== 6) throw refuse('Type the 6 digits from the email.');
+    // When a session ran out by itself, that player's game is still here. It waits for them, and nothing of it goes to somebody else who signs in.
+    const before = S().acct.email, other = !!before && before !== email.toLowerCase(), opened = packsIn(S().packs?.log || '');
+    const j = await account({ do: 'enter', email, otp, over13: S().age.ok, ...(pass && { pass }), ...(!other && { key: S().me.key || undefined, packs: opened, cards: !!S().cards.log }) }).catch(e => { throw young() ? tooYoung() : e; });
     if (young()) { account({ do: 'out' }, j.token && { authorization: 'Bearer ' + j.token }).catch(() => { }); throw tooYoung(); } // the phone may answer the age question while we wait. Then nothing here counts any more
-    era++; if (native.app) native.keep(j.token); mailed = { email: '', at: 0 }; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); show(); sync(); count(); filledFor = ''; fill(); return { isNew: j.isNew || !j.name, name: j.name || '' };
+    era++; ids.clear(); const swap = !!before && before !== j.email; if (swap) E.reset(tagOf(before), { ...packed(S()), hints: undefined, finds: undefined, keys: S().packs?.keys || '' }); else if (!before) S().shut = {}; /* a guest knows the others by other words */ if (swap) { } else if (!before && S().packs?.keys) S().packs.keys = S().packs.keys.split(' ').slice(0, Math.ceil(opened / BATCH)).join(' '); /* the server deals the packs that aren't started yet anew */ if (native.app) native.keep(j.token); mailed = { email: '', at: 0 }; S().acct.rev = -1; S().me.key = ''; S().dealt = {}; heard = { id: '', k: 0 }; seen.clear(); take(j); S().acct.dirty = true; saveNow(); show(); sync(); count(); filledFor = ''; fill(); return { isNew: j.isNew || !j.name, name: j.name || '', ...(swap && { other: true }) };
   });
   const setName = twice('name', async name => { const v = String(name ?? '').trim(), my = mark(); if (!v) throw refuse('Type a nickname first.'); if (!on()) throw refuse(GONE); const j = await account({ do: 'name', name: v }); if (my !== mark()) throw refuse(GONE); S().me.name = j.name; saveNow(); show(); return j.name; });
   /** Signs out, once everything is safe on the account. Without a connection it can't be, so then the player stays signed in. */
@@ -208,9 +220,11 @@ function createPeople() {
     if (!on()) return; const still = () => { if (!on()) throw refuse(GONE, { status: 401 }); };
     await post(); await count(); still(); if (syncing) await syncing; S().acct.dirty = true; await sync(); still(); if (S().acct.dirty) throw Object.assign(new Error(ONLINE), { no: false, told: false }); await account({ do: 'out' }); leave();
   });
+  /** Signs the account out on every other device, and tells how many that were. */
+  const signOutOthers = twice('others', async () => { if (!on()) throw refuse(GONE); return (await account({ do: 'others' })).count; });
   /** Deletes the account and everything on it, for good. */
   const erase = twice('delete', async () => { if (!on()) throw refuse(GONE); clearTimeout(soon); if (syncing) await syncing; await account({ do: 'delete' }); leave(true); });
-  function leave(gone) { era++; boss = false; clearTimeout(soon); seen.clear(); mailed = { email: '', at: 0 }; const { email } = S().acct; S().acct.on = false; if (native.app) native.keep(null); E.reset(gone ? '' : tagOf(email)); show(); }
+  function leave(gone) { era++; ids.clear(); boss = false; clearTimeout(soon); seen.clear(); mailed = { email: '', at: 0 }; const { email } = S().acct; S().acct.on = false; if (native.app) native.keep(null); E.reset(gone ? '' : tagOf(email)); show(); }
 
   if (API) {
     addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); E.on('adopt', show); shown = facts();
@@ -218,7 +232,7 @@ function createPeople() {
   }
   return {
     api: !!API, on, young, me, why, show: unhide,
-    entry, prepare, age, sendCode, wait, enterCode, setName, signOut, erase,
+    entry, prepare, age, sendCode, wait, enterCode, setName, signOut, signOutOthers, erase,
     standings, waiting, book, report: (name, what) => report(name, what), hide, hiddenNames: () => [...S().blocked],
     pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
     linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
