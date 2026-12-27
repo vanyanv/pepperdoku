@@ -26,13 +26,13 @@ function ready(s) {
   /** A copy of a row of buttons moves in, while the row itself is in place from the first moment and takes the taps. */
   const row = (e, frames, ms, easing, at, step) => { if (!e?.childElementCount) return; const c = e.cloneNode(true); c.inert = true; c.setAttribute('aria-hidden', 'true'); c.style.pointerEvents = 'none'; e.after(c); e.style.opacity = 0; undo.push(() => { c.remove(); e.style.opacity = ''; }); [...c.children].forEach((b, i) => move(b, frames, ms, easing, at + i * step)); };
   const strips = runs ? reels(sp, text) : []; if (strips.length) { f.classList.add('runs'); undo.push(() => { sp.textContent = text; f.classList.remove('runs'); }); }
-  if (slots.length) { bar.classList.add('due'); undo.push(() => bar.classList.remove('due')); }
+  if (slots.length) { bar.classList.add('due'); }
   if (cat) all.push(hold(cat, T, [{ translate: '0 75%', scale: '.86 1.22', at: 60, easing: 'cubic-bezier(.2,.8,.4,1)' }, { translate: '0 -7%', scale: '.95 1.07', at: 175, easing: 'ease-in-out' }, { translate: '0 1%', scale: '1.05 .94', at: 300, easing: 'ease-in-out' }, { translate: '0 0', scale: '1 1', at: 620 }]));
   if (f) all.push(hold(f, T, [{ translate: '0 -120%', scale: '.9 1.3', at: 40, easing: BOUNCY }, { translate: '0 0', scale: '1 1', at: 560 }, ...strips.length ? [{ translate: '0 0', scale: '1 1', at: 640 }, { translate: '0 0', scale: '1.09 .93', at: 656, easing: BOUNCY }, { translate: '0 0', scale: '1 1', at: 980 }] : []]));
   for (const [e, y] of strips) move(e, [{ transform: 'none' }, { transform: `translateY(${-y * 100}%)` }], 480, 'cubic-bezier(.2,.6,.3,1)', 160);
   move(s.querySelector('.slab b'), up, 360, SOFT, 110); move(bar, [{ translate: '0 200%' }, { translate: '0 0' }], 380, SOFT, 150); move(paw, [{ scale: '0', rotate: '-40deg' }, { scale: '1', rotate: '0deg' }], 420, BOUNCY, 430); // today's nap is stamped into its place
   row(s.querySelector(':scope>.acts'), up, 360, BOUNCY, 160, 45); row(s.querySelector('.extras'), [{ translate: '-110% 0' }, { translate: '0 0' }], 420, SOFT, 220, 60);
-  return { all, T, bar, slots, off() { undo.forEach(f => f()); all.forEach(a => a.cancel()); } };
+  return { all, T, bar, slots, off() { undo.splice(0).forEach(f => f()); all.forEach(a => a.cancel()); } };
 }
 /** The treats fly into their slots, once the poster stands: by then where they go costs nothing to ask. Every path is known from the start, so they too go off all at once. */
 const treats = (s, { bar, slots }) => {
@@ -52,8 +52,8 @@ const treats = (s, { bar, slots }) => {
 export function ended(s) {
   const o = ready(s); if (!o) return; let two = null, fly = 0;
   /** The end, whatever brings it: time, a tap, a key, another screen, a turned phone, or the game going to the background. */
-  const done = () => { if (rest !== done) return; rest = null; clearTimeout(end); clearTimeout(fly); s.removeEventListener('pointerdown', done); s.removeEventListener('click', done, true); removeEventListener('resize', done); document.removeEventListener('visibilitychange', done); two?.off(); o.off(); s.classList.add('rest'); if (ui.cur === s) { const pep = s.querySelector('.pep'); if (pep) rig.mount(pep); } }, end = later(done, Math.max(o.T, o.slots.length ? 2100 : 0) + 500);
-  rest = done; s.addEventListener('pointerdown', done); s.addEventListener('click', done, true); addEventListener('resize', done); document.addEventListener('visibilitychange', done); o.all.forEach(a => a.play()); if (!o.slots.length) o.all[0].onfinish = done; else fly = later(() => { if (ui.cur !== s) return done(); two = treats(s, o); two.all.forEach(a => a.play()); two.all[0].onfinish = done; }, 360);
+  const done = () => { if (rest !== done) return; rest = null; clearTimeout(end); clearTimeout(fly); s.removeEventListener('pointerdown', done); s.removeEventListener('click', done, true); removeEventListener('resize', done); document.removeEventListener('visibilitychange', done); two?.off(); o.off(); o.bar?.classList.remove('due'); s.classList.add('rest'); if (ui.cur === s) { const pep = s.querySelector('.pep'); if (pep) rig.mount(pep); } }, end = later(done, Math.max(o.T, o.slots.length ? 2100 : 0) + 500);
+  rest = done; s.addEventListener('pointerdown', done); s.addEventListener('click', done, true); addEventListener('resize', done); document.addEventListener('visibilitychange', done); o.all.forEach(a => a.play()); o.all[0].onfinish = o.slots.length ? () => o.off() : done; if (o.slots.length) fly = later(() => { if (ui.cur !== s) return done(); two = treats(s, o); two.all.forEach(a => a.play()); two.all[0].onfinish = done; }, 360);
 }
 /** A new outfit: her plain picture is on in the same frame, with nothing measured or drawn for it. Then she shows it off. Somebody who taps through them fast sees only outfits; the one they stop at gets the rest. */
 let dressT = 0, dressAt = -1e4, dressN = 0; export function dress(e) {
