@@ -48,7 +48,7 @@ precision mediump float;
     lives--; cv?.remove(); const c = cv = Object.assign(document.createElement('canvas'), { className: 'rig' }); lost = 0;
     c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c !== cv) return; lost = performance.now(); U = null; tex.clear(); stop(); });
     c.addEventListener('webglcontextrestored', () => { if (c !== cv) return; lost = 0; if (build() && moves.on) mount(mine()); });
-    try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: !globalThis.pdSoft }); if (gl && !globalThis.pdSoft && drawn(gl)) gl = null; } catch { gl = null; } if (!gl) { lives = 0; return false; } return build(); // no chip: a computer that would draw her with its processor keeps the plain picture. pdSoft is for tests
+    try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: !globalThis.pdSoft }); if (gl && !globalThis.pdSoft && drawn(gl)) gl = null; } catch { gl = null; } if (!gl) { lives = 0; return false; } return fx.chip = build(); // no chip: a computer that would draw her with its processor keeps the plain picture. pdSoft is for tests
   }
   /** Chrome says yes to the question above even when its own processor would do the drawing: then every frame has to be fetched back by the page itself, 8 ms of a 16 ms frame and more. So it is asked by name. */
   const drawn = g => { const e = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER))); };
