@@ -1,5 +1,5 @@
 
-const card = ([id, name, pack, kind, fx, art, by]) => ({ id, name, pack, kind, fx, by, outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
+const card = ([id, name, pack, kind, fx, art, by, world = 0, glow]) => ({ id, name, pack, kind, fx, by: by || undefined, world, glow, outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
 /** Everything that hides in a pack, in the order packs.js counts on. */
 export const LIST = ITEMS.map(card);
 /** Won by playing: never in a pack, never for treats or stars. */

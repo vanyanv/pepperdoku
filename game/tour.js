@@ -4,10 +4,10 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import * as ui from './ui.js';
 import { join, frame, have } from './signin.js';
-import { NEWS, newcomer, read, since, unread } from './news.js';
+import { NEWS, items, newcomer, read, unread, word } from './news.js';
 const { $, VIEW, INK, go, home, toast, feel, head, pep, cat, pager, each } = ui;
 
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], word = n => WORDS[n] || String(n), low = n => word(n).toLowerCase();
+const low = n => word(n).toLowerCase();
 
 /* ---------- the first visit ---------- */
 VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'One cat. Many naps. Find them all.', back: null,
@@ -17,25 +17,27 @@ VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'O
 let starting = false; async function start() { if (starting) return; starting = true; try { await E.play(0); } finally { starting = false; } }
 
 /* ---------- the letter ---------- */
-/** What came with 2.0. Only what is true for this player: nobody reads about packs they didn't get. */
-const lines = () => { const n = cards.free; return [
-  ['The whole game looks new', `${have()} all came along.`],
-  ['Boards to pick from', 'Four styles. One is made to be extra easy to see.'],
-  ['Five cards in every pack', 'And seven ways to open one.'],
-  ['Outfits', 'I dress up now. If you’re lucky, there’s one in your pack.'],
-  ['Stars', 'Packs give you some. Trade them for the one you want.'],
-  ...(n > 0 ? [[n > 1 ? `Your ${low(n)} packs are here` : 'Your free pack is here', 'They’re on me. Look under Cards.'.replace('They’re', n > 1 ? 'They’re' : 'It’s')]] : [])]; };
-VIEW.update = () => ({ ink: 'tomato', cls: 'sign letter', title: NEWS[0].letter?.title || 'I redecorated', note: 'Shall I show you round? It’s quick.', back: null,
-  body: `<div class="list plain"><div class="acchead" style="--c:${INK('tomato')}"><span class="fit"><span>New!</span></span>${cat('mail', 92, -34, 50)}</div>${lines().map(([a, b]) => `<div class="line two2"><span>${a}<small>${b}</small></span></div>`).join('')}<p class="fine">Love, Pepper</p></div>`,
-  acts: [['Show me', () => { read(); tour(); }, 'go'], ['Later', () => { put(E.VERSION); home(0); toast('The letter waits under News.'); }]] });
+/** What came with the newest version, first her free packs. Only what is true for this player: nobody reads about packs they didn't get. Every line opens what it is about. */
+const about = i => i.tour ? `${have()} came along.` : i.text;
+let told = -1; // the free packs the open letter speaks of
+VIEW.update = () => { const L = items(NEWS[0]); told = cards.free; return { ink: 'tomato', cls: 'sign letter', title: NEWS[0].letter?.title || 'I redecorated', note: 'Shall I show you round? It’s quick.', back: null,
+  body: `<div class="list plain"><div class="acchead" style="--c:${INK('tomato')}"><span class="fit"><span>New!</span></span>${cat('mail', 92, -34, 50)}</div>${L.map(i => `<button class="line two2"><span>${i.name}<small>${about(i)}</small></span></button>`).join('')}<p class="fine">Love, Pepper</p></div>`,
+  acts: [['Show me', () => { read(); tour(); }, 'go'], ['Later', later]],
+  wire: s => { ui.setBack('update', () => from === 'news' ? go('news') : later()); each(s, '.line', (e, k) => { read(); if (L[k].tour) tour(); else L[k].go(); }); } }; };
+let from = ''; ui.onShow((id, was) => { if (id === 'update') from = was; }); // the back button leads there
+const later = () => { put(E.VERSION); home(0); if (unread().some(n => n.letter)) toast('The letter waits under News.'); };
+// The packs come from the server a moment after the start. A letter that is open already gets the line then, and the lines keep their place.
+for (const k of ['people', 'cards', 'saved']) E.on(k, () => { if (ui.cur.id !== 'update' || told === cards.free || !$('#sheet').hidden) return; const y = $('#update .list').scrollTop; go('update'); $('#update .list').scrollTop = y; });
 // "Later" is for this device only: the dot on News stays, but the letter doesn't jump out again.
 const LATER = 'pepperdoku-later', put = v => { try { localStorage.setItem(LATER, v); } catch { } }, put0 = () => { try { return localStorage.getItem(LATER); } catch { return ''; } };
 
+/** Somebody with an account whose free packs this device hasn't heard of yet: the letter waits for them, but not for long. */
+const packed = () => people.on() && !E.S.packs.keys && navigator.onLine !== false ? Promise.race([people.packs(), new Promise(r => setTimeout(r, 1800))]) : null;
 /** What the home screen should start with: 'hello', 'update' or nothing. Main asks once, when the page is up and no friend's link is open. */
-export function greet() {
+export async function greet() {
   if (newcomer()) { read(); let kept = false; try { kept = JSON.parse(localStorage.getItem('pepperdoku1')).seen === E.VERSION; } catch { } if (!kept) return ''; go('hello'); return 'hello'; } // a browser that saves nothing would be greeted every time, so it isn't
-  if (unread().some(n => n.letter) && put0() !== E.VERSION) { go('update'); return 'update'; }
-  return '';
+  if (!unread().some(n => n.letter) || put0() === E.VERSION) return ''; await packed(); if (ui.cur.id !== 'home' || !$('#sheet').hidden || E.G || on) return ''; // they are doing something already: the letter waits under News, and for the next start
+  go('update'); return 'update';
 }
 
 /* ---------- the tour, over the real posters ---------- */

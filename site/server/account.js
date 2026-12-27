@@ -80,7 +80,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       if (isNew && b.over13 !== true) { if (uid !== REVIEWER) await sql`select forget_user(${uid}::uuid)`; throw new Refuse(RELOAD); } // said only to whoever has the right code, so nobody learns from it who has an account. The address goes again
       if (!a) {
         await sql`insert into players (pid) values (${fresh})`;
-        await sql`insert into accounts (uid, pid, email) values (${uid}, ${fresh}, ${email}) on conflict do nothing`;
+        await sql`insert into accounts (uid, pid, email, at) values (${uid}, ${fresh}, ${email}, ${new Date(now()).toISOString()}::timestamptz) on conflict do nothing`;
         [a] = await sql`select uid, pid, email, rev, boss from accounts where uid = ${uid}`; if (a.pid !== fresh) await sql`delete from players where pid = ${fresh}`;
       } else if (a.email !== email) await sql`update accounts set email = ${email} where uid = ${uid}`;
       if (typeof b.key === 'string' && /^[0-9a-f]{32}$/.test(b.key)) { // times from before signing in move to the account; its own times win
@@ -109,7 +109,8 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       return { ok: true, name: s }; },
     async sync(req, b) { // saves only on top of the version this device last saw, so two phones never overwrite each other
       const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev) || Math.abs(b.rev) > 2e9) throw new Refuse('bad save'); await limit(null, 'sync:' + a.uid, 60 * MINUTE, 400);
-      const [r] = await sql`update accounts set save = ${JSON.stringify(tidy(b.save))}::jsonb, rev = rev + 1 where uid = ${a.uid} and rev = ${b.rev} returning rev`;
+      const s = JSON.stringify(tidy(b.save)); // a copy of the game from before 2.0 knows nothing of the packs and leaves them out, so what the account has of them stays
+      const [r] = await sql`update accounts set save = case when jsonb_typeof(save) = 'object' then jsonb_strip_nulls(jsonb_build_object('jar', save->'jar', 'packs', save->'packs', 'picks', save->'picks')) else '{}'::jsonb end || ${s}::jsonb, rev = rev + 1 where uid = ${a.uid} and rev = ${b.rev} returning rev`;
       if (r) { await book.seen(a.pid, b.save.cards?.log); return { ok: true, rev: r.rev }; }
       const [k] = await sql`select save, rev from accounts where uid = ${a.uid}`; return { ok: false, rev: k.rev, save: k.save };
     },

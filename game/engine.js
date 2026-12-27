@@ -51,13 +51,28 @@ function load() {
   S.lvl = Math.floor(S.lvl); if (![6, 7, 8, 9, 10].includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look)) S.set.look = 'd';
 }
 load();
-let saveT = 0;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); };
+// A move is written down when the browser has a moment, at most a second or two later. A slip, a win, a pack, leaving a board and going to
+// the background are written at once. After 15,000 levels the hearts and best times are nearly all of the save, and no move changes them,
+// so their text is kept: `whole` says that it may be out of date, which it is after everything but a move.
+let saveT = 0, idleT = 0, since = 0, whole = true; const LONG = ['stars', 'best'], texts = {};
+const soon = () => { const t = now(); if (!since) since = t; else if (t - since > 1500) return; clearTimeout(saveT); saveT = setTimeout(() => { if (globalThis.requestIdleCallback) { cancelIdleCallback(idleT); idleT = requestIdleCallback(write, { timeout: 800 }); } else write(); }, 150); };
+const save = () => { whole = true; soon(); };
 /** true: written. false: this browser isn't saving right now. undefined: another tab had moved on, and this one caught up with it. */
-function saveNow() {
-  clearTimeout(saveT); stash();
-  try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = JSON.stringify(S); localStorage.setItem(KEY, s); disk = s; } catch { return false; }
+const saveNow = () => { whole = true; return write(); };
+function write() {
+  clearTimeout(saveT); if (idleT) cancelIdleCallback(idleT); saveT = idleT = since = 0; stash();
+  try { const there = localStorage.getItem(KEY); if (there !== null && there !== disk) return adopt(); const s = written(); localStorage.setItem(KEY, s); disk = s; whole = false; } catch { return false; }
   emit('saved'); return true;
+}
+function written() {
+  for (const k of LONG) if (whole || texts[k]?.of !== S[k]) texts[k] = { of: S[k], text: JSON.stringify(S[k]) };
+  let out = ''; for (const k of Object.keys(S)) { const v = LONG.includes(k) ? texts[k].text : JSON.stringify(S[k]); if (v !== undefined) out += `${out ? ',' : '{'}${JSON.stringify(k)}:${v}`; } return out + '}';
+}
+/** One number in a long list. Its text is changed along with it, when that is easy, so that winning doesn't write out 15,000 levels again. */
+function set(k, id, v) {
+  const o = S[k], t = texts[k], was = o[id]; o[id] = v; if (!t || t.of !== o || whole) { whole = true; return; } if (was === v) return;
+  const key = `"${id}":`, at = t.text.indexOf(key); if (at >= 0) { const from = at + key.length, end = /[,}]/g; end.lastIndex = from; t.text = t.text.slice(0, from) + v + t.text.slice(end.exec(t.text).index); return; }
+  const last = /"(\d+)":[^,"]*\}$/.exec(t.text.slice(-60)); if (last && +last[1] < id) t.text = `${t.text.slice(0, -1)},${key}${v}}`; else whole = true;
 }
 // Two tabs must not overwrite each other, or lives and hints spent in one would come back in the other. The last one used wins.
 function adopt(why) {
@@ -89,6 +104,11 @@ async function level(i) {
   if (i < L.journey.length) return L.journey[i];
   const v = (await pack(packOf(i)))[(i - L.journey.length) % PACK], n = sizeOf(v); return { n, r: v.slice(0, n * n), s: v.slice(n * n), t: 4 };
 }
+/** The board of a level when it is already here, so the screen can be laid out ahead. */
+const peek = (i = S.lvl) => {
+  if (L && i === 'd') { const k = dayKey(); return people.dealt(k) ? S.dealt[k] || null : dailyLevel(k); } if (!L || i >= total()) return null; const lv = i < L.journey.length ? L.journey[i] : here.get(packOf(i))?.[(i - L.journey.length) % PACK]; if (!lv?.length) return lv || null; const n = sizeOf(lv); return { n, r: lv.slice(0, n * n) }; };
+/** Fetches what the next level needs, when that isn't here yet. */
+const near = fn => { if (S.lvl < total() && !peek()) level(S.lvl).then(() => { if (peek()) fn(); }, () => { }); };
 /** What is known about a level right now. n is undefined until its pack has been fetched. */
 function levelInfo(i) {
   let n; if (L) { if (i < L.journey.length) n = L.journey[i]?.n; else if (i >= total()) n = 9 + i % 2; else { const v = here.get(packOf(i))?.[(i - L.journey.length) % PACK]; if (v) n = sizeOf(v); } }
@@ -145,21 +165,23 @@ let clockOn = false, clockFrom = 0, paused = false, asleep = false, beat = 0, la
 const elapsed = () => G ? G.ms + (clockOn ? now() - clockFrom : 0) : 0;
 function runClock(on) {
   if (on === clockOn || !G) return; if (on) clockFrom = now(); else G.ms += now() - clockFrom; clockOn = on;
-  clearInterval(beat); if (on) beat = setInterval(tick, 120);
+  clearTimeout(beat); if (on) next(120);
 }
+/** Wakes up when the second on the clock changes, and not in between. */
+function next(ms = (R ? timeLeft() % 1000 || 1000 : 1000 - elapsed() % 1000) + 2) { beat = setTimeout(() => { if (!clockOn) return; next(); tick(); }, ms); }
 const run = () => { if (!over() && !paused && !asleep) runClock(true); };
-function pause() { paused = true; if (G) { runClock(false); save(); } }
+function pause() { paused = true; if (G) { runClock(false); soon(); } }
 function resume() { paused = false; run(); }
-function rest() { asleep = true; if (G) runClock(false); saveNow(); } // to the background. The app hears it from iOS as well as from the page
+function rest() { asleep = true; if (G) runClock(false); write(); } // to the background. The app hears it from iOS as well as from the page
 function wake() { asleep = false; run(); }
 /** Whoever makes a move is looking at the board, so a pause nobody ended can't stop the clock for them. */
 function moving() { if (!clockOn && !over()) { paused = false; asleep = !!globalThis.document?.hidden; run(); } }
 function tick() {
   if (over()) return; const s = R ? Math.ceil(timeLeft() / 1000) : elapsed() / 1000 | 0; if (s === lastSec) return; lastSec = s; emit('second', s);
-  if (!R) { if (s % 5 === 0) save(); return; } if (!s) return timeUp(); if (s === 30 || s === 10) say(`${s} seconds left`);
+  if (!R) { if (s % 5 === 0) soon(); return; } if (!s) return timeUp(); if (s === 30 || s === 10) say(`${s} seconds left`);
 }
 globalThis.addEventListener?.('storage', e => { if (e.key === KEY && e.newValue !== null && e.newValue !== disk) adopt(); });
-globalThis.addEventListener?.('pagehide', saveNow);
+globalThis.addEventListener?.('pagehide', write);
 globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.hidden) rest(); else wake(); });
 
 const note = (...e) => { // the leaderboard replays these to check a time
@@ -171,7 +193,7 @@ const saved = (slot, id, lv) => { const c = S.cur[slot]; return c && c.id === id
 const kept = (slot, old, id, lv) => { const c = saved(slot, id, lv) || saved(old, id, lv); if (S.cur[old]?.id === id) delete S.cur[old]; return c; }; // 1.2 kept one replay and one missed day under a bare letter
 function drop() { nav++; if (G) runClock(false); step = last = null; rolling = false; G = R = null; }
 /** The board that is open is written down before anything is read back. False when another tab had moved on: then nothing starts. */
-const settled = () => !G || saveNow() !== undefined;
+const settled = () => !G || write() !== undefined;
 function start(mode, id, own, from) {
   const wait = mode === 'x' && G?.won && paused; if (G) runClock(false); if (mode !== 'x') R = null; step = last = null; rolling = false;
   const turn = from?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
@@ -211,7 +233,7 @@ async function playEndless(again) {
   if (!again) { if (!settled()) return false; const c = S.cur.e; if (c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); } }
   const seed = (Math.random() * 1e9 | 0) + 1, lv = await fetched(() => makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); return !!lv && settled() && start('e', seed, lv);
 }
-function quit() { nav++; step = last = null; rolling = false; R = null; if (!G) return; runClock(false); if (saveNow() === undefined) return; G = null; emit('quit'); }
+function quit() { nav++; step = last = null; rolling = false; R = null; if (!G) return; runClock(false); if (write() === undefined) return; G = null; emit('quit'); }
 // Starting over clears the board and nothing else: lives, help, time and mistakes stay with the level.
 // Only losing brings new lives, and then the board comes back turned.
 async function restart() {
@@ -225,7 +247,7 @@ async function restart() {
 /* ---------- moves ---------- */
 const cells = (list, why, from) => { if (list.length) emit('cells', { list, why, ...(from != null && { from }) }); };
 function put(i, v, ev, bad = 0) { ev.push([i, G.st[i], G.bad[i]]); G.st[i] = v; G.bad[i] = bad; }
-function commit(ev) { if (ev.length) { G.hist.push(ev); if (G.hist.length > 300) G.hist.shift(); } emit('tools'); save(); }
+function commit(ev) { if (ev.length) { G.hist.push(ev); if (G.hist.length > 300) G.hist.shift(); } emit('tools'); soon(); }
 /** One square, or part of a stroke. A maybe dragged along only lands on empty squares, so it can't wipe out crosses on its way. */
 function mark(i, v, was) {
   if (over() || !(i >= 0 && i < G.st.length)) return false; moving(); closeHint(); const at = G.st[i], more = step && step.k++ > 0;
@@ -239,7 +261,7 @@ function stroke(fn, more) {
   if (over() || step) return; const g = G, on = more && last?.g === g ? last : null, s = step = { g, ev: on ? on.ev : [], k: on ? on.k : 0, list: [], why: '' };
   try { fn(); } finally { step = null; }
   if (G !== g) return; last = s; if (!s.list.length) return; cells(s.list, s.why);
-  if (on && G.hist.includes(s.ev)) { if (G.hist.at(-1) === s.ev) { emit('tools'); return save(); } }
+  if (on && G.hist.includes(s.ev)) { if (G.hist.at(-1) === s.ev) { emit('tools'); return soon(); } }
   commit(on && s.ev.length > s.list.length ? s.ev = s.ev.splice(-s.list.length) : s.ev); // undone, or something else came in between: what is new is a step of its own
 }
 /** Say Pepper naps here. tapped: the tap just before crossed this square on the way to a double tap, so both are one Undo. Answers 'found', 'slip' or ''. */
@@ -254,7 +276,7 @@ function place(i, ev = [], sure) {
   closeHint(); const n = G.n, y = i / n | 0, x = i % n; note('p', cellOf(G.turn, n, i)); last = null;
   if (colOf(G.s, y) !== x) {
     const why = clash(i), g = G; put(i, CROSS, [], 1); G.hush = now() + HUSH; G.treats--; if (!G.treats) { G.lost = true; runClock(false); }
-    cells([i], 'slip'); emit('slip', i); emit('tools'); saveNow(); if (G !== g) return 'slip'; // saving can find that another tab has moved on
+    cells([i], 'slip'); emit('slip', i); emit('tools'); write(); if (G !== g) return 'slip'; // saving can find that another tab has moved on
     say(why.text); if (!G.treats) setTimeout(() => { if (G === g) lose(); }, 750); return 'slip';
   }
   put(i, FOUND, ev); G.found++; S.naps++; if (!slipped()) G.clean.add(rowOf(i)); cells([i], 'found');
@@ -267,7 +289,7 @@ function place(i, ev = [], sure) {
 function undo() {
   if (over() || step || !G.hist.length) return false; moving(); closeHint(); const list = [];
   for (const [i, v, b] of [...G.hist.pop()].reverse()) { if (G.bad[i]) continue; if (G.st[i] === FOUND) G.found--; G.st[i] = v; G.bad[i] = b; list.push(i); }
-  cells([...new Set(list)], 'undo'); emit('tools'); save(); return true;
+  cells([...new Set(list)], 'undo'); emit('tools'); soon(); return true;
 }
 /** Which rule a square breaks with the Peppers found so far: { rule: 'row'|'col'|'patch'|'touch'|'none', at: her square or -1, text }. */
 function clash(i) {
@@ -319,7 +341,7 @@ const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for t
 function hint() {
   if (over() || R || step) return null; moving(); if (G.hint) { doHint(); return null; } const st = nextHint(); if (!st) return null;
   if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
-  G.hint = st; emit('hint', st); emit('tools'); save(); return st;
+  G.hint = st; emit('hint', st); emit('tools'); soon(); return st;
 }
 function closeHint() { if (G?.hint) { G.hint = null; emit('hint', null); emit('tools'); } }
 function doHint() {
@@ -346,7 +368,7 @@ function win() {
     if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else points = p; }
   }
   if (G.mode === 'j') {
-    best = S.best[G.id] != null && ms < S.best[G.id]; S.best[G.id] = Math.min(ms, S.best[G.id] ?? 1e12); S.stars[G.id] = Math.max(stars, S.stars[G.id] || 0);
+    best = S.best[G.id] != null && ms < S.best[G.id]; set('best', G.id, Math.min(ms, S.best[G.id] ?? 1e12)); set('stars', G.id, Math.max(stars, S.stars[G.id] || 0));
     if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; treats = pay('level', stars, dayKey()); } // only a first solve pays
   }
   if (G.mode === 'd' && !S.daily[G.id]) {
@@ -357,7 +379,7 @@ function win() {
   }
   if (G.mode === 'l') S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) };
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
-  S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); people.changed(); saveNow(); if (G !== g) return;
+  S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); people.changed(); write(); if (G !== g) return;
   emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh, points, worth: worth(G.n), away, treats, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
@@ -400,5 +422,5 @@ export const E = {
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
   play, playDaily, playLate, playEndless, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
   cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(i) : null,
-  elapsed, timeLeft, dayKey, streak, total, slipped, paws, levelInfo,
+  elapsed, timeLeft, dayKey, streak, total, slipped, paws, levelInfo, peek, near,
 };

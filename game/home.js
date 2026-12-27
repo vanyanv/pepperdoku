@@ -64,8 +64,8 @@ let stale = true;
 function room() { // the slab is as high as the longest note needs, so it never jumps while swiping
   const h = $('#home'); h.style.removeProperty('--more'); if (!land.matches) { const over = Math.max(...bits.map(b => b.slab.scrollHeight - b.slab.clientHeight)); if (over > 1) h.style.setProperty('--more', over + 4 + 'px'); } ui.refit(h);
 }
-function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); pEls[k].tabIndex = k === i ? 0 : -1; }); if (i === 2) E.stockRush(); }
-{ const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }); pEls.forEach(e => io.observe(e)); }
+function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); pEls[k].tabIndex = k === i ? 0 : -1; }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === 2) E.stockRush(); }
+{ const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }), look = on => pEls.forEach(e => on ? io.observe(e) : io.unobserve(e)); look(true); onShow((id, was) => { if (id === 'home' || was === 'home') look(id === 'home'); }); } // not while a board is up: it costs a little in every frame
 const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
 
 let busy = false; // two quick taps open one board
@@ -105,13 +105,13 @@ $('#more').onclick = async () => { feel('light', 1); (await ui.need('menus'))?.m
 
 /* ---------- in and out ---------- */
 function home(i) {
-  if (E.G) E.quit(); dress(); $('#home').hidden = false; posters(); ui.show('home', true); if (i != null) { spot(i); slide(i); } else slide(at); standing();
+  if (E.G) E.quit(); dress(); $('#home').hidden = false; posters(); ui.show('home', true); ui.around(POSTERS[i ?? at].ink); if (i != null) { spot(i); slide(i); } else slide(at); standing();
 }
 ui.plug({ home, posters, dress });
 onShow((id, was) => { if (was === 'home') pet.stop(); });
-onResize(() => { if (ui.cur.id === 'home') { room(); slide(at); } else stale = true; });
+onResize(() => { if (ui.cur.id === 'home') { ui.around(POSTERS[at].ink); room(); slide(at); } else stale = true; });
 const later = () => { clearTimeout(later.t); later.t = setTimeout(() => { if (ui.cur.id === 'home') { dress(); posters(); } else stale = true; }, 60); };
 for (const k of ['saved', 'people', 'adopt', 'cards', 'set']) E.on(k, later); E.on('news', dot); E.on('people', () => { if (!people.on()) race = null; });
 /** The first paint. */
-export function first() { ui.dress(); spot(0); posters(true); }
+export function first() { ui.dress(); spot(0); ui.around(POSTERS[0].ink); posters(true); }
 export const settle = () => { dot(); standing(); E.ready().then(() => posters()); };

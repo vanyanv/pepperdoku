@@ -1,7 +1,8 @@
 // Made by tools/cards.py. Don't edit it by hand, and never change the order: packs.js finds things by their place in ITEMS.
 // One row: id, name, pack (a place in PACKS of packs.js), kind (a place in KIND of packs.js), moving light in the opening, and
 // for a card what her big picture is made of: d one picture and where Pepper is in it, f Pepper on top of a room, v a film;
-// for an outfit (kind 10 and up) the ink her posters turn. Things to earn have no pack, and say how at the end.
+// for an outfit (kind 10 and up) the ink her posters turn. Things to earn have no pack, and say how. The finest outfits end with the
+// place they stand in and the color of their light, see world.js.
 const ITEMS = [
   ["angel","Snow angel",0,0,0,"d"],
   ["mitten","Mitten thief",0,0,0,"d"],
@@ -175,22 +176,22 @@ const ITEMS = [
   ["w_viking","Northbound",6,8,26,"d"],
   ["w_sunyarn","Sun weaver",6,8,27,"d"],
   ["w_starlake","Lion within",6,8,28,"d"],
-  ["galaxy","Galaxy cloak",4,15,42,"leaf"],
-  ["phoenixgown","Phoenix cape",4,14,41,"pink"],
-  ["baroque","Baroque",4,14,50,"pink"],
-  ["butterfly","Butterfly",4,14,43,"leaf"],
-  ["icedragon","Ice dragon",0,14,44,"pink"],
-  ["samurai","Samurai",4,13,49,"pink"],
-  ["gala","Opera gala",4,13,50,"pink"],
-  ["pharaoh","Pharaoh",4,13,50,"pink"],
-  ["mermaid","Mermaid",4,13,45,"marigold"],
-  ["frostqueen","Frost queen",0,13,46,"tomato"],
-  ["burgerhat","Burger crew",4,12,53,"pink"],
-  ["kimono","Crane kimono",4,12,49,"pink"],
-  ["masquerade","Masquerade",4,12,52,"pink"],
-  ["astronaut","Astronaut",4,12,47,"cobalt"],
-  ["witch","Moon witch",4,12,48,"marigold"],
-  ["hero","Super Pepper",2,12,51,"marigold"],
+  ["galaxy","Galaxy cloak",4,15,42,"leaf",0,16,[0.62,0.35,1]],
+  ["phoenixgown","Phoenix cape",4,14,41,"pink",0,1,[1,0.45,0.08]],
+  ["baroque","Baroque",4,14,50,"pink",0,4,[1,0.85,0.5]],
+  ["butterfly","Butterfly",4,14,43,"leaf",0,3,[0.65,0.55,1]],
+  ["icedragon","Ice dragon",0,14,44,"pink",0,2,[0.4,0.8,1]],
+  ["samurai","Samurai",4,13,49,"pink",0,6,[1,0.35,0.2]],
+  ["gala","Opera gala",4,13,50,"pink",0,8,[1,0.35,0.45]],
+  ["pharaoh","Pharaoh",4,13,50,"pink",0,9,[1,0.78,0.25]],
+  ["mermaid","Mermaid",4,13,45,"marigold",0,5,[0.45,0.95,0.9]],
+  ["frostqueen","Frost queen",0,13,46,"tomato",0,7,[0.55,0.88,1]],
+  ["burgerhat","Burger crew",4,12,53,"pink",0,15,[1,0.5,0.2]],
+  ["kimono","Crane kimono",4,12,49,"pink",0,13,[1,0.6,0.75]],
+  ["masquerade","Masquerade",4,12,52,"pink",0,14,[0.3,1,0.9]],
+  ["astronaut","Astronaut",4,12,47,"cobalt",0,12,[0.75,0.88,1]],
+  ["witch","Moon witch",4,12,48,"marigold",0,10,[0.72,0.4,1]],
+  ["hero","Super Pepper",2,12,51,"marigold",0,11,[0.3,0.6,1]],
   ["bee","Bumblebee",4,11,0,"cobalt"],
   ["pirate","Pirate captain",4,11,0,"leaf"],
   ["strawberry","Strawberry",4,11,0,"leaf"],
@@ -215,17 +216,17 @@ const EARNED = [
   ["t_street","Queen of the street",-1,1,37,"d","Beat three friends on one daily"],
   ["t_stadium","Stadium night",-1,8,30,"d","Top 10 on a daily"],
   ["trail","Trail guide",-1,10,0,"pink","Finish level 50"],
-  ["knight","Quilt knight",-1,12,50,"leaf","Finish level 250"],
-  ["empress","Quilt empress",-1,15,54,"pink","Finish level 1,000"],
-  ["sun","Sun keeper",-1,13,50,"pink","Play 100 dailies"],
-  ["crystal","Crystal gown",-1,13,44,"leaf","100 levels with no slip and no hint"],
-  ["shadow","Shadow knight",-1,14,48,"leaf","Solve 25 Fiendish quilts"],
-  ["racer","Night racer",-1,14,55,"marigold","10 dailies in under 60 seconds"],
-  ["laurel","Laurel champion",-1,14,50,"pink","Top 10 for seven days in a row"],
-  ["north","Northern star",-1,15,42,"leaf","Finish a month in first place"],
+  ["knight","Quilt knight",-1,12,50,"leaf","Finish level 250",17,[0.8,0.88,1]],
+  ["empress","Quilt empress",-1,15,54,"pink","Finish level 1,000",18,[1,0.6,0.35]],
+  ["sun","Sun keeper",-1,13,50,"pink","Play 100 dailies",19,[1,0.82,0.3]],
+  ["crystal","Crystal gown",-1,13,44,"leaf","100 levels with no slip and no hint",20,[1,0.65,0.95]],
+  ["shadow","Shadow knight",-1,14,48,"leaf","Solve 25 Fiendish quilts",21,[0.7,0.2,1]],
+  ["racer","Night racer",-1,14,55,"marigold","10 dailies in under 60 seconds",22,[0.15,0.65,1]],
+  ["laurel","Laurel champion",-1,14,50,"pink","Top 10 for seven days in a row",23,[1,0.8,0.3]],
+  ["north","Northern star",-1,15,42,"leaf","Finish a month in first place",24,[0.25,1,0.7]],
 ];
 
-const card = ([id, name, pack, kind, fx, art, by]) => ({ id, name, pack, kind, fx, by, outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
+const card = ([id, name, pack, kind, fx, art, by, world = 0, glow]) => ({ id, name, pack, kind, fx, by: by || undefined, world, glow, outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
 /** Everything that hides in a pack, in the order packs.js counts on. */
 export const LIST = ITEMS.map(card);
 /** Won by playing: never in a pack, never for treats or stars. */

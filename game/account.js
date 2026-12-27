@@ -141,7 +141,8 @@ function createPeople() {
   // Five-card packs: seeds for the next ones, the free packs, and the treats brought along. Asked again until the account's saved game is there.
   let dealing = null, dealtFor = '';
   const packs = () => dealing ??= (async () => {
-    if (!API || !S().jar?.on) return; const s = S(), who = s.acct.email, log = s.packs.log, j = await board({ do: 'packs', log }); if (S() !== s || s.acct.email !== who || !purse.dealt(s, j)) return;
+    if (!API || !S().jar?.on) return; if (on() && S().acct.dirty && !S().packs.keys) { await sync(); if (S().acct.dirty) return; } // the first time, the server writes down the treats so far from the account's saved game, so that has to be up to date
+    const s = S(), who = s.acct.email, log = s.packs.log, j = await board({ do: 'packs', log }); if (S() !== s || s.acct.email !== who || !purse.dealt(s, j)) return;
     if (j.ready) dealtFor = who + '|' + Math.floor(packsIn(log) / BATCH); saveNow(); g.labels(); if (on()) changed();
   })().catch(() => { }).finally(() => { dealing = null; });
   const repack = () => { const s = S(); if (API && s.jar?.on && navigator.onLine && (!purse.filled(s) || dealtFor !== s.acct.email + '|' + Math.floor(packsIn(s.packs.log) / BATCH))) packs(); };

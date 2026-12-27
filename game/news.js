@@ -1,14 +1,22 @@
 // What each version brought, in Pepper's words, and the page that lists it. She says it herself, so "me" is Pepper.
 import { E } from './engine.js';
+import { cards } from './collection.js';
 import * as ui from './ui.js';
 const { VIEW, INK, go, home, each, cat } = ui;
 
-/* Newest first. For a new version, add an entry on top. go: what a tap opens, and an item without one is only there to read.
+/** The end of January 1 in California: an account made before this gets 10 free packs. The server decides, see freePacks in packs.js. */
+export const GIFT_UNTIL = Date.UTC(2027, 0, 2, 8);
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+/** Small numbers as words: "Ten". */
+export const word = n => WORDS[n] || String(n);
+
+/* Newest first. For a new version, add an entry on top. go: what a tap opens. when: only shown while this is true. tour: in the letter it starts the tour. In a getter, a text can say what is so right now.
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => { E.S.acct.near = !everyone; E.save(); go('table'); }, play = i => home(i);
 export const NEWS = [
   { v: '2.0.0', letter: { title: 'I redecorated', word: 'New!' }, items: [
-    { name: 'The whole game looks new', text: 'Six posters, one swipe apart.', go: () => go('update') },
+    { when: () => cards.free > 0, get name() { return `${word(cards.free)} ${cards.free === 1 ? 'pack' : 'packs'} on me`; }, text: 'A thank-you for being here early. Tap to open one.', go: () => go('gift') }, // only for whoever really has them
+    { tour: true, name: 'The whole game looks new', text: 'Six posters, one swipe apart.', go: () => go('update') },
     { name: 'Boards to pick from', text: 'Four styles. One is made to be extra easy to see.', go: boards },
     { name: 'Five cards in every pack', text: 'And seven ways to open one.', go: () => go('packs') },
     { name: 'Outfits', text: 'I dress up now. Look for them in packs.', go: () => go('wardrobe') },
@@ -25,6 +33,8 @@ export const NEWS = [
     { name: 'Pet Pepper', text: 'Stroke me on the home screen. Careful with the belly.', go: () => play(0) },
     { name: 'Perfect boards', text: 'Find all of me with no misses and no help.', go: () => play(0) }] },
 ];
+/** The items of a version that are true for this player right now. */
+export const items = n => n.items.filter(i => !i.when || i.when());
 const newer = (a, b) => { const x = a.split('.'), y = b.split('.'); for (let i = 0; i < 3; i++) if (+x[i] !== +y[i]) return (+x[i] || 0) > (+y[i] || 0); return false; };
 /** The versions somebody hasn't read about yet, newest first. */
 export const since = (seen, list = NEWS) => list.filter(n => newer(n.v, seen || '0'));
@@ -36,7 +46,7 @@ export const unread = () => newcomer() ? [] : since(E.S.seen);
 export const read = () => { if (E.S.seen !== E.VERSION) { E.S.seen = E.VERSION; E.saveNow(); } E.emit('news'); };
 
 VIEW.news = () => {
-  const fresh = new Set(unread().flatMap(n => n.items)), all = NEWS.flatMap(n => n.items);
+  const fresh = new Set(unread().flatMap(items)), all = NEWS.flatMap(items);
   return { ink: 'cobalt', cls: 'sign news', title: 'What’s new', note: 'Read it any time you like.', back: () => home(),
     body: `<div class="list plain"><div class="acchead" style="--c:${INK('cobalt')}"><span class="fit"><span>News</span></span>${cat('mail', 92, -34, 64)}</div>${all.map(i => `<button class="line two2"><span>${i.name}<small>${i.text}</small></span>${fresh.has(i) ? '<em>New</em>' : ''}</button>`).join('')}</div>`,
     wire: s => { each(s, '.line', (e, i) => all[i].go()); read(); } };

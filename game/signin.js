@@ -1,9 +1,10 @@
 // Signing up and signing in, one screen per step, the account, and the moments Pepper asks a player without one to join.
-// "Not now" and the corner are always there, and the game goes on either way. account.js does the talking; these are only the screens.
+// "Not now" and the corner are always there (where there is no corner, the phone's back button does the same as the button that says no), and the game goes on either way. account.js does the talking; these are only the screens.
 import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { item } from './data.js';
+import { GIFT_UNTIL, word } from './news.js';
 import * as ui from './ui.js';
 const { $, app, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, refit, esc, pep, cat, some, calm, onShow, poseOf } = ui;
 
@@ -57,7 +58,7 @@ VIEW.age = () => {
     body: frame('I’m not looking', cat('shy', 96, -30), `<div class="two"><label><span class="vh">Month</span><select data-m autocomplete="off"><option value="">Month</option>${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select></label><label><span class="vh">Year</span><select data-y autocomplete="off"><option value="">Year</option>${Array.from({ length: 110 }, (_, i) => `<option>${year - i}</option>`).join('')}</select></label></div>`),
     acts: [['Next', next, 'go']], wire: s => { const f = s.querySelector('form'); f.onsubmit = e => { e.preventDefault(); next(); }; f.onchange = () => better(s); s.querySelector('.slab b').focus({ preventScroll: true }); } };
 };
-VIEW.young = () => ({ ink: 'leaf', cls: 'sign', title: 'Just play', note: 'No account yet, and that’s okay. It all stays on this device.', back: null, body: frame('No name needed', cat('party', 112, -34)), acts: [['Let’s play', leave, 'go']] });
+VIEW.young = () => ({ ink: 'leaf', cls: 'sign', title: 'Just play', note: 'No account yet, and that’s okay. It all stays on this device.', back: null, body: frame('No name needed', cat('party', 112, -34)), acts: [['Let’s play', leave, 'go']], wire: () => ui.setBack('young', leave) });
 
 let email = '';
 VIEW.email = () => {
@@ -73,7 +74,7 @@ VIEW.code = () => {
   const enter = () => { const s = $('#code'), i = s.querySelector('input'), v = six(i); if (busy) return; if (v.length < 6) return oops(s, 'Type all six digits from the email.', i);
     wait(s, 'One moment…', async () => { let r; try { r = await people.enterCode(v); } catch (e) { if (e.no) i.value = ''; draw(s); throw e; } if (here('code')) r.isNew ? go('nick') : go('hi', true); }, i); };
   const again = b => { const s = $('#code'); if (busy || people.wait() > 0) return; busy = true; b.setAttribute('aria-disabled', 'true'); people.sendCode(email).then(() => { better(s); toast('A new code is on its way.'); }, e => { if (here('code')) oops(s, hint(e)); }).finally(() => { busy = false; }); };
-  return { ink: 'cobalt', cls: 'sign', title: 'Six digits', note: `<span class="em">${esc(email)}</span>Not there? Look in junk.`, back: () => go('email'),
+  return { ink: 'cobalt', cls: 'sign', title: 'Six digits', note: `<span class="em">${mail(email)}</span>Not there? Look in junk.`, back: () => go('email'),
     body: frame('You’ve got mail', cat('mail', 104, -46), `<label class="six"><span class="vh">The six digits</span><input name="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" autocorrect="off" spellcheck="false" enterkeyhint="done">${'<i></i>'.repeat(6)}</label>`),
     acts: [['Let me in', enter, 'go'], ['New code', again]],
     wire: s => {
@@ -94,14 +95,17 @@ VIEW.nick = (change = false) => {
     body: frame('Who’s this?', '<img class="who fitted" src="fit/detective.webp" alt="" style="--w:152;--y:-88;--x:51.6%">', `<label class="big"><span class="vh">Your nickname</span><input name="nickname" maxlength="14" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Up to 14 letters" value="${esc(change ? E.S.me.name : '')}"></label>`),
     acts: [['That’s me', save, 'go'], ['Pick one', () => { if (busy) return; const s = $('#nick'), i = s.querySelector('input'); i.value = random(); better(s); feel('selection'); }]], wire: s => { typed(s, save); } };
 };
-VIEW.hi = back => ({ ink: back ? 'cobalt' : 'leaf', cls: 'sign', title: back ? 'All here' : 'All safe', note: back ? `${have()} came back with you.` : `${have()} will follow you to any phone.`, back: null,
-  body: frame(back ? 'Hi again' : `Hi, ${esc(E.S.me.name)}`, cat('party', 118, -30)), acts: [[after ? 'Carry on' : 'Play', () => { const f = after; after = from = null; f ? f() : home(0); }, 'go']], wire: () => feel('success', 1) });
+let gave = -1; // the free packs the open welcome speaks of. They come from the server a moment after signing in
+VIEW.hi = back => { const n = gave = cards.free, on = f => () => { after = from = null; f(); }; return { ink: back ? 'cobalt' : 'leaf', cls: 'sign', title: back ? 'All here' : 'All safe', note: `${have()} ${back ? 'came back with you.' : 'will follow you to any phone.'}${n ? ` ${word(n)} free ${n === 1 ? 'pack' : 'packs'} from me, too.` : ''}`, back: null,
+  body: frame(back ? 'Hi again' : `Hi, ${esc(E.S.me.name)}`, cat('party', 118, -30)), acts: [[after ? 'Carry on' : 'Play', on(after || (() => home(0))), 'go'], ...(n ? [[n === 1 ? 'Free pack' : 'Free packs', on(() => go('gift'))]] : [])], wire: s => { s.dataset.back = back ? 1 : ''; ui.setBack('hi', on(after || (() => home(0)))); } }; };
+ui.onShow(id => { if (id === 'hi') feel('success', 1); });
+for (const k of ['people', 'saved']) E.on(k, () => { if (here('hi') && gave !== cards.free) go('hi', !!ui.cur.dataset.back); });
 
 /* ---------- the account ---------- */
 VIEW.account = () => {
   const m = people.me(); if (!m.on) { setTimeout(join); return null; }
   return { ink: 'leaf', cls: 'sign', title: 'Account', note: E.S.acct.dirty ? 'The last bit gets saved as soon as you’re online.' : 'Everything is saved.', back: () => home(),
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('leaf')}"><span class="fit"><span>${esc(m.name || 'Hello')}</span></span>${pep()}</div><button class="line" data-k="name"><span>Nickname</span><small>${esc(m.name || 'Pick one')}</small></button><div class="line"><span>Email</span><small>${esc(m.email)}</small></div>${m.boss ? '<button class="line" data-k="review"><span>Look after the leaderboard</span></button>' : ''}<button class="line" data-k="out"><span>Sign out</span></button><button class="line" data-k="del"><span>Delete my account</span></button><p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
+    body: `<div class="list plain"><div class="acchead" style="--c:${INK('leaf')}"><span class="fit"><span>${esc(m.name || 'Hello')}</span></span>${pep()}</div><button class="line" data-k="name"><span>Nickname</span><small>${esc(m.name || 'Pick one')}</small></button><div class="line"><span>Email</span><small>${mail(m.email)}</small></div>${m.boss ? '<button class="line" data-k="review"><span>Look after the leaderboard</span></button>' : ''}<button class="line" data-k="out"><span>Sign out</span></button><button class="line" data-k="del"><span>Delete my account</span></button><p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
     wire: s => each(s, '[data-k]', e => ({ name: () => go('nick', !!m.name), review: () => go('review'), out, del })[e.dataset.k]()) };
 };
 /** A question with one answer that takes a moment. What goes wrong is said in the sheet, which stays. */
@@ -110,8 +114,9 @@ export function sure(h, p, yes, no, fn, cls = '') {
     if (doing) return; doing = true; const t = b.firstElementChild, was = t.textContent, say = b.closest('#panel').querySelector('[data-p]'); t.textContent = 'One moment…'; try { await fn(); } catch (e) { doing = false; if (b.isConnected) { t.textContent = was; say.textContent = people.why(e); feel('error', 1); } else toast(people.why(e), 4500); } } });
 }
 const out = () => sure('Sign out?', 'Everything stays on your account. Sign in again and it all comes back.', 'Sign out', 'Stay', async () => { await people.signOut(); email = ''; go('hello'); toast('Signed out. Your game is waiting on your account.', 4000); });
-const del = () => sure('Delete everything?', `${have()} go for good, with your scores, friends and email. Nobody can bring them back, not even Pepper.`, 'Delete it all', 'Keep it', async () => { await people.erase(); email = ''; go('gone'); }, 'sure');
-VIEW.gone = () => ({ ink: 'marigold', cls: 'sign', title: 'All deleted', note: 'Your scores, friends and email are gone too. You can still play, starting fresh.', back: null, body: frame('Bye for now', cat('yarn', 112, -22)), acts: [['Start fresh', () => go('hello'), 'go']] });
+const del = () => sure('Delete everything?', `Your scores, friends, email and progress go for good: ${have()}. Nobody can bring them back, not even Pepper.`, 'Delete it all', 'Keep it', async () => { await people.erase(); email = ''; go('gone'); }, 'sure');
+const mail = e => esc(e).replace('@', '@<wbr>'); // a long address breaks there first
+VIEW.gone = () => ({ ink: 'marigold', cls: 'sign', title: 'All deleted', note: 'Your scores, friends and email are gone too. You can still play, starting fresh.', back: null, body: frame('Bye for now', cat('yarn', 112, -22)), acts: [['Start fresh', () => go('hello'), 'go']], wire: () => ui.setBack('gone', () => go('hello')) });
 
 /* ---------- Pepper asks: once after level 3, and when a pack held something rare ---------- */
 const LEVELS = 3, RARE = 3; // from this many levels on she asks, and this many rare finds at most, one a day
@@ -124,14 +129,14 @@ export function guardLevel(next) { if (!due()) return false; J().lvl = true; E.s
 export function guardCard(id, next) { const c = item(id); if (!c || c.r < 1 || !can() || J().rare >= RARE) return false; J().rare++; J().day = E.dayKey(); E.saveNow(); go('guard', c, next); return true; }
 VIEW.guard = (what = 'level', next) => {
   const card = typeof what === 'object', done = () => next ? next() : home(card ? 3 : 0), facts = [[num(E.S.lvl + 1), 'your level'], E.streak() > 1 && [num(E.streak()), 'day streak'], owned() > 0 && [num(owned()), owned() === 1 ? 'card' : 'cards']].filter(Boolean);
-  return { ink: card ? 'cobalt' : 'marigold', cls: 'sign', title: card ? 'Keep her safe?' : 'Shall I guard it?', note: card ? `${what.name} only lives on this device. Sign up and she’s safe on any phone.` : 'Right now this only lives on this device. Sign up and I’ll sit on it.', back: null,
+  return { ink: card ? 'cobalt' : 'marigold', cls: 'sign', title: card ? 'Keep her safe?' : 'Shall I guard it?', note: card ? `${what.name} only lives on this device. Sign up and she’s safe on any phone.` : `Right now this only lives on this device. Sign up and I’ll sit on it.${Date.now() < GIFT_UNTIL ? ' Join by January 1 and get 10 free packs.' : ''}`, back: null,
     body: card ? `<span class="fit rword"><span>A rare me!</span></span>${what.outfit ? ui.pep(what.id) : '<div class="deal" data-card></div>'}` : frame('All yours', cat('box', 112, -4, 48), `<dl class="keep">${facts.map(([a, b]) => `<div><dt>${b}</dt><dd>${a}</dd></div>`).join('')}</dl>`),
-    acts: [[card ? 'Yes, keep her safe' : 'Yes, guard it', () => join(done, done), 'go'], ['Not now', done]], wire: s => { if (card) ui.lazy('album').then(m => { const d = s.querySelector('[data-card]'); if (d && m.bigCard) d.replaceChildren(m.bigCard(what.id)); }).catch(() => { }); } };
+    acts: [[card ? 'Yes, keep her safe' : 'Yes, guard it', () => join(done, done), 'go'], ['Not now', done]], wire: s => { ui.setBack('guard', done); if (card) ui.lazy('album').then(m => { const d = s.querySelector('[data-card]'); if (d && m.bigCard) d.replaceChildren(m.bigCard(what.id)); }).catch(() => { }); } };
 };
 
 /* ---------- the keyboard ---------- */
 // Phones draw it over the page, and may push the page up to show the field. The screen being typed on follows the part that is still visible.
-const vv = window.visualViewport, forms = new Set(['email', 'code', 'nick', 'seek']); let was = '';
+const vv = window.visualViewport, forms = new Set(['email', 'code', 'nick', 'seek']); let was = '0|0';
 function follow() {
   const type = forms.has(ui.cur.id) && vv && vv.scale < 1.01, low = type ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0, top = type && low + vv.offsetTop > 80 ? Math.max(0, Math.round(vv.offsetTop)) : 0, up = low + top > 80, now = `${up ? low : 0}|${top}`; if (now === was) return; was = now;
   app.style.setProperty('--keys', up ? low + 'px' : '0px'); app.style.setProperty('--pan', top + 'px'); app.classList.toggle('typing', up); app.classList.toggle('tight', up && innerHeight - low - top < 380); refit(ui.cur);

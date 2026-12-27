@@ -14,7 +14,7 @@ const read = async q => { let t = ''; for await (const c of q) t += c; return t;
 const conf = [dir + '.vercel.json', join(dir, '../vercel.json')].find(f => existsSync(f));
 const s = await serve({ dir: resolve(dir), conf, port, api: async (q, r, path) => {
   if (!path.startsWith('/api/')) return false; const h = { ...q.headers }; delete h.host; delete h.connection; delete h['content-length'];
-  const o = await fetch(`http://localhost:${port + 1}${q.url}`, { method: q.method, headers: h, body: q.method === 'POST' ? await read(q) : undefined }), c = o.headers.get('set-cookie');
+  const o = await fetch(`http://localhost:${port + 1}${q.url}`, { method: q.method, headers: h, body: q.method === 'POST' ? await read(q) : undefined }).catch(() => null); if (!o) { r.writeHead(503, { 'Content-Type': 'application/json' }); r.end('{}'); return true; } /* not up yet */ const c = o.headers.get('set-cookie');
   r.writeHead(o.status, { 'Content-Type': 'application/json', ...(c && { 'Set-Cookie': c.replace(/; *Secure/i, '') }) }); r.end(await o.text()); return true;
 } });
 console.log('Ready at ' + (s.url || `http://localhost:${port}/`));

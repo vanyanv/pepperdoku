@@ -55,8 +55,9 @@ function squares() {
   box.innerHTML = ('<div class="r" role="row">' + '<div class="c" role="gridcell" tabindex="-1"></div>'.repeat(n) + '</div>').repeat(n); cells = [...box.querySelectorAll('.c')]; shown = [];
 }
 /** Patches and lines: once per board, and again when the style changes. */
+let papered = '';
 function paper() {
-  const k = look(), names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k;
+  const k = look(), is = `${k}${prints()}${patch}`; if (papered === is) return; papered = is; const names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k;
   for (const [e, d] of [[artEl, pic.art], [linesEl, pic.lines]]) { e.setAttribute('viewBox', pic.box); e.innerHTML = d; }
   names.forEach(([ink], p) => { const t = tints(k, ink); for (const v in t) play.style.setProperty(`--${v}${p}`, t[v]); });
 }
@@ -78,18 +79,31 @@ const ownInk = () => cards.ink || 'tomato';
 const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'mermaid']); // wide hats: the words move over
 /** The board may use the whole window; every other screen keeps its column. Changed before a screen is measured, never after. */
 const wide = on => { if (app.classList.contains('field') !== on && (!on || innerWidth > 480)) app.classList.toggle('field', on); };
-ui.onShow(id => { if (id !== 'play' && app.classList.contains('field')) { wide(false); ui.refit(); } });
+ui.onShow(id => { if (id !== 'play' && app.classList.contains('field')) { wide(false); ui.refit(); } }, true);
 export function open(g = E.G) {
-  if (!g) return; const again = ui.cur === play, inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = now() + 260;
-  wide(true); ui.closeSheet(); play.style.setProperty('--ink', INK(ground())); squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0; for (const r of box.children) if (r.inert) r.inert = false;
-  const w = ui.worn(); if (wearing !== w || !watch.firstChild) { wearing = w; ui.dress(); watch.innerHTML = ui.pep(); play.classList.toggle('wide', TALL.has(w)); } warm(ui.headOf()); wait(() => warm(winner()), 900);
+  if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
+  wide(true); ui.closeSheet(); play.style.setProperty('--ink', INK(ground())); squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0;
+  dressed(); warm(ui.headOf()); wait(() => warm(winner()), 900);
   board.setAttribute('aria-label', `Board, ${n} by ${n}`); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing(); timeEl.classList.remove('hurry');
   hintbar(false); setMode('cross'); lives(); found(); tools(); time(true); ui.setBack('play', pause);
   if (again) { if (rushing()) ui.wipe(inkWas || INK('marigold'), () => { }); } else ui.show('play');
-  measure(); const blank = !G.st.some(Boolean);
+  if (ready && !app.classList.contains('field')) ui.after(() => { if (G === g) measure(); }); else measure(); // laid out ahead of time: where it is was read then, and is only read again once the first picture is there
+  const blank = !G.st.some(Boolean);
   if (G.mode === 'j' && G.id === 0 && S().stars[0] == null && G.found === 0) coach(blank ? 1 : 2);
   else say(E.R?.n ? 'Next one. Go!' : G.found ? left() : S().lvl < 3 ? 'Tap to cross. Hold to place Pepper.' : 'One Pepper in each row, column and patch.');
 }
+/** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
+    (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
+let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(), ui.worn(), innerWidth, innerHeight].join();
+export function ahead() {
+  if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; made = ''; n = lv.n; patch = patchesOf(lv.r); squares(); paper();
+  G = { st: new Uint8Array(n * n), bad: new Uint8Array(n * n) }; for (let i = 0; i < n * n; i++) paint(i); G = null; dressed(); play.style.setProperty('--ink', INK([ownInk(), 'cobalt', 'marigold'][poster])); aheadT = wait(() => { if (!G && ui.cur.id === 'home') { measure(); made = key; } }, 30); // the dear part, in a task of its own
+}
+function dressed() { const w = ui.worn(); if (wearing === w && watch.firstChild) return; wearing = w; ui.dress(); watch.innerHTML = ui.pep(); play.classList.toggle('wide', TALL.has(w)); }
+let aheadT = 0; const plan = ms => { clearTimeout(aheadT); aheadT = wait(() => { if (ui.cur.id !== 'home' || document.hidden) return; const go = () => { if (ui.cur.id === 'home') ahead(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); }, ms); };
+E.on('poster', i => { poster = i; plan(i ? 1500 : 250); }); /* somebody leafing through the posters doesn't lose the level that is ready */ ui.onShow(id => { if (id === 'home') plan(500); else { clearTimeout(aheadT); made = ''; } });
+ui.pager.addEventListener('pointerdown', () => { if (made.startsWith(`${poster},`)) return; clearTimeout(aheadT); aheadT = wait(ahead, 30); }, { passive: true }); ui.pager.addEventListener('pointercancel', () => { if (!made.startsWith(`${poster},`)) plan(800); }, { passive: true }); // somebody faster than that: while the finger is still down, unless it swipes
+E.ready().then(() => plan(900));
 const left = () => { const k = n - G.found; return !k ? 'That’s all of them.' : k === 1 ? 'One more nap spot.' : `${k} still napping.`; };
 
 /* ---------- the lines around the board ---------- */
@@ -125,7 +139,7 @@ let hinting = false; const spoken = msg.parentNode.appendChild(Object.assign(doc
 let asideT = 0; const aside = t => { clearTimeout(asideT); asideT = wait(() => { spoken.textContent = t; }, 90); }; // in a frame of its own: setting type is the dearest thing a move does
 function onHint(h) {
   if (!G) return; if (!h) { if (!hinting) return; hinting = false; plain(); const had = bars[0].contains(document.activeElement); hintbar(false); if (had) $('#hint').focus({ preventScroll: true }); if (!over()) say(left()); return; }
-  hinting = true; const t = new Set(h.cells), w = new Set(h.why); light(i => t.has(i) ? ` tgt${h.kind === 'place' ? ' gp' : h.kind === 'mark' ? ' gx' : ''}` : w.has(i) ? '' : ' dim');
+  hinting = true; const t = new Set(h.cells), w = new Set(h.why); wait(() => { if (hinting && G.hint === h) light(i => t.has(i) ? ` tgt${h.kind === 'place' ? ' gp' : h.kind === 'mark' ? ' gx' : ''}` : w.has(i) ? '' : ' dim'); }, 16); // the words first, the squares one frame later: both at once are too much for one
   say(h.text, true); aside(where(h.cells)); hintbar(true); wait(() => { if (hinting) $('#doit').focus({ preventScroll: true }); }, 60); audio.play('hint'); ui.feel('light');
 }
 function onSlip(i) {
@@ -215,7 +229,7 @@ const press1 = i => { if (mode === 'pepper') return place(i); if (lesson === 2 &
 const focus = i => { if (cells[cur]) cells[cur].tabIndex = -1; cur = i; cells[i].tabIndex = 0; cells[i].focus({ preventScroll: true }); };
 box.addEventListener('focusin', e => { const i = cells.indexOf(e.target); if (i >= 0 && i !== cur) { cells[cur].tabIndex = -1; cur = i; cells[i].tabIndex = 0; } });
 addEventListener('keydown', e => {
-  if (ui.cur !== play || play.inert || !G || over() || e.metaKey || e.altKey || e.ctrlKey && e.key !== 'z') return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, on = box.contains(document.activeElement), a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (ui.cur !== play || !$('#sheet').hidden || !G || over() || e.metaKey || e.altKey || e.ctrlKey && e.key !== 'z') return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, on = box.contains(document.activeElement), a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
   const clampd = v => Math.max(0, Math.min(n - 1, v));
   if (a) { e.preventDefault(); return focus(on ? clampd(row(cur) + a[1]) * n + clampd(col(cur) + a[0]) : cur); }
   if (on && (k === 'Home' || k === 'End')) { e.preventDefault(); return focus(e.ctrlKey ? k === 'Home' ? 0 : n * n - 1 : row(cur) * n + (k === 'Home' ? 0 : n - 1)); }
@@ -274,7 +288,7 @@ E.on('found', i => {
 });
 E.on('slip', onSlip);
 E.on('hint', onHint);
-E.on('tools', () => { if (G && G === E.G) { tools(); found(); lives(); } });
+E.on('tools', () => { if (G && G === E.G) { if (hinting) wait(tools, 60); else tools(); found(); lives(); } }); // a hint covers the tools: their new numbers get a frame of their own
 E.on('say', t => { if (G && ui.cur === play && !coached) say(t, true); });
 E.on('second', () => { if (ui.cur === play && !over()) time(); });
 E.on('quit', () => { letGo(); stopEnd(); G = null; });
@@ -290,7 +304,6 @@ function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G 
 E.on('win', d => {
   if (!G) return; letGo(); plain(); found(); hop(); time(true); say(d.perfect ? 'Perfect paws! No slips, no hints.' : 'That’s all of them.', true); ui.feel('success'); wait(() => d.perfect ? audio.finish() : audio.play('win'), 140);
   if (d.perfect) { stamp.textContent = 'Perfect paws'; stamp.hidden = false; if (!calm.matches) stamp.animate([{ transform: 'translate(-50%,-50%) scale(2.2) rotate(-9deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.92) rotate(-3deg)', opacity: 1, offset: .5 }, { transform: 'translate(-50%,-50%) rotate(-4deg)', opacity: 1 }], { duration: 260, delay: 260, easing: 'steps(6)', fill: 'backwards' }); }
-  const rows = [...box.children]; rows.forEach((r, i) => wait(() => { if (endT && G) r.inert = true; }, 400 + i * 24)); // a few squares at a time, so the poster has less to do when it slides in
   after(d.perfect ? 1250 : 850, () => won(d));
 });
 E.on('lose', () => { if (!G) return; letGo(); after(0, lost); });

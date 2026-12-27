@@ -28,8 +28,8 @@ E.on('invite', () => arrive()); E.on('set', k => { if (k === 'sound' || k === 'm
 let full = false; const kept = () => { if (E.saveNow() !== false || full) return; full = true; toast('This browser isn’t saving your game. Check that it has room left, and that it isn’t in private mode.', 7000); };
 
 /* ---------- back: the phone's gesture, the browser's button ---------- */
-// One entry in the history stands for "not on the home screen". Going back uses it up, and it is put back when there is still something to go back from.
-const deep = () => ui.cur.id !== 'home' || !ui.$('#sheet').hidden, mark = () => { if (deep() && !history.state?.pd) try { history.pushState({ pd: 1 }, ''); } catch { } };
+// One entry in the history stands for "not on the home screen", nor on the hello, where somebody new may want to go back to where they came from. Going back uses it up, and it is put back when there is still something to go back from.
+const deep = () => ui.cur.id !== 'home' && ui.cur.id !== 'hello' || !ui.$('#sheet').hidden, mark = () => { if (deep() && !history.state?.pd) try { history.pushState({ pd: 1 }, ''); } catch { } };
 onShow(mark); ui.onSheet(mark);
 addEventListener('popstate', () => { if (people.linked()) return; /* a friend's link, not the back button */ if (history.state?.pd) return; if (deep()) { ui.goBack(); mark(); } else history.back(); });
 
@@ -58,11 +58,18 @@ async function greet() {
   if (S().seen === E.VERSION || ui.cur.id !== 'home' || !ui.$('#sheet').hidden) return; const m = await lazy('tour').catch(() => null); // offline before it was ever loaded: next time
   if (m && ui.cur.id === 'home' && ui.$('#sheet').hidden && !E.G) m.greet();
 }
-if (newcomer || people.linked()) greet(); else setTimeout(greet, ui.calm.matches ? 0 : 700);
+// On a developer's own computer a screen opens by its address (localhost/#table), and the tests get at the game. Nowhere else.
+const here = !native.app && /^(localhost|127\.0\.0\.1)$/.test(location.hostname), to = here && /^#([a-z]+)$/.exec(location.hash)?.[1]; if (here) window.pd = { E, ui, cards, people };
+if (to && ui.knows(to)) ui.go(to); else if (newcomer || people.linked()) greet(); else setTimeout(greet, ui.calm.matches ? 0 : 700);
 
 const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 400));
 const soon = () => idle(async () => { // one after the other, so a tap never waits behind them
-  await loadBoard().catch(() => { }); for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour']) await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r)));
+  await loadBoard().catch(() => { }); if (navigator.connection?.saveData) return;
+  for (const i of document.querySelectorAll('#home img[loading]')) { await free(); await new Promise(r => idle(() => { i.loading = 'eager'; (i.complete && i.naturalWidth ? i.decode() : new Promise(f => { i.onload = i.onerror = f; setTimeout(f, 8000); }).then(() => i.decode())).catch(() => { }).then(r); })); } // the other posters' pictures are there before anybody swipes to them
+  for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour']) { await free(); await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r))); }
 });
+// While a board or an opening is on the screen nothing is fetched or read ahead. boot.js hears it too.
+let playing = false; const waits = []; const free = () => playing ? new Promise(r => waits.push(r)) : null;
+onShow(id => { const on = id === 'play' || id === 'open'; if (on === playing) return; playing = on; dispatchEvent(new CustomEvent('pd-busy', { detail: on })); if (!on) waits.splice(0).forEach(f => f()); });
 if (document.readyState === 'complete') soon(); else addEventListener('load', soon);
 setTimeout(() => { settle(); remind(); kept(); }, 600); setTimeout(() => center.start(() => cards.count ?? 0), 1200);

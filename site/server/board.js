@@ -93,9 +93,16 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     // naps and Rush are counted on the phone, so they are capped at what somebody could have done
     return { how: await solvedHow(sql, a.pid), rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * Math.ceil((now() - a.at) / DAY)), rush: whole(a.save.rushBest, 60), name: a.name, points: a.points, levels: a.levels, own: b.own, shiny: b.shiny, fav: favourite(a.save.cards?.fav, b), ...newer(a, b) };
   }
+  const worn = new Map(); // what was worked out for a player, as long as their saved game, and what it may hold, stay the same. Replaying years of packs for a whole page of players takes a while
   async function favourites(rows) { // the card next to each name, and what Pepper wears. Very large saves are skipped to keep the leaderboard quick
-    const all = await sql`select p.name, p.levels, p.luck, p.old, p.steps, p.jar, jsonb_build_object('jar', a.save->'jar', 'packs', a.save->'packs', 'picks', a.save->'picks', 'cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb)) and pg_column_size(a.save) < 250000`;
-    return new Map(all.map(a => { try { const old = shelf(a), n = newer(a, old), fav = n.card?.split(' ')[0] || (a.save.cards?.fav ? favourite(a.save.cards.fav, old) : ''); return [a.name, { ...(fav && { fav }), ...(n.wear && { wear: n.wear }) }]; } catch { return [a.name, {}]; } })); // one damaged save can't take the leaderboard down
+    const names = JSON.stringify(rows.map(r => r.name)), all = await sql`select p.name, p.pid, concat_ws('|', p.pid, a.rev, p.levels, p.steps, p.luck, p.jar is null, p.old is null, ${dayKey(Math.floor(now() / DAY))}::text) as k from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${names}::jsonb))`;
+    const missing = all.filter(a => worn.get(a.pid)?.k !== a.k); if (worn.size > 5000) worn.clear();
+    if (missing.length) {
+      const saves = await sql`select p.pid, p.levels, p.luck, p.old, p.steps, p.jar, jsonb_build_object('jar', a.save->'jar', 'packs', a.save->'packs', 'picks', a.save->'picks', 'cards', a.save->'cards', 'stars', a.save->'stars', 'daily', a.save->'daily', 'late', a.save->'late', 'won', a.save->'won', 'rushed', a.save->'rushed') as save, extract(epoch from a.at)::float8 * 1000 as at from players p join accounts a on a.pid = p.pid where p.pid in (select value from jsonb_array_elements_text(${JSON.stringify(missing.map(a => a.pid))}::jsonb)) and pg_column_size(a.save) < 250000 and (coalesce(a.save->'cards'->>'fav', '') <> '' or coalesce(a.save->'picks'->>'wear', '') <> '' or coalesce(a.save->'picks'->>'card', '') <> '')`; // nothing picked, nothing to show
+      const is = new Map(saves.map(a => { try { const old = shelf(a), n = newer(a, old), fav = n.card?.split(' ')[0] || (a.save.cards?.fav ? favourite(a.save.cards.fav, old) : ''); return [a.pid, { ...(fav && { fav }), ...(n.wear && { wear: n.wear }) }]; } catch { return [a.pid, {}]; } })); // one damaged save can't take the leaderboard down
+      for (const a of missing) worn.set(a.pid, { k: a.k, is: is.get(a.pid) || {} });
+    }
+    return new Map(all.map(a => [a.name, worn.get(a.pid)?.is || {}]));
   }
   const circle = friends({ sql, now, limit, favourites });
   // ring: only these players, or null for everybody. Places are counted among them

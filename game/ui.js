@@ -28,7 +28,7 @@ export const worn = () => D.cards?.wear || 'none';
 const uri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const X = (d, c = '#0f0d0e') => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="${c}" d="${d}"/></svg>`);
 const cuts = ['M4 9L10 4 20 15 30 4 36 9 26 20 36 31 30 36 20 25 9 36 4 30 15 20z', 'M5 8L9 4 20 14 31 5 36 11 26 20 35 30 31 36 20 26 10 36 4 31 14 20z', 'M4 10L9 5 20 15 31 4 35 9 25 20 36 30 31 35 20 25 10 35 5 31 15 20z'];
-cuts.forEach((d, i) => app.style.setProperty(`--x${i + 1}`, X(d))); app.style.setProperty('--xw', X(cuts[0], '#fff')); app.style.setProperty('--tick', uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M2 10l6 6L18 4" fill="none" stroke="#fff" stroke-width="4"/></svg>'));
+cuts.forEach((d, i) => app.style.setProperty(`--x${i + 1}`, X(d))); app.style.setProperty('--xw', X(cuts[0], '#fff')); app.style.setProperty('--heart', uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28"><path fill="#0f0d0e" d="M16 25L5 13V7l4-4h4l3 3 3-3h4l4 4v6z"/></svg>')); app.style.setProperty('--tick', uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M2 10l6 6L18 4" fill="none" stroke="#fff" stroke-width="4"/></svg>'));
 export const CLOSE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4l24 24M28 4L4 28" stroke="currentColor" stroke-width="7"/></svg>';
 export const HEART = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 25L3 13V7l4-4h4l3 3 3-3h4l4 4v6z"/></svg>';
 export const FISH = '<svg class="fish" viewBox="0 0 30 22" aria-hidden="true"><path fill="#ffbe14" stroke="#0f0d0e" stroke-width="2.5" d="M2 11L10 3h9l5 5 5-5v16l-5-5-5 5h-9z"/><path fill="#0f0d0e" d="M8 8h4v4H8z"/></svg>';
@@ -52,26 +52,43 @@ const sized = new WeakMap();
 function draw(el, W, H) {
   const s = el.firstElementChild; if (!W || H < 8) { s.style.visibility = 'hidden'; sized.delete(el); return; }
   const t = s.textContent, was = sized.get(el), key = `${t}|${W}|${H}`; if (was === key) return; sized.set(el, key); if (!t) return;
-  const tall = /[dfklhbt]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * 2);
+  const tall = /[dfklhbtij]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * 2);
   const w = W <= m[0] ? 50 : W >= m[2] ? 150 : W < m[1] ? 50 + 50 * (W - m[0]) / (m[1] - m[0]) : 100 + 50 * (W - m[1]) / (m[2] - m[1]);
   const real = w < 100 ? m[0] + (m[1] - m[0]) * (w - 50) / 50 : m[1] + (m[2] - m[1]) * (w - 100) / 50, sx = Math.min(1.3, W / real);
-  s.style.cssText = `font-size:${F.toFixed(2)}px;font-stretch:${w.toFixed(1)}%;transform:translate(${((W - real * sx) / 2 - F * LB(w) * sx).toFixed(2)}px,${(H - F * .7775).toFixed(2)}px) scaleX(${sx.toFixed(4)})`;
+  s.style.cssText = `font-size:${F.toFixed(2)}px;font-stretch:${w.toFixed(1)}%;transform:translate(${((W - real * sx) / 2 - F * LB(w) * (/^[\dCGOQS]/.test(t) ? .62 : 1) * sx).toFixed(2)}px,${(H - F * .7775).toFixed(2)}px) scaleX(${sx.toFixed(4)})`;
 }
 /** Fits the text of a .fit box to that box. */
 export function fit(el, text) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, el.clientWidth, el.clientHeight); }
 /** Every .fit, title and card name inside `s`: first all reads, then all writes. */
 export function refit(s = cur) {
+  names(s);
   const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e)), k = [...s.querySelectorAll(BAND)].map(e => room(e));
   f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52)); k.forEach(a => narrow(...a, 84, 50));
 }
 const BAND = '.kard:not(.sm) .band>span:first-child';
 const room = e => { const c = getComputedStyle(e); return [e, e.clientWidth || e.offsetWidth, parseFloat(c.fontSize), parseFloat(c.letterSpacing) || 0]; };
 function narrow(e, W, size, gap, most, least) { // the widest it can be and still fit its box
-  if (!W) return; const [a, b, c] = widths(e.textContent).map(v => v * size + gap * e.textContent.length), k = W * .97 - 1;
-  const w = k >= c ? 150 : k > b ? 100 + 50 * (k - b) / (c - b) : k > a ? 50 + 50 * (k - a) / (b - a) : 50; e.style.fontStretch = Math.max(least, Math.min(most, Math.floor(w))) + '%';
+  if (!W) return; const w = stretch(e.textContent, W, size, gap, most, least); if (e.style.fontStretch !== w) e.style.fontStretch = w;
+}
+function stretch(t, W, size, gap, most, least) {
+  const [a, b, c] = widths(t).map(v => v * size + gap * t.length), k = W * .97 - 1, w = k >= c ? 150 : k > b ? 100 + 50 * (k - b) / (c - b) : k > a ? 50 + 50 * (k - a) / (b - a) : 50; return Math.max(least, Math.min(most, Math.floor(w))) + '%';
+}
+let extra = 0; /** Browsers on some computers round every letter up to whole pixels, so small text is wider than it should be there. How much, measured once. */
+function whole() { if (extra) return; const e = document.createElement('span'), t = 'Strawberries'; e.textContent = t; e.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:900;font-stretch:50%'; app.append(e); extra = Math.max(1, Math.min(1.25, e.getBoundingClientRect().width / 15 / widths(t)[0])); e.remove(); }
+const NAMES = '#stars .band>span:first-child,.ask b,#hidden .line>span,.table li b'; // one word can be as wide as fourteen W
+/** Names in a narrow place: the longest word condenses until it fits, and only then gets smaller, down to 15 px. First all reads, then all writes. */
+export function names(s = cur) {
+  if (s.querySelector(NAMES)) whole();  const l = [...s.querySelectorAll(NAMES)]; if (!l.length) return; l.forEach(e => { if (e.style.fontSize || e.style.fontStretch) e.style.fontSize = e.style.fontStretch = ''; });
+  const one = l[0].closest('.table') && l[0], same = one && [one.clientWidth, getComputedStyle(one)].map((v, i) => i ? [parseFloat(v.fontSize), parseFloat(v.fontStretch)] : v); // rows of the table are all alike
+  l.map(e => { const c = same ? null : getComputedStyle(e); return same ? [e, same[0], ...same[1]] : [e, e.clientWidth, parseFloat(c.fontSize), parseFloat(c.fontStretch)]; }).forEach(([e, W, size, most]) => {
+    if (!W) return; const [a, b] = e.textContent.split(/\s+/).map(widths).reduce((m, v) => v[0] > m[0] ? v : m, [0, 0, 0]), k = (W - 1) / size / extra, now = a + (b - a) * (most - 50) / 50; if (now <= k) return;
+    e.style.fontStretch = Math.max(50, Math.floor(50 + 50 * (k - a) / (b - a))) + '%'; if (a > k) e.style.fontSize = Math.max(15, Math.floor(size * k / a * 10) / 10) + 'px';
+  });
 }
 /** A slab title keeps its size and narrows until it clears the corner button. */
 export function head(e, t) { if (t) e.textContent = t; narrow(...room(e), 112, 52); }
+/** The width that title would get for each of these texts, with one look at its box. */
+export const heads = (e, texts) => { const [, W, size, gap] = room(e); return texts.map(t => W ? stretch(t, W, size, gap, 112, 52) : ''); };
 /** The same for the names on cards. */
 export const squeeze = s => [...s.querySelectorAll(BAND)].map(e => room(e)).forEach(a => narrow(...a, 84, 50));
 
@@ -93,16 +110,41 @@ export function feel(kind, heard) {
 
 /* ---------- screens: a flat sheet of the next color slams over the last ---------- */
 export let cur = $('#home');
-let quiet = 0; /** A second tap of a double tap must not press what just arrived. */
-export const hush = (ms = 320) => { quiet = Math.max(quiet, performance.now() + ms); };
-for (const t of ['pointerdown', 'click']) app.addEventListener(t, e => { if (performance.now() < quiet && e.isTrusted && (t === 'pointerdown' ? !e.target.closest('#board,#pager') : e.detail && !e.target.closest('#board'))) { e.stopPropagation(); e.preventDefault(); } }, true);
-const seen = []; /** fn(id, was) after every change of screen. */
-export const onShow = fn => { seen.push(fn); };
+// No tap is lost. While a screen slides in, a tap waits until it lies still and then presses what is there. Only two kinds are left out:
+// the second tap of a double tap, and a tap in the first moment of a screen that came by itself, which was meant for the one before.
+let quiet = 0, changed = -1e9, surprise = 0, tapped = { t: -1e9, x: 0, y: 0 }, finger = null, waiting = 0;
+/** Something else is in front from now on, and it takes `ms` to arrive. */
+export const hush = (ms = 0) => { changed = performance.now(); quiet = Math.max(quiet, changed + ms); if (changed - tapped.t > 900) surprise = changed + 320; };
+const TWICE = 260, stop = e => { e.stopPropagation(); e.preventDefault(); };
+app.addEventListener('pointerdown', e => {
+  if (!e.isTrusted || e.button || !e.isPrimary) return; const t = performance.now(), on = e.target.closest('#board'), twice = changed >= tapped.t && t - tapped.t < TWICE && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30;
+  finger = twice || !on && t < surprise ? 'no' : !on && t < quiet ? 'later' : ''; if (finger) stop(e); if (finger !== 'no') press(e.target.closest('button,a'));
+}, true);
+app.addEventListener('click', e => {
+  if (!e.isTrusted || !e.detail) return; const was = finger, now = performance.now(), { clientX: x, clientY: y } = e; finger = ''; if (was) stop(e); if (was === 'no') return; tapped = { t: now, x, y };
+  if (was) { clearTimeout(waiting); waiting = setTimeout(() => document.elementFromPoint(x, y)?.closest('button,a')?.click(), Math.max(0, quiet - now)); }
+}, true);
+// The look of a pressed button, in the very frame the finger lands: :active comes up to a tenth of a second later on a touch screen, or not at all
+// after a quick tap. In a list that scrolls it waits a moment, so that a swipe doesn't light up what it starts on.
+let down = null, downT = 0; const light = () => { clearTimeout(downT); downT = 0; down?.classList.add('down'); }, lift = () => { clearTimeout(downT); downT = 0; down?.classList.remove('down'); down = null; };
+function press(b) { lift(); if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return; down = b; if (b.closest('.list,#pager,.cal,ol')) downT = setTimeout(light, 50); else light(); }
+addEventListener('pointerup', () => { if (!down) return; if (downT) light(); downT = setTimeout(lift, 90); }, { capture: true, passive: true }); addEventListener('pointercancel', lift, { capture: true, passive: true });
+/** On a computer the page around the game takes the color of the screen, so a poster fills the window. See .around in app.css. */
+export const wide = matchMedia('(min-width:640px) and (min-height:541px)');
+export function around(ink) { document.body.style.setProperty('background-color', ink && wide.matches ? INK(ink) : ''); }
+const seen = [], first = []; /** fn(id, was) after every change of screen, once it has been drawn. `now`: before that, in the same frame. */
+export const onShow = (fn, now) => { (now ? first : seen).push(fn); };
+/** After the next picture is on the glass: for everything a tap doesn't have to wait for. */
+export const after = fn => { let done = false; const go = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 150); };
+/** Only the screen under a sheet is inert; one that is away is hidden, which is enough. Changing it styles every element in it anew, so that is never done while a finger waits. */
+const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
+/** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
+const away = s => { if (s.hidden) return; s.classList.add('away'); after(() => { if (s !== cur) s.hidden = true; }); };
 export function show(id, back) {
-  const a = cur, b = $('#' + id); if (a === b) return; hush(); cur = b; b.hidden = false; a.inert = true; b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
-  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) s.hidden = true; }); refit(b);
+  const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 220); cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
+  document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); refit(b);
   const an = b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' });
-  an.onfinish = an.oncancel = () => { if (cur !== a) a.hidden = true; }; seen.forEach(f => f(id, a.id));
+  an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
 }
 /** The color of the screen that was there leaves upwards, over whatever mid() puts underneath. */
 export function wipe(ink, mid) {
@@ -116,6 +158,8 @@ export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt)
 const MODS = { play: () => import('./play.js'), shop: () => import('./shop.js'), album: () => import('./album.js'), wardrobe: () => import('./wardrobe.js'), signin: () => import('./signin.js'), social: () => import('./social.js'), tour: () => import('./tour.js'), news: () => import('./news.js'), menus: () => import('./menus.js') };
 const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table who asks find stats review', tour: 'hello gift update', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
+/** Is there a screen called that? */
+export const knows = id => id in where && !/^(play|end|open|odds)$/.test(id);
 const loaded = {};
 /** The module, loaded once. Rejects when it can't be reached, and the next call tries again. */
 export const lazy = name => loaded[name] ??= MODS[name]().catch(e => { delete loaded[name]; throw e; });
@@ -133,12 +177,14 @@ let trip = 0;
 /** Opens VIEW[id](...args) and returns its section. When its module is still on the way it returns a promise of that. */
 export function go(id, ...args) {
   const my = ++trip; if (!VIEW[id]) return need(where[id]).then(m => m && my === trip ? VIEW[id] ? go(id, ...args) : console.error('No screen ' + id) : null);
-  closeSheet(); const v = VIEW[id](...args), s = $('#' + id) || app.insertBefore(Object.assign(document.createElement('section'), { id, hidden: true }), $('#wipe')); if (!v) return null; s.className = `scr${v.acts ? ' has' : ''} ${v.cls || ''}`; s.style.setProperty('--ink', INK(v.ink)); s.style.setProperty('--an', v.acts?.length || 0); backs[id] = v.back; hush();
+  closeSheet(); const v = VIEW[id](...args), s = $('#' + id) || app.insertBefore(Object.assign(document.createElement('section'), { id, hidden: true }), $('#wipe')); if (!v) return null; s.className = `scr${v.acts ? ' has' : ''} ${v.cls || ''}`; s.style.setProperty('--ink', INK(v.ink)); s.style.setProperty('--an', v.acts?.length || 0); backs[id] = v.back;
   s.innerHTML = `<div class="in">${v.body || ''}</div>${v.title ? `<div class="slab"><b role="heading" aria-level="1" tabindex="-1">${v.title}</b><i>${v.note || ''}</i></div>` : ''}${v.acts ? buttons(v.acts) : ''}${v.back === null ? '' : `<button class="corner" aria-label="Back">${CLOSE}</button>`}`;
   s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); v.acts[i][1](b); }; });
   const b = s.querySelector(':scope>.corner'), sb = s.querySelector('.slab b'); if (b) b.onclick = v.back || (() => home());
-  if (cur === s) refit(s); else show(id); roomy(s); if (sb && !s.querySelector('form')) sb.focus({ preventScroll: true }); v.wire?.(s); return s;
+  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) refit(s); else show(id); roomy(s); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
 }
+/** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
+function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
 /** With large text the slab grows until its note fits. */
 export function roomy(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return; const over = e.scrollHeight - e.clientHeight; if (over > 1) { s.style.setProperty('--more', over + 'px'); refit(s); } }
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
@@ -154,11 +200,11 @@ export const HIGH = 'calc(var(--slab) + min(118cqw,60cqh))';
 
 /** The poster after a board, a rush or a new outfit: one big word or number, Pepper, and what to do next. */
 export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs = [], extra = '', back }) {
-  closeSheet(); trip++; const s = $('#end'), acts = [[main, go, 'go'], ...tabs]; s.style.setProperty('--ink', INK(ink)); s.style.setProperty('--an', acts.length); s.className = 'scr slam has'; backs.end = back;
+  closeSheet(); trip++; const s = $('#end'), acts = [[main, go, 'go'], ...tabs]; s.style.setProperty('--ink', INK(ink)); around(ink); s.style.setProperty('--an', acts.length); s.className = 'scr slam has'; backs.end = back;
   s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
-  const p = s.querySelector('.poster'); p.setAttribute('aria-label', `${big} ${s.querySelector('.slab').innerText}. ${main}`); let own = false; s.onpointerdown = () => { own = true; }; // the finger that won by holding still has to lift: that is not a tap here
+  const p = s.querySelector('.poster'); p.setAttribute('aria-label', [big, ...[...s.querySelector('.slab').children].map(e => e.textContent), main].join('. ').replace(/([.!?])\. /g, '$1 ')); let own = false; s.onpointerdown = () => { own = true; }; // the finger that won by holding still has to lift: that is not a tap here
   const mine = f => e => { if (own || !e.detail) f(e.currentTarget); }; p.onclick = mine(go); [...s.lastElementChild.children].forEach((e, i) => { e.onclick = mine(acts[i][1]); });
-  if (cur === s) refit(s); else show('end'); roomy(s); s.querySelector('.slab b').focus({ preventScroll: true }); return s;
+  if (cur === s) refit(s); else show('end'); roomy(s); focusOn(s.querySelector('.slab b')); return s;
 }
 /** Text, and a picture when there is one ({ blob, name }). */
 export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
@@ -185,14 +231,14 @@ export const onSheet = fn => { opened.push(fn); };
 /** Rows from the bottom edge. wire maps each data-a to what it does; it gets the button. */
 export function sheet(html, wire = {}, { ink, shut: leave } = {}) {
   const s = $('#sheet'), p = $('#panel'), was = s.hidden; if (was) { from = document.activeElement; if (cur.id === 'play') { held = true; D.E?.pause(); } }
-  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? getComputedStyle(cur).getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(200);
-  const hd = p.querySelector('h2') || p.querySelector('.row'); hd.id = 'sheetT'; if (hd.tagName === 'H2') hd.tabIndex = -1; s.hidden = false; cur.inert = true; p.scrollTop = 0;
-  p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); hd.focus({ preventScroll: true });
+  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 160 : 0);
+  const hd = p.querySelector('h2') || p.querySelector('.row'); hd.id = 'sheetT'; if (hd.tagName === 'H2') hd.tabIndex = -1; s.hidden = false; if (!was) p.scrollTop = 0;
+  p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); after(() => { under(); if (hd.isConnected && !s.hidden && !p.contains(document.activeElement)) hd.focus({ preventScroll: true }); });
   if (was) p.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' });
-  if (was) opened.forEach(f => f());
+  if (was) after(() => opened.forEach(f => f()));
   return p;
 }
-export function closeSheet() { const s = $('#sheet'); if (s.hidden) return; hush(200); s.hidden = true; s.left = null; cur.inert = false; if (held) { held = false; D.E?.resume(); } if (from?.isConnected) from.focus({ preventScroll: true }); from = null; }
+export function closeSheet() { const s = $('#sheet'); if (s.hidden) return; hush(); s.hidden = true; s.left = null; if (held) { held = false; D.E?.resume(); } const f = from, c = cur; from = null; after(() => { under(); if (f?.isConnected && s.hidden && cur === c && !c.contains(document.activeElement)) f.focus({ preventScroll: true }); }); }
 const shut = () => { const f = $('#sheet').left; closeSheet(); f?.(); }; // by Escape, back or a tap outside: a sheet that asks something can hear it
 $('#sheet .out').onclick = shut;
 addEventListener('keydown', e => {

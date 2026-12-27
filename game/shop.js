@@ -9,7 +9,7 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
 import { DAILY, FULL, KIND, PACKS, SEVENTH } from './packs.js';
-import { face, kindOf, tight } from './album.js';
+import { alive, face, kindOf, look, opens, tight } from './album.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, VIEW, app, cat, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast } = ui;
 
@@ -40,7 +40,7 @@ VIEW.stars = () => {
   return {
     ink: 'violet', cls: 'sign', title: some(have, 'star'), note: goal(W), back: () => home(3),
     body: `<div class="list plain"><div class="acchead" style="--c:${INK('violet')}"><span class="fit"><span>Make a wish</span></span>${pep('icedragon')}</div>${line('Every pack gives stars', '1 for a 15-treat pack, 4 for a 60-treat pack. They work in every set and never run out.')}
-      ${rows.map(n => { const l = W.filter(t => cards.wish(t.id) === n); return `<h2 class="wish">${n} stars<small>${[...new Set(l.map(t => t.outfit ? `${KIND[t.kind]}s` : t.kind === 6 ? 'Secret Babies' : 'Mega rare cards'))].join(' and ')}</small></h2><div class="three">${l.map(t => `<button class="kard sm r${t.r} ${t.outfit ? 'suit' : 'no hid'} ${have >= n ? '' : 'dim'}" style="--pi:${t.outfit ? INK(t.ink) : 'var(--k)'}" data-w="${t.id}" aria-label="${t.name}, ${kindOf(t)}, ${n} stars"><span class="pic">${t.outfit ? `<img loading="lazy" decoding="async" width="200" height="200" src="fit/${t.id}-h.webp" alt="">` : '<b>?</b>'}</span><span class="band"><span>${t.name}</span></span></button>`).join('')}</div>`; }).join('')}</div>`,
+      ${rows.map(n => { const l = W.filter(t => cards.wish(t.id) === n); return `<h2 class="wish">${n} stars<small>${[...new Set(l.map(t => t.outfit ? `${KIND[t.kind]}s` : t.kind === 6 ? 'Secret Babies' : 'Mega rare cards'))].join(' and ')}</small></h2><div class="three">${l.map(t => `<button class="kard sm r${t.r} ${t.outfit ? 'head' : 'no hid'} ${have >= n ? '' : 'dim'}" style="--pi:${t.outfit ? INK(t.ink) : 'var(--k)'}" data-w="${t.id}" aria-label="${t.name}, ${kindOf(t)}, ${n} stars"><span class="pic">${t.outfit ? `<img loading="lazy" decoding="async" width="200" height="200" src="fit/${t.id}-${t.world ? 'w' : 'h'}.webp" alt="">` : '<b>?</b>'}</span><span class="band"><span>${t.name}</span></span></button>`).join('')}</div>`; }).join('')}</div>`,
     acts: [['Open a pack', () => go('packs'), 'go'], ['Treats', () => go('treats')]],
     wire: s => each(s, '[data-w]', e => {
       const t = item(e.dataset.w), n = cards.wish(t.id), have = cards.stars; if (have < n) return toast(`You have ${some(have, 'star')}. ${n - have} to go.`);
@@ -53,11 +53,11 @@ const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#c9a9ff" d
 const purse = () => { const t = cards.treats, s = cards.stars, f = cards.free; return `<button class="purse" data-purse aria-label="${some(t, 'treat')}, ${some(s, 'star')}${f ? `, ${some(f, 'free pack')}` : ''}. How to earn more">${FISH}${t.toLocaleString('en-US')}${STAR}${s.toLocaleString('en-US')}${f ? `<em>${f} free</em>` : ''}</button>`; };
 
 /* ---------- packs ---------- */
-const WAIT = 'Pepper is getting your next packs. She needs a connection for a moment.';
-const MONTH = 'January February March April May June July August September October November December'.split(' '), opens = p => { const [m, d] = PACKS[p].season[0].split('-').map(Number); return `Back ${MONTH[m - 1]} ${d}`; };
+/** The next packs come from the server, 20 or more at a time. */
+const off = () => navigator.onLine === false, wait = () => off() ? 'You’ve opened every pack on this phone. Go online for a moment and Pepper fetches the next ones. Your treats are safe.' : 'Pepper is fetching your next packs. Give her a few seconds, then tap again.';
 /** What the big button says for a pack: [text, look]. */
-const offer = p => { const w = cards.why(p), n = PACKS[p].price; return w === 'free' ? ['Open one free', 'go'] : w === 'yes' ? [`Open, ${n} treats`, 'go'] : w === 'wait' ? ['One moment…', 'off'] : w === 'closed' ? [PACKS[p].season ? opens(p) : 'Not yet', 'off'] : [`${n - cards.treats} treats to go`, 'off']; };
-const press = p => { const w = cards.why(p); if (w === 'free' || w === 'yes') tear(p); else if (w === 'empty') go('treats'); else toast(w === 'wait' ? WAIT : `${LOOKS[p].name} is only sold at Christmas. ${PACKS[p].season ? `${opens(p)}.` : ''}`, 3500); };
+const offer = p => { const w = cards.why(p), n = PACKS[p].price; return w === 'free' ? ['Open one free', 'go'] : w === 'yes' ? [`Open, ${n} treats`, 'go'] : w === 'wait' ? [off() ? 'Go online for more' : 'Fetching packs…', 'off'] : w === 'closed' ? [PACKS[p].season ? opens(p) : 'Not yet', 'off'] : [`${n - cards.treats} treats to go`, 'off']; };
+const press = p => { const w = cards.why(p); if (w === 'free' || w === 'yes') tear(p); else if (w === 'empty') go('treats'); else toast(w === 'wait' ? wait() : `${LOOKS[p].name} packs aren’t sold right now.${PACKS[p].season ? ` ${opens(p)}.` : ''} What you found stays yours.`, 4000); };
 const shelf = () => LOOKS.map((_, p) => p).sort((a, b) => (cards.why(a) === 'closed') - (cards.why(b) === 'closed') || a - b); // what isn't sold today stands at the end
 let last = 0;
 VIEW.packs = (p = last) => {
@@ -69,8 +69,8 @@ VIEW.packs = (p = last) => {
     acts: [[offer(p)[0], () => press(order[i]), offer(p)[1]], ['Album', () => go('album', order[i])], ['Odds', () => odds(order[i])]],
     wire: s => {
       const d = s.querySelector('.side'), title = s.querySelector('.slab b'), says = s.querySelector('.slab i'), b = s.querySelector('.acts button'), pips = [...s.querySelectorAll('.pips i')], arr = s.querySelectorAll('.arr'); let wide = [], W = 0;
-      const measure = () => { W = d.clientWidth; const t = title.textContent; wide = order.map(p => { ui.head(title, LOOKS[p].name); return title.style.fontStretch; }); ui.head(title, t); }; measure(); // once, so nothing is measured while a finger moves
-      const facts = () => { const p = last = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => e.classList.toggle('on', k === i)); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
+      const measure = () => { W = d.clientWidth; wide = ui.heads(title, order.map(p => LOOKS[p].name)); }; measure(); // once, so nothing is measured while a finger moves
+      const facts = () => { const p = last = order[i], [t, c] = offer(p); s.style.setProperty('--ink', INK(LOOKS[p].ink)); if (ui.cur === s) ui.around(LOOKS[p].ink); title.textContent = LOOKS[p].name; title.style.fontStretch = wide[i]; says.textContent = note(p); b.textContent = t; b.className = c; if (c === 'off') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); pips.forEach((e, k) => e.classList.toggle('on', k === i)); arr[0].disabled = !i; arr[1].disabled = i === order.length - 1; soon(p); };
       const to = k => { d.scrollTo({ left: k * d.clientWidth, behavior: ui.calm.matches ? 'instant' : 'smooth' }); };
       arr[0].onclick = () => { feel('light', 1); to(i - 1); }; arr[1].onclick = () => { feel('light', 1); to(i + 1); }; s.querySelector('[data-purse]').onclick = () => { feel('light', 1); go('treats'); };
       d.scrollLeft = i * W; d.onscroll = () => { const k = Math.max(0, Math.min(order.length - 1, Math.round(d.scrollLeft / W))); if (k !== i) { i = k; facts(); feel('selection'); } else soon(order[i], 500); };
@@ -78,8 +78,8 @@ VIEW.packs = (p = last) => {
     },
   };
 };
-E.on('cards', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); E.on('people', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); });
-ui.onResize(() => { if (ui.cur.id === 'packs') $('#packs').sized?.(); });
+E.on('cards', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); E.on('people', () => { if (ui.cur.id === 'packs') $('#packs').again?.(); }); for (const e of ['online', 'offline']) addEventListener(e, () => { if (ui.cur.id === 'packs') $('#packs').again?.(); });
+ui.onResize(() => { if (ui.cur.id === 'packs') $('#packs').sized?.(); else if (ui.cur.id === 'open' && frame) post({ do: 'fit', st: px('--st'), sb: px('--sb') }); }); // turned: the notch is somewhere else now
 
 /* ---------- the odds, worked out from the rules every time ---------- */
 const often = c => { if (c > .995) return 'Every pack'; const n = 1 / c; if (n >= 1.75) return `1 in ${Math.round(n).toLocaleString('en-US')} packs`; let best = [1, 2]; for (let b = 2; b < 9; b++) { const a = Math.round(c * b); if (a < b && Math.abs(a / b - c) < Math.abs(best[0] / best[1] - c) - .012) best = [a, b]; } return `${best[0]} in ${best[1]} packs`; };
@@ -95,7 +95,7 @@ const NEAR = new Set(['packs', 'open', 'haul', 'treats', 'stars', 'one']), HEX =
 const at = p => new URL(p, document.baseURI).href, post = m => { frame?.contentWindow?.postMessage(m, location.origin); }; // in braces: Safari takes a last call in place of its caller, and then the message seems to come from the frame itself
 /** Everything the frame has to know about a card. */
 const told = ({ id, outfit }) => {
-  const t = item(id); if (outfit) return { id: 'f_' + id, name: t.name, r: 7, kind: kindOf(t), fx: t.fx, fit: at(`fit/${id}.webp`), ray: HEX[t.ink] || HEX.cobalt, tag: LOOKS[t.pack].name };
+  const t = item(id); if (outfit) return { id: 'f_' + id, name: t.name, r: 7, o: t.kind - 10, kind: kindOf(t), fx: t.fx, world: t.world, glow: t.glow, b: t.world ? at(`l/o_${id}-b.webp`) : '', f: at(`l/o_${id}-f.webp`), ray: HEX[t.ink] || HEX.cobalt, tag: LOOKS[t.pack].name };
   return { id, name: t.name, r: t.kind, kind: kindOf(t), fx: t.fx, b: at(`l/${id}-b.webp`), f: t.art === 'f' || t.art === 'e' ? at(`l/${id}-f.webp`) : t.art === 'd' ? at(`l/${id}-d.webp`) : '', dep: t.art === 'd', film: t.art === 'v' ? at(`l/${id}.mp4`) : '', tag: secret(t) || t.kind === 8 ? LOOKS[t.pack].name : `${LOOKS[t.pack].name} ${t.n}/${cards.set(t.pack).all}` };
 };
 function boot() { // the frame loads, and gets its shaders ready
@@ -129,15 +129,17 @@ onShow(id => { if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'ope
 
 /* ---------- what was in it ---------- */
 let asks = null; // signin.js, once it is there
+/** One card at a time comes to life, the rarest outfit in the pack, once the cards lie still. */
+const lively = (s, got) => { const i = got.reduce((b, d, i) => item(d.id).world && (b < 0 || d.kind >= got[b].kind) ? i : b, -1); if (i > -1) setTimeout(() => { const k = s.querySelectorAll('.haul .kard')[i]; if (k && ui.cur === s && deck?.got === got) alive(k, item(got[i].id)); }, 900); };
 VIEW.haul = () => {
   const { p, got, stars, back } = deck, set = cards.set(p), w = cards.why(p), can = w === 'free' || w === 'yes', fresh = got.filter(d => d.fresh), best = fresh.findLast(d => d.kind > 0);
   const guest = people.api && !people.on() && !people.young?.() && E.S.lvl < 3 && cards.stars <= stars, out = () => home(3); // somebody's very first pack
   lazy('signin').then(m => { asks = m; }).catch(() => { });
   return {
     ink: LOOKS[p].ink, title: `${set.have} of ${set.all}`, note: `${fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
-    body: `<span class="fit rword"><span>Yours</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard r${d.outfit ? 7 : d.kind}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
+    body: `<span class="fit rword"><span>Yours</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard ${look(t)}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
     acts: guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['Album', () => go('album', p)]]
       : [[w === 'free' ? `Next free one, ${cards.free} left` : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['Album', () => go('album', p)]],
-    wire: s => each(s, '.haul .kard', (e, i) => { const d = got[i]; if (d.outfit) go('wardrobe', d.id); else go('one', d.id, () => go('haul')); }),
+    wire: s => { each(s, '.haul .kard', (e, i) => go('one', got[i].id, () => go('haul'))); tight(s); lively(s, got); },
   };
 };

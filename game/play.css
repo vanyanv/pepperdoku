@@ -8,7 +8,7 @@
 .bar,.count,.spot,#mode,.under{contain:layout size}
 .bar{grid-row:2;display:flex;align-items:stretch;min-width:0;padding-right:max(12px,var(--sr))}
 .bar button{flex:none;width:60px;background:var(--k);color:var(--paper);display:grid;place-items:center}
-.bar button svg{width:26px;height:26px}.bar button:active{background:var(--paper);color:var(--k)}
+.bar button svg{width:26px;height:26px}.bar button:is(:active,.down){background:var(--paper);color:var(--k)}
 .bar p,.bar time{align-self:center;font-weight:900;font-size:min(calc(24px*var(--tx)),30px,7cqw);line-height:1.1;font-stretch:84%;white-space:nowrap}
 .bar p{flex:1 1 auto;min-width:0;padding-left:14px;overflow:hidden;text-overflow:ellipsis}
 .bar time{flex:none;contain:layout size;width:calc(var(--long,4)*.66em + 20px);height:1.2em;text-align:right;padding:0 12px 0 8px;font-variant-numeric:tabular-nums;transform-origin:70% 50%}
@@ -110,12 +110,12 @@
 #mode svg{flex:none;width:25px;height:25px}
 #mode em{flex:none;width:44px;height:44px;margin:0 -4px;background:var(--hd) center/100% 100% no-repeat}
 .under{grid-row:6;background:var(--k);color:var(--paper);padding-bottom:var(--sb)}
-#tools,#hintbar{position:absolute;inset:0 0 var(--sb);display:flex}.off{visibility:hidden}
+#tools,#hintbar{position:absolute;inset:0 0 var(--sb);display:flex}.under>.off{visibility:hidden}
 #tools button,#hintbar button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:800;font-size:min(calc(17px*var(--tx)),24px);line-height:1;font-stretch:84%;white-space:nowrap;overflow:hidden}
 #tools button+button{border-left:2px solid #6b6667;flex-grow:1.2}#tools #find{flex-grow:1.5}
 #tools b{font-weight:900;font-size:1.35em;font-stretch:96%}#tools i{font-style:normal}
 #tools small{font-size:min(calc(15px*var(--tx)),18px);font-weight:800;font-stretch:84%;color:var(--marigold)}
-#tools button:active,#hintbar button:active{background:var(--paper);color:var(--k)}#tools button:active small{color:var(--k)}
+#tools button:is(:active,.down),#hintbar button:is(:active,.down){background:var(--paper);color:var(--k)}#tools button:is(:active,.down) small{color:var(--k)}
 #tools button[aria-disabled=true]{color:#a29c9d}
 #hintbar button:first-child{flex-grow:1.6;background:var(--paper);color:var(--k);font-weight:900;font-size:min(calc(24px*var(--tx)),30px)}
 .large #mode button{font-stretch:60%}.large .bar p{font-stretch:64%}.large #tools button{font-stretch:64%}.large #tools i{display:none}
@@ -125,25 +125,30 @@
 @container (max-width:340px){.large #mode button{font-stretch:54%}.bar button{width:52px}.bar p,.bar time{font-size:19px;font-stretch:66%}.bar p{padding-left:10px}.bar time{padding:0 8px 0 4px}#mode button{gap:3px}#mode button{font-stretch:66%}#mode em{width:32px;height:32px}}
 
 /* Short phones give the rows' air to the board */
-@media (max-height:720px){#play{--bar:48px;--md:60px;--tl:52px}}
-@media (max-height:600px){#play{--bar:46px;--md:52px;--tl:48px}}
+@media (max-height:720px){#play{--bar:48px;--md:60px;--tl:52px}#tools button{font-size:min(calc(17px*var(--tx)),21px);gap:1px}}
+@media (max-height:600px){#play{--bar:46px;--md:52px;--tl:48px;--st:max(4px,env(safe-area-inset-top,0px));--sb:max(6px,env(safe-area-inset-bottom,0px));--talk:min(calc(80px + 95px*(var(--tx) - 1)),max(76px,17cqh))}#tools button{font-size:min(calc(17px*var(--tx)),19px)}#tools small{font-size:15px}}
+@media (max-height:520px){#play{--bar:44px;--md:50px;--tl:44px;--talk:76px}#tools button{font-size:17px;gap:0}}
 @media (min-width:700px) and (min-height:600px){#play{--ms:20px;--talk:calc(104px + 95px*(var(--tx) - 1))}#mode button{font-size:min(calc(25px*var(--tx)),32px)}#tools button{font-size:min(calc(20px*var(--tx)),28px)}}
 /* Wider than tall: the board stands on the left, as tall as the window, and everything else beside it. A big window that is almost square has a larger board with everything above and below it. */
 @media (min-aspect-ratio:1/1) and (max-height:1050px),(min-aspect-ratio:7/6){
 #play{--bar:56px;--md:78px;--tl:66px;--side:clamp(236px,33vw,560px);--eb:env(safe-area-inset-bottom,0px);--et:env(safe-area-inset-top,0px);--B:min(calc(100cqh - var(--et) - var(--eb)),calc(100cqw - var(--sl) - var(--sr) - var(--side)))}
 .desk{grid-template:max(8px,var(--et)) var(--bar) minmax(0,1fr) var(--md) calc(var(--tl) + var(--eb))/calc(var(--sl) + var(--B)) minmax(0,560px);justify-content:center;border-left:0}
 .spot{grid-row:1/-1;grid-column:1;padding:var(--et) 0 var(--eb) var(--sl)}
-.bar{grid-row:2;grid-column:2;padding-left:4px}.count{grid-row:3;grid-column:2}#mode{grid-row:4;grid-column:2;margin-left:4px}.under{grid-row:5;grid-column:2;margin-left:4px}#tools,#hintbar{inset:0 var(--sr) var(--eb) 0}
+.bar{grid-row:2;grid-column:2;padding-left:4px}.count{grid-row:3;grid-column:2}.nook{right:var(--sr)}#mode{grid-row:4;grid-column:2;margin-left:4px;padding-right:var(--sr)}.under{grid-row:5;grid-column:2;margin-left:4px}#tools,#hintbar{inset:0 var(--sr) var(--eb) 0}
 .bar p,.bar time{font-size:min(calc(24px*var(--tx)),30px)}#lives svg{width:26px;height:26px}
 }
-@media (min-aspect-ratio:1/1) and (max-height:540px){#play{--bar:48px;--md:58px;--tl:54px;--side:max(236px,min(33vw,340px))}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){#play{--bar:48px;--md:58px;--tl:54px;--side:max(244px,min(33vw,340px))}}
 @media (min-aspect-ratio:1/1) and (max-width:960px){#tools i{display:none}#mode button{font-size:min(calc(18px*var(--tx)),20px);font-stretch:70%;gap:5px}#mode em{width:32px;height:32px}#mode svg{width:20px;height:20px}.bar button{width:52px}.bar p{font-stretch:74%;padding-left:10px}.bar p,.bar time{font-size:21px}#lives svg{width:22px;height:22px}}
 
+/* Beside the board the rows are as wide as that column, not as the window */
+@media (min-aspect-ratio:1/1) and (min-width:961px) and (max-width:1300px) and (min-height:541px){
+#mode button{font-size:min(calc(21px*var(--tx)),23px);font-stretch:66%;gap:5px}#mode em{width:34px;height:34px;margin:0 -3px}#mode svg{width:21px;height:21px}
+#tools button{font-size:min(calc(18px*var(--tx)),23px);font-stretch:74%}.bar button{width:52px}.bar p{font-stretch:66%;padding-left:10px}.bar p,.bar time{font-size:22px}.bar time{padding:0 8px 0 4px}#lives{gap:1px}#lives svg{width:23px;height:23px}.large .bar p{font-stretch:60%}}
 /* Board styles and the rules, on the sheet */
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 14px}
 .looks button{display:block;border:4px solid #6b6667;background:var(--k);position:relative}
 .looks svg{display:block;width:100%;aspect-ratio:4/3;max-height:17cqh}
-.looks span{display:flex;align-items:center;min-height:44px;padding:4px 10px;font-weight:900;font-size:min(calc(20px*var(--tx)),30px);line-height:1.05;font-stretch:80%}
+.looks span{display:flex;align-items:center;min-height:44px;padding:4px 10px;font-weight:900;font-size:min(calc(20px*var(--tx)),30px,8cqw);line-height:1.05;font-stretch:80%}
 .looks [aria-checked=true]{border-color:var(--paper)}.looks [aria-checked=true] span{background:var(--paper);color:var(--k)}
 .looks [aria-checked=true] span::after{content:"";flex:none;margin-left:auto;width:20px;height:12px;border:solid var(--k);border-width:0 0 5px 5px;transform:rotate(-45deg) translate(3px,-3px)}
 #panel .about{min-height:calc(74px*var(--tx))}
@@ -153,6 +158,7 @@
 .mini i{background:center/56% no-repeat}.mini .x{background-image:var(--x1)}.mini .p{background-image:var(--hd);background-size:100% 100%}.mini .b{background-color:var(--k)!important;background-image:var(--xw)}
 
 /* What a board paid, on the poster after it */
+@media (max-height:540px) and (min-aspect-ratio:1/1){.in .earn.earn{padding-left:calc(12px + var(--sl));padding-bottom:var(--eb)}.in .extras>*{padding-left:calc(14px + var(--sl))}}
 .earn{position:absolute;left:0;right:0;bottom:var(--slab);min-height:52px;background:var(--paper);border-top:var(--line) solid var(--k);display:flex;align-items:center;gap:9px;padding:0 12px;font-weight:900;font-size:21px;z-index:3}
 .earn u{flex:1;display:flex;gap:3px;text-decoration:none;min-width:0}.earn u i{flex:1;height:22px;border:3px solid var(--k)}.earn u .a{background:var(--k)}.earn u .b{background:var(--marigold);animation:fill .5s steps(1) 3}
 @keyframes fill{0%{background:var(--paper)}50%{background:var(--marigold)}}
@@ -160,6 +166,6 @@
 .earn .seven{min-width:0;gap:2px}.earn .seven svg{width:82%}.earn .seven i{flex:1;max-width:32px;min-width:0}.earn.full{font-size:min(calc(16px*var(--tx)),21px);line-height:1.1;font-weight:800}.earn.full .fish{width:36px;height:26px}
 .extras{position:absolute;left:0;bottom:calc(var(--slab) + 60px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:3;max-width:100%}
 .extras>*{background:var(--k);color:var(--paper);font-weight:850;font-size:min(calc(17px*var(--tx)),24px);line-height:1.15;font-stretch:80%;padding:7px 14px;max-width:86cqw}
-.extras button{min-height:44px;background:var(--paper);color:var(--k);border:solid var(--k);border-width:4px 4px 4px 0}.extras button:active{background:var(--marigold)}
-@media (min-aspect-ratio:1/1) and (max-width:640px){.bar{padding-right:8px}.bar button{width:46px}.bar p{font-size:17px;font-stretch:54%;padding-left:7px}.bar time{font-size:18px;font-stretch:62%;padding:0 6px 0 4px}#lives{gap:1px}#lives svg{width:18px;height:18px}#mode button{font-size:18px;font-stretch:58%;gap:2px}#mode em{width:28px;height:28px;margin:0 -3px}#name.far span,.earn small{display:none}.earn{gap:6px;padding:0 8px}}
+.extras button{min-height:44px;background:var(--paper);color:var(--k);border:solid var(--k);border-width:4px 4px 4px 0}.extras button:is(:active,.down){background:var(--marigold)}
+@media (min-aspect-ratio:1/1) and (max-width:720px){.bar{padding-right:8px}.bar button{width:46px}.bar p,.large .bar p{font-size:17px;font-stretch:50%;padding-left:6px}.bar time{font-size:18px;font-stretch:62%;padding:0 6px 0 4px}#lives{gap:1px}#lives svg{width:18px;height:18px}#mode button{font-size:18px;font-stretch:58%;gap:2px}#mode em{width:28px;height:28px;margin:0 -3px}#name.far span,.earn small{display:none}.earn{gap:6px;padding:0 8px}}
 @media (prefers-contrast:more){.talk *{font-weight:850}#tools button+button{border-color:#fff}}

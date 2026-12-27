@@ -6,8 +6,8 @@
 const VERSION = '{{VERSION}}';
 const FILES = {{CORE}}; // needed to play: complete before this version takes over
 const OTHER = {{OTHER}}; // folder -> name -> fingerprint
-const SOON = {{SOON}}; // small pictures most screens need, fetched quietly
-const SALES = {{SALES}}; // for each pack: from which day to which it is sold, or null, and its thumbnails
+const SOON = {{SOON}}; // what the next minutes need, fetched quietly
+const SALES = {{SALES}}; // for each pack: from which day to which it is sold, or null, and its pictures in the shop
 const CORE = `pepperdoku-core-${VERSION}`, PICS = 'pepperdoku-pics';
 const HTML_TIMEOUT = 1200;
 
@@ -73,7 +73,8 @@ const sold = s => { if (!s) return true; const d = new Date().toISOString().slic
 const windows = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.frameType !== 'nested'); // the openings page is no second tab
 self.addEventListener('message', e => {
   if (e.data?.type === 'keep' && Array.isArray(e.data.urls)) e.waitUntil(collect(e.data.urls.map(String)));
-  if (e.data?.type === 'soon') e.waitUntil(collect([...SOON, ...SALES.filter(([s]) => sold(s)).flatMap(s => s[1])]));
+  if (e.data?.type === 'soon') e.waitUntil(collect([...SOON, ...SALES.filter(([s]) => sold(s)).slice(0, 3).flatMap(s => s[1])]));
+  if (e.data?.type === 'stop') queue = []; // a board or an opening starts: the page asks again when it is over
   if (e.data?.type === 'take-over' && e.data.v === VERSION) e.waitUntil((async () => {
     if ((await windows()).length < 2) await self.skipWaiting(); // another tab may be mid-level on the old version
   })());

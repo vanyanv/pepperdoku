@@ -70,6 +70,7 @@ if (!html) fail('No index.html in ' + SRC);
 const pattern = a => new RegExp(a === 'b-' ? `(["'\`(=])(?:\\./)?b-(?=(?:[\\w-]+|\\$\\{[^\`"']+?\\})\\.webp)` : `(["'\`(=])(?:\\./)?${esc(a)}${a.endsWith('/') ? '' : '(?=["\'`)?#])'}`, 'g');
 const pointers = swaps.map(([a, b]) => [pattern(a), b]);
 const point = t => pointers.reduce((t, [re, b]) => t.replace(re, (_, q) => q + b), t);
+const pointJs = t => pointers.reduce((t, [re, b]) => t.replace(re, (m, q, at) => /["'`]/.test(q) || t.slice(at - 3, at + 1) === 'url(' ? q + b : m), t); // in a script (t/3) is a sum
 
 const built = {}, preload = new Set(), WORKER = /(new Worker\(\s*["'`])(?:\.\/)?([\w-]+\.js)(["'`])/g;
 const alone = new Set(Object.keys(js).filter(n => /import\.meta\.url/.test(js[n]))); // audio.js starts itself as a worker, so it can't be mixed with others
@@ -79,7 +80,7 @@ const workers = new Set(Object.values(js).flatMap(t => [...t.matchAll(WORKER)].m
 const plugin = { name: 'pepper', setup(b) {
   b.onResolve({ filter: /^\.\/[\w-]+\.js$/ }, a => { const n = a.path.slice(2); return a.kind !== 'entry-point' && dirname(a.importer) === SRC && alone.has(n) ? { path: './' + built[n].slice(2), external: true } : undefined; });
   b.onLoad({ filter: /\.js$/ }, a => { const n = basename(a.path), mine = dirname(a.path) === SRC;
-    return { loader: 'js', contents: mine ? point(js[n] ?? fail('Unknown script ' + a.path)).replace(WORKER, (m, a, n, z) => built[n] ? a + built[n] + z : m) : readFileSync(a.path, 'utf8') }; });
+    return { loader: 'js', contents: mine ? pointJs(js[n] ?? fail('Unknown script ' + a.path)).replace(WORKER, (m, a, n, z) => built[n] ? a + built[n] + z : m) : readFileSync(a.path, 'utf8') }; });
 } };
 const OPTIONS = { bundle: true, write: false, minify: true, format: 'esm', target: 'es2022', legalComments: 'none', logLevel: 'warning', plugins: [plugin] };
 const styled = async (code, base = '') => (await esbuild.transform(code, { loader: 'css', minify: true, logLevel: 'warning', sourcefile: base || 'style' })).code.trim();
@@ -208,17 +209,17 @@ const rules = {}; for (const n of ['packs.js', 'cards.js', 'data.js']) if (js[n]
 
 /* ---------- what the offline worker keeps ----------
    core: the whole game without its pictures. Downloaded at the first visit, and complete before a new version takes over.
-   soon: small pictures that most screens need, and the thumbnails of the packs that are for sale, fetched one by one once the
-   player has been here for a moment.
+   soon: what the next minutes need and no more, about 2 MB: the other posters, the poster after a board, and the first three packs
+   in the shop, fetched one by one while the player is between boards.
    Everything else is kept when it is first seen, or when the game asks for it (see boot.js), like the player's own cards. */
 const ids = new Map([...files].filter(([p]) => p.startsWith('a/')).map(([p, d]) => [p, createHash('sha256').update(d).digest('base64url').slice(0, 10)]));
 const wanted = [...html.matchAll(/<link\b[^>]*as="image"[^>]*>/g)].map(m => /href="([^"]+)"/.exec(m[0])?.[1]).filter(Boolean); // what the first screen shows first
 const dirOf = n => dirs[n] || [], source = p => p.replace(/^a\/([\w-]+?)-[0-9a-f]{10}\//, '$1/');
 const CORE = p => /\.(js|json|woff2)$/.test(p) && !dirOf('levels').includes(p) || p === 'manifest.webmanifest' || frames.some(f => p === f.dir + 'index.html') || wanted.includes(p)
   || /^(art\/board\.webp|fit\/(none|none2|bow|bow-h|none-h)\.webp|b\/b-(sit|sit2|curl|run|run2)\.webp)$/.test(source(p)) || p === icons['favicon-48.png'] || p === icons['icon-192.png'];
-const SOON = p => /^b\//.test(source(p)) || /^t\/(back\d|w\w+)\.webp$|^fit\/(w(snow|xmas|after|classic)|\w+-h)\.webp$/.test(source(p)) || /^open\/a\/([\w-]+\.webp|tune\.mp3)$/.test(source(p)) && files.get(p).length < 25e4 && dirOf('open').length < 40;
+const SOON = p => /^b\/b-(party|yarn|box|wave)\.webp$|^fit\/(wsnow|astronaut|frostqueen|pirate|bee)\.webp$|^t\/(northern|globe)\.webp$|^open\/a\/tune\.mp3$/.test(source(p));
 const core = [...files.keys()].filter(p => CORE(p)), soon = [...ids.keys()].filter(p => !core.includes(p) && SOON(p));
-const sales = (rules.PACKS || []).map((p, i) => [p.season || null, (rules.LIST || []).filter(c => c.pack === i && !(c.kind === 6 || c.kind === 9)).map(c => dirOf('t').find(q => q.endsWith(`/${c.id}.webp`))).filter(Boolean)]).filter(([, l]) => l.length);
+const sales = (rules.PACKS || []).map((p, i) => [p.season || null, [`w${rules.LOOKS?.[i]?.file}`, `back${i}`].map(n => dirOf('open').find(q => q.endsWith(`/a/${n}.webp`))).filter(Boolean)]).filter(([, l]) => l.length);
 if (!APP) {
   const other = {}; for (const [p, id] of ids) if (!core.includes(p) && !Object.values(icons).includes(p)) (other[dirname(p) + '/'] ??= {})[basename(p)] = id; // the installer reads the big icons itself
   const fill = { VERSION: version, CORE: JSON.stringify(core), OTHER: JSON.stringify(other), SOON: JSON.stringify(soon), SALES: JSON.stringify(sales) };
@@ -266,7 +267,7 @@ if (!process.env.OUT) await esbuild.build({ entryPoints: [join(ROOT, 'server/ent
 
 const kb = l => { const n = l.reduce((s, p) => s + files.get(p).length, 0) / 1024; return n < 10240 ? n.toFixed(0) + ' KB' : (n / 1024).toFixed(1) + ' MB'; };
 console.log(`PepperDoku ${APP ? release + ' for the app' : version}: ${files.size} files, ${kb([...files.keys()])}`);
-console.log(`  page ${kb(['index.html'])}, scripts at the start ${kb([...preload])} of ${kb(chunks)}, offline set ${kb(core)}, soon after ${kb([...soon, ...sales.flatMap(s => s[1])])}`);
+console.log(`  page ${kb(['index.html'])}, scripts at the start ${kb([...preload])} of ${kb(chunks)}, offline set ${kb(core)}, soon after ${kb([...soon, ...sales.slice(0, 3).flatMap(s => s[1])])}`);
 console.log('  folders ' + Object.entries(dirs).map(([n, l]) => `${n} ${kb(l)}`).join(', '));
 if (!SITE && !APP) console.log('  SITE_URL is not set: share previews have no picture or address.');
 if (placeholders.length && !APP) console.log(`  Plain teal placeholder in use for: ${placeholders.join(', ')} (add src/icon-1024.png, src/og.png and build again)`);

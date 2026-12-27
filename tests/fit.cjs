@@ -4,10 +4,10 @@
 //   ROUTES=home,play   only these        SIZES=280x653,844x390   only these        TEXT=1 or TEXT=2   only normal or twice as large text
 //   OUT=1   as somebody without an account        SAVE='{"lvl":4321}'   other things in the saved game
 //   SHOTS=dir          pictures of the states where something is wrong (SHOTS_ALL=1: of all)        JSON=file   everything as data
-// With the game's own files on the address (not a build), it opens the screens through ui.js. On a build it uses #<screen>.
+// With the game's own files on the address (not a build), it opens the screens through ui.js. A build on this computer hands them over as window.pd (main.js).
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'), fs = require('fs'), path = require('path');
 const URL_ = process.argv[2] || process.env.U || 'http://localhost:8123/', PROTO = /play\.html/.test(URL_);
-const SIZES = (process.env.SIZES || '280x653,320x480,320x568,360x640,375x667,390x844,430x932,507x1024,568x320,667x375,844x390,932x430,768x1024,1024x768,1180x820,1440x900').split(',').map(s => s.split('x').map(Number));
+const SIZES = (process.env.SIZES || '280x653,320x480,320x568,360x640,375x667,390x844,430x932,507x1024,568x320,667x375,844x390,932x430,768x1024,1024x768,1180x820,1440x900,717x512,1920x1080,2560x1440').split(',').map(s => s.split('x').map(Number));
 const TEXTS = (process.env.TEXT || '1,2').split(',').map(Number), SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -59,7 +59,7 @@ function look() {
     if (f < 14.9 && !big && once(n, 'small')) say('small text', t, `${f.toFixed(1)} px`);
     if (s.textOverflow === 'ellipsis' && s.overflowX !== 'visible') { if (e.scrollWidth > e.clientWidth + 1 && once(n, 'dots')) say('shortened', t, 'ends in …'); seen.set(n, b); continue; }
     if (b.height && !big && once(n, 'broken')) for (const m of n.data.matchAll(/[\p{L}\d]{2,}/gu)) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); if (new Set([...g.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size > 1) { say('broken word', t, m[0]); break; } }
-    const v = b.height * .2, c = cut(e, { left: b.left, right: b.right, top: b.top + v, bottom: b.bottom - v }), slack = big ? b.width * .03 + 4 : 2.5; // a line's box is taller than its letters
+    const v = b.height * .2, c = cut(e, { left: b.left, right: b.right, top: b.top + v, bottom: b.bottom - v }), slack = big ? b.width * (n.data.length < 2 ? .1 : .03) + 4 /* a single letter brings its own margins */ : 2.5; // a line's box is taller than its letters
     seen.set(n, b); if (c.l > b.width || c.r > b.width || c.t > b.height || c.d > b.height) { const pager = e.closest('.poster'); if (!pager && once(n, 'gone')) say('out of reach', t, 'can’t be scrolled to'); seen.delete(n); continue; } /* only what can be seen can lie under something */
     if (Math.max(c.l, c.r) > slack && once(n, 'cut')) say('cut off', t, `${Math.round(Math.max(c.l, c.r))} px at the ${c.l > c.r ? 'left' : 'right'}`);
     else if (Math.max(c.t, c.d) > 2.5 && !big && once(n, 'cut')) say('cut off', t, `${Math.round(Math.max(c.t, c.d))} px at the ${c.t > c.d ? 'top' : 'bottom'}`);
@@ -73,7 +73,7 @@ function look() {
     if (e.closest('.poster') && !e.matches('.on,.on *')) continue; // the other posters are a swipe away
     const inner = rolls.some(([r]) => r !== e && r.contains(e) && r.id !== 'pager'); if (inner) for (const [r] of rolls) if (r !== e && r.contains(e) && r.id !== 'pager') { const q = r.getBoundingClientRect(), a = e.getBoundingClientRect(); if (roll(r, false)) r.scrollTop += (a.top + a.bottom - q.top - q.bottom) / 2; if (roll(r, true)) r.scrollLeft += (a.left + a.right - q.left - q.right) / 2; } // only what a finger can scroll: scrollIntoView would push the screens themselves about
     const b = e.getBoundingClientRect(), label = e.closest('label')?.getBoundingClientRect(), big = label || b;
-    if (Math.min(big.width, big.height) < 43.5) say('small target', e, `${Math.round(big.width)} x ${Math.round(big.height)}`);
+    const week = e.closest('.cal')?.clientWidth || 999, least = week < 330 ? week / 7 - 4 : 43.5; /* seven days side by side can't each have 44 px there */ if (big.width < least || big.height < 43.5) say('small target', e, `${Math.round(big.width)} x ${Math.round(big.height)}`);
     const k = 5, spots = [[(b.left + b.right) / 2, (b.top + b.bottom) / 2], [b.left + k, b.top + k], [b.right - k, b.top + k], [b.left + k, b.bottom - k], [b.right - k, b.bottom - k]], over = new Set(); let off = 0;
     for (const [x, y] of spots) { if (x < 0 || y < 0 || x >= W || y >= H) { off++; continue; } const h = document.elementFromPoint(x, y); if (h && h !== e && !e.contains(h) && !h.contains(e) && !(e.closest('label') && e.closest('label').contains(h))) { if (!pinned(h)) over.add(h.closest('button,a,input,select') || h); } }
     if (e.classList.contains('kard')) for (const h of [...over]) if (h.classList?.contains('kard') && h.parentElement === e.parentElement && document.elementFromPoint(...spots[0])?.closest('.kard') === e) over.delete(h); // a hand of cards, fanned out on purpose
@@ -87,10 +87,12 @@ function look() {
   return { out, cells: cells < 1e3 ? Math.round(cells * 10) / 10 : null, at: [...document.querySelectorAll('.scr:not([hidden])')].filter(e => sheet || !e.inert).map(e => e.id).join(), posters: document.querySelectorAll('.poster').length, sheet: !!sheet, empty: !app.innerText.trim() && !document.querySelector('iframe') };
 }
 
+module.exports = { look, GAME_ROUTES, MEANT, SHEETS, SERVER }; // for fit-webkit.cjs
+
 /* ---------- the run ---------- */
-(async () => {
+if (require.main === module) (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] }), jobs = SIZES.flatMap(s => TEXTS.map(t => [s, t])), found = new Map(), notes = [], cells = {}; let states = 0;
-  const src = await fetch(new URL('engine.js', URL_)).then(r => r.ok ? r.text() : '', () => ''), version = /VERSION\s*=\s*'([\d.]+)'/.exec(src)?.[1] || '99.0.0', direct = !!src && !PROTO;
+  const src = await fetch(new URL('engine.js', URL_)).then(r => r.ok ? r.text() : '', () => ''), version = /VERSION\s*=\s*'([\d.]+)'/.exec(src || fs.readFileSync(path.join(__dirname, '../game/engine.js'), 'utf8'))?.[1] || '99.0.0', direct = !PROTO; const levels = direct ? JSON.parse(fs.readFileSync(path.join(__dirname, '../game/levels.json'))).journey : [], journey = levels.map(l => l.s);
   const routes = PROTO ? PROTO_ROUTES : Object.keys(GAME_ROUTES), list = only ? only.filter(r => routes.includes(r) || notes.push(`no screen called ${r}`) && false) : routes;
   const save = JSON.stringify({ seen: version, lvl: 160, age: { ok: true, under: 0 }, me: { name: 'MidnightMochi7' }, acct: { on: !process.env.OUT, email: process.env.OUT ? '' : 'mochi.midnight@example.com', points: 12345, levels: 160, rank: 1234 }, ...(process.env.SAVE ? JSON.parse(process.env.SAVE) : {}) });
   const one = async () => { while (jobs.length) {
@@ -98,17 +100,17 @@ function look() {
     await c.addInitScript(([save, text]) => { try { localStorage.pepperdoku1 ??= save; } catch { } window.name = 'framed'; if (text > 1) { const go = () => { document.documentElement.style.fontSize = text * 100 + '%'; }; document.documentElement ? go() : new MutationObserver((_, o) => { if (document.documentElement) { go(); o.disconnect(); } }).observe(document, { childList: true }); } }, [save, text]);
     if (direct) { // the server, played by a list of names that are as wide as they may be
       await c.route(u => u.href.split(/[?#]/)[0] === new URL(URL_).href, async r => { const a = await r.fetch(); return r.fulfill({ response: a, body: (await a.text()).replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="pd-api" content="api/board">') }); });
-      await c.route('**/api/**', r => /board/.test(r.request().url()) ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(SERVER) }) : r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Pepper’s server is napping. Try again soon."}' }));
+      await c.route('**/api/**', r => /board/.test(r.request().url()) ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(/"deal"/.test(r.request().postData() || '') ? { ...SERVER, ...levels[40], s: undefined } : SERVER) }) : r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Pepper’s server is napping. Try again soon."}' }));
     }
     let p = null; const errs = []; const open = async hash => { if (p) await p.close(); p = await c.newPage(); p.on('pageerror', e => errs.push(e.message.split('\n')[0])); await p.goto(URL_ + (hash ? '#' + hash : '')); await p.waitForTimeout(500); };
     if (direct) await open();
     for (const r of list) try {
       errs.length = 0;
-      if (!direct) await open(r); else await p.evaluate(async code => {
-        const [{ E }, ui, c, a] = await Promise.all(['./engine.js', './ui.js', './collection.js', './account.js'].map(m => import(new URL(m, location.href)).catch(() => ({})))), wait = ms => new Promise(f => setTimeout(f, ms));
-        const solution = async () => (window.lv ??= (await (await fetch('levels.json')).json()).journey)[E.G.id].s; const cards = c.cards ?? {}, people = a.people;
+      if (!direct) await open(r); else await p.evaluate(async ([code, s]) => {
+        const [{ E }, ui, c, a] = window.pd ? [pd, pd.ui, pd, pd] : await Promise.all(['./engine.js', './ui.js', './collection.js', './account.js'].map(m => import(new URL(m, location.href)).catch(() => ({})))), wait = ms => new Promise(f => setTimeout(f, ms));
+        const solution = async () => s[E.G.id]; const cards = c.cards ?? {}, people = a.people;
         ui.closeSheet?.(); if (E.G) E.quit(); ui.home(0); await Promise.race([(0, eval)(`(E, ui, cards, people, wait, solution) => { ${/^ui\.home\(0\);/.test(code) ? code : 'return ' + code} }`)(E, ui, cards, people, wait, solution), wait(9000)]);
-      }, GAME_ROUTES[r]);
+      }, [GAME_ROUTES[r], /solution/.test(GAME_ROUTES[r]) ? journey : null]);
       await p.waitForTimeout(direct ? 350 : 500); await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => { }))), new Promise(f => setTimeout(f, 1500))]));
       const { out, cells: q, empty, at: is, posters, sheet } = await p.evaluate(look); states++; if (q) cells[`${r} ${at}`] = q; if (empty) out.push(['empty', 'the screen', '']);
       if (direct) { const want = MEANT[r] || (/^home/.test(r) ? 'home' : r); if (r === 'gift' && is === 'home') out.length = 0; /* only there with a free pack waiting */ else if (is !== want || want === 'home' && !posters || SHEETS.has(r) && !sheet) out.push(['wrong screen', is || 'none', `not ${want}${SHEETS.has(r) ? ' with its sheet' : ''}`]); } for (const e of new Set(errs)) out.push(['error', e, '']);
