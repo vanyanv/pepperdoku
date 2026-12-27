@@ -12,7 +12,8 @@ img{display:block;max-width:none}
 #bg{position:absolute;inset:-14px;overflow:hidden;pointer-events:none}
 #bg>svg,#sky svg{width:100%;height:100%;display:block}
 #sky{position:absolute;left:0;right:0;bottom:0;height:300%;will-change:transform}
-#bg i{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(var(--win) 0 10deg,#0f0d0e 10deg 20deg);opacity:0;transform:scale(.2)}
+/* the rays turn, so they are as wide as the longest line across a square window, and 40px for the edge of #bg */
+#bg i{position:absolute;left:50%;top:50%;width:calc(142vmax + 40px);height:calc(142vmax + 40px);margin:calc(-71vmax - 20px);background:repeating-conic-gradient(var(--win) 0 10deg,#0f0d0e 10deg 20deg);opacity:0;transform:scale(.28)}
 /* a plain outfit: its own ink. The rarest: every ink there is */
 #bg.plain i{background:repeating-conic-gradient(var(--win) 0 10deg,color-mix(in srgb,var(--win),#fff 34%) 10deg 20deg)}
 #bg.five i{background:repeating-conic-gradient(#ff5a36 0 9deg,#0f0d0e 9deg 18deg,#4f7dff 18deg 27deg,#0f0d0e 27deg 36deg,#ffbe14 36deg 45deg,#0f0d0e 45deg 54deg,#ff8cbe 54deg 63deg,#0f0d0e 63deg 72deg,#2fbf6b 72deg 81deg,#0f0d0e 81deg 90deg)}
