@@ -18,7 +18,7 @@ const then = (b, l, fn) => { const h = [...l].map(e => e.animate([{ opacity: 0 }
 /** The screen that is on its way, and how much of the height it is still below its place, so that leaving or coming back early goes on from there. */
 let air = null, way = { s: null, at: () => 0 }; /* air: what change() wants to happen once the page is on its way */ const below = (s, or) => way.s === s ? clamp(way.at(), 0, 1) : or, done = an => an.effect.getComputedTiming().progress ?? 1;
 /** The next color rises from below; what stands on it is moved by somebody else. under: behind the screen and not in it, for one whose own things aren't shown yet. */
-function rise(b, ms = 200, under) { const i = document.createElement('div'); i.className = 'inkin'; b.style.background = 'transparent'; if (under) { i.style.cssText = `z-index:5;--ink:${b.style.getPropertyValue('--ink')}`; b.before(i); } else b.prepend(i); const a = i.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: ms, easing: OUT }); way = { s: b, at: () => i.isConnected ? 1 - done(a) : 0 }; return once(a, () => { b.style.background = ''; i.remove(); }); }
+function rise(b, ms = 200, under) { const i = document.createElement('div'); i.className = 'inkin'; b.style.background = 'transparent'; if (under) { i.style.cssText = `z-index:5;--ink:${b.style.getPropertyValue('--ink')}`; b.before(i); } else b.prepend(i); const a = i.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: ms, easing: OUT }); way = { s: b, at: () => i.isConnected ? 1 - done(a) : 0 }; const f = () => { b.style.background = ''; i.remove(); }; if (under) return once(a, f); const off = () => { if (undo.delete(off)) f(); }; undo.add(off); later(off, 640); return a; } // taking it away lays the page out, so that waits until the card lies still, too
 /** Which of these are on the screen once the page is in its place, with their boxes. The page itself is still one height below, so everything is measured from its own top. */
 const inView = (l, most = 24, page = ui.cur) => { const top = page.getBoundingClientRect().top, H = page.clientHeight, o = []; for (const e of l) { const r = e.getBoundingClientRect(), y = r.top - top; if (r.bottom > top && y < H) o.push([e, r]); if (o.length >= most || y > H * 1.2) break; } return o; };
 /** What is on a new page comes one after the other, the last piece within a third of a second. Taps work the whole time. */
@@ -65,13 +65,26 @@ function over(b, from) {
     const e = document.createElement('i'), half = (v, o) => [{ opacity: v }, { opacity: v, offset: .25 }, { opacity: o, offset: .25 }, { opacity: o, offset: .75 }, { opacity: v, offset: .75 }, { opacity: v }]; e.className = 'over'; const back = (from.closest('section') || document).querySelector('.turned'); if (back?.naturalWidth) { const c = back.cloneNode(); c.loading = 'eager'; e.append(c); } k.append(e); // the same easing on all three, so the sides change when it stands on edge
     const an = go(e, half(0, 1), 520, SOFT); an.onfinish = an.oncancel = () => e.remove(); go(k.querySelector('.pic'), half(1, 0), 520, SOFT);
 }
+/** The album stays drawn under a card that was opened from it (.kept, which ui.js then leaves alone), so that coming back has nothing to build: it was 60 ms on a slow phone. Once somebody goes elsewhere it is moved aside at once, and put away when that page has arrived. */
+let shelf = 0; const aside = b => { const l = $('#album.kept'); if (!l) return; clearTimeout(shelf); if (b === l) l.ariaHidden = null; l.style.transform = /^(one|album)$/.test(b.id) ? '' : 'translateX(-102%)'; if (b.id !== 'one') shelf = later(() => { l.classList.remove('kept'); if (ui.cur !== l) l.hidden = true; l.style.transform = ''; l.ariaHidden = null; }, 700); };
+// `inert` would style every card in it anew. So the keyboard is sent on from there: to the title of the page in front, or going backwards to its last button.
+$('#album').addEventListener('focusin', e => { const s = ui.cur; if (s.id === 'one' && $('#album.kept')) (s.contains(e.relatedTarget) ? $$('button', s).at(-1) : s.querySelector('.slab b'))?.focus(); });
+/** The way in, backwards: the card shrinks into its place, and the page behind it sinks. Every piece moves by itself, and they all start and end together. */
+function shrink(b, a, k) {
+  const c = getComputedStyle(k), t = tile, q = box(k.parentNode), r = box(t), at = (x, y, u, s, v) => ({ transform: `translate(${x},${y}) rotateY(${u}) scale(${s},${v})` }), [x = '0px', y = '0px'] = c.translate === 'none' ? [] : c.translate.split(' '), from = at(x, y, c.rotate === 'none' ? '0deg' : c.rotate.split(' ').at(-1), 1, 1), to = at(`${r.cx - q.cx}px`, `${r.cy - q.cy}px`, '0deg', t.offsetWidth / k.offsetWidth, t.offsetHeight / k.offsetHeight); // all reads first. It floats, so it leaves from where it is
+  const Z = { duration: 260, delay: -16, easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' }, O = { ...Z, easing: 'linear' }, down = [{ transform: 'none' }, { transform: `translateY(${a.clientHeight}px)` }], ink = document.createElement('i'); tile = null;
+  a.style.zIndex = 6; b.style.zIndex = 1; a.inert = true; a.style.background = 'transparent'; ink.className = 'inkin'; a.prepend(ink); k.style.animation = 'none'; k.querySelector('video')?.pause();
+  const an = ink.animate(down, Z), l = [an, ...[...a.querySelectorAll(':scope>:is(.slab,.acts,.corner),.rword')].map(e => e.animate(down, Z)), k.animate([from, to], Z), k.animate([{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], O), t.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1, offset: .6 }, { opacity: 1 }], O)];
+  const end = () => { if (!undo.delete(end)) return; l.forEach(e => e.cancel()); ink.remove(); a.style.background = k.style.animation = ''; if (ui.cur !== a) a.style.zIndex = 0; }; undo.add(end); an.addEventListener('finish', () => ui.after(() => ui.after(end))); return an; // like fall(): it stays down until ui.js has put it away
+}
 /** Back in the album: the page falls away, everything lies where it was, and the card drops into its place. */
 function lay(b, a) {
+  const k = a.querySelector('.deal .kard'); if (k && tile?.isConnected && b.contains(tile) && (k.of || k.matches('.no') && tile.matches('.no') && tile.dataset.id) === tile.dataset.id) return shrink(b, a, k);
   a.style.zIndex = 6; b.style.zIndex = 1; const an = a.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 210, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }); an.addEventListener('finish', () => { if (ui.cur !== a) a.style.zIndex = 0; an.cancel(); });
   if (tile?.isConnected && b.contains(tile)) go(tile, [{ scale: '1.22' }, { scale: '1' }], 420, BOUNCY, 60); tile = null; return an;
 }
 export function enter(b, a, back) {
-  const y = below(a, 0), z = below(b, 1); settle(); fx.clear();
+  const y = below(a, 0), z = below(b, 1); settle(); fx.clear(); aside(b);
   if (b.id === 'open' || b.id === 'haul') { rig.stop(); return b.animate([{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.7,.1,1)' }); } // an opening moves by itself, and so does what was in it: nothing of ours comes near them
   awake(); const off = () => { if (rig.host && !ui.cur.contains(rig.host)) rig.stop(); };
   if (b.id === 'play' && a.id === 'home') { then(b, [b], () => carry(b, a)); return once(rise(b, 190, true), off); }
@@ -81,7 +94,7 @@ export function enter(b, a, back) {
 /** y and z: how far below their places the screen that leaves and the one that comes are now, 0 to 1. */
 function change(b, a, y, z, back) {
   if (b.id === 'play') { air = () => { sew(120); go($('#watch .pep'), [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 90); }; return slide(b, a, z); }
-  if (b.id === 'one') { tile = null; if (pressed?.matches('.kard') && pressed.isConnected && pressed.offsetWidth) return turn(b, pressed); }
+  if (b.id === 'one') { tile = null; if (a.id === 'album') { a.classList.add('kept'); a.ariaHidden = 'true'; } if (pressed?.matches('.kard') && a.contains(pressed)) return turn(b, pressed); }
   if (b.id === 'album' && a.id === 'one' && back) return lay(b, a);
   return b.id === 'home' ? fall(b, a, y) : slide(b, a, z);
 }
