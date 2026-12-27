@@ -41,16 +41,14 @@ function lean(k) {
   k.onpointermove = e => { if (!from) return; x = one(e.clientX - from[0]); y = one(e.clientY - from[1]); due ||= requestAnimationFrame(draw); };
   k.onpointerup = k.onpointercancel = () => { from = null; x = y = 0; k.classList.remove('held'); due ||= requestAnimationFrame(draw); };
 }
-/** Some cards move. The film comes from memory, because the page's rules allow no other kind. */
-function film(k, t) {
+/** Some cards move. The film comes from memory, because the page's rules allow no other kind. It is fetched while the card slides in, and starts once that lies still. */
+async function film(k, t) {
   if (t.art !== 'v' || calm.matches || navigator.connection?.saveData) return;
-  setTimeout(async () => {
-    if (!k.isConnected) return; try {
-      const r = await fetch(`l/${t.id}.mp4`); if (!r.ok) return; const u = URL.createObjectURL(await r.blob()), v = document.createElement('video'), off = () => { v.remove(); URL.revokeObjectURL(u); }; if (!k.isConnected) return off();
-      Object.assign(v, { muted: true, loop: true, playsInline: true, className: 'film', src: u, onerror: off }); v.setAttribute('aria-hidden', 'true'); k.querySelector('.pic').append(v); await v.play(); if (!k.isConnected) return off(); k.classList.add('live');
-      const seen = new IntersectionObserver(([e]) => { if (!k.isConnected) { seen.disconnect(); off(); } else if (e.isIntersecting) v.play().catch(() => { }); else v.pause(); }); seen.observe(k);
-    } catch { }
-  }, 500);
+  const still = new Promise(r => setTimeout(r, 200)); try {
+    const r = await fetch(`l/${t.id}.mp4`); if (!r.ok) return; const b = await r.blob(); await still; if (!k.isConnected) return; const u = URL.createObjectURL(b), v = document.createElement('video'), off = () => { v.remove(); URL.revokeObjectURL(u); }; if (!k.isConnected) return off();
+    Object.assign(v, { muted: true, loop: true, playsInline: true, className: 'film', src: u, onerror: off }); v.setAttribute('aria-hidden', 'true'); k.querySelector('.pic').append(v); await v.play(); if (!k.isConnected) return off(); k.classList.add('live');
+    const seen = new IntersectionObserver(([e]) => { if (!k.isConnected) { seen.disconnect(); off(); } else if (e.isIntersecting) v.play().catch(() => { }); else v.pause(); }); seen.observe(k);
+  } catch { }
 }
 /** The finest outfits are alive: their place, their light and their clothes move. */
 export async function alive(k, t) { if (!t.world || calm.matches) return; try { const { live } = await import('./world.js'); if (k.isConnected) k.moves = live(k.querySelector('.pic'), t, { card: true }); } catch { } }
