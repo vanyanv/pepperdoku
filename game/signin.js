@@ -8,7 +8,7 @@ import { GIFT_UNTIL, word } from './news.js';
 import * as ui from './ui.js';
 const { $, app, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, refit, esc, pep, cat, some, calm, onShow, poseOf } = ui;
 
-export const num = n => (n || 0).toLocaleString('en-US');
+export const num = n => (Number(n) || 0).toLocaleString('en-US');
 export const owned = () => cards.found;
 const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
 /** What a player has to lose, in words: "Level 31, 12 cards and 8 days". */
@@ -72,7 +72,7 @@ VIEW.email = () => {
 VIEW.code = () => {
   const six = i => i.value.replace(/\D/g, '').slice(0, 6), draw = s => { const v = six(s.querySelector('input')); s.querySelectorAll('.six i').forEach((e, k) => { e.textContent = v[k] || ''; e.className = k === v.length ? 'at' : ''; }); return v; };
   const enter = () => { const s = $('#code'), i = s.querySelector('input'), v = six(i); if (busy) return; if (v.length < 6) return oops(s, 'Type all six digits from the email.', i);
-    wait(s, 'One moment…', async () => { let r; try { r = await people.enterCode(v); } catch (e) { if (e.no) i.value = ''; draw(s); throw e; } if (here('code')) r.isNew ? go('nick') : go('hi', true); }, i); };
+    wait(s, 'One moment…', async () => { let r; try { r = await people.enterCode(v); } catch (e) { if (e.no) i.value = ''; draw(s); throw e; } if (here('code') || r.other) r.isNew ? go('nick') : go('hi', true); }, i); };
   const again = b => { const s = $('#code'); if (busy || people.wait() > 0) return; busy = true; b.setAttribute('aria-disabled', 'true'); people.sendCode(email).then(() => { better(s); toast('A new code is on its way.'); }, e => { if (here('code')) oops(s, hint(e)); }).finally(() => { busy = false; }); };
   return { ink: 'cobalt', cls: 'sign', title: 'Six digits', note: `<span class="em">${mail(email)}</span>Not there? Look in junk.`, back: () => go('email'),
     body: frame('You’ve got mail', cat('mail', 104, -46), `<label class="six"><span class="vh">The six digits</span><input name="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" autocorrect="off" spellcheck="false" enterkeyhint="done">${'<i></i>'.repeat(6)}</label>`),
@@ -105,8 +105,8 @@ for (const k of ['people', 'saved']) E.on(k, () => { if (here('hi') && gave !== 
 VIEW.account = () => {
   const m = people.me(); if (!m.on) { setTimeout(join); return null; }
   return { ink: 'leaf', cls: 'sign', title: 'Account', note: E.S.acct.dirty ? 'The last bit gets saved as soon as you’re online.' : 'Everything is saved.', back: () => home(),
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('leaf')}"><span class="fit"><span>${esc(m.name || 'Hello')}</span></span>${pep()}</div><button class="line" data-k="name"><span>Nickname</span><small>${esc(m.name || 'Pick one')}</small></button><div class="line"><span>Email</span><small>${mail(m.email)}</small></div>${m.boss ? '<button class="line" data-k="review"><span>Look after the leaderboard</span></button>' : ''}<button class="line" data-k="out"><span>Sign out</span></button><button class="line" data-k="del"><span>Delete my account</span></button><p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
-    wire: s => each(s, '[data-k]', e => ({ name: () => go('nick', !!m.name), review: () => go('review'), out, del })[e.dataset.k]()) };
+    body: `<div class="list plain"><div class="acchead" style="--c:${INK('leaf')}"><span class="fit"><span>${esc(m.name || 'Hello')}</span></span>${pep()}</div><button class="line" data-k="name"><span>Nickname</span><small>${esc(m.name || 'Pick one')}</small></button><div class="line"><span>Email</span><small class="addr">${mail(m.email)}</small></div>${m.boss ? '<button class="line" data-k="review"><span>Look after the leaderboard</span></button>' : ''}<button class="line" data-k="out"><span>Sign out</span></button><button class="line" data-k="others"><span>Sign out other devices</span></button><button class="line" data-k="del"><span>Delete my account</span></button><p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
+    wire: s => each(s, '[data-k]', e => ({ name: () => go('nick', !!m.name), review: () => go('review'), out, others, del })[e.dataset.k]()) };
 };
 /** A question with one answer that takes a moment. What goes wrong is said in the sheet, which stays. */
 export function sure(h, p, yes, no, fn, cls = '') {
@@ -114,6 +114,8 @@ export function sure(h, p, yes, no, fn, cls = '') {
     if (doing) return; doing = true; const t = b.firstElementChild, was = t.textContent, say = b.closest('#panel').querySelector('[data-p]'); t.textContent = 'One moment…'; try { await fn(); } catch (e) { doing = false; if (b.isConnected) { t.textContent = was; say.textContent = people.why(e); feel('error', 1); } else toast(people.why(e), 4500); } } });
 }
 const out = () => sure('Sign out?', 'Everything stays on your account. Sign in again and it all comes back.', 'Sign out', 'Stay', async () => { await people.signOut(); email = ''; go('hello'); toast('Signed out. Your game is waiting on your account.', 4000); });
+const others = () => sure('Sign out everywhere else?', 'Only this device stays signed in. What the others have on them stays there.', 'Sign them out', 'Cancel', async () => { const n = await people.signOutOthers(); closeSheet(); toast(n ? `${some(n, 'other device')} signed out.` : 'No other device was signed in.', 4000); });
+E.on('adopt', () => { for (const i of ['email', 'code', 'nick', 'account']) if (ui.cur.id !== i) $('#' + i)?.replaceChildren(); }); // another player's address doesn't linger
 const del = () => sure('Delete everything?', `Your scores, friends, email and progress go for good: ${have()}. Nobody can bring them back, not even Pepper.`, 'Delete it all', 'Keep it', async () => { await people.erase(); email = ''; go('gone'); }, 'sure');
 const mail = e => esc(e).replace('@', '@<wbr>'); // a long address breaks there first
 VIEW.gone = () => ({ ink: 'marigold', cls: 'sign', title: 'All deleted', note: 'Your scores, friends and email are gone too. You can still play, starting fresh.', back: null, body: frame('Bye for now', cat('yarn', 112, -22)), acts: [['Start fresh', () => go('hello'), 'go']], wire: () => ui.setBack('gone', () => go('hello')) });

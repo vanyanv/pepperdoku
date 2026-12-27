@@ -22,7 +22,8 @@ ok('200 things to find: 172 cards and 28 outfits', list.length === 200 && list.f
   for (let s = 0; s < 150; s++) for (let k = 0; k < PACKS.length; k++) {
     const C = { list, seed: newSeed(), most: Infinity, free: 0 }, b = collection({ list, log: '' }); let log = '', dry = 0;
     for (let i = 0; i < 40; i++) { const before = { ...b.own }, r = step(b, C, openStep(PACKS[k].id)).got; log += openStep(PACKS[k].id); if (r.length !== 5 || r.some(g => g.item.pack !== k)) short++; if (!PACKS[k].low && r.every(g => !g.item.kind)) plain++; dry = r.some(g => g.item.kind === 4) ? 0 : dry + 1; if (PACKS[k].by && dry >= PACKS[k].by) wait++;
-      for (const g of r) { if (k === 4) { seen[g.item.kind]++; } if (g.back !== (g.fresh ? 0 : REPEAT[g.item.kind])) wrong++; if (!g.fresh && g.item.kind && list.some(t => t.pack === k && t.kind === g.item.kind && !b.own[t.id])) again++; } if (k === 4) n++; }
+      if (r.reduce((n, g) => n + g.back, 0) !== Math.min(PACKS[k].price, r.reduce((n, g) => n + (g.fresh ? 0 : REPEAT[g.item.kind]), 0))) wrong++; // never more than the pack cost
+      for (const g of r) { if (k === 4) { seen[g.item.kind]++; } if (g.fresh ? g.back : g.back > REPEAT[g.item.kind]) wrong++; if (!g.fresh && g.item.kind && list.some(t => t.pack === k && t.kind === g.item.kind && !b.own[t.id])) again++; } if (k === 4) n++; }
     if (J(collection({ list, seed: C.seed, log })) !== J(b)) wrong++;
   }
   ok('five from the right pack', !short, short); ok('a rare one or better in every normal pack', !plain, plain); ok('a legendary in time', !wait, wait); ok('no repeats of anything but regulars while some are missing', !again, again); ok('the log gives the same collection again', !wrong, wrong);

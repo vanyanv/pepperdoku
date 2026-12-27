@@ -35,16 +35,20 @@ const rebuild = (s, list) => collection({ ...terms(s, list), log: s.packs.log })
  * Opens a pack, makes a card or takes something for stars, and writes it into the save. Save the game before showing anything.
  * Answers what came of it: { got: [{ item, fresh, back }] } or { made: item }. null: it can't be, for example without the treats.
  */
-export function act(s, list, what) { const b = rebuild(s, list), r = step(b, terms(s, list), what); if (r) s.packs.log += what; return r; }
+export function act(s, list, what) {
+  const b = rebuild(s, list), all = packSteps(s.packs.log); if (b.steps < all.length) { if (!filled(s)) return null; s.packs.log = all.slice(0, b.steps).join(''); } // nothing after a step that can't be would ever count, so the next one must not go behind it
+  const r = step(b, terms(s, list), what); if (r) s.packs.log += what; return r;
+}
 export const open = (s, list, id, free) => act(s, list, openStep(id, free));
 /** Can the next pack be opened without asking the server for more seeds first? */
 export const filled = s => !!s.packs.seed || packsIn(s.packs.log) < BATCH * (s.packs.keys ? s.packs.keys.split(' ').length : 0);
 /** A game without a server makes its own seed. */
 export const alone = s => { s.packs.seed ||= newSeed(); s.packs.free = 0; };
-/** What the server answered to { do: 'packs' }. It knows best which seeds, free packs and old treats are the player's. */
+/** What the server answered to { do: 'packs' }. It knows best which seeds, free packs and old treats are the player's. Answers false when it is no use, and 'anew' when the packs opened here were from somebody else's seeds, so they can't stay. */
 export function dealt(s, j) {
   if (!Array.isArray(j?.keys) || !j.keys.length || !j.keys.every(k => typeof k === 'string' && /^[0-9a-f]{16}$/.test(k))) return false;
-  s.packs.seed = ''; s.packs.keys = j.keys.join(' '); s.packs.free = Number.isInteger(j.free) ? Math.max(0, Math.min(FREE, j.free)) : 0; if (Number.isFinite(j.was) && j.was >= 0) s.jar.was = Math.floor(j.was); return true;
+  const keys = j.keys.join(' '), had = s.packs.keys; const anew = !!had && !!s.packs.log && first(had) !== first(keys); if (anew) s.packs.log = ''; // a guest's packs, and an account with packs of its own
+  s.packs.seed = ''; s.packs.keys = had.startsWith(keys) ? had : keys; /* seeds that packs were opened with never go away */ s.packs.free = Number.isInteger(j.free) ? Math.max(0, Math.min(FREE, j.free)) : 0; if (Number.isFinite(j.was) && j.was >= 0) s.jar.was = Math.floor(j.was); return anew ? 'anew' : true;
 }
 
 /* ---------- the account ---------- */
@@ -53,6 +57,7 @@ const first = keys => typeof keys === 'string' ? keys.slice(0, 16) : '';
 export const packed = s => s.jar?.on ? { jar: { was: s.jar.was, days: s.jar.days }, packs: { log: s.packs.log, of: first(s.packs.keys) }, picks: s.picks } : {};
 /** Brings in what the account has. Of two different logs only one can stay; the treats spent on the other come back by themselves. Answers true when packs opened here are gone. */
 export function absorb(s, k) {
+  if (k && !k.jar && s.jar?.on) s.jar.was = Math.max(s.jar.was, oldTreats({ stars: {}, daily: {}, late: {}, rushed: 0, ...k, endless: { won: k.won || 0 } })); // the account was last saved before there were packs, and its treats come along
   if (!k?.jar || !s.jar) return false; const theirs = tidyJar(k.jar); if (s.jar.on) Object.assign(s.jar, joinJars(s.jar, theirs)); else Object.assign(s.jar, theirs, { on: true });
   for (const w of ['wear', 'card']) if (k.picks?.[w + 'At'] > s.picks[w + 'At'] && typeof k.picks[w] === 'string') { s.picks[w] = k.picks[w]; s.picks[w + 'At'] = k.picks[w + 'At']; } // the one picked last
   const log = typeof k.packs?.log === 'string' ? k.packs.log : '', of = first(k.packs?.of), mine = s.packs.log; if (!log || log === mine) return false;

@@ -2,25 +2,28 @@
 // One asks, by nickname or by opening the other's link, and the other says yes. Nobody gets on a list without it. The server keeps the list; nothing of it is stored here.
 const LINK = /^#friend=([a-z0-9]{10})$/;
 
-export function createFriends({ E, native, board, on, young, show, refuse, twice }) {
-  const S = () => E.S, owed = new Set(); // owed: hidden while there was no connection, so the server still has to hear that they are no friends
+export function createFriends({ E, native, board, on, young, show, refuse, twice, know, ids }) {
+  const S = () => E.S, owes = () => S().acct.owed ??= [], owe = (name, yes) => { const l = owes().filter(n => n !== name); S().acct.owed = yes ? [...l, name] : l; E.save(); }; // owed: hidden while there was no connection, so the server still has to hear that they are no friends
+  const listed = new Map(); // the server's word for everybody in this player's own list, as it is on the screen
   let who = '', list = null, link = '', turn = 0, seen = '', line = Promise.resolve(), linking = null; // of the account named by who. turn: goes up with every change, so a list asked for before it is too old. seen: the link being answered. line: changes go out one after another
-  const fresh = () => { if (who !== S().acct.email) { who = S().acct.email; list = null; link = ''; linking = null; owed.clear(); } };
+  const fresh = () => { if (who !== S().acct.email) { who = S().acct.email; list = null; link = ''; linking = null; listed.clear(); } };
   const need = () => { fresh(); if (!on()) throw refuse('Sign up or log in to add friends.', { out: true }); if (!S().me.name) throw refuse('Pick a nickname first, so your friends know who you are.', { name: true }); };
   const same = mine => { if (!on() || mine !== S().acct.email) throw refuse('You are signed out on this device. Your progress is still here.'); };
   /** What is known without asking: { friends: [{ name, levels, points, fav }], asks: [name], sent: [name], link, shy }, or null. */
   const known = () => { fresh(); return on() && list ? { friends: list.friends.filter(f => !S().blocked.includes(f.name)), asks: [...list.asks], sent: [...list.sent], link, shy: list.shy } : null; };
+  const one = (name, from = listed) => { const id = from.get(name) || ids.get(name); return { name, ...(id && { id }) }; }; // so an answer is never for somebody else who took the nickname meanwhile
   function take(j) {
+    const words = Object.entries(j.ids || {}); listed.clear(); for (const [name, id] of words) listed.set(name, id); know(words);
     const off = S().blocked, asks = j.asks.filter(n => !off.includes(n)), next = { shy: !!j.shy, friends: j.friends, asks, sent: j.sent }, news = JSON.stringify(next) !== JSON.stringify(list), A = S().acct, was = `${A.asks} ${A.pals}`;
-    for (const name of j.asks) if (off.includes(name)) board({ do: 'answer', name, yes: false }).catch(() => { });
+    for (const name of j.asks) if (off.includes(name)) board({ do: 'answer', ...one(name), yes: false }).catch(() => { });
     list = next; Object.assign(A, { asks: asks.length, pals: j.friends.length }); if (was !== `${A.asks} ${A.pals}`) E.save(); if (news) E.emit('people'); show();
   }
   async function load() { fresh(); const mine = who, t = turn, j = await board({ do: 'friends' }); same(mine); if (t === turn) take(j); }
   /** Sends one change and takes the list that comes back. */
   const act = body => { need(); const mine = who, go = line.then(async () => { same(mine); turn++; try { const j = await board(body); same(mine); take(j); return { ...(j.name && { name: j.name, now: !!j.now }), ...known() }; } finally { turn++; } }); line = go.catch(() => { }); return go; };
-  const settle = async () => { for (const name of owed) { for (const body of [{ do: 'unfriend', name }, { do: 'answer', name, yes: false }]) await act(body).catch(e => { if (!e.no) throw e; }); owed.delete(name); } };
+  const settle = async () => { for (const name of [...owes()]) { const them = one(name, ids); for (const body of [{ do: 'unfriend', ...them }, { do: 'answer', ...them, yes: false }]) await act(body).catch(e => { if (!e.no) throw e; }); owe(name, false); } };
   /** Somebody this player hides: no friend, and what they ask is turned down. The others hear nothing of it. */
-  async function shun(name) { fresh(); if (!on() || !S().me.name) return; owed.add(name); try { await settle(); } catch { } } // also when this device has not heard yet that they are friends: for anybody else the server changes nothing
+  async function shun(name) { fresh(); if (!S().acct.email || !S().me.name) return; owe(name, true); if (!on()) return; try { await settle(); } catch { } } // also when this device has not heard yet that they are friends: for anybody else the server changes nothing
   /** What somebody is to this player: 'friend', 'asks', 'sent' or ''. Null while the list isn't here yet. */
   const is = name => { if (!on()) return ''; const k = known(); return !k ? null : k.friends.some(f => f.name === name) ? 'friend' : k.asks.includes(name) ? 'asks' : k.sent.includes(name) ? 'sent' : ''; };
 
@@ -32,13 +35,13 @@ export function createFriends({ E, native, board, on, young, show, refuse, twice
 
   /** The whole list, fresh from the server. The link is fetched ahead, because phones only share right after a tap; a slow one comes later, with 'people'. */
   async function pals() {
-    need(); const mine = link ? null : getLink().catch(() => { }); if (owed.size) await settle().catch(() => { });
+    need(); const mine = link ? null : getLink().catch(() => { }); if (owes().length) await settle().catch(() => { });
     await load(); if (!list) { await line; await load(); } // a change overtook the first answer
     if (mine) { await Promise.race([mine, new Promise(r => setTimeout(r, 400))]); if (!link) mine.then(() => { if (link) E.emit('people'); }); } return known();
   }
-  const ask = twice('ask', async name => { const v = String(name ?? '').trim(); if (!v) throw refuse('Type a nickname first.'); owed.delete(v); return act({ do: 'ask', name: v }); }); // now: they had asked too, so you are friends at once
-  const answer = twice('answer', async (name, yes) => act({ do: 'answer', name, yes: !!yes }));
-  const drop = twice('drop', async name => act({ do: 'unfriend', name }));
+  const ask = twice('ask', async name => { const v = String(name ?? '').trim(); if (!v) throw refuse('Type a nickname first.'); owe(v, false); return act({ do: 'ask', name: v }); }); // now: they had asked too, so you are friends at once
+  const answer = twice('answer', async (name, yes) => act({ do: 'answer', ...one(name), yes: !!yes }));
+  const drop = twice('drop', async name => act({ do: 'unfriend', ...one(name) }));
   const setShy = async v => act({ do: 'shy', on: !!v });
 
   /* ---------- somebody opened a friend's link ---------- */
@@ -54,5 +57,5 @@ export function createFriends({ E, native, board, on, young, show, refuse, twice
   const accept = twice('accept', async () => { const c = code(); if (!c) throw refuse('This link doesn’t work any more. Ask your friend for a new one.'); try { const j = await act({ do: 'befriend', code: c }); if (code() === c) used(); return j; } catch (e) { if (e.status === 404 && code() === c) used(); throw e; } });
   if (document.querySelector('meta[name="pd-api"]')) addEventListener('hashchange', () => { if (code()) E.emit('invite'); });
 
-  return { pals, known, is, ask, answer, drop, setShy, newLink, shun, spare: name => { owed.delete(name); }, tidy: () => on() && (S().acct.asks && S().blocked.length || owed.size) ? settle().then(load).catch(() => { }) : null, linked: () => !!code() && code() !== seen, invited, accept, decline: used };
+  return { pals, known, is, ask, answer, drop, setShy, newLink, shun, spare: name => { owe(name, false); }, tidy: () => on() && (S().acct.asks && S().blocked.length || owes().length) ? settle().then(load).catch(() => { }) : null, linked: () => !!code() && code() !== seen, invited, accept, decline: used };
 }

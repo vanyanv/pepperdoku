@@ -68,8 +68,8 @@ function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at 
 { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }), look = on => pEls.forEach(e => on ? io.observe(e) : io.unobserve(e)); look(true); onShow((id, was) => { if (id === 'home' || was === 'home') look(id === 'home'); }); } // not while a board is up: it costs a little in every frame
 const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
 
-let busy = false; // two quick taps open one board
-pEls.forEach((e, i) => { e.onclick = async () => { if (busy || pet.busy()) return; busy = true; feel('light', 1); try { await POSTERS[i].go(); } finally { busy = false; } }; });
+let busy = -1; // two quick taps open one board
+pEls.forEach((e, i) => { e.onclick = async () => { if (busy === i || pet.busy()) return; busy = i; feel('light', 1); try { await POSTERS[i].go(); } finally { if (busy === i) busy = -1; } }; });
 tabs.forEach((t, i) => { t.onclick = () => { feel('selection', 1); if (Math.abs(i - at) > 1 && !calm.matches) { ui.wipe(INK(POSTERS[at].ink), () => slide(i)); spot(i); } else slide(i, true); }; });
 index.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = tabs.indexOf(document.activeElement); if (d && tabs[i + d]) { e.preventDefault(); tabs[i + d].focus(); tabs[i + d].click(); } });
 

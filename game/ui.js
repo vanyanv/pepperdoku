@@ -188,7 +188,7 @@ function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnecte
 /** With large text the slab grows until its note fits. */
 export function roomy(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return; const over = e.scrollHeight - e.clientHeight; if (over > 1) { s.style.setProperty('--more', over + 'px'); refit(s); } }
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
-export const some = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 /* ---------- Pepper ---------- */
 /** Pepper in an outfit. Her eyes are in the same place in every picture. */
