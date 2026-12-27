@@ -239,5 +239,5 @@ export function createAccount(g) {
     $('rankWho').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { audio.play('tap'); S().acct.near = v === '1'; save(); tabs(); } };
     addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); show(); setTimeout(refresh, 1500); setTimeout(refill, 2500);
   }
-  return { api: !!API, on, fill, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, back: () => from === 'friends' ? pals.open() : leaders(tab), pal: name => pals.badge(name), invited: () => API ? pals.arrive() : null, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
+  return { api: !!API, on, fill, begin, dealt, deal, tell, post, watch, scores, solved, changed, leaders, back: () => from === 'friends' ? pals.open() : leaders(tab), pal: name => pals.badge(name), linked: () => !!API && pals.linked(), invited: () => API ? pals.arrive() : null, open, refresh, show, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }) };
 }

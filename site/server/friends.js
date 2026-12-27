@@ -1,4 +1,4 @@
-// Friends: two players who both said yes. One asks by nickname and the other answers, or one shares a link and the other opens it.
+// Friends: two players who both said yes. One asks, by nickname or by opening the other's link, and the other answers. Nobody is ever added without that answer.
 // Friends see nothing of each other that the leaderboard doesn't show to everybody. Whoever is turned down or removed is not told.
 import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, lookOf } from './shared.js';
@@ -28,44 +28,49 @@ export function friends({ sql, now, limit, favourites }) {
       from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`;
     const yes = all.filter(f => f.state === 'yes'), fav = await favourites(yes);
     // a no looks like still waiting, and after a month either is gone from the list
-    return { ok: true, friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...(fav.get(name) && { fav: fav.get(name) }) })), asks: all.filter(f => f.state === 'asked' && !f.mine).map(f => f.name), sent: all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY).map(f => f.name) };
+    return { ok: true, shy: (await sql`select shy from players where pid = ${pid}`)[0].shy, friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...(fav.get(name) && { fav: fav.get(name) }) })), asks: all.filter(f => f.state === 'asked' && !f.mine).map(f => f.name), sent: all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY).map(f => f.name) };
   }
   /** One row for each pair, whoever asked, so two people asking each other at once become friends. */
   async function ask(me, you) {
     const [f] = await sql`insert into friends (a, b, state, at) values (${me}, ${you}, 'asked', ${stamp()}::timestamptz) on conflict (least(a, b), greatest(a, b)) do update set
       state = case when friends.state = 'asked' and friends.a = excluded.b then 'yes' when friends.state = 'no' and friends.b = excluded.a then 'asked' else friends.state end,
-      at = case when friends.state = 'yes' or friends.a = excluded.a then friends.at else excluded.at end,
+      at = case when friends.state = 'yes' then friends.at else excluded.at end,
       a = case when friends.state = 'no' and friends.b = excluded.a then excluded.a else friends.a end, b = case when friends.state = 'no' and friends.b = excluded.a then excluded.b else friends.b end returning state`;
     return f.state === 'yes';
+  }
+  async function request(pid, p) {
+    await limit(null, 'friend:' + pid, DAY, ASKS, { why: 'That is a lot of new friends for one day. Try again tomorrow.' }); await room(pid);
+    if ((await sql`select 1 from friends where a = ${p.pid} and b = ${pid} and state = 'asked'`).length) await room(p.pid, true);
+    const yes = await ask(pid, p.pid); return { ...await list(pid), name: p.name, now: yes };
   }
   return {
     ring,
     doing: {
       async friends({ account }) { return list(need(account).pid); },
-      async invite({ account }) { // the player's own link, the same one every time
-        const { pid } = need(account); await sql`update players set friend = ${newCode()} where pid = ${pid} and friend is null`; return { ok: true, code: (await sql`select friend from players where pid = ${pid}`)[0].friend };
+      async invite({ account, fresh }) { // the player's own link, the same one every time until they want a new one. The old one stops working then
+        const { pid } = need(account); if (fresh === true) { await limit(null, 'friend:link:' + pid, DAY, 20); await sql`update players set friend = null where pid = ${pid}`; } await sql`update players set friend = ${newCode()} where pid = ${pid} and friend is null`; return { ok: true, code: (await sql`select friend from players where pid = ${pid}`)[0].friend };
       },
       async inviter({ account, code }, req) { // whose link is this? Also asked before signing up
         await limit(req, 'friend:look', 10 * MINUTE, 30); const p = await byCode(code), already = account && (await sql`select 1 from friends where state = 'yes' and least(a, b) = least(${account.pid}::text, ${p.pid}) and greatest(a, b) = greatest(${account.pid}::text, ${p.pid})`).length > 0;
         return { ok: true, name: p.name, fav: (await favourites([p])).get(p.name) || '', ...(account?.pid === p.pid && { me: true }), ...(already && { friends: true }) };
       },
-      async befriend({ account, code }) { // sharing the link was the other one's yes, unless they turned this player down before
-        const { pid } = need(account), p = await byCode(code); if (p.pid === pid) throw new Refuse('That’s your own link. Send it to a friend.'); await limit(null, 'friend:' + pid, DAY, ASKS, { why: 'That is a lot of new friends for one day. Try again tomorrow.' }); await room(pid); await room(p.pid, true);
-        const [f] = await sql`insert into friends (a, b, state, at) values (${pid}, ${p.pid}, 'yes', ${stamp()}::timestamptz) on conflict (least(a, b), greatest(a, b)) do update set state = case when friends.state = 'no' and friends.a = excluded.a then 'no' else 'yes' end returning state`;
-        return { ...await list(pid), name: p.name, now: f.state === 'yes' };
+      async befriend({ account, code }) { // a link can end up anywhere, so opening it only asks. Its owner still has to say yes
+        const { pid } = need(account), p = await byCode(code); if (p.pid === pid) throw new Refuse('That’s your own link. Send it to a friend.'); return request(pid, p);
+      },
+      async shy({ account, on }) { // only people with this player's link can ask
+        const { pid } = need(account); await sql`update players set shy = ${on === true} where pid = ${pid}`; return list(pid);
       },
       async ask({ account, name }) {
-        const { pid } = need(account); await limit(null, 'friend:' + pid, DAY, ASKS, { why: 'That is a lot of new friends for one day. Try again tomorrow.' }); const p = await named(name, pid); await room(pid);
-        if ((await sql`select 1 from friends where a = ${p.pid} and b = ${pid} and state = 'asked'`).length) await room(p.pid, true);
-        const yes = await ask(pid, p.pid); return { ...await list(pid), name: p.name, now: yes };
+        const { pid } = need(account), p = await named(name, pid), [{ shy }] = await sql`select shy from players where pid = ${p.pid}`;
+        if (shy && !(await sql`select 1 from friends where state = 'yes' and (a = ${pid} and b = ${p.pid} or a = ${p.pid} and b = ${pid}) or state = 'asked' and a = ${p.pid} and b = ${pid}`).length) throw new Refuse(`${p.name} only takes requests by link. Ask them to send you theirs.`); return request(pid, p);
       },
       async answer({ account, name, yes }) {
         const { pid } = need(account), p = await named(name, pid); if (yes === true) { await room(pid); await room(p.pid, true); }
-        await sql`update friends set state = ${yes === true ? 'yes' : 'no'}, at = ${stamp()}::timestamptz where a = ${p.pid} and b = ${pid} and state = 'asked'`; return list(pid);
+        await sql`update friends set state = ${yes === true ? 'yes' : 'no'}, at = case when ${yes === true} then ${stamp()}::timestamptz else at end where a = ${p.pid} and b = ${pid} and state = 'asked'`; return list(pid);
       },
-      async unfriend({ account, name }) { // turned around, as if they had asked and got a no: they can't ask again, but this player can
+      async unfriend({ account, name }) { // turned around, as if they had asked and got a no: they can't ask again, but this player can. Dated long ago, so they don't see themselves waiting for an answer
         const { pid } = need(account), p = await named(name, pid);
-        await sql`update friends set state = 'no', a = ${p.pid}, b = ${pid}, at = ${stamp()}::timestamptz where state = 'yes' and (a = ${pid} and b = ${p.pid} or a = ${p.pid} and b = ${pid})`; return list(pid);
+        await sql`update friends set state = 'no', a = ${p.pid}, b = ${pid}, at = 'epoch' where state = 'yes' and (a = ${pid} and b = ${p.pid} or a = ${p.pid} and b = ${pid})`; return list(pid);
       },
     },
   };

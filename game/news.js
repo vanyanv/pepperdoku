@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
    home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper. */
 export const NEWS = [
   { v: '1.20.0', title: 'Bring your friends!', items: [
-    { name: 'Friends', text: 'Send a friend your link, or ask them by nickname. Then you two get a leaderboard of your own.', go: 'Find my friends', button: 'bLead', color: '#f7aecb', pic: 'party.webp' }] },
+    { name: 'Friends', text: 'Send your link, or ask by nickname. Once you both say yes, you get a leaderboard of your own.', go: 'Find my friends', button: 'bLead', color: '#f7aecb', pic: 'party.webp' }] },
   { v: '1.16.0', title: 'No peeking!', items: [
     { name: 'A new race every week', text: 'Your best 40 levels and your dailies count, from Monday to Sunday. Bigger beds pay more. Hints and wrong guesses halve the points.', go: 'See the leaderboard', button: 'bLead', color: '#f7b32f', pic: 'trophy.webp' }] },
   { v: '1.15.0', title: 'Stay in touch, will you?', items: [

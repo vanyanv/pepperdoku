@@ -3,7 +3,8 @@
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
 ## 1.20.0 (2026-12-26)
-- Friends: send somebody your own link, or ask them by nickname. When they say yes, you are on each other's list. You can also ask from any player's page.
+- Friends: send somebody your own link, or ask them by nickname or from their page. Nobody gets on your list without your yes, also not by opening your link.
+- You can let only people with your link ask, and get a new link when the old one got around.
 - Every leaderboard has an Everyone and a Friends side now: this week, today and all time, with your place among your friends.
 - A red dot on Leaderboard and a number on My friends show that somebody is waiting for your answer. Saying no or removing a friend is quiet, and they can't ask again unless you ask them.
 - Friends see nothing of each other that the leaderboard doesn't already show. Deleting an account takes it off every list.

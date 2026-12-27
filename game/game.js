@@ -570,7 +570,7 @@ function show(id) { leave(); if (id !== 'home' && self === top && !history.state
 function labels() { $('tPlay').textContent = `Level ${S.lvl + 1}`; const d = S.daily[dayKey()], k = streak(); $('tDaily').textContent = d ? `Done in ${clock(d.ms)}` : k ? `${k} day streak` : 'New today'; $('tRush').textContent = S.rush.best ? `Best ${S.rush.best}` : '3 minutes'; cards.label(); }
 const quit = () => { letGo(); R = null; if (G) { runClock(false); saveNow(); G = null; } audio.setParts(1); };
 function home() { quit(); labels(); show('home'); }
-addEventListener('popstate', () => { if (location.hash.startsWith('#friend=')) return; /* a friend's link, not the back button */ if (screen === 'home') history.back(); else { document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); } });
+addEventListener('popstate', () => { if (people.linked()) return; /* a friend's link, not the back button */ if (screen === 'home') history.back(); else { document.querySelectorAll('dialog[open]').forEach(d => d.close('ok')); home(); } });
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 const lvImg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>';
 document.querySelectorAll('.back').forEach(b => { b.innerHTML = lvImg; b.onclick = () => { audio.play('button'); if (screen === 'cards' && cards.guest) stats.back(); else if (screen === 'stats' && stats.guest) people.back(); else if (screen === 'friends') people.leaders(); else home(); }; });
