@@ -53,11 +53,14 @@
 .table ol{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;list-style:none;padding:0;-webkit-overflow-scrolling:touch}
 .table ol::-webkit-scrollbar{display:none}.table ol:focus-visible{outline:0;box-shadow:none}
 .table li{border-bottom:var(--line) solid var(--k);background:var(--ink)}
-.table li>button{width:100%;min-height:82px;display:grid;grid-template-columns:44px 84px minmax(0,1fr);gap:2px 6px;align-items:center;padding-right:14px;overflow:hidden;position:relative;content-visibility:auto;contain-intrinsic-height:82px}
+.table li>button{width:100%;min-height:82px;display:grid;grid-template-columns:44px 84px minmax(0,1fr);gap:2px 6px;align-items:center;padding-right:14px;overflow:hidden;position:relative}
+/* five rows: Chrome skips a box that is out of sight. For every row on its own that was more work than it saved */
+.table .g{--h:calc(var(--n)*(82px + var(--line)));content-visibility:auto;contain-intrinsic-height:auto var(--h)}.table .g:empty{height:var(--h)}
 .table li i{font-style:normal;font-weight:900;font-size:22px;text-align:center;font-stretch:80%}.table li i.far{font-size:16px;font-stretch:62%}
 /* the points stand under the name, so there is room for the longest one */
 .table li button>:is(i,img){grid-row:1/3}.table li button>b{align-self:end}.table li button>em{align-self:start}
-.table li button>img{width:92px;height:auto;align-self:end;margin:0 0 -14px -8px}
+/* square before it is here: at no height it would lie outside its box, and a lazy picture nobody can see never loads */
+.table li button>img{width:92px;height:auto;aspect-ratio:1;align-self:end;margin:0 0 -14px -8px}
 .table li b{font-weight:900;font-size:min(calc(26px*var(--tx)),34px);line-height:1.1;font-stretch:78%;overflow-wrap:anywhere}
 .table li em{font-style:normal;font-weight:800;font-size:min(calc(20px*var(--tx)),30px);line-height:1.1;font-stretch:88%;font-variant-numeric:tabular-nums}
 .table li.me{background:var(--paper);position:sticky;bottom:0;top:0;z-index:2;margin-top:calc(-1*var(--line));border-top:var(--line) solid var(--k)}.table li.me:first-child{margin-top:0;border-top:0}
