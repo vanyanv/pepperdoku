@@ -135,7 +135,7 @@ function odds(p) {
 
 /* ---------- the frame a pack is opened in ---------- */
 let frame = null, state = 'off', readyFor = '', due = 0, late = 0, opening = null; // state: off, coming, ready, or plain when this phone can't draw it
-const NEAR = new Set(['packs', 'open', 'haul', 'treats', 'stars', 'one']), HEX = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b' };
+const NEAR = new Set(['packs', 'open', 'haul', 'treats', 'stars', 'one']), SHOP = new Set(['packs', 'haul']), HEX = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b' };
 const at = p => new URL(p, document.baseURI).href, post = m => { frame?.contentWindow?.postMessage(m, location.origin); }; // in braces: Safari takes a last call in place of its caller, and then the message seems to come from the frame itself
 /** Everything the frame has to know about a card. */
 const told = ({ id, outfit }) => {
@@ -148,8 +148,11 @@ function boot() { // the frame loads, and gets its shaders ready
 /** Gives the graphics memory back. */
 function drop() { clearTimeout(due); clearTimeout(late); if (!frame) return; post({ do: 'free' }); const f = frame; frame = null; readyFor = ''; if (state !== 'plain') state = 'off'; setTimeout(() => f.remove(), 60); }
 const idle = fn => window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60);
-/** A while after the last move on the pack screen: the frame, then the next pack's pictures. */
-function soon(p, wait = 350) { clearTimeout(due); due = setTimeout(() => idle(() => { if (!NEAR.has(ui.cur.id) || ui.cur.id === 'open' || ui.cur.id === 'packs' && zoomed == null || !cards.can(p)) return; if (state === 'off') boot(); else if (state === 'ready') warm(p); }), wait); }
+/** A while after the last move on the pack screen, or with the five cards on it: the frame, then the next pack's pictures. Treats, stars and a single card only keep the frame. */
+function soon(p, wait = 350) { clearTimeout(due); due = setTimeout(() => idle(() => { if (!SHOP.has(ui.cur.id) || ui.cur.id === 'packs' && zoomed == null || !cards.can(p)) return; if (state === 'off') boot(); else if (state === 'ready') warm(p); }), wait); }
+/** Whatever moves on the page, the frame waits with its work until it is still again. */
+let held = 0; const hold = e => { if (state !== 'ready' && state !== 'coming' || opening || e?.type === 'pointermove' && !e.buttons) return; const t = performance.now(); if (t - held > 80) { held = t; post({ do: 'hold' }); } };
+for (const e of ['scroll', 'touchmove', 'pointermove']) document.addEventListener(e, hold, { capture: true, passive: true });
 function warm(p) { if (navigator.connection?.saveData) return; const l = cards.peek(p); if (!l) return; const k = p + l.map(c => c.id).join(); if (k === readyFor) return; readyFor = k; post({ do: 'warm', p, cards: l.map(told) }); }
 addEventListener('message', e => {
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return; const m = e.data?.pack;
@@ -169,7 +172,7 @@ function tear(p) {
 /** The five cards. Also where every opening ends that couldn't be shown, or that somebody skipped. */
 function haul() { if (!deck) return; clearTimeout(late); const was = opening; opening = null; if (was) post({ do: 'stop' }); go('haul'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && !opening) drop(); else if (!document.hidden && NEAR.has(ui.cur.id)) { if (ui.cur.id === 'packs' && zoomed == null) $('#packs').again?.(); /* it may be another day */ soon(last); } });
-onShow(id => { if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, 700); });
+onShow(id => { hold(); if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, 700); });
 
 /* ---------- what was in it ---------- */
 let asks = null; // signin.js, once it is there
