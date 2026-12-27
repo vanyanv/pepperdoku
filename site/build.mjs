@@ -270,4 +270,4 @@ console.log(`PepperDoku ${APP ? release + ' for the app' : version}: ${files.siz
 console.log(`  page ${kb(['index.html'])}, scripts at the start ${kb([...preload])} of ${kb(chunks)}, offline set ${kb(core)}, soon after ${kb([...soon, ...sales.slice(0, 3).flatMap(s => s[1])])}`);
 console.log('  folders ' + Object.entries(dirs).map(([n, l]) => `${n} ${kb(l)}`).join(', '));
 if (!SITE && !APP) console.log('  SITE_URL is not set: share previews have no picture or address.');
-if (placeholders.length && !APP) console.log(`  Plain teal placeholder in use for: ${placeholders.join(', ')} (add src/icon-1024.png, src/og.png and build again)`);
+if (placeholders.length && !APP) console.log(`  Plain orange placeholder in use for: ${placeholders.join(', ')} (add src/icon-1024.png, src/og.png and build again)`);
