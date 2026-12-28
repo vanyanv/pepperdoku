@@ -35,23 +35,25 @@ function standing(j) { // the line in the slab
   if (me.held) return 'Pepper is double-checking your score. Until then only you can see it.';
   return span === 'day' ? `You are ${place(me)} with ${clock(me.total)}.` : `You are ${place(me)} with ${some(me.points, 'point')}.${more}`;
 }
-const line = r => { const me = r.me, day = span === 'day'; return `<li class="${me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${num(r.rank)}. ${esc(r.name)}${me ? ', you' : ''}, ${day ? clock(r.total) : some(r.points, 'point')}"><i class="${r.rank > 999 ? 'far' : ''}">${num(r.rank)}</i><img src="${headOf(me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><b>${esc(r.name)}</b><em>${day ? clock(r.total) : num(r.points)}</em></button></li>`; };
+const line = r => { const me = r.me, day = span === 'day'; return `<li class="${me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${num(r.rank)}. ${esc(r.name)}${me ? ', you' : ''}, ${day ? clock(r.total) : some(r.points, 'point')}"><span><i class="${r.rank > 999 ? 'far' : ''}">${num(r.rank)}</i><img src="${headOf(me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><b>${esc(r.name)}</b><em>${day ? clock(r.total) : num(r.points)}</em></span></button></li>`; }; // the <span>: what slides in is one piece and not four
 const frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
 /** Resolves when the screen has stopped sliding in, and the one under it is away. What takes the browser long waits for that. */
 const settled = async s => { const a = s.getAnimations(); if (a.length) { await Promise.all(a.map(a => a.finished.catch(() => { }))); await frames(3); } };
-// A long list is drawn in boxes of five rows, your own row outside them so it can stick to the edge. What is in sight comes at once, the other boxes stand empty at their size and are filled one every other frame, and ahead of a finger that scrolls faster than that.
+// A long list is drawn in boxes of five rows, your own row outside them so it can stick to the edge. What is in sight comes at once. The other boxes stand empty at their size and are filled one every other frame, up to three screens ahead of the finger, and the rest one after the other (a screen reader wants them all). All of them right away was a second in which nothing else ran smoothly.
+/** A moment, or until somebody scrolls. */
+const scrolls = e => new Promise(r => { e.addEventListener('scroll', r, { once: true, passive: true }); setTimeout(() => { e.removeEventListener('scroll', r); r(); }, 150); });
 const BOX = 5, ROW = 87; let todo = [], filling = 0; // ROW: the height in social.css with its line. todo: the rows of the empty boxes, in order
 function boxes(l, few) { // few: only the first box, where nothing is sliding in that should be full already
   todo = []; const g = []; for (const r of l) if (r.me) g.push(r); else if (g.at(-1)?.length < BOX) g.at(-1).push(r); else g.push([r]);
   let y = 0; return g.map(x => { if (x.me) { y += ROW; return line(x); } const at = y; y += x.length * ROW; const now = at < (few && !spot ? 1 : spot + innerHeight) && y > spot - ROW; if (!now) todo.push(x); return `<div class="g" style="--n:${x.length}">${now ? x.map(line).join('') : ''}</div>`; }).join('');
 }
 async function fill(s) {
-  const my = ++filling, rest = todo, ol = s.querySelector('ol'), from = spot; if (!rest.length) return; await settled(s);
+  const my = ++filling, ol = s.querySelector('ol'), H = innerHeight, live = () => my === filling && here('table'), e = ol.querySelectorAll('.g:empty'); let rest = todo.map((l, i) => ({ l, e: e[i] })), calm = false; todo = []; if (!rest.length) return; await settled(s);
+  const near = n => rest.filter(({ e, l }) => { const y = e.offsetTop - ol.offsetTop; return y < spot + H * n && y + l.length * ROW > spot - H * (n - 1); }), put = l => { for (const g of l) g.e.innerHTML = g.l.map(line).join(''); rest = rest.filter(g => !l.includes(g)); };
   while (rest.length) {
-    await frames(2); if (my !== filling || !here('table')) return; const g = [...ol.querySelectorAll('.g:empty')], n = spot === from ? 1 : g.filter(e => e.offsetTop < spot + innerHeight * 2).length || 1;
-    for (const e of g.slice(0, n)) e.innerHTML = rest.shift().map(line).join('');
+    await frames(2); if (!live()) return; const seen = near(1.2); if (seen.length) { const l = seen.slice(0, calm ? 9 : 1); put(l); l.forEach(g => ui.names(g.e)); continue; } if (!calm) { calm = true; await new Promise(r => setTimeout(r, 400)); continue; } // what can't be seen waits until everything else has come in
+    const close = near(3)[0], next = close || rest[0]; put([next]); ui.names(next.e, ol.querySelector('b')); if (!close) await scrolls(ol);
   }
-  ui.names(ol); // once for all of them: it measures only the first row
 }
 const says = (n, t, extra = '') => `<li class="says">${cat(n, 50, 0)}<p>${t}</p>${extra}</li>`;
 function rows(j, few) {
@@ -68,14 +70,14 @@ VIEW.table = (when, side) => {
     acts: young ? [['Play', () => home(0), 'go']] : on ? [...(people.duels ? [['1v1', () => go('rivals'), 'go']] : []), ['Add a friend', invite, people.duels ? '' : 'go'], [n ? `${num(n)} asking` : 'Requests', () => go('asks')]] : [['Sign up or log in', () => join(() => go('table'), () => go('table')), 'go']],
     wire: s => {
       each(s, '[data-side]', e => { once = null; E.S.acct.side = e.dataset.side === '0' ? 'friends' : 'all'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
-      const ol = s.querySelector('ol'); ol.onscroll = () => { spot = ol.scrollTop; }; ol.scrollTop = spot; wireRows(s); fill(s); if (out) asked++; else load(s);
+      const ol = s.querySelector('ol'); ol.onscroll = () => { spot = ol.scrollTop; }; if (spot) ol.scrollTop = spot; wireRows(s); fill(s); if (out) asked++; else load(s);
     } };
 };
 /** Another list on the same screen. In place, because go() would ignore the next tap for a moment, and somebody who looks around taps quickly. */
 function turn(s) {
-  feel('selection'); spot = 0; const v = VIEW.table(), t = document.createElement('div'); t.innerHTML = v.body;
+  feel('selection'); if (spot) s.querySelector('ol').scrollTop = 0; spot = 0; const v = VIEW.table(), t = document.createElement('div'); t.innerHTML = v.body;
   t.querySelectorAll('.seg button').forEach((b, i) => s.querySelectorAll('.seg button')[i].setAttribute('aria-pressed', b.getAttribute('aria-pressed')));
-  s.querySelector('ol').replaceChildren(...t.querySelector('ol').childNodes); s.querySelector('.slab b').textContent = v.title; s.querySelector('.slab i').textContent = v.note; ui.refit(s); ui.roomy(s); v.wire(s);
+  s.querySelector('ol').replaceChildren(...t.querySelector('ol').childNodes); s.querySelector('.slab b').textContent = v.title; s.querySelector('.slab i').textContent = v.note; ui.refit(s, true); v.wire(s);
 }
 function wireRows(s) { s.querySelector('ol').onclick = e => { const b = e.target.closest('[data-n],[data-how]'); if (b) b.dataset.n == null ? how() : who(b.dataset.n, () => go('table')); }; }
 async function load(s) {
@@ -184,13 +186,13 @@ export async function arrive() {
 }
 
 /* ---------- looking after the leaderboard ---------- */
-/** far: how many pieces to draw at once. The rest follows, a few every other frame. */
+/** far: how many pieces to draw at once. The rest follows, a few every other frame, three screens ahead of whoever scrolls, and then more slowly. */
 VIEW.review = (page = null, far = Math.ceil(innerHeight / 120)) => {
   const all = page ? page.parts.flatMap((p, i) => [`<h2 class="part-h">${esc(p.title)}</h2>`, ...p.list.length ? p.list.map((r, k) => `<div class="case ${r.odd}"><b>${esc(r.name)}</b>${[r.why, ...r.signs].filter(Boolean).map(t => `<em>${esc(t)}</em>`).join('')}<p>${esc(r.facts)}</p><div>${r.acts.map((a, n) => `<button data-at="${i} ${k} ${n}">${esc(a.text)}</button>`).join('')}</div></div>`) : [`<p class="fine">${esc(p.none)}</p>`]]) : ['<p class="fine first" role="status">Fetching the list…</p>'];
   return { ink: 'violet', cls: 'sign', title: 'Lookout', note: 'Who waits for a look, and everybody on the board.', back: () => go('account'), body: `<div class="list plain cases">${all.splice(0, far).join('')}</div>`,
   wire: s => {
     if (!page) return void people.review().then(async j => { await settled(s); if (here('review')) go('review', j); }, e => { if (here('review')) s.querySelector('.fine').textContent = people.why(e); });
-    const list = s.querySelector('.list'), more = async () => { while (await frames(2), all.length && list.isConnected && here('review')) list.insertAdjacentHTML('beforeend', all.splice(0, 3).join('')); }; more();
+    const list = s.querySelector('.list'), more = async () => { while (await frames(2), all.length && list.isConnected && here('review')) if (list.scrollHeight - list.scrollTop < innerHeight * 4) list.insertAdjacentHTML('beforeend', all.splice(0, 3).join('')); else { await scrolls(list); if (all.length && list.isConnected) list.insertAdjacentHTML('beforeend', all.splice(0, 3).join('')); } }; setTimeout(more, 400);
     list.onclick = e => { const b = e.target.closest('[data-at]'); if (!b) return; const [i, k, n] = b.dataset.at.split(' '), a = page.parts[i].list[k].acts[n]; if (a.twice && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to do it'; b.classList.add('sure'); return; } const y = list.scrollTop; press(b, async () => { const j = await people.judge(a); if (here('review')) go('review', j, [...list.children].filter(c => c.offsetTop < y + innerHeight).length).querySelector('.list').scrollTop = y; }); };
   } };
 };

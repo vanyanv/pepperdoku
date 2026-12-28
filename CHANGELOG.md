@@ -8,6 +8,13 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
 - The Friends poster leads straight there while a friend is awake.
 
+## 2.10.2 (2026-12-28)
+- Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
+- From a card back to the album, the card shrinks into its own place.
+- The five cards of a pack glide into their places. The time at the end of a board rolls up digit by digit, and petting Pepper, slips, hints and the arrow of the tour glide, too.
+- The opening of a pack draws less finely where a fast screen would otherwise stutter.
+- The speed test judges each action by itself, no longer together with the page before it.
+
 ## 2.10.1 (2026-12-28)
 - An account that looks after the leaderboard can try on every outfit, also the ones that can't be won yet. The switch is on the account page. What it has found, its treats and its stars stay as they are.
 

@@ -62,11 +62,11 @@
 .k10{--c:var(--c10);--g:var(--ground10);--m:var(--mark10);--h:var(--home10);--f:var(--faint10)}
 .k11{--c:var(--c11);--g:var(--ground11);--m:var(--mark11);--h:var(--home11);--f:var(--faint11)}
 /* Both layers of a square are always there and only change what they show, so a move never needs a new layout. */
-.c::before,.c::after{content:"";position:absolute;inset:0;pointer-events:none}.c::after{clip-path:var(--x)}
+.c::before,.c::after{content:"";position:absolute;inset:0;pointer-events:none}.c:where(.x,.no,.bad)::after{clip-path:var(--x)} /* only where there is a cross: at every touch the browser works out each cut-out shape on the board, to find what the finger is on */
 .r>.c{contain:layout size}
 .c.x{background:var(--g)}
 .c.x::after{background:var(--m)}
-[data-b=c] .c:not(.no):not(.bad)::after{clip-path:inset(36%)}
+[data-b=c] .c.x:not(.no):not(.bad)::after{clip-path:inset(36%)}
 .c.no,.c.bad{background:var(--k)}.c.no::after,.c.bad::after{background:var(--paper)}
 [data-b=c] .c.no,[data-b=c] .c.bad{background:var(--paper)}[data-b=c] .c.no::after,[data-b=c] .c.bad::after{background:var(--k)}
 .c.bad{z-index:3;animation:shake .32s steps(1)}

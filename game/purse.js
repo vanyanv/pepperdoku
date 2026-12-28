@@ -16,12 +16,15 @@ export function finished(s, what, id, left, today) {
   if (!s.jar?.on || what === 'level' && s.stars[id] != null || what === 'late' && s.late[id] || what === 'daily' && s.daily[id]) return 0; // only a first finish pays
   return pay(s.jar, what === 'daily' ? id : today, what === 'late' ? 'level' : what, left);
 }
-const memo = { key: null };
+const memo = { key: null }, next = { key: null }; // next: how it stands after the step act() just took, which is about to be asked for, and what came of it (r). Without it the whole log is gone through twice more in the middle of a tap: the pack in it was already looked at while nothing moved
 /** Everything the player has: { own, stars, free, packs, treats }. free: free packs left. own holds the cards from old chests, too. */
 export function purse(s, list) {
-  const C = s.packs, key = [C.seed, C.keys, C.free, C.log, s.cards.seed, s.cards.from, s.cards.keys, s.cards.log, earnedIn(s.jar)].join('|'); if (memo.key === key && memo.list === list) return memo.is;
-  const b = rebuild(s, list), old = bookOf(s.cards), is = { own: b.own, stars: b.stars, free: Math.max(0, C.free - b.free), packs: b.packs, treats: Math.max(0, earnedIn(s.jar) - old.spent + old.back - b.spent + b.back) };
-  Object.assign(memo, { key, list, is }); return is;
+  const key = keyOf(s); if (memo.key !== key || memo.list !== list) { if (next.key === key && next.list === list) Object.assign(memo, next); else sum(memo, key, s, list, rebuild(s, list)); } return memo.is;
+}
+const keyOf = s => { const C = s.packs; return [C.seed, C.keys, C.free, C.log, s.cards.seed, s.cards.from, s.cards.keys, s.cards.log, earnedIn(s.jar)].join('|'); };
+function sum(to, key, s, list, b) {
+  const C = s.packs, old = bookOf(s.cards), is = { own: b.own, stars: b.stars, free: Math.max(0, C.free - b.free), packs: b.packs, treats: Math.max(0, earnedIn(s.jar) - old.spent + old.back - b.spent + b.back) };
+  Object.assign(to, { key, list, is });
 }
 /** Today's bowl: { treats, most, boards, daily, dailies, toGo }. toGo: dailies until the next Deluxe pack. */
 export function bowl(s, today) { const [boards, treats, daily] = s.jar.days[today] || [0, 0, 0], n = dailies(s.jar); return { treats, most: MOST, boards, daily: !!daily, dailies: n, toGo: 7 - n % 7 }; }
@@ -36,8 +39,9 @@ const rebuild = (s, list) => collection({ ...terms(s, list), log: s.packs.log })
  * Answers what came of it: { got: [{ item, fresh, back }] } or { made: item }. null: it can't be, for example without the treats.
  */
 export function act(s, list, what) {
+  if (next.r && next.list === list && next.key === keyOf({ ...s, packs: { ...s.packs, log: s.packs.log + what } })) { s.packs.log += what; return next.r; }
   const b = rebuild(s, list), all = packSteps(s.packs.log); if (b.steps < all.length) { if (!filled(s)) return null; s.packs.log = all.slice(0, b.steps).join(''); } // nothing after a step that can't be would ever count, so the next one must not go behind it
-  const r = step(b, terms(s, list), what); if (r) s.packs.log += what; return r;
+  const r = step(b, terms(s, list), what); if (r) { s.packs.log += what; sum(next, keyOf(s), s, list, b); next.r = r; } return r;
 }
 export const open = (s, list, id, free) => act(s, list, openStep(id, free));
 /** Can the next pack be opened without asking the server for more seeds first? */
