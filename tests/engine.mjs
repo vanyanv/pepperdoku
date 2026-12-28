@@ -163,6 +163,14 @@ const lose = async E => { for (let k = 0; k < 3; k++) { await wait(700); E.guess
   t = await open({ lvl: 20000 }); await until(t.E.play()); ok('past the last pack they are made', t.E.G.n >= 9);
 }
 
+/* ---------- a missed day, found in the calendar ---------- */
+{
+  const { running } = await import('../game/ranks.js'), T = Date.UTC(2026, 11, 24) / 864e5, set = (...l) => Object.fromEntries(l.map(k => [new Date((T - k) * 864e5).toISOString().slice(0, 10), {}])), run = (d, l = []) => { const { days, gap, mend } = running(T, set(...d), set(...l)); return [days, mend && gap.slice(8), mend].join(); };
+  for (const [name, d, l, want] of [['nothing yet', [], [], '0,0,0'], ['no gap', [0, 1, 2], [], '3,0,0'], ['yesterday was missed', [0, 2, 3, 4], [], '1,23,5'], ['before today’s is done', [2, 3], [], '0,23,3'], ['found, it counts', [0, 2, 3, 4], [1], '5,0,0'], ['two in a row can’t be mended', [0, 3, 4, 5], [], '1,0,0'], ['nor two in a week', [0, 2, 3, 4, 6, 7], [1], '5,0,0'], ['both found, one counts', [0, 2, 3, 4, 6, 7], [1, 5], '5,0,0'], ['a week apart both do', [0, 2, 3, 4, 5, 6, 7, 9], [1, 8], '10,0,0'], ['too long ago to ask', [0, 1, 2, 3, 4, 5, 6, 7, 9, 10], [], '8,0,0'], ['a day alone is no streak', [0, 2], [], '1,23,3']]) ok('streak: ' + name, run(d, l) === want, run(d, l));
+  const days = Object.fromEntries(['19', '20', '21', '22'].map(d => ['2026-12-' + d, { ms: 1, stars: 3 }])), t = await open({ lvl: 5, daily: days }), { E } = t; ok('the game offers yesterday', E.streak() === 0 && E.mend().day === '2026-12-23' && E.mend().days === 5, E.mend());
+  await until(E.playLate('2026-12-23')); await finish(E); ok('and says it is mended', t.got('win')[0].mended === 5 && E.streak() === 5 && !E.mend() && !t.got('win')[0].treats, t.got('win')[0]); await until(E.playLate('2026-12-10')); await finish(E); ok('another late day mends nothing', !t.got('win')[1].mended);
+}
+
 /* ---------- the daily, on the phone's own list ---------- */
 {
   const day = '2026-12-24', days = Object.fromEntries(['18', '19', '20', '21', '22', '23'].map(d => ['2026-12-' + d, { ms: 1, stars: 3 }])); const paid = [], cards = { today: 12, pay: (...a) => { paid.push(a); return a[0] === 'daily' ? 15 : a[1]; } };

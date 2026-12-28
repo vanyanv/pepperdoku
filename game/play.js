@@ -363,7 +363,7 @@ export function earned(paid, nap) {
 /** Large words on a short phone leave no room for the big number, so the line below says it. */
 const hidden = () => !ui.land.matches && innerHeight - 250 * (parseFloat(app.style.getPropertyValue('--tx')) || 1) < 330;
 /** As many labels as leave Pepper's face free, the ones that matter most first. */
-const few = l => { const side = ui.land.matches, tx = Math.min(1.4, parseFloat(app.style.getPropertyValue('--tx')) || 1); return l.filter(Boolean).slice(0, Math.max(1, Math.floor((innerHeight - (side ? 0 : 210 * tx) - 60) / 2 / (41 * tx)))); };
+const few = l => { const side = ui.land.matches, tx = Math.min(1.4, parseFloat(app.style.getPropertyValue('--tx')) || 1); return l.filter(Boolean).slice(0, 4).slice(0, Math.max(1, Math.floor((innerHeight - (side ? 0 : 210 * tx) - 60) / 2 / (41 * tx)))); };
 const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 /** Short black labels on the picture: what else this board brought. [words, what it opens] */
 const labels = l => { return l.length ? `<div class="extras">${l.map(([t, fn], i) => fn ? `<button data-x="${i}">${t}</button>` : `<span>${t}</span>`).join('')}</div>` : ''; };
@@ -390,7 +390,7 @@ function won(d) {
     d.earn && [d.earn.replace(/^.*in a row! /, '')],
     day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }, 'rank'],
     mend && [`Mend your streak: ${mend.days} days`, () => { E.quit(); go('month'); }],
-    k > 1 && [`${k} days in a row`],
+    k > 1 && !mend && [`${k} days in a row`],
     usual && [d.ms < usual ? `Faster than your usual ${clock(usual)}` : `Your usual is ${clock(usual)}`],
     d.best && ['New best time'],
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],

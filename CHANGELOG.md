@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.9.0 (2026-12-28)
+## 2.10.0 (2026-12-28)
 - A missed day can join the streak again: find it in the calendar, once in seven days. It brings no treats and no place on a list. The calendar marks the day.
 - After the daily: days in a row, how the time compares with your usual one, and your place among your friends today.
 - The Daily poster says how big today's board is and what kind.
