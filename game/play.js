@@ -75,7 +75,7 @@ const warm = src => { if (kept.has(src)) return; const i = new Image(); i.decodi
 const winner = () => ui.worn() === 'none' ? ui.poseOf('party') : ui.fitOf();
 
 /* ---------- opening a board ---------- */
-const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => `Endless ${n}×${n}`, v: () => `Round ${G.id}` }[G.mode]?.() || 'PepperDoku';
+const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => n > 9 ? `${n} by ${n}` : `Endless ${n}×${n}`, v: () => `Round ${G.id}` }[G.mode]?.() || 'PepperDoku';
 /** On a narrow phone a long number stands alone: "9,000" instead of "Level 9,0…". */
 let nameNow = ''; const named = () => { const t = title(); if (t === nameNow) return; nameNow = t; const m = /^(\D+)([\d,]{5,})$/.exec(t); nameEl.innerHTML = m ? `<span>${m[1]}</span>${m[2]}` : t; nameEl.classList.toggle('far', !!m); };
 const dayName = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });

@@ -13,20 +13,20 @@
     { "source": "/a/l-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/l-c69d703164/$2" },
     { "source": "/a/m-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/m-c42bb1a92c/$2" },
     { "source": "/a/t-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/t-5ddf91f507/$2" },
-    { "source": "/a/open-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/open-a032df4ca2/$2" }
+    { "source": "/a/open-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/open-28fce3261b/$2" }
   ],
   "headers": [
     {
-      "source": "/((?!a/open-a032df4ca2/).*)",
+      "source": "/((?!a/open-28fce3261b/).*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-Rq39jvSR6P7WoC5fr9YeYx2z0PvFGh++ipHy/pdmxVg='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-yVKQN1kGrjrHwnLTBf99CnMUE9H7s7/5pgNe8FM4cFs='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-gZJaBtwVA/i/+Pu3tjjHKeF98dNniTeoPJdGHhxE/zg='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-rkQz+//mCSaRQ3GnosRBY5Bqa7aP2rbmD/vuI+5Itq0='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
         { "key": "X-Frame-Options", "value": "DENY" }
       ]
     },
     {
-      "source": "/a/open-a032df4ca2/(.*)",
+      "source": "/a/open-28fce3261b/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-QJvhg0R/vfzBJkYdooZvrpZnDygYu484OLbuSm8IUeU='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-wFqTCN+lrW2/bLSHVbJMub//YHe/SfjiW+82BB/0YKg='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
       ]
     },

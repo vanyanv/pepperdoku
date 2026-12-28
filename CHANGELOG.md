@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.16.0 (2026-12-28)
+- Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.
+- "Less motion" in Settings: Pepper and the screens hold still, also in the opening of a pack. Until now only the phone's own setting did that. It goes along with the account.
+- A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
+- The name above a 10 by 10 board or bigger is no longer cut off on a phone.
+
 ## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
 - Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.

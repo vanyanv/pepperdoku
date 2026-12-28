@@ -140,6 +140,7 @@ button.acchead{display:block;width:100%}
 .rival .up:not(.bot){min-height:116px}.rival .up:not(.bot) img{width:128px;height:128px}.rival .up:not(.bot)>span:nth-child(2){font-size:min(calc(29px*var(--tx)),38px)}.rival .up:not(.bot)>.tag{font-size:20px;padding:13px 16px}
 .rival .fold{background:var(--paper)}.rival .turn{width:16px;height:16px;border:solid var(--k);border-width:0 5px 5px 0;rotate:45deg;margin:-6px 12px 0 0;flex:none}.rival .fold[aria-expanded=true] .turn{rotate:225deg;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.asking .pickb{animation:none}.pickb.out{visibility:hidden}}
+.calm .pickb.out{visibility:hidden}
 
 @media not all and (max-height:540px) and (min-aspect-ratio:1/1){#versus.ready>.acts .go{flex:1 1 38%}#versus.ready>.acts button+button{flex:1 1 34%}#versus.ready>.acts button+button+button{flex:1 1 28%}}
 

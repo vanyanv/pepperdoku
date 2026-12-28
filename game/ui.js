@@ -10,7 +10,11 @@
 let D = {}; // engine, people, cards, audio, native
 export const link = o => { D = { ...D, ...o }; };
 export const $ = s => document.querySelector(s), app = $('#app'), INK = k => k.startsWith('var(') || k[0] === '#' ? k : `var(--${k})`;
-export const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const less = matchMedia('(prefers-reduced-motion:reduce)'), quieter = new Set();
+/** Less motion: the phone asks for it, or the player switched it on in Settings. The class is for the style sheets. */
+export const calm = { get matches() { return less.matches || D.E?.S.set.calm === true; }, addEventListener: (_, f) => quieter.add(f) };
+let wasCalm; export const calmer = () => { const on = calm.matches; if (on === wasCalm) return; wasCalm = on; document.documentElement.classList.toggle('calm', on); quieter.forEach(f => f()); };
+less.addEventListener?.('change', calmer);
 /** Filled by motion.js. While `on` is false every screen does without it. */
 export const moves = { on: false };
 /** A phone on its side: the picture on the left, the words and buttons on the right. The same query as in app.css. */
