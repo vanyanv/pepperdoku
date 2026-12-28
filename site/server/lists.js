@@ -33,22 +33,22 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
     select p.pid, p.name, coalesce(w.points, 0) as points, coalesce(w.levels, 0) as levels, extract(epoch from p.at)::float8 as at, p.odd is not null as held from jsonb_array_elements_text(${l}::jsonb) x join players p on p.pid = x.value join accounts a on a.pid = p.pid left join weeks w on w.pid = p.pid and w.monday = ${monday}::date` : sql`
     select p.pid, p.name, p.points, p.levels, extract(epoch from p.at)::float8 as at, p.odd is not null as held from jsonb_array_elements_text(${l}::jsonb) x join players p on p.pid = x.value join accounts a on a.pid = p.pid`; };
   const seen = r => r.name && !r.held;
-  const leaders = monday => shared('paws ' + monday, async () => (await sql`
-    with v as materialized (select w.pid, p.name, w.paws, w.perfect, w.points, w.levels, extract(epoch from p.at)::float8 as at from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid))
-    select (select coalesce(jsonb_agg(x), '[]') from (select * from v order by paws desc, points desc, at limit ${top + 1}::int) x) as top, (select coalesce(jsonb_agg(jsonb_build_array(paws, points, ahead) order by i), '[]') from (select paws, points, rank() over w - 1 as ahead, row_number() over w as i from v window w as (order by paws desc, points desc)) y where i % ${EACH}::int = 1) as marks, (select count(*)::int from v) as of`)[0]); // marks: how many are ahead of every hundredth player
-  const tally = (pids, monday) => sql`select p.pid, p.name, coalesce(w.paws, 0) as paws, coalesce(w.perfect, 0) as perfect, coalesce(w.points, 0) as points, coalesce(w.levels, 0) as levels, extract(epoch from p.at)::float8 as at, p.odd is not null as held from jsonb_array_elements_text(${JSON.stringify(pids)}::jsonb) x join players p on p.pid = x.value join accounts a on a.pid = p.pid left join weeks w on w.pid = p.pid and w.monday = ${monday}::date`;
-  const placed = rows => { rows.sort((a, b) => b.paws - a.paws || b.points - a.points || a.at - b.at); rows.forEach((r, i) => { const o = rows[i - 1]; r.rank = o && o.paws === r.paws && o.points === r.points ? o.rank : i + 1; }); return rows; };
-  /** How many are ahead of somebody with this much: more gold paws, or as many and more points. Counted from the last mark that is ahead, so only a few are looked at. */
-  async function ahead(monday, { pid, paws, points }) {
-    const { marks } = await leaders(monday); let a = 0, b = marks.length; while (a < b) { const m = (a + b) >> 1; if (marks[m][0] > paws || marks[m][0] === paws && marks[m][1] > points) a = m + 1; else b = m; } if (!a) return 0; const [f, p, n] = marks[a - 1];
-    return n + (await sql`select count(*)::int as n from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and (w.paws, w.points) > (${paws}::int, ${points}::int) and (w.paws, w.points) <= (${f}::int, ${p}::int) and w.pid <> ${pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid)`)[0].n;
+  const leaders = monday => shared('points ' + monday, async () => (await sql`
+    with v as materialized (select w.pid, p.name, w.perfect, w.score as points, w.levels, extract(epoch from p.at)::float8 as at from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and w.score > 0 and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid))
+    select (select coalesce(jsonb_agg(x), '[]') from (select * from v order by points desc, at limit ${top + 1}::int) x) as top, (select coalesce(jsonb_agg(jsonb_build_array(points, ahead) order by i), '[]') from (select points, rank() over w - 1 as ahead, row_number() over w as i from v window w as (order by points desc)) y where i % ${EACH}::int = 1) as marks, (select count(*)::int from v) as of`)[0]); // marks: how many are ahead of every hundredth player
+  const tally = (pids, monday) => sql`select p.pid, p.name, coalesce(w.perfect, 0) as perfect, coalesce(w.score, 0) as points, coalesce(w.levels, 0) as levels, extract(epoch from p.at)::float8 as at, p.odd is not null as held from jsonb_array_elements_text(${JSON.stringify(pids)}::jsonb) x join players p on p.pid = x.value join accounts a on a.pid = p.pid left join weeks w on w.pid = p.pid and w.monday = ${monday}::date`;
+  const placed = rows => { rows.sort((a, b) => b.points - a.points || a.at - b.at); rows.forEach((r, i) => { const o = rows[i - 1]; r.rank = o && o.points === r.points ? o.rank : i + 1; }); return rows; };
+  /** How many have more points than somebody. Counted from the last mark that is ahead, so only a few are looked at. */
+  async function ahead(monday, { pid, points }) {
+    const { marks } = await leaders(monday); let a = 0, b = marks.length; while (a < b) { const m = (a + b) >> 1; if (marks[m][0] > points) a = m + 1; else b = m; } if (!a) return 0; const [p, n] = marks[a - 1];
+    return n + (await sql`select count(*)::int as n from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and w.score > ${points}::int and w.score <= ${p}::int and w.pid <> ${pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid)`)[0].n;
   }
   /** The ones right above and below somebody, with their places. */
   async function around(monday, me) {
     const [[up], [down]] = await Promise.all([sql`
-      select w.pid, p.name, w.paws, w.perfect, w.points, w.levels from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and (w.paws, w.points) >= (${me.paws}::int, ${me.points}::int) and ((w.paws, w.points) <> (${me.paws}::int, ${me.points}::int) or p.at < (select at from players where pid = ${me.pid})) and w.pid <> ${me.pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid) order by w.paws, w.points, p.at desc limit 1`, sql`
-      select w.pid, p.name, w.paws, w.perfect, w.points, w.levels from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and (w.paws, w.points) <= (${me.paws}::int, ${me.points}::int) and ((w.paws, w.points) <> (${me.paws}::int, ${me.points}::int) or p.at >= (select at from players where pid = ${me.pid})) and w.pid <> ${me.pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid) order by w.paws desc, w.points desc, p.at limit 1`]);
-    return Promise.all([up, down].filter(Boolean).map(async r => ({ ...r, me: false, held: false, rank: r.paws === me.paws && r.points === me.points ? me.rank : await ahead(monday, r) + 1 + (r === down && !seen(me) ? 1 : 0) })));
+      select w.pid, p.name, w.perfect, w.score as points, w.levels from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and w.score >= ${me.points}::int and (w.score <> ${me.points}::int or p.at < (select at from players where pid = ${me.pid})) and w.pid <> ${me.pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid) order by w.score, p.at desc limit 1`, sql`
+      select w.pid, p.name, w.perfect, w.score as points, w.levels from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and w.score > 0 and w.score <= ${me.points}::int and (w.score <> ${me.points}::int or p.at >= (select at from players where pid = ${me.pid})) and w.pid <> ${me.pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid) order by w.score desc, p.at limit 1`]);
+    return Promise.all([up, down].filter(Boolean).map(async r => ({ ...r, me: false, held: false, rank: r.points === me.points ? me.rank : await ahead(monday, r) + 1 + (r === down && !seen(me) ? 1 : 0) })));
   }
   const slipsOf = (day, r) => day >= DEAR ? HINT * (r.misses + r.hints) + FIND * r.finds : SLIP * (r.misses + r.hints + r.finds);
   return {
@@ -64,11 +64,11 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
       return { of: c.of + (me && !seen(me) ? 1 : 0), rows: rows.filter((r, i) => i < top || r === me) };
     },
     /**
-     * The lists by gold paws. Points decide between even ones, and who is even in both shares the place. monday: of the week, or EVER.
-     * Rows: { rank, pid, name, paws, perfect, points, levels, me, held }. near: when the player who looks is further down, the ones right above and below.
+     * The lists by points. Who has the same shares the place. monday: of the week, or EVER.
+     * Rows: { rank, pid, name, perfect, points, levels, me, held }. near: when the player who looks is further down, the ones right above and below.
      * ring: only these players, also those with nothing yet. They come last and have no rank.
      */
-    async paws({ pid, monday, ring }) {
+    async points({ pid, monday, ring }) {
       if (ring) { const rows = (await tally([...new Set([...JSON.parse(ring), pid])], monday)).filter(r => seen(r) || r.pid === pid).map(r => ({ ...r, me: r.pid === pid })), some = placed(rows.filter(r => r.points > 0)); return { of: some.length, near: [], rows: [...some, ...rows.filter(r => !r.points).map(r => ({ ...r, rank: null }))].filter((r, i) => i < all || r.me) }; }
       const [c, [mine]] = await Promise.all([leaders(monday), pid ? tally([pid], monday) : []]), me = mine?.points > 0 ? { ...mine, me: true } : null;
       const rows = placed([...c.top.filter(r => r.pid !== pid).map(r => ({ ...r, me: false, held: false })), ...(me ? [me] : [])]), at = rows.indexOf(me); let near = [];

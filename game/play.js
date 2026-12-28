@@ -108,7 +108,7 @@ const RULES = ['One Pepper in each row, column and patch.', 'Two Peppers never t
 function recite() {
   const g = G, l = G.mode === 'j' && G.id % 2 ? [RULES[1], RULES[0]] : [...RULES]; if (S().lvl < 3) l.unshift(CROSSING());
   if (tough() || big()) { const what = big() ? 'A Big quilt' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
-  if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.mostPaws(G.id), 'gold paw')}.`);
+  if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.worth(G.id), 'point')}.`);
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), ONCE); }; next();
 }
 const tough = () => G.mode === 'j' && E.isHard(G.id), big = () => G.mode === 'j' && E.isBig(G.id);
@@ -383,13 +383,13 @@ export function earned(paid, nap) {
 const hidden = () => !ui.land.matches && innerHeight - 250 * (parseFloat(app.style.getPropertyValue('--tx')) || 1) < 330;
 /** As many labels as leave Pepper's face free, the ones that matter most first. */
 const few = (l, lift = 0) => { const side = ui.land.matches, tx = Math.min(1.4, parseFloat(app.style.getPropertyValue('--tx')) || 1); return l.filter(Boolean).slice(0, 4).slice(0, Math.max(1, Math.floor((innerHeight - lift - (side ? 0 : 210 * tx) - 60) / 2 / (41 * tx)))); };
-/** Your week after this board: the gold paws and points it brought, how many you have, and who is next. Counted here, the server says the same a moment later. Only where there is room for it. */
+/** Your week after this board: the points it brought, how many you have, and who is next. Counted here, the server says the same a moment later. Only where there is room for it. */
 const outfitOf = id => { const o = item(id); return o?.outfit ? o.id : PLAIN.id; };
 function weekly(d) {
-  const day = d.mode === 'd'; if (!(day ? d.dayPoints : d.mode === 'j' && d.points)) return null; const w = people.tally(day ? d.dayPoints : d.points, d.paws); if (!w || w.held || ui.land.matches || innerHeight < 600 || app.classList.contains('large')) return null;
-  const c = chase(w, w.pals), them = c.even || c.up || c.down, both = them && innerHeight >= 740, part = Math.max(w.paws, them?.paws || 0), p = part && w.paws < part ? Math.round(w.paws / part * 100) : part ? 110 : 0, how = them && (c.even ? `Level with ${esc(them.name)}` : `${w.paws === them.paws ? apart(w, them) : Math.abs(w.paws - them.paws).toLocaleString('en-US')} ${c.up ? 'behind' : 'ahead of'} ${esc(them.name)}`);
-  const pts = `+${some(day ? d.dayPoints : d.points, 'point')}`, why = d.perfect ? d.hard ? 'Double, ' : d.big ? 'Triple, ' : '' : d.paws ? `Half of ${d.most}, ` : '';
-  return { lift: both ? 134 : 70, html: `<div class="wk"><div><i class="gpaw big ${d.paws ? '' : 'no'}"></i><span><b>${d.paws ? `+${some(d.paws, 'gold paw')}` : 'No gold paw'}</b><small>${them && !both ? how : why + pts}</small></span><em>${w.paws.toLocaleString('en-US')}<small>this week</small></em></div>${both ? `<div><img src="${ui.headOf()}" alt=""><span><u${p ? ` style="--p:${p}%"` : ''}></u><small>${how}</small></span><img src="${ui.headOf(outfitOf(them.wear))}" alt=""></div>` : ''}</div>` };
+  if (!d.counts) return null; const w = people.tally(d.points); if (!w || w.held || ui.land.matches || innerHeight < 600 || app.classList.contains('large')) return null;
+  const c = chase(w, w.pals), them = c.even || c.up || c.down, both = them && innerHeight >= 740, part = Math.max(w.points, them?.points || 0), p = part && w.points < part ? Math.round(w.points / part * 100) : part ? 110 : 0, how = them && (c.even ? `Level with ${esc(them.name)}` : `${apart(w, them)} ${c.up ? 'behind' : 'ahead of'} ${esc(them.name)}`);
+  const why = d.points === d.worth ? d.hard ? 'Double for a hard one' : d.big ? 'Triple for a Big quilt' : 'For a perfect board' : d.points ? `Half of ${d.worth}, for one slip` : 'More than one slip';
+  return { lift: both ? 134 : 70, html: `<div class="wk"><div><i class="gpaw big ${d.perfect ? '' : 'no'}"></i><span><b>${d.points ? `+${some(d.points, 'point')}` : 'No points'}</b><small>${them && !both ? how : why}</small></span><em>${w.points.toLocaleString('en-US')}<small>this week</small></em></div>${both ? `<div><img src="${ui.headOf()}" alt=""><span><u${p ? ` style="--p:${p}%"` : ''}></u><small>${how}</small></span><img src="${ui.headOf(outfitOf(them.wear))}" alt=""></div>` : ''}</div>` };
 }
 /** Short black labels on the picture: what else this board brought. [words, what it opens] */
 const labels = l => { return l.length ? `<div class="extras">${l.map(([t, fn], i) => fn ? `<button data-x="${i}">${t}</button>` : `<span>${t}</span>`).join('')}</div>` : ''; };
@@ -412,7 +412,7 @@ function won(d) {
   const wk = weekly(d), list = few([
     d.pic != null && [`New picture: ${E.PICS[d.pic][1]}`, () => { E.quit(); go('pictures', d.pic); }],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],
-    !wk && d.points ? [d.points < d.worth ? `+${d.points} of ${d.worth} points` : `+${some(d.points, 'point')}`] : d.away && ['No points while offline'],
+    !wk && d.points && d.mode === 'j' ? [d.points < d.worth ? `+${d.points} of ${d.worth} points` : `+${some(d.points, 'point')}`] : d.away && ['No points while offline'],
     d.earn && [d.earn.replace(/^.*in a row! /, '')],
     day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }, 'rank'],
     mend && [`Mend your streak: ${mend.days} days`, () => { E.quit(); go('month'); }],

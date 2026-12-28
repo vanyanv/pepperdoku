@@ -7,7 +7,7 @@ import { review } from './review.js';
 import { wayOf } from './signs.js';
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
-import { DEAR, FIND, HINT, RULE, SLIP, levelPoints, penalty, pointsBy } from '../../game/points.js';
+import { DEAR, FIND, HINT, SLIP, dayPoints, levelPoints, penalty } from '../../game/points.js';
 import { TITLES, longest, titleOf } from '../../game/ranks.js';
 import { plan } from '../../game/rhythm.js';
 import { packsIn } from '../../game/packs.js';
@@ -95,11 +95,11 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const [a] = await sql`select p.pid, p.name, p.closed, case when p.odd is null then p.points else 0 end as points, p.levels, a.shown, exists (select 1 from friends f where f.state = 'yes' and (f.a = p.pid and f.b = ${pid} or f.a = ${pid} and f.b = p.pid)) as pals from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
     const me = a.pid === pid, near = me ? as !== 'anybody' : a.pals, { own, shiny, fav, naps, rush, found, wear, card } = box.stale(a.shown, a.levels) ? await show(a.pid) : a.shown;
     if (!near && a.closed) return { name: a.name, near, closed: true, ...(found && { wear }) };
-    const [how, ever] = await Promise.all([solvedHow(sql, a.pid), a.points ? tops.ever(a.pid) : { perfect: 0, rank: 0 }]); if (!near) return { name: a.name, near, title: TITLES.indexOf(titleOf(Math.max(ever.perfect, how.perfect))), levels: a.levels, fav, ...(found && { wear, card: card.split(' ').slice(0, 3).join(' ') }) };
+    const [how, ever] = await Promise.all([solvedHow(sql, a.pid), a.points ? tops.ever(a.pid) : { perfect: 0, points: 0, rank: 0 }]); if (!near) return { name: a.name, near, title: TITLES.indexOf(titleOf(Math.max(ever.perfect, how.perfect))), levels: a.levels, fav, ...(found && { wear, card: card.split(' ').slice(0, 3).join(' ') }) };
     const days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
     // the 1v1s between these two, and who won the last five, the newest first
     const [duel] = me || !open ? [] : await sql`select count(*) filter (where (won = 'a') = (a = ${pid}))::int as won, count(*) filter (where (won = 'a') <> (a = ${pid}))::int as lost, coalesce(to_jsonb((array_agg((won = 'a') = (a = ${pid}) order by at desc))[1:5]), '[]') as last from races where state = 'done' and won is not null and (a = ${pid} and b = ${a.pid} or a = ${a.pid} and b = ${pid})`;
-    return { near, how: { perfect: how.perfect }, /* boards with mistakes or help are nobody else's business */ perfect: ever.perfect, rank: ever.rank, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: a.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }), ...(duel && { duel }) };
+    return { near, how: { perfect: how.perfect }, /* boards with mistakes or help are nobody else's business */ perfect: ever.perfect, rank: ever.rank, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: ever.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }), ...(duel && { duel }) };
   }
   async function favourites(rows) { // the card next to each name, and what Pepper wears
     const all = await sql`select p.pid, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb))`;
@@ -111,15 +111,15 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   const known = (rows, pid) => rows.map(({ pid: them, ...r }) => ({ ...r, ...(pid && them !== pid && { id: pairId(salt, pid, them) }) })), seenBy = (j, pid) => ({ ...j, rows: known(j.rows, pid), ...(j.near && { near: known(j.near, pid) }) });
   const table = async (day, span, pid, ring, v2) => seenBy(await (v2 ? boards : ranking)(day, span, pid, ring), pid);
   const thisWeek = d => { const today = Math.floor(now() / DAY); return tops.monday(Math.abs(d - today) <= 1 ? today : d); }; // weeks start on Monday at midnight UTC. Whoever asks for today means the week that is on now, also where it is still Sunday or already Monday
-  /** The lists as the game shows them now: most gold paws first, then points. 'last' is how last week ended among friends: the first three and the player who looks. */
+  /** The lists as the game shows them now: most points first. 'last' is how last week ended among friends: the first three and the player who looks. */
   async function boards(day, span, pid, ring = null) {
     const d = dayNo(day); if (span !== 'all' && !(Math.abs(d - now() / DAY) <= 4000)) throw new Refuse('bad day');
     const tell = async ({ rows, near = [], of }, more) => { const me = rows.find(r => r.me), fav = await favourites([...rows, ...near].filter(r => r.name)), row = ({ rank, pid, name, me, held, at, gone, slips, misses, hints, finds, ...r }) => ({ rank, pid, name, me, ...r, ...fav.get(name) }), own = me && row(me); if (own) { delete own.pid; delete own.name; delete own.me; delete own.fav; delete own.wear; }
       return { rows: rows.filter(r => r.name).map(row), near: near.map(row), me: me ? { ...own, named: !!me.name, ...(me.held && { held: true }) } : null, of, ...more }; };
-    if (span === 'day') { const l = await (ring ? tops.friends({ pid, day, ring }) : tops.day({ pid, day })); return tell({ of: l.of, rows: l.rows.map(r => ({ ...r, ...(r.total != null && { extra: r.slips, perfect: !r.slips, points: 50 + Math.max(0, 50 - Math.floor(r.total / 6000)) }) })) }); }
-    if (span === 'all') return tell(await tops.paws({ pid, monday: EVER, ring })); const monday = thisWeek(d), ends = (dayNo(monday) + 7) * DAY; if (span === 'best') return tell(await tops.paws({ pid, monday, ring }), { ends });
-    if (!ring) throw new Refuse('bad request'); const back = n => dayKey(dayNo(monday) - n * 7), [l, was] = await Promise.all([1, 2].map(n => tops.paws({ pid, monday: back(n), ring }))), j = await tell({ of: l.of, rows: l.rows.filter((r, i) => i < 3 && r.points > 0 || r.me) }, { ends: ends - 7 * DAY });
-    return { ...j, me: { ...j.me, before: was.rows.find(r => r.me)?.paws || 0 } };
+    if (span === 'day') { const l = await (ring ? tops.friends({ pid, day, ring }) : tops.day({ pid, day })); return tell({ of: l.of, rows: l.rows.map(r => ({ ...r, ...(r.total != null && { extra: r.slips, perfect: !r.slips, points: dayPoints({ misses: Math.ceil(r.slips / HINT), hints: 0, finds: 0 }) }) })) }); }
+    if (span === 'all') return tell(await tops.points({ pid, monday: EVER, ring })); const monday = thisWeek(d), ends = (dayNo(monday) + 7) * DAY; if (span === 'best') return tell(await tops.points({ pid, monday, ring }), { ends });
+    if (!ring) throw new Refuse('bad request'); const back = n => dayKey(dayNo(monday) - n * 7), [l, was] = await Promise.all([1, 2].map(n => tops.points({ pid, monday: back(n), ring }))), j = await tell({ of: l.of, rows: l.rows.filter((r, i) => i < 3 && r.points > 0 || r.me) }, { ends: ends - 7 * DAY });
+    return { ...j, me: { ...j.me, before: was.rows.find(r => r.me)?.points || 0 } };
   }
   async function ranking(day, span, pid, ring = null) {
     if (span === 'all') return listed(await tops.best({ pid, ring }));
@@ -154,8 +154,8 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const one = (sol, v) => ({ ...run(sol, v), way: wayOf(sol, v.log, colOf) }), either = v => { try { return one(answers[v.i], v); } catch (e) { if (!(e instanceof Refuse) || !before.has(v.i)) throw e; return one(before.get(v.i), v); } }; // 1.9.0 gave levels 50 to 200 new boards, and 2.9.0 the ones from 201 on. A solve of the old one still counts: it may have waited for a connection, or come from an older copy of the game
     for (const v of [...list].sort((a, b) => a?.i - b?.i)) try { // one bad entry doesn't hold up the others
       if (!Number.isInteger(v?.i) || !answers[v.i] || good.has(v.i)) continue; if (v.i >= c + good.size + AHEAD) { later.push(v.i); continue; } // levels open one after another, so the far ones can't come first
-      const r = either(v), pay = rule => Math.min(pointsBy(rule, v.i, r.n, r), slips(v.prior) ? levelPoints(r.n, v.prior) : Infinity), points = pay(v.rule); // prior: how it went the first time, when that was offline and brought nothing
-      good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: r.n, pay, misses: r.misses, hints: r.hints, finds: r.finds, way: r.way });
+      const r = either(v), first = slips(v.prior) && levelPoints(v.i, v.prior) < levelPoints(v.i, r) ? v.prior : r, { misses, hints, finds } = first; // prior: how it went the first time, when that was offline and brought nothing. The first go is the one that counts
+      good.set(v.i, { lvl: v.i, points: levelPoints(v.i, first), ms: Math.min(v.ms, 2e9), n: r.n, misses, hints, finds, way: r.way });
     } catch (e) { if (!(e instanceof Refuse)) throw e; }
     if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
     const missed = []; if (good.size) { // the server's clock: opened here, and time enough for all of them
@@ -163,7 +163,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       const done = (await sql`select ms, extract(epoch from opened)::float8 * 1000 as from from solves where pid = ${pid} and opened is not null and at > ${stamp(at - DAY)}::timestamptz`);
       for (const [i, v] of good) {
         const t = from.get(i), wall = t == null ? 0 : at - t; if (wall < 500 * v.n) { if (stamp(at).slice(0, 10) >= watched) { good.delete(i); missed.push(i); } continue; }
-        v.ms = Math.min(v.ms, wall); const me = { from: t, ms: v.ms }; if (!fits([...done, me], at)) { good.delete(i); later.push(i); continue; } done.push(me); v.opened = stamp(t); if (v.opened.slice(0, 10) >= DEAR) v.points = v.pay(RULE); // opened since the new prices, whatever the phone says
+        v.ms = Math.min(v.ms, wall); const me = { from: t, ms: v.ms }; if (!fits([...done, me], at)) { good.delete(i); later.push(i); continue; } done.push(me); v.opened = stamp(t);
       }
     }
     const asked = good.size; if (good.size) { // counted before saving, so many requests at once can't slip past
@@ -174,7 +174,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
               on conflict (pid, lvl) do nothing returning lvl`; // the first solve counts: by the second, the answer is known
     if (asked > added.length) await quota(added.length - asked); // give back what another request had already saved, or didn't fit
     if (added.length) await sql`delete from plays where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify(added.map(a => a.lvl))}::jsonb))`;
-    await tally(sql, pid); if (added.length) await reviews.check(pid); const [p] = await sql`select points, levels from players where pid = ${pid}`; return { ok: true, counted: added.length, later, missed, points: p.points, levels: p.levels };
+    await tally(sql, pid); if (added.length) await reviews.check(pid); const [[p], ever] = await Promise.all([sql`select levels from players where pid = ${pid}`, tops.ever(pid)]); return { ok: true, counted: added.length, later, missed, points: ever.points, levels: p.levels };
   }
   const doing = {
     async start({ pid, day, account }, req) {

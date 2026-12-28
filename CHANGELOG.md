@@ -3,9 +3,10 @@
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
 ## 2.18.0 (not released)
-- Harder boards count more on the leaderboard. A perfect board pays 1 gold paw on levels 1 to 20, 2 up to level 100, 4 up to 1,000 and 6 after that; hard levels pay double, Big quilts three times as much, a daily 4. One wrong guess or one hint leaves half. Everything solved before is counted the new way too. Points still break ties, and titles still go by perfect boards.
+- Points decide the leaderboard, with new prices that go by how hard a board is and no longer by its size. A perfect board pays 10 points on levels 1 to 20, 20 up to level 100, 40 up to 1,000 and 60 after that; hard levels pay double, Big quilts three times as much, a daily 40. One wrong guess or one hint leaves half, more leaves nothing. Everything solved before is counted the new way too. The same points share the place.
+- A gold paw stays what it was, a perfect board. How many somebody has stands under the name, and Pepper's titles still go by them.
 - The home screen says what the next level can bring.
-- Release: the last part of `site/server/schema.sql` ("Harder boards pay more gold paws") on the live database first, then the site.
+- Release: the last part of `site/server/schema.sql` ("New prices") on the live database first, then the site.
 
 ## 2.16.0 (2026-12-28)
 - Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.

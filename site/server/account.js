@@ -67,11 +67,11 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
   }
   async function profile(a, rev) { // all at once: nothing in here waits for anything else
     const [[t], [p], ever, k, how, circle] = await Promise.all([sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`,
-      sql`select points, levels from players where pid = ${a.pid}`,
+      sql`select levels from players where pid = ${a.pid}`,
       tops.ever(a.pid),
       rev === a.rev ? undefined : whole(a), solvedHow(sql, a.pid), pals(sql, a.pid)]);
     const had = k === null ? Number.isInteger(rev) && rev !== a.rev ? rev : -1 : k ? k.rev : a.rev; // without the saved game, the phone keeps the number it had, or it would save on top of what it hasn't seen
-    return { ok: true, name: a.name, email: a.email, rev: had, points: p.points, levels: p.levels, rank: ever.rank, perfect: ever.perfect, days: t.days, best: t.best, ...(a.boss && { boss: true, suits: true }), how, ...circle, ...(k ? { save: k.save } : {}) };
+    return { ok: true, name: a.name, email: a.email, rev: had, points: ever.points, levels: p.levels, rank: ever.rank, perfect: ever.perfect, days: t.days, best: t.best, ...(a.boss && { boss: true, suits: true }), how, ...circle, ...(k ? { save: k.save } : {}) };
   }
   const doing = {
     async code(req, b) {

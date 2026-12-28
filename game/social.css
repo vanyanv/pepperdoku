@@ -67,6 +67,9 @@
 .list-on>.slab i{white-space:pre-line}
 .table em{font-style:normal;font-weight:900;font-size:min(calc(35px*var(--tx)),42px);line-height:1;font-stretch:76%;font-variant-numeric:tabular-nums;text-align:right;width:calc(var(--nc,2)*1ch)}
 .table li.me{background:var(--paper);position:sticky;bottom:0;top:0;z-index:2;margin-top:calc(-1*var(--line));border-top:var(--line) solid var(--k)}.table li.me:first-child{margin-top:0;border-top:0}
+.table [data-n]>span:has(>i:last-child:not(.gpaw)){grid-template-columns:38px var(--hw) minmax(0,1fr) auto 0px}
+@container (min-width:520px){#app:not(.large) .table [data-n]>span:has(>i:last-child:not(.gpaw)){grid-template-columns:52px var(--hw) minmax(0,1fr) auto 0px}}
+@container (max-width:350px){.table [data-n]>span:has(>i:last-child:not(.gpaw)){grid-template-columns:26px var(--hw) minmax(0,1fr) auto 0px}}
 .table li button:is(:active,.down){background:var(--k);color:var(--paper)}
 .table .band{background:var(--paper)}.table .band button>span:not(.vh),.band button{display:flex;align-items:center}.table .band button{display:flex;gap:12px;min-height:70px;padding:8px 14px}.table .band button>span:not(.vh){flex:1;min-width:0;display:block}
 .band strong{display:block;font-weight:900;font-size:min(calc(19px*var(--tx)),28px);line-height:1.1;font-stretch:84%}.band small{display:block;font-size:var(--sm);font-weight:700;line-height:1.2;font-stretch:82%;margin-top:2px}.next{width:12px;height:18px;flex:none}
