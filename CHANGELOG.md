@@ -2,11 +2,19 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.17.0 (2026-12-28)
+## 2.18.0 (2026-12-28)
 - Every way to play is on one page: Modes, in Rush's place on the home screen. Rush, Endless and 1v1 are a tap each, with your best, your boards, or the name of a friend who is awake. Endless is no longer under More.
 - Pepper brings up a mode when a player is ready for it, with one small button after a win: Rush from level 12, Endless from 18, 1v1 from 25 or with the first friend. One a day at most, each no more than twice, and never one that has been tried.
 - The first Rush opens with what it is, and the clock waits for Start.
 - Leaving an Endless board leads back to Modes, and so does the way back from a 1v1 opened there.
+
+## 2.17.0 (2026-12-28)
+- 1v1 with a friend who is asleep. You race first, alone, on one board. When they're back they get the same board and race your run, which comes back guess by guess. The faster one wins, it counts in "You lead 3 to 1", and a win pays 5 treats inside the 60 a day.
+- A run waits three days for its answer. After that nobody has won or lost. One run waits for each friend at a time, and its board opens only once.
+- The Friends poster says when a friend has left you a race and how your own run ended. Nothing about it shows over a board, and "Not today" hides it.
+- Live races are as they were. A friend who has left you a run and is awake can also be raced live.
+- The server keeps the runs in a new table, `turns`, which has to be there before the site (last block of `site/server/schema.sql`). A run's time and board stay on the server until the friend's own turn.
+- The board of a round is laid out after the page has come to rest, so the countdown starts more smoothly.
 
 ## 2.16.0 (2026-12-28)
 - Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.

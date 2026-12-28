@@ -13,7 +13,7 @@ export const WAYS = [
   { id: 'endless', name: 'Endless', ink: 'pink', art: `<img src="${poseOf('sit2')}" alt="" loading="lazy">`, what: 'Any size, and no end',
     fact: () => E.S.cur.e ? 'A board is waiting for you' : E.S.endless.won ? `${some(E.S.endless.won, 'board')} done` : '', from: 18, hey: 'Can’t stop? Endless has any size.', known: () => E.S.endless.won > 0 || E.S.met.endless > 8, go: () => go('endless') },
   { id: 'duel', name: '1v1', ink: 'tomato', art: '<img class="them" src="fit/pirate.webp" alt="" loading="lazy"><img class="me" src="fit/none.webp" alt="" loading="lazy">', what: 'Race a friend, same board', on: () => people.duels && !people.young(), /* racing friends is not for children */
-    fact: () => people.on() && people.awake ? `${people.awake} is awake` : '', lit: () => people.on() && !!people.awake, from: 25, sooner: () => people.on() && people.me().pals > 0, hey: '1v1: same board, who’s faster?', known: () => E.S.met.duel > 8, go: () => go('rivals') },
+    fact: () => !people.on() ? '' : people.run ? 'A race is waiting' : people.awake ? `${people.awake} is awake` : '', lit: () => people.on() && !!(people.run || people.awake), from: 25, sooner: () => people.on() && people.me().pals > 0, hey: '1v1: same board, who’s faster?', known: () => E.S.met.duel > 8, go: () => go('rivals') },
 ];
 /** The ones this player has. The age may be asked later, so this can change while the page is open. */
 export const ways = () => WAYS.filter(w => !w.on || w.on());
