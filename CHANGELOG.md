@@ -2,15 +2,24 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.17.0 (2026-12-28)
+## 2.18.0 (2026-12-28)
 - Pages instead of long scrolling, on every screen that had it. Tabs on top say what a screen is about, what is under them fits the screen, and a longer list has pages: big arrows at the bottom, or a swipe. How many fit depends on the screen, and nothing gets smaller than a finger or than 15 px. The tab and page you were on stay until you go home.
 - My cards: Mine and Missing as before. Newest and Rarest show one page, and Packs is a shelf with every pack, how many you have and how many you still have to find. A pack opens in pages. After an opening, "My cards" shows the new ones first.
 - A friend's cards have the same shelf, and tabs for the cards that are new to you and for their outfits.
 - Endless fits the screen, too: Pepper makes room for the choices.
 - Levels: 50 on a page, fewer on a small phone. The pictures are all on one screen. News shows one update at a time.
 - Settings in three tabs: Board, Sound and Help.
-- Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs for the friends who are awake, those asleep, and practice; without friends it is only practice.
+- Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs, too; without friends it is only practice.
 - Not in this update: treats, stars and what is under Account.
+- 1v1's list has the friends who can race right now on its first tab: those awake, those who left you a race, and how your own runs ended. The next tab has everybody asleep, to race first.
+
+## 2.17.0 (2026-12-28)
+- 1v1 with a friend who is asleep. You race first, alone, on one board. When they're back they get the same board and race your run, which comes back guess by guess. The faster one wins, it counts in "You lead 3 to 1", and a win pays 5 treats inside the 60 a day.
+- A run waits three days for its answer. After that nobody has won or lost. One run waits for each friend at a time, and its board opens only once.
+- The Friends poster says when a friend has left you a race and how your own run ended. Nothing about it shows over a board, and "Not today" hides it.
+- Live races are as they were. A friend who has left you a run and is awake can also be raced live.
+- The server keeps the runs in a new table, `turns`, which has to be there before the site (last block of `site/server/schema.sql`). A run's time and board stay on the server until the friend's own turn.
+- The board of a round is laid out after the page has come to rest, so the countdown starts more smoothly.
 
 ## 2.16.0 (2026-12-28)
 - Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.
