@@ -6,7 +6,7 @@ import * as ui from './ui.js';
 import { postcard } from './postcard.js';
 import { fail, met, press, wears, who } from './profile.js';
 import { join, num, typed, frame, wait, oops } from './signin.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some } = ui;
+const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf, onShow } = ui;
 
 const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
 
