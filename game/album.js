@@ -44,11 +44,18 @@ function lean(k) {
   k.onpointerup = k.onpointercancel = () => { from = null; x = y = 0; k.classList.remove('held'); due ||= requestAnimationFrame(draw); };
 }
 const LIES = 560; /* ms until a card that comes in lies still: nothing is built before that */
+/** Films on their way, and the last two that came: the one behind "Next" is here before the tap. */
+const films = new Map(), hush = id => { for (const [k, f] of films) if (k !== id && !f.here) { films.delete(k); f.stop.abort(); } }; // one that nobody waits for any more makes room on a slow line
+function reel(id, priority) {
+  let f = films.get(id); if (!f) { const stop = new AbortController(); f = { stop, here: false, film: fetch(`l/${id}.mp4`, { signal: stop.signal, priority }).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }) }; f.film.then(() => { f.here = true; }, () => { if (films.get(id) === f) films.delete(id); }); }
+  films.delete(id); films.set(id, f); if (films.size > 2) { const [k, old] = films.entries().next().value; films.delete(k); if (!old.here) old.stop.abort(); } return f.film;
+}
+const moving = t => t.art === 'v' && !calm.matches && !navigator.connection?.saveData;
 /** Some cards move. The film comes from memory, because the page's rules allow no other kind. It is fetched while the card slides in, and starts once that lies still. */
 async function film(k, t) {
-  if (t.art !== 'v' || calm.matches || navigator.connection?.saveData) return;
+  hush(t.id); if (!moving(t)) return; k.reel = reel(t.id, 'high').catch(() => { });
   const still = new Promise(r => setTimeout(r, LIES)); try {
-    const r = await fetch(`l/${t.id}.mp4`); if (!r.ok) return; const b = await r.blob(); await still; if (!k.isConnected) return; const u = URL.createObjectURL(b), v = document.createElement('video'), off = () => { v.remove(); URL.revokeObjectURL(u); }; if (!k.isConnected) return off();
+    const b = await k.reel; await still; if (!b || !k.isConnected) return; const u = URL.createObjectURL(b), v = document.createElement('video'), off = () => { v.remove(); URL.revokeObjectURL(u); }; if (!k.isConnected) return off();
     Object.assign(v, { muted: true, loop: true, playsInline: true, className: 'film', src: u, onerror: off }); v.setAttribute('aria-hidden', 'true'); k.querySelector('.pic').append(v); await v.play(); if (!k.isConnected) return off(); k.classList.add('live');
     const seen = new IntersectionObserver(([e]) => { if (!k.isConnected) { seen.disconnect(); off(); } else if (e.isIntersecting) v.play().catch(() => { }); else v.pause(); }); seen.observe(k);
   } catch { }
@@ -63,7 +70,7 @@ function together(k, t) {
 const got = new Set(); /** Fetches the large pictures of a card that is likely to be next. */
 function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.connection?.saveData) return; got.add(id); for (const x of t.outfit ? [t.world && 'o_%-b', 'o_%-f'] : ['%-b', /[ef]/.test(t.art) && '%-f', t.art === 'd' && '%-d']) if (x) new Image().src = `l/${x.replace('%', id)}.webp`; }
 /** The one behind "Next", once this one is there. */
-const then = (k, id) => id && Promise.allSettled([...k.querySelectorAll('img')].map(i => i.decode())).then(() => setTimeout(() => k.isConnected && ahead(id), 300));
+const then = (k, id) => id && Promise.allSettled([...k.querySelectorAll('img')].map(i => i.decode())).then(() => setTimeout(async () => { if (!k.isConnected) return; ahead(id); await k.reel; /* its own film first */ const t = item(id); if (t && k.isConnected && moving(t) && !/[23]g/.test(navigator.connection?.effectiveType)) reel(id, 'low').catch(() => { }); }, 300));
 /** A large card that tilts, and moves if it can: an element for a .deal box. */
 export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); k.of = id; const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); together(k, t); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); const s = k.closest('#one'); s ? tight(s) : shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
 

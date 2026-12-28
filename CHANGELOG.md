@@ -25,6 +25,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
 - "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
 - The Friends poster leads straight there while a friend is awake.
+- Zooming into a pack is smoother: the opening gets ready in smaller steps.
 
 ## 2.12.1 (2026-12-28)
 - Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
@@ -32,6 +33,10 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - The five cards of a pack glide into their places. The time at the end of a board rolls up digit by digit, and petting Pepper, slips, hints and the arrow of the tour glide, too.
 - The opening of a pack draws less finely where a fast screen would otherwise stutter.
 - The speed test judges each action by itself, no longer together with the page before it.
+- A card's film is here before the tap on Next, and a long wardrobe loads only the outfits near the screen.
+- Leaderboards that come at once, however many players there are. The database adds up each player's week by itself, in the new table `weeks`. What is the same for everybody is asked for once in ten seconds; the player who looks always sees their own newest points.
+- Signing in and other players' pages no longer count through all players to find a place.
+- The week's list is the week that is on now, everywhere. Until now, a level finished on Sunday evening in America was missing from it until Monday.
 
 ## 2.12.0 (2026-12-28)
 - Her outfit shows in more places: on friend requests, each asker's own; on the question when a friend's link is opened; and at the top of Treats, News and Endless.
@@ -44,7 +49,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - A saved game that has lost levels, best times, dailies or treats never replaces the one on the account. The phone gets back what it lost. An older copy stays for each of the last seven days somebody played.
 - Cards stay even if the treats that paid for them went missing.
 - The account keeps the board style, the settings of the board, bigger text, the sizes picked for endless and 1v1, and the hidden players. Sound, music and vibration stay with the phone.
-- A saved game can be five times as big, enough for more levels than there are.
+- A saved game can be twice as big, enough for about 27,000 levels.
 - Signing in and coming back ask the database everything at once instead of one after another.
 - After an update, a game that was still open finds its pictures again: an old picture address gives the picture of today.
 - New tables `books`, `owned`, `gifts` and `copies`, see the end of site/server/schema.sql: run it on the live database, with its grants, before the release.

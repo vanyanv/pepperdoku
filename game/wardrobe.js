@@ -8,11 +8,11 @@ const { $, HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, home, pep }
 
 const WON = PRIZES.filter(t => t.outfit), SUITS = [PLAIN, ...LIST.filter(t => t.outfit)], shown = () => [...SUITS, ...WON.filter(t => cards.prizes || cards.own(t.id))];
 /** Her pictures, ready to be drawn, so an outfit is there the moment somebody asks for it. The sharp ones take 8 MB each once decoded: only a few
- * stay. The small ones (fit/<id>-s.webp, 7 KB) all stay: one of them shows in the same frame as the tap, until the sharp one can be drawn. */
+ * stay. The small ones (fit/<id>-s.webp, 7 KB) stay, up to 90: one of them shows in the same frame as the tap, until the sharp one can be drawn. */
 const kept = new Map(), small = new Map();
 function load(id, src, how, all) { const i = new Image(), p = { i, ready: false }; i.decoding = how.now ? 'sync' : 'async'; i.fetchPriority = how.first ? 'high' : 'low'; i.alt = ''; p.wait = new Promise((yes, no) => { i.onload = yes; i.onerror = p.no = no; }).then(() => i.decode()).then(() => p.ready = true, () => { if (all.get(id) === p) all.delete(id); return false; }); i.src = src; return p; }
 function picture(id, first) { const p = kept.get(id) || load(id, `fit/${id}.webp`, { first }, kept); kept.delete(id); kept.set(id, p); while (kept.size > 6) kept.delete(kept.keys().next().value); return p; }
-function tiny(id, first) { let p = small.get(id); if (!p) small.set(id, p = load(id, `fit/${id}-s.webp`, { first, now: true }, small)); return p; }
+function tiny(id, first) { let p = small.get(id); if (!p) p = load(id, `fit/${id}-s.webp`, { first, now: true }, small); small.delete(id); small.set(id, p); while (small.size > 90) small.delete(small.keys().next().value); return p; }
 /** What was on its way and nobody waits for any more makes room on a slow line. (decode() of a picture that is taken back never ends in Chrome, and then it leaks: so load first.) */
 const drop = id => { for (const [k, p] of kept) if (k !== id && !p.i.complete) { p.i.removeAttribute('src'); p.no(); } };
 
@@ -29,7 +29,14 @@ const facts = id => {
 };
 /** The grid's pictures (t/o_<id>.webp, 7 KB), all of them fetched and drawn once as soon as nothing else is going on, and then kept: the grid is whole in the first frame. */
 const tiles = new Map(), tile = id => { const k = `${cards.own(id) ? 'o' : 'n'}_${id}`; let i = tiles.get(k); if (!i) { i = new Image(180, 240); i.alt = ''; i.decoding = 'sync'; i.onerror = () => { if (tiles.get(k) === i) tiles.delete(k); }; i.src = `t/${k}.webp`; tiles.set(k, i); } return i; };
-const early = async () => { if (navigator.connection?.saveData) return; for (const o of shown()) { const i = tile(o.id); await i.decode().catch(() => { }); } }; (window.requestIdleCallback || setTimeout)(() => early());
+/** That many are always there, more than a screen shows. In a longer grid the rest comes when it is less than a screen away, and goes again: a thousand would take 170 MB. */
+const FIRST = 60;
+function hang(g) {
+  const l = [...g.querySelectorAll('[data-o]')], put = e => { if (!e.querySelector('img')) e.prepend(tile(e.dataset.o)); }; l.slice(0, FIRST).forEach(put); if (l.length <= FIRST) return;
+  const eye = new IntersectionObserver(es => { if (!g.isConnected) return eye.disconnect(); for (const { target: e, isIntersecting: on } of es) if (on) put(e); else { const i = e.querySelector('img'); if (i) { i.remove(); for (const [k, x] of tiles) if (x === i) tiles.delete(k); } } }, { root: g, rootMargin: '100% 0px' }); l.slice(FIRST).forEach(e => eye.observe(e));
+  g.rest = () => eye.disconnect(); g.around = e => { const i = l.indexOf(e); l.slice(Math.max(0, i - FIRST / 2), i + FIRST / 2).forEach(put); }; // back from an outfit far down: her row is whole in the first frame
+}
+const early = async () => { if (navigator.connection?.saveData) return; for (const o of order().slice(0, FIRST)) { const i = tile(o.id); await i.decode().catch(() => { }); } }; (window.requestIdleCallback || setTimeout)(() => early());
 
 /** Every outfit at once: go('wardrobe'). One of them up close: go('wardrobe', 'pirate'). */
 VIEW.wardrobe = (id, now) => id == null ? all() : one(id, now);
@@ -46,7 +53,7 @@ function all() {
   return {
     ink: 'k', cls: 'grid', title: rest.length ? `${own} of ${L.length - 1}` : `All ${L.length - 1}`, note: rest.length ? 'The big ones are hers. Tap any to try it on.' : 'She has every single one. Tap one to try it on.', back: () => home(4),
     body: `<div class="suits ${rest.length ? '' : 'full'}" role="group" aria-label="Outfits" style="--ra:${rows(hers.length, H[0])};--rb:${rows(hers.length, H[1])};--ma:${rows(rest.length, M[0]) || 1};--mb:${rows(rest.length, M[1]) || 1};--mc:${rows(rest.length, 6) || 1}">${band('Hers', own)}${hers.map(html).join('')}${rest.length ? band('Still to find', rest.length) + rest.map(o => html(o, 1)).join('') : ''}</div>`,
-    wire: s => { s.querySelectorAll('[data-o]').forEach(e => e.prepend(tile(e.dataset.o))); ui.each(s, '[data-o]', e => { feel('light', 1); closer(e); }); s.querySelectorAll('[data-o]').forEach(e => { e.onpointerdown = () => { tiny(e.dataset.o, true); picture(e.dataset.o, true); }; }); },
+    wire: s => { hang(s.querySelector('.suits')); ui.each(s, '[data-o]', e => { feel('light', 1); closer(e); }); s.querySelectorAll('[data-o]').forEach(e => { e.onpointerdown = () => { tiny(e.dataset.o, true); picture(e.dataset.o, true); }; }); },
   };
 }
 /* The way in and out: the ink of the tapped outfit grows over the grid and Pepper grows with it. Going back, both shrink to her place. Only transforms and
@@ -60,14 +67,14 @@ const block = (r, b, ink) => { const e = document.createElement('i'); e.classNam
 const from = (r, b) => { const w = Math.min(r.width, r.height * .9); return `translate(${r.left + w / 2 - b.left - b.width / 2}px,${r.top + r.height / 2 - b.top - b.height * .44}px) scale(${w / b.width * 1.35})`; };
 function closer(e) {
   const id = e.dataset.o, r = e.getBoundingClientRect(), g = e.closest('.suits'), b = g.getBoundingClientRect(), y = g.scrollTop; let over; still = new Promise(r => { over = r; }); zooming = !ui.calm.matches; const s = go('wardrobe', id); zooming = false; if (ui.calm.matches || !s?.querySelector) return over(); ui.hush(180);
-  const p = s.querySelector('.pep'), pb = p.getBoundingClientRect(), [k, small] = block(r, b, inkFor(item(id))); g.classList.add('ghost'); g.inert = true; g.style.cssText = `width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; s.prepend(g, k); if (y) g.scrollTop = y;
+  const p = s.querySelector('.pep'), pb = p.getBoundingClientRect(), [k, small] = block(r, b, inkFor(item(id))); g.rest?.(); g.classList.add('ghost'); g.inert = true; g.style.cssText = `width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; s.prepend(g, k); if (y) g.scrollTop = y;
   p.style.transformOrigin = '50% 44%'; p.animate([{ transform: from(r, pb) }, { transform: 'none' }], ZOOM).onfinish = a => { a.target.cancel(); p.style.transformOrigin = ''; };
   s.querySelectorAll('.in>.fit,.mini,.zoom').forEach(e => e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: ZOOM.duration }));
   k.animate([{ transform: small }, { transform: 'none' }], ZOOM).onfinish = () => { g.remove(); k.remove(); over(); if (p.isConnected && ui.cur === s) ui.moves.wake?.(); }; setTimeout(over, 600);
 }
 function back(id) {
   living?.stop(); living = null; ui.moves.rest?.(); // she holds still while she shrinks
-  const was = $('#wardrobe .pep'), { width, height, left, bottom } = getComputedStyle(was), pb = was.getBoundingClientRect(), s = go('wardrobe'), e = s.querySelector(`[data-o="${id}"]`), g = s.querySelector('.suits'); if (!e) return; e.focus({ preventScroll: true }); if (g.scrollHeight > g.clientHeight) e.scrollIntoView({ block: 'nearest' }); if (ui.calm.matches) return; ui.hush(180);
+  const was = $('#wardrobe .pep'), { width, height, left, bottom } = getComputedStyle(was), pb = was.getBoundingClientRect(), s = go('wardrobe'), e = s.querySelector(`[data-o="${id}"]`), g = s.querySelector('.suits'); if (!e) return; g.around?.(e); e.focus({ preventScroll: true }); if (g.scrollHeight > g.clientHeight) e.scrollIntoView({ block: 'nearest' }); if (ui.calm.matches) return; ui.hush(180);
   const r = e.getBoundingClientRect(), b = g.getBoundingClientRect(), [k, small] = block(r, b, inkFor(item(id))), h = Object.assign(document.createElement('div'), { className: 'suits ghost floor' }); h.inert = true; h.style.height = b.height + 'px'; was.classList.remove('now'); Object.assign(was.style, { width, height, left, bottom: 'auto', top: pb.top - b.top + 'px', transformOrigin: '50% 44%' }); h.append(k, was); g.after(h);
   was.animate([{ transform: 'none' }, { transform: from(r, pb) }], ZOOM); k.animate([{ transform: 'none' }, { transform: small }], ZOOM); h.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: ZOOM.duration }).onfinish = () => h.remove();
 }
@@ -84,11 +91,11 @@ const one = (id, now = '') => {
       /** On the poster only what she wears moves and glows. Its ink stays as it is. */
       const glow = () => { const o = item(st.at); if (o.world && !ui.calm.matches) world_().then(m => { const p = s.querySelector('.pep'); if (p?.isConnected && ui.cur === s && rail.isConnected && item(st.at) === o) living = m.live(p, o); }).catch(() => { }); };
       /** Called with the tap, before her picture is there: what moves gets ready next to it. */
-      const wake = id => { const i = L.findIndex(o => o.id === id); if (!ui.calm.matches) world_().then(m => { if (ui.cur === s && rail.isConnected && st.at === id) return m.ready(L[i], [1, -1].map(d => L[(i + d + L.length) % L.length]), L, () => ui.cur === s && s.isConnected); }).catch(() => { }); }; wake(id); glow();
+      const wake = id => { const i = L.findIndex(o => o.id === id); if (!ui.calm.matches) world_().then(m => { if (ui.cur === s && rail.isConnected && st.at === id) return m.ready(L[i], [1, -1].map(d => L[(i + d + L.length) % L.length]), L.length > FIRST ? L.slice(Math.max(0, i - 20), i + 20) : L, () => ui.cur === s && s.isConnected); }).catch(() => { }); }; wake(id); glow();
       let way = 1, dice = ''; st.luck = () => { while (!dice || dice === st.at) dice = L[Math.random() * L.length | 0].id; return dice; }; // rolled before the tap, so that one is ready, too
-      /** Reads ahead, two at a time so a tap never queues behind it: the small ones around her, the sharp ones that come next (first the way she is going), then every other small one. */
+      /** Reads ahead, two at a time so a tap never queues behind it: the small ones around her, the sharp ones that come next (first the way she is going), then the other small ones, up to 40 to each side. */
       let plan = 0; const near = async () => {
-        const my = ++plan, n = L.length, i = L.findIndex(o => o.id === st.at), at = d => L[(i + d + n) % n].id, far = [...L.keys()].slice(1).map(k => k % 2 ? (k + 1) / 2 : -k / 2).map(at), low = far.map(id => () => tiny(id).wait), high = [at(way), at(-way), st.luck(), at(2 * way)].map(id => () => picture(id).wait);
+        const my = ++plan, n = L.length, i = L.findIndex(o => o.id === st.at), at = d => L[(i + d + n) % n].id, far = [...L.keys()].slice(1).map(k => k % 2 ? (k + 1) / 2 : -k / 2).slice(0, 80).map(at), low = far.map(id => () => tiny(id).wait), high = [at(way), at(-way), st.luck(), at(2 * way)].map(id => () => picture(id).wait);
         const q = [() => tiny(st.luck()).wait, ...low.splice(0, 8), ...high, ...(navigator.connection?.saveData ? [] : low)]; await still; await Promise.all([1, 2].map(async () => { while (q.length && my === plan && rail.isConnected && ui.cur === s) await q.shift()(); }));
       };
       const middle = (b, smooth) => rail.scrollTo({ left: b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2, behavior: smooth && !ui.calm.matches ? 'smooth' : 'instant' });
