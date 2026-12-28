@@ -8,6 +8,13 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - The home screen says what the next level can bring.
 - Release: the last part of `site/server/schema.sql` ("New prices") on the live database first, then the site.
 
+## 2.20.1 (2026-12-28)
+- 1v1: whoever has the game open counts as awake on every page, not only at home, in Friends and on a level. Before, a friend could look asleep while looking at cards or settings, and then no invite was sent.
+- An invite arrives within ten seconds instead of twenty.
+- A run that a friend has left comes up as an invite, once, on any page but a board. While they are still racing it, a line says so.
+- One rule for who is awake, for the list, "Ready?" and Race: whoever was shown as awake gets the invite, also when their phone has just gone dark. Before, Race looked once more and could turn it into a run for later.
+- Somebody who wakes up while a friend is on "Ready?" is raced live.
+
 ## 2.20.0 (2026-12-28)
 - Hardcore: a run of boards that get bigger and harder, on one life. No hints, no Find Pepper, no automatic crosses. The first wrong guess ends the run, and every board can be solved by thinking alone.
 - A double tap, a hold and the Pepper tool only pick a square there. "Is she here?" asks once more before it counts, so a slip of the finger never ends a run.

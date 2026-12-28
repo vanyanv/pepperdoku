@@ -41,6 +41,7 @@ export function runs({ sql, now, limit, favourites, salt, need, friends, mates, 
         if (r.state === 'done') news.push(r); else if (r.state === 'left' && t - r.at > RUN.wait) await sql`update turns set state = 'no', board = null, trail_a = '[]' where id = ${r.id} and state = 'left'`;
         else if (r.state === 'left') { if (r.a === pid) of(r.b).mine = r.at + RUN.wait - t; else if (!calm) of(r.a).theirs = { race: r.id, n: r.n, tier: r.tier, left: r.at + RUN.wait - t }; }
         else if (r.state === 'turn' && r.a === pid) of(r.b).mine = RUN.wait; else if ((r.state === 'run') === (r.a === pid) && t - r.seen < RACE.away) on = r.id;
+        else if (r.state === 'run' && r.b === pid && !calm && t - r.seen < RACE.away) of(r.a).racing = true; // it is on its way: no time, no board, and nothing to take yet
       }
       return { by, news: news.map(r => ({ race: r.id, pid: r.b, me: r.done_a, them: r.done_b, won: r.won === 'a' ? 'me' : 'them' })), on };
     },
