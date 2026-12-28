@@ -3,7 +3,7 @@
 import './native.js'; // the iPhone app may put a newer save back, and that has to happen before load() below
 import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
-import { dayPoints, levelPoints, penalty, worth } from './points.js';
+import { DAILY as DAY_WORTH, dayPoints, levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 import { DAILY } from './packs.js';
 import { isBig, isHard } from './hard.js';
@@ -356,7 +356,7 @@ const spotKey = () => G.st.join('').replaceAll('4', '0'), freeHint = () => !!G.h
 function price(k) {
   if (over() || R || shared() || (k === 'hints' && freeHint())) return null;
   const was = spent(), then = { ...was, [k]: was[k] + 1 };
-  if (pays()) { const p = levelPoints(G.n, was) - levelPoints(G.n, then); return p ? { short: `−${p} pts`, long: `costs ${p} ${p === 1 ? 'point' : 'points'}` } : null; }
+  if (pays()) { const p = levelPoints(G.id, was) - levelPoints(G.id, then); return p ? { short: `−${p} pts`, long: `costs ${p} ${p === 1 ? 'point' : 'points'}` } : null; }
   if (people.api && G.mode === 'd' && !S.daily[G.id]) { const s = (penalty(G.id, then) - penalty(G.id, was)) / 1000; return s < 60 ? { short: `+${s} s`, long: `adds ${s} seconds` } : { short: `+${s / 60} min`, long: `adds ${s / 60} minutes` }; }
   return null; // nothing is counted here, so help is free
 }
@@ -404,10 +404,10 @@ const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [
 const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a find'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
 function win() {
   if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); } if (oneLife()) { G.won = now(); runClock(false); write(); return emit('safe', elapsed()); }
-  G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, away = false, treats = 0, hard = false, big = false;
+  G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, counts = false, away = false, treats = 0, hard = false, big = false;
   if (G.mode === 'j' && G.id < total()) {
     const p = people.solved(G.id, G.n, ms, G.log, { misses: missed(), hints: G.hints, finds: G.finds });
-    if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else points = p; }
+    if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else { points = p; counts = true; } }
   }
   if (G.mode === 'j') {
     best = S.best[G.id] != null && ms < S.best[G.id]; set('best', G.id, Math.min(ms, S.best[G.id] ?? 1e12)); set('stars', G.id, Math.max(stars, S.stars[G.id] || 0));
@@ -419,11 +419,11 @@ function win() {
     if (first) treats = pay('daily', stars, G.id); // for the day of the puzzle, which past midnight is no longer today
     if (people.api) { if (G.log && first) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
   }
-  const dayPts = G.mode === 'd' && people.api && !S.daily[G.id].off && S.daily[G.id].ms === ms ? dayPoints(ms + penalty(G.id, { misses: missed(), hints: G.hints, finds: G.finds })) : 0;
+  if (G.mode === 'd' && people.api && !S.daily[G.id].off && S.daily[G.id].ms === ms) { counts = true; points = dayPoints({ misses: missed(), hints: G.hints, finds: G.finds }); }
   let mended = 0; if (G.mode === 'l') { const was = streak(); S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) }; const is = streak(); if (is > was) mended = is; }
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
   if (anew && !G.hints && !G.finds) S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); /* a board known by heart, or with help, is no quickest find */ people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, dayPoints: dayPts, worth: worth(G.n), mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
+  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, counts, worth: G.mode === 'j' ? worth(G.id) : DAY_WORTH, mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
   if (!G) return; G.lost = true; runClock(false); if (oneLife()) { save(); return emit('fallen'); } if (!R) return emit('lose');
@@ -482,5 +482,5 @@ export const E = {
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
   play, playDaily, playLate, playEndless, bakeEndless, SIZES, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
   cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(i) : null,
-  race, brave, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, isHard, isBig, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
+  race, brave, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, isHard, isBig, worth, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
 };

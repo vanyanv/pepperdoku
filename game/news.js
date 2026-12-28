@@ -17,6 +17,9 @@ export const word = n => WORDS[n] || String(n);
 const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
   { v: '2.23.1', items: [{ when: () => people.api, name: 'Leaderboard, one tap', text: 'It has its own button now, on the Friends page.', go: () => play(5) }] },
+  { v: '2.23.0', items: [
+    { when: () => people.api, name: 'Harder boards pay more', text: 'Points decide the leaderboard: more the further you get, double for hard ones.', go: () => go('how') },
+  ] },
   { v: '2.22.0', items: [
     { name: 'Night mode', text: 'If your phone is dark, so is the game, and I get a moon. Settings can turn it on or off.', go: () => go('settings', undefined, 0) },
   ] },
@@ -35,7 +38,7 @@ export const NEWS = [
     { name: 'Less motion', text: 'Rather have me sit still? There’s a switch under Settings.', go: () => go('settings', undefined, 0) },
   ] },
   { v: '2.15.0', items: [
-    { when: () => people.api, name: 'A clearer leaderboard', text: 'Most perfect boards wins. Points break a tie, and it says who’s next.', go: () => table(!people.on()) },
+    { when: () => people.api, name: 'A clearer leaderboard', text: 'It says who’s next, how far ahead they are, and how last week ended.', go: () => table(!people.on()) },
     { when: () => people.on() && !people.young(), name: 'Today, among friends', text: 'See everybody’s time, what was added to it, and who hasn’t played.', go: () => go('table', 'day', 'friends') },
   ] },
   { v: '2.14.0', items: [

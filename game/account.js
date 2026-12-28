@@ -13,7 +13,7 @@ import { BATCH, PRICE, SEED, bookOf, earned, favourite, hasSeeds } from './cards
 import { choose, chosen, noted } from './choices.js';
 import { packSteps, packsIn } from './packs.js';
 import * as purse from './purse.js';
-import { RULE, levelPoints, pointsBy } from './points.js';
+import { levelPoints } from './points.js';
 
 const meta = name => document.querySelector(`meta[name="${name}"]`)?.content || '';
 const ONLINE = 'That did not go through. Check your connection and try again.', GONE = 'You are signed out on this device. Your progress is still here.';
@@ -105,17 +105,17 @@ function createPeople() {
   const WATCH = document.querySelector('meta[name="pd-watched"]')?.content || '9999', seen = new Set(); let opening = null, rest = 0;
   const watch = i => { if (API && !young() && !opening && navigator.onLine && !seen.has(i) && Date.now() > rest) opening = board({ do: 'open', lvl: i }).then(() => { seen.add(i); if (E.G?.mode === 'j' && E.G.id === i && !E.G.won && !E.G.lost) E.emit('tools'); }, () => { rest = Date.now() + 4000; }).finally(() => { opening = null; }); };
   const scores = i => !young() && (seen.has(i) || dayKey() < WATCH);
-  const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return Math.min(pointsBy(w.rule, +i, w.n, { misses: w.miss || 0, hints: n('h'), finds: n('f') }), w.prior ? levelPoints(w.n, w.prior) : Infinity); };
+  const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return Math.min(levelPoints(+i, { misses: w.miss || 0, hints: n('h'), finds: n('f') }), w.prior ? levelPoints(+i, w.prior) : Infinity); };
   function solved(i, n, ms, log, how) { // answers the points it will bring, or null when it brings none
     if (!API || !log) return null; const F = S().first; if (young()) { F[i] ??= how; return 0; } if (!scores(i)) { F[i] ??= how; return null; } // finished offline: a replay counts, but for no more than this first go
-    const w = { n, ms, log, miss: how.misses, rule: RULE, ...(F[i] && { prior: F[i] }) }, W = S().wins; if (W[i]) return worthOf(i, W[i]); // the first solve is the one that counts
+    const w = { n, ms, log, miss: how.misses, ...(F[i] && { prior: F[i] }) }, W = S().wins; if (W[i]) return worthOf(i, W[i]); // the first solve is the one that counts
     W[i] = w; const all = Object.keys(W); if (all.length > 3000) delete W[all[0]]; return worthOf(i, w);
   }
   let counting = null, batch = 40;
   const count = () => counting ??= (async () => {
     while (on()) {
       const W = S().wins, ids = Object.keys(W).slice(0, batch); if (!ids.length) break; const sent = ids.map(i => W[i]);
-      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log, rule: sent[k].rule, prior: sent[k].prior })) }).catch(e => { if (e.status === 413 && ids.length > 1) return 'less'; if (e.no && e.status !== 401) return null; throw e; }); if (j === 'less') { batch = Math.ceil(ids.length / 2); continue; } // long games: fewer at a time
+      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log, prior: sent[k].prior })) }).catch(e => { if (e.status === 413 && ids.length > 1) return 'less'; if (e.no && e.status !== 401) return null; throw e; }); if (j === 'less') { batch = Math.ceil(ids.length / 2); continue; } // long games: fewer at a time
       const later = new Set(j?.later); ids.forEach((i, k) => { if (S().wins[i] === sent[k] && !later.has(+i)) delete S().wins[i]; }); if (j) Object.assign(S().acct, { points: j.points, levels: j.levels }); saveNow(); if (later.size) break; // the server takes the rest another day
     }
   })().catch(() => { }).finally(() => { counting = null; show(); });
@@ -199,7 +199,7 @@ function createPeople() {
 
   /* ---------- the leaderboards ---------- */
   /** span: 'best' this week, 'day' today, 'all', or 'last' for how last week ended among friends. Answers { rows, me, of, near, ends }: me is null when not on it, and me.held when Pepper is double-checking.
-      Rows have perfect and points. On a day they have total too, extra (what was added to it) and perfect as yes or no, and friends who haven't played have no total. rank is null for whoever has nothing yet.
+      Rows have points (which decide) and perfect. On a day they have total too, extra (what was added to it) and perfect as yes or no, and friends who haven't played have no total. rank is null for whoever has nothing yet.
       near: whoever is right above and below you, when the list ends before your place. ends: when the week is over. off: today's time stayed on this device. */
   async function standings(span = 'best', friends = false) {
     const none = { rows: [], me: null, of: 0, near: [], ends: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
@@ -207,13 +207,13 @@ function createPeople() {
     if (friends && !on()) throw refuse(GONE, { status: 401 });
     const j = await talk(`${API}?day=${day}&span=${span}&v=2${friends ? '&of=friends' : ''}`); if (my === mark()) know([...j.rows, ...j.near || []].filter(r => !r.me).map(r => [r.name, r.id])); const seen = r => r.me || !S().blocked.includes(r.name), rows = j.rows.filter(seen);
     if (on() && my === mark()) { if (!j.me) refresh(); if (span === 'all' && !friends) { S().acct.rank = j.me?.rank || 0; show(); } }
-    if (span === 'best' && friends && on() && my === mark()) { const m = j.me || rows.find(r => r.me); wk = { who: S().acct.email, ends: j.ends || 0, held: !!m?.held, perfect: m?.perfect || 0, points: m?.points || 0, pals: rows.filter(r => !r.me) }; }
+    if (span === 'best' && friends && on() && my === mark()) { const m = j.me || rows.find(r => r.me); wk = { who: S().acct.email, ends: j.ends || 0, held: !!m?.held, points: m?.points || 0, pals: rows.filter(r => !r.me) }; }
     return { rows, me: j.me || null, of: j.of || 0, near: (j.near || []).filter(seen), ends: j.ends || 0, off: span === 'day' && !!S().daily[day]?.off };
   }
-  let wk = null; /** Your week so far and your friends', as last heard: { perfect, points, pals, held, ends }, or null. */
+  let wk = null; /** Your week so far and your friends', as last heard: { points, pals, held, ends }, or null. */
   const week = () => on() && wk && wk.who === S().acct.email && (!wk.ends || Date.now() < wk.ends) ? wk : null;
   /** A board was finished: what the server will say in a moment, so the poster after it needn't wait. */
-  function tally(points, perfect) { const w = week(); if (!w) return null; w.points += points; if (perfect) w.perfect++; return w; }
+  function tally(points) { const w = week(); if (!w) return null; w.points += points; return w; }
   /** Levels the server hasn't counted yet, and the points they will bring. */
   const waiting = () => { const W = Object.entries(S().wins); return { levels: W.length, points: W.reduce((s, [i, w]) => s + worthOf(i, w), 0) }; };
   /** Another player's page: { name, how, rank, points, levels, naps, rush, streak, own, shiny, fav }. */

@@ -49,7 +49,7 @@ async function open(o) {
   const tab = tabNow = { ears: {}, log: [] }; tab.E = (await import(new URL(`engine.js?tab=${++tabs}`, GAME).href)).E; await flush();
   for (const n of ['start', 'cells', 'slip', 'found', 'hint', 'tools', 'say', 'busy', 'toast', 'win', 'lose', 'rushclear', 'rushend', 'second', 'saved', 'adopt', 'quit']) tab.E.on(n, d => tab.log.push([n, d]));
   tab.got = n => tab.log.filter(e => e[0] === n).map(e => e[1]); tab.fire = (type, e = {}) => { for (const f of tab.ears[type] || []) f(e); }; tab.hide = v => { page.hidden = v; tab.fire('visibilitychange'); };
-  tab.link = (p = {}) => { const heard = tab.heard = { tell: [], watch: [], begin: [], solved: [], post: 0, changed: 0 }; tab.E.link({ people: { api: true, tell: (d, l) => heard.tell.push([d, l.length]), watch: i => heard.watch.push(i), begin: d => heard.begin.push(d), post: () => { heard.post++; }, scores: () => true, dealt: () => false, solved: (...a) => { heard.solved.push(a); return levelPoints(a[1], a[4]); }, changed: () => { heard.changed++; }, ...p } }); return tab; };
+  tab.link = (p = {}) => { const heard = tab.heard = { tell: [], watch: [], begin: [], solved: [], post: 0, changed: 0 }; tab.E.link({ people: { api: true, tell: (d, l) => heard.tell.push([d, l.length]), watch: i => heard.watch.push(i), begin: d => heard.begin.push(d), post: () => { heard.post++; }, scores: () => true, dealt: () => false, solved: (...a) => { heard.solved.push(a); return levelPoints(a[0], a[4]); }, changed: () => { heard.changed++; }, ...p } }); return tab; };
   return tab;
 }
 const old = () => JSON.parse(disk.get(KEY));
@@ -87,7 +87,7 @@ const lose = async E => { for (let k = 0; k < 3; k++) { await wait(700); E.guess
   ok('the lost board stays lost after a reload', old().cur.j.treats === 0); const log = G.log.length, own = G.own; await E.restart(); G = E.G; ok('again: turned, three lives, same log and time', G.turn > 0 && G.treats === 3 && G.losses === 1 && G.log.length === log && E.elapsed() >= ms && G.own === own && G.st.every(v => !v));
   await wait(900); const h = homeIn(G, 1); E.guess(h); ok('moves are logged in the level\'s own squares', G.log.at(-1)[2] === cellOf(G.turn, G.n, h) && colOf(own.s, G.log.at(-1)[2] / G.n | 0) === G.log.at(-1)[2] % G.n);
   await wait(300); await E.restart(); ok('a restart that was not lost gives nothing back', E.G.losses === 1 && E.G.turn === G.turn && E.G.found === 0); G = E.G; await finish(E); const win = t.got('win')[0], s = t.heard.solved[0];
-  ok('won after a lost try', win && win.stars === 2 && !win.perfect && s[4].misses === 3 && win.points === levelPoints(G.n, { misses: 3, hints: 0, finds: 0 }) && E.S.lvl === 6, win); const r = judge(own.s, win.ms, s[3], Infinity); ok('the server\'s judge agrees', r.misses === 3 && !r.hints && !r.finds, r); ok('nothing odd', oddity({ sol: own.s, ms: win.ms, log: s[3], total: r.total, seen: s[3].length }) === null); ok('the finished board is gone', !old().cur.j);
+  ok('won after a lost try', win && win.stars === 2 && !win.perfect && s[4].misses === 3 && win.points === levelPoints(G.id, { misses: 3, hints: 0, finds: 0 }) && E.S.lvl === 6, win); const r = judge(own.s, win.ms, s[3], Infinity); ok('the server\'s judge agrees', r.misses === 3 && !r.hints && !r.finds, r); ok('nothing odd', oddity({ sol: own.s, ms: win.ms, log: s[3], total: r.total, seen: s[3].length }) === null); ok('the finished board is gone', !old().cur.j);
 }
 
 /* ---------- hints and finds ---------- */
@@ -99,7 +99,7 @@ const lose = async E => { for (let k = 0; k < 3; k++) { await wait(700); E.guess
 }
 {
   const t = (await open({ lvl: 20, stars: { 0: 3 }, hints: 9, finds: 9 })).link(), { E } = t; await until(E.play()); const G = E.G; await wait(500);
-  const p = E.price('hints'); ok('a hint has a price', p.short === `−${worth(G.n) - levelPoints(G.n, { misses: 0, hints: 1, finds: 0 })} pts` && /^costs \d+ points$/.test(p.long)); const st = E.hint(); ok('a hint', st.cells.length && G.hint === st && E.S.hints === 8 && G.hints === 1 && G.log.at(-1)[1] === 'h' && t.got('hint')[0] === st);
+  const p = E.price('hints'); ok('a hint has a price', p.short === `−${worth(G.id) - levelPoints(G.id, { misses: 0, hints: 1, finds: 0 })} pts` && /^costs \d+ points$/.test(p.long)); const st = E.hint(); ok('a hint', st.cells.length && G.hint === st && E.S.hints === 8 && G.hints === 1 && G.log.at(-1)[1] === 'h' && t.got('hint')[0] === st);
   ok('free while it is open', E.price('hints') === null); E.closeHint(); ok('closed', t.got('hint').at(-1) === null); ok('the same position again is free', E.price('hints') === null && E.hint() && E.S.hints === 8 && G.log.length === 1); E.doHint(); ok('do it', st.cells.every(i => G.st[i] === (st.kind === 'place' ? 2 : 1)) && G.hint === null);
   E.hint(); E.hint(); E.hint(); E.closeHint(); ok('three a try', G.used.hints === 3 && E.left('hints') === 0 && E.S.hints === 6); const spare = [...G.st.keys()].find(i => !G.st[i] && colOf(G.s, i / G.n | 0) !== i % G.n); E.cross(spare); ok('and no more', E.hint() === null && E.S.hints === 6 && /every hint for this try/.test(t.got('say').at(-1)));
   const f = G.found; ok('a find', E.find() && !E.find() && E.S.finds === 9); await wait(700); ok('one Pepper, one find', G.found === f + 1 && E.S.finds === 8 && E.left('finds') === 0 && G.log.at(-2)[1] === 'f' && G.log.at(-1)[1] === 'p'); ok('once a try', !E.find());

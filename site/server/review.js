@@ -34,7 +34,7 @@ export function review({ sql, levels, now, depths = [], salt = '' }) {
   async function list() {
     const at = stamp(now()), all = await levels(), day = stamp(now() - DAY);
     const players = await sql`select p.pid as id, p.name, p.points, p.levels, p.odd, coalesce(d.c, 0)::int as today from players p join accounts a on a.pid = p.pid left join (select pid, count(*) as c from solves where at > ${day}::timestamptz group by pid) d on d.pid = p.pid
-      where p.odd is not null or p.points > 0 order by (p.odd is not null and p.odd <> 'hidden') desc, (p.odd = 'hidden') desc nulls last, p.at desc limit 200`;
+      where p.odd is not null or p.levels > 0 or p.points > 0 order by (p.odd is not null and p.odd <> 'hidden') desc, (p.odd = 'hidden') desc nulls last, p.at desc limit 200`;
     const newest = await sql`select pid, lvl, ms from (select pid, lvl, ms, row_number() over (partition by pid order by at desc) as k from solves where pid in (select value from jsonb_array_elements_text(${JSON.stringify(players.map(p => p.id))}::jsonb))) x where k <= ${LOOK}::int`;
     for (const p of players) { const per = newest.filter(s => s.pid === p.id).map(s => s.ms).sort((a, b) => a - b); p.typical = per[per.length >> 1] || 0; p.size = Math.max(0, ...newest.filter(s => s.pid === p.id).map(s => all[s.lvl]?.length || 0)); }
     await read(players, all);

@@ -32,8 +32,8 @@ export function friends({ sql, now, limit, favourites, salt, single }) {
   const byCode = async code => { const [p] = typeof code === 'string' && CODE.test(code) ? await sql`select p.pid, p.name from players p join accounts a on a.pid = p.pid where p.friend = ${code} and p.name is not null` : []; if (!p) throw new Refuse('This link doesn’t work any more. Ask your friend for a new one.', 404); return p; };
   async function room(pid, theirs) { const n = (await sql`select count(*)::int as n from friends where state = 'yes' and (a = ${pid} or b = ${pid})`)[0].n; if (n >= MOST) throw new Refuse(theirs ? 'They have as many friends as Pepper can remember.' : `Pepper can remember ${MOST} friends, and you have them all.`); }
   async function list(pid) {
-    const all = await sql`select f.state, p.pid, f.a = ${pid} as mine, extract(epoch from f.at)::float8 * 1000 as at, p.name, p.levels, case when p.odd is null then p.points else 0 end as points
-      from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`;
+    const all = await sql`select f.state, p.pid, f.a = ${pid} as mine, extract(epoch from f.at)::float8 * 1000 as at, p.name, p.levels, case when p.odd is null then coalesce(w.score, 0) else 0 end as points
+      from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end left join weeks w on w.pid = p.pid and w.monday = '1970-01-01' where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`;
     const yes = all.filter(f => f.state === 'yes'), asks = all.filter(f => f.state === 'asked' && !f.mine), fav = await favourites([...yes, ...asks.slice(0, 50)]); // the first screens of requests are enough to dress
     // a no looks like still waiting, and after a month either is gone from the list
     const sent = all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY);

@@ -6,6 +6,12 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - The Friends poster has two buttons, "Leaderboard" and "1v1", so the leaderboard is always one tap from home. Until now the poster opened 1v1 instead while a friend was awake or had left a race. The poster itself still opens what its note talks about. Children only see "Leaderboard".
 - In 1v1, the button "Add a friend" opened the leaderboard. It is called "Leaderboard" now, and "Add a friend" is under More and really asks a friend. Somebody without friends has it the other way round.
 
+## 2.23.0 (2026-12-28)
+- Points decide the leaderboard, with new prices that go by how hard a board is and no longer by its size. A perfect board pays 10 points on levels 1 to 20, 20 up to level 100, 40 up to 1,000 and 60 after that; hard levels pay double, Big quilts three times as much, a daily 40. One wrong guess or one hint leaves half, more leaves nothing. Everything solved before is counted the new way too. The same points share the place.
+- A gold paw stays what it was, a perfect board. How many somebody has stands under the name, and Pepper's titles still go by them.
+- The home screen says what the next level can bring.
+- Release: the last part of `site/server/schema.sql` ("New prices") on the live database first, then the site.
+
 ## 2.22.0 (2026-12-28)
 - Night mode, on every screen. A phone or computer set to dark shows it by itself, from the first moment. Settings has "Off", "On" and "Like my phone", and Pause has a switch. In Settings, night mode, board styles, bigger text and less motion have a tab of their own, "Look". Each device keeps its own choice.
 - The colors of every page go dark, and Pepper sits in front of a round moon in that color, so a black cat still shows at night.
@@ -23,7 +29,6 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Settings in three tabs: Board, Sound and Help.
 - Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs, too; without friends it is only practice.
 - Not in this update: treats, stars and what is under Account.
-- When the server refuses to tell how a run ended, the page waits for its next look instead of asking again at once.
 - 1v1's list has the friends who can race right now on its first tab: those awake, those who left you a race, and how your own runs ended. The next tab has everybody asleep, to race first.
 
 ## 2.20.1 (2026-12-28)
