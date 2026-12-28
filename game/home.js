@@ -45,6 +45,7 @@ const POSTERS = [
   { id: 'daily', tab: 'Daily', ink: 'cobalt', big: () => E.streak() || 'New', word: () => 'Daily nap', art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
     note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : today()}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
   { id: 'rush', tab: 'Rush', ink: 'marigold', big: () => E.S.rush.best || '3:00', word: () => 'Rush', art: `<span class="cat"><img class="r1" src="${poseOf('run')}" alt="" loading="lazy"><img class="r2" src="${poseOf('run2')}" alt="" loading="lazy"></span>`,
+    duo: [['Rush', () => E.rush(), 'go'], ['Hardcore', () => go('hardcore')]],
     note: () => E.S.rush.best ? `Your best is ${some(E.S.rush.best, 'board')} in one run.` : 'As many boards as you can in three minutes.', go: () => E.rush() },
   { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have, word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
     duo: [['My cards', () => go('album'), 'go'], ['Open a pack', () => go('packs')]],
@@ -95,7 +96,7 @@ function room() { // the slab is as high as the longest note needs, so it never 
 }
 // What a poster or a button opens is asked for once the poster lies still in front, or while the finger is still down, in case it isn't here yet:
 // on a slow line that is all a player waits for.
-const NEEDS = { daily: 'menus', cards: 'shop', outfits: 'wardrobe', friends: 'social' }, ask = m => { ui.lazy(m).catch(() => { }); }, early = (e, m) => m && e.addEventListener('pointerdown', () => ask(m), { passive: true });
+const NEEDS = { daily: 'menus', rush: 'hardcore', cards: 'shop', outfits: 'wardrobe', friends: 'social' }, ask = m => { ui.lazy(m).catch(() => { }); }, early = (e, m) => m && e.addEventListener('pointerdown', () => ask(m), { passive: true });
 function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); hits[k].tabIndex = k === i ? 0 : -1; pEls[k].querySelectorAll('.twin button').forEach(b => { b.tabIndex = k === i ? 0 : -1; }); }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === 2) E.stockRush(); clearTimeout(spot.t); spot.t = NEEDS[POSTERS[i].id] && setTimeout(() => ask(NEEDS[POSTERS[i].id]), 250); }
 { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }), look = on => pEls.forEach(e => on ? io.observe(e) : io.unobserve(e)); look(true); onShow((id, was) => { if (id === 'home' || was === 'home') look(id === 'home'); }); } // not while a board is up: it costs a little in every frame
 const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });

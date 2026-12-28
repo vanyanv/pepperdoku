@@ -135,3 +135,10 @@ with x as (
 insert into weeks (monday, pid, points, levels, perfect) select coalesce(first, '1970-01-01'), pid, sum(points), sum(n), sum(f) from x group by grouping sets ((first, pid), (pid)) having sum(points) > 0
   on conflict (monday, pid) do update set points = excluded.points, levels = excluded.levels, perfect = excluded.perfect;
 commit;
+
+-- Hardcore, see hardcore.js. One row for the run a player is in, and one for their best run of each week. boards: how many it has cleared, ms: how long those took. board: the one that is open or comes next. start: when its clock began, none between two boards. trail: the guesses on it. odd: why it doesn't look like a person played it; such a run only its player sees.
+create table if not exists hardcore (id text primary key, pid text not null references players on delete cascade, monday date not null, state text not null default 'on' check (state in ('on', 'done')), at timestamptz not null, boards int not null default 0, ms int not null default 0, board jsonb, start timestamptz, trail jsonb not null default '[]', odd text);
+create unique index if not exists hardcore_on on hardcore (pid) where state = 'on';
+create index if not exists hardcore_week on hardcore (monday, boards desc, ms) where boards > 0;
+create index if not exists hardcore_pid on hardcore (pid, monday);
+-- board_app may do anything with a new table until it is taken away: revoke all on hardcore from board_app; grant select, insert, update, delete on hardcore to board_app;

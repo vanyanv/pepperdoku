@@ -1,0 +1,121 @@
+// Hardcore: how far does one life go? The page before a run, what comes between two boards, and how it ended.
+// The server deals the boards, keeps the clock and checks every guess (site/server/hardcore.js). The board itself is play.js in mode 'h'.
+// Without an account the same run is played on this device only, and isn't on the list.
+import { E } from './engine.js';
+import { people } from './account.js';
+import { audio } from './audio.js';
+import { byRun, step } from './ladder.js';
+import { colOf, solve } from './logic.js';
+import { earned, risk } from './play.js';
+import { nth } from './ranks.js';
+import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
+import * as ui from './ui.js';
+const { VIEW, HIGH, INK, cat, cheer, closeSheet, end, esc, go, headOf, home, row, sheet, some, toast } = ui;
+
+const now = () => performance.now(), here = id => ui.cur.id === id, H = () => E.S.hard, RUSH = 2; // RUSH: the poster it lives on
+export const span = ms => { const s = Math.round(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const listed = () => people.on() && !people.young() && !!E.S.me.name;
+const until = ends => { const d = new Date(ends - 1); return `${d.toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date(ends).getHours() || new Date(ends).getMinutes() ? new Date(ends).toLocaleTimeString('en-US', { hour: 'numeric' }) : 'midnight'}`; };
+
+/* ---------- who deals: the server, or this device for whoever has no account ---------- */
+const net = { look: () => people.race('hard'), go: anew => people.race('hardgo', { anew }), guess: g => people.race('hardguess', g) };
+const WEEK = 6048e5, START = 3456e5, week = () => Math.floor((Date.now() - START) / WEEK); // weeks end when the server's do, on Monday at midnight in London
+const alone = {
+  board: null, deal: k => E.quilt({ ...step(k), seed: 'hard' + Math.random() }),
+  view(more) {
+    const h = H(), r = h.run, w = h.week.no === week() ? h.week : null;
+    return { week: w?.boards ? w : null, ever: h.ever.boards ? h.ever : null, ends: (week() + 1) * WEEK + START, run: r.id ? { id: r.id, boards: r.boards, ms: r.ms, n: step(r.boards).n, ...(r.r && { r: r.r, left: r.start - Date.now(), have: r.trail.length, trail: r.trail }) } : null, ...more };
+  },
+  tidy() { if (H().run.id && H().run.no !== week()) H().run = {}; },
+  async look() { this.tidy(); return this.view(); },
+  async go(anew) {
+    this.tidy(); const h = H(); if (anew || !h.run.id) h.run = { id: 'own' + Date.now().toString(36), no: week(), boards: 0, ms: 0, trail: [] }; const r = h.run;
+    if (!r.r) { const b = await (this.board?.k === r.boards ? this.board.p : this.deal(r.boards)); this.board = null; if (H().run !== r) return this.view(); Object.assign(r, { r: b.r, start: Date.now() + 100, trail: [] }); } E.save(); return this.view();
+  },
+  async guess({ run, at, from, moves }) {
+    this.tidy(); const h = H(), r = h.run; if (r.id !== run || r.boards !== at || !r.r) return this.view(); const { n } = step(at), s = solve(n, r.r);
+    for (const [ms, i] of moves.slice(r.trail.length - from)) { const hit = colOf(s, i / n | 0) === i % n; r.trail.push([ms, i, hit]); if (!hit) { h.run = {}; E.save(); return this.view(); } }
+    if (r.trail.length === n) { Object.assign(r, { boards: r.boards + 1, ms: r.ms + r.trail.at(-1)[0], r: '', trail: [] }); const is = { boards: r.boards, ms: r.ms }; if (h.week.no !== week() || byRun(is, h.week) < 0) h.week = { ...is, no: week() }; if (!h.ever.boards || byRun(is, h.ever) < 0) h.ever = is; this.board = { k: r.boards, p: this.deal(r.boards) }; this.board.p.catch(() => { this.board = null; }); }
+    E.save(); return this.view();
+  },
+};
+const dealer = () => listed() ? net : alone;
+
+/* ---------- what is known, and the guesses on their way ---------- */
+let V = null, X = null, whose = ''; // V: the last answer. X: the board that is being played, { id, k, sum }
+const take = v => { V = v; whose = E.S.acct.email; return v; }, known = () => V && whose === E.S.acct.email ? V : null;
+let sending = null, again = 0, tries = 0;
+/** Brings the guesses to whoever deals. They wait in the save until they have arrived, also when the page is closed meanwhile. */
+const flush = () => sending ??= (async () => {
+  clearTimeout(again);
+  for (let s; (s = H().sent).id && s.moves.length > s.have;) {
+    const v = await (s.own ? alone : net).guess({ run: s.id, at: s.k, from: s.have, moves: s.moves.slice(s.have) }); if (H().sent !== s) return; take(v); tries = 0;
+    if (v.run?.id === s.id && v.run.boards === s.k && v.run.have > s.have) s.have = v.run.have; else H().sent = {}; E.save();
+  }
+})().catch(e => {
+  if (e.status === 400 || e.status === 404) { H().sent = {}; E.save(); if (X && here('play') && E.G?.mode === 'h' && !E.G.lost) { X = null; E.quit(); toast('Pepper lost count. The board is as she knows it.', 5000); go('hardcore'); } return; }
+  if (e.status === 401) { H().sent = {}; E.save(); } else again = setTimeout(() => { flush().catch(() => { }); }, Math.min(20000, 1500 * 2 ** tries++)); throw e;
+}).finally(() => { sending = null; });
+addEventListener('online', () => { if (H().sent.id) flush().catch(() => { }); });
+E.on('risk', ([ms, i]) => { const s = H().sent; if (!X || s.id !== X.id || s.k !== X.k) return; s.moves.push([Math.max(ms, s.moves.at(-1)?.[0] || 0), i]); E.save(); flush().catch(() => { }); });
+/** The run goes on, or a new one begins. */
+let busy = false;
+async function begin(anew) {
+  if (busy) return; busy = true; audio.unlock?.(); const slow = setTimeout(() => toast('One moment…', 0), 400);
+  try {
+    await flush(); const t = dealer(), v = take(await t.go(!!anew)), r = v.run; if (!r?.r) return void go('hardcore');
+    X = { id: r.id, k: r.boards, sum: r.ms }; H().sent = { id: r.id, k: r.boards, have: r.have, moves: r.trail.map(m => [m[0], m[1]]), ...(t === alone && { own: true }) }; risk.sum = r.ms;
+    if (!E.brave({ id: `${r.id}.${r.boards}`, n: r.n, r: r.r, zero: now() + r.left, trail: r.trail })) { X = null; return void go('hardcore'); } audio.play('star', { step: 1 }); ui.feel('success');
+  } catch (e) { clearTimeout(slow); toast(people.why(e), 4500); } finally { clearTimeout(slow); if (ui.$('#toast').textContent === 'One moment…') toast(''); busy = false; }
+}
+const list = () => go('table', 'hard'), out = () => { if (E.G) E.quit(); X = null; };
+
+/* ---------- the page before a run ---------- */
+const EYES = '<svg viewBox="0 0 34 34" aria-hidden="true"><path fill="#0f0d0e" d="M3 32V12L5 1l8 7h8l8-7 2 11v20z"/><path fill="#dcec3a" d="M11 12a4.4 5 0 1 0 .01 0zM23 12a4.4 5 0 1 0 .01 0z"/><path d="M11 13v8M23 13v8" stroke="#0f0d0e" stroke-width="2.8"/></svg>';
+const RULES = [
+  [EYES, 'One wrong guess ends it', 'No time limit. Think as long as you like.'],
+  ['<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M11 12a6.4 6.4 0 1 1 8 6.2V22M19 26v4" fill="none" stroke="#0f0d0e" stroke-width="5"/><path d="M4 31L31 4" stroke="#ff5a36" stroke-width="5"/></svg>', 'No help at all', 'No hints, no Find Pepper, no automatic crosses.'],
+  ['<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 18l9 9L30 7" fill="none" stroke="#0f0d0e" stroke-width="6.5"/></svg>', 'Never down to luck', 'Every board can be solved by thinking.'],
+];
+const best = v => v?.week ? `Your best this week: ${some(v.week.boards, 'board')} in ${span(v.week.ms)}.` : v?.ever ? `Your best ever: ${some(v.ever.boards, 'board')} in ${span(v.ever.ms)}.` : 'Every board is a bit harder than the last.';
+let lost = ''; // why it can't be looked up
+function words() {
+  const v = known(), r = v?.run; if (lost) return ['Hardcore', lost]; if (!v) return ['Hardcore', 'One moment…'];
+  if (!r) return ['Hardcore', `How many boards can you clear?\n${best(v)}`];
+  return r.r ? [`Board ${r.boards + 1} is open`, `Its clock is running. ${r.have ? `${r.have} of ${r.n} found.` : ''}`] : ['Your run waits', `${some(r.boards, 'board')} in ${span(r.ms)}. Board ${r.boards + 1} is ${r.n} by ${r.n}.\nThe clock stands still, until ${until(v.ends)}.`];
+}
+const anew = () => { const r = known()?.run; if (!r?.boards) return begin(true); sheet(`<h2 class="ask2">Start over?</h2><p>This run ends with ${some(r.boards, 'board')}. ${listed() ? 'It stays on the list.' : 'Your best stays.'}</p>${row('y', 'Start a new run')}${row('n', 'Keep this one', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); begin(true); } }); };
+const acts = () => { const r = known()?.run, b = people.api && !people.young() ? [['The list', list]] : []; return lost ? [['Try again', () => load(), 'go'], ...b] : r ? [['Carry on', () => begin(), 'go'], ['New run', anew], ...b] : [['Start', () => begin(), 'go'], ...b]; };
+VIEW.hardcore = () => { out(); lost = ''; const [title, note] = words(); return { ink: 'lime', cls: 'sign hcp', title, note: esc(note), back: () => home(RUSH), acts: acts(),
+  body: `<div class="list"><div class="acchead" style="--c:var(--k)"><span class="fit"><span>One life</span></span>${cat('sit', 104, -20)}</div>${RULES.map(([i, a, b]) => `<div class="rule">${i}<span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div>`, wire: () => load() }; };
+function dressed() { const s = ui.$('#hardcore'), [t, n] = words(); if (!here('hardcore')) return; s.querySelector('.slab b').textContent = t; s.querySelector('.slab i').textContent = n; ui.head(s.querySelector('.slab b')); ui.swap(s, acts()); ui.roomy(s); }
+async function load() { try { await flush(); take(await dealer().look()); lost = ''; } catch (e) { if (known() && !e.no) lost = ''; else lost = e.told ? e.message : 'Hardcore needs a connection, because I deal every board myself.'; } dressed(); }
+E.on('people', () => { if (here('hardcore') && whose !== E.S.acct.email) load(); });
+
+/* ---------- a cleared board ---------- */
+const DOWN = ['', 'One down', 'Two down', 'Three down', 'Four down', 'Five down', 'Six down', 'Seven down', 'Eight down', 'Nine down', 'Ten down'];
+risk.safe = () => {
+  if (!X) return out(); const k = X.k + 1, sum = X.sum + E.elapsed(), was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore');
+  end({ ink: 'lime', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(), back: () => go('hardcore'), tabs: [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span>${span(sum)} so far</span></div>` });
+};
+
+/* ---------- the end of a run ---------- */
+/** The board as it was: what was found, the guess, and where she really was. */
+function picture({ n, r, found, guess, home }) {
+  const k = LOOKS.some(l => l[0] === E.S.set.look) ? E.S.set.look : 'q', prints = E.S.plain !== true, p = patchesOf(r), a = printed(n, p, k, choosePrints(n, p, k), prints), at = i => `style="left:${i % n / n * 100}%;top:${(i / n | 0) / n * 100}%"`, name = i => `row ${(i / n | 0) + 1}, column ${i % n + 1}`;
+  return `<div class="was" role="img" aria-label="Your guess: ${name(guess)}. She was in ${name(home)}." style="--n:${n}"><svg viewBox="${a.box}" aria-hidden="true">${a.art.replace(/(id="|url\(#)t/g, '$1wt')}${a.lines}</svg>${found.filter(i => i !== home).map(i => `<i ${at(i)}><img src="${headOf()}" alt=""></i>`).join('')}<i class="home" ${at(home)}><img src="${headOf()}" alt=""></i><i class="guess" ${at(guess)}></i></div>`;
+}
+risk.fallen = () => {
+  const g = E.G; if (!X || !g) return out(); const { n, r, s } = g, guess = [...g.bad].findIndex(Boolean), { rule, at, text } = E.clash(guess), all = [...Array(n).keys()].map(y => y * n + colOf(s, y)), home = at >= 0 ? at : all.find(i => r[i] === r[guess]), found = all.filter(i => g.st[i] === 2);
+  const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: rule === 'none' ? 'She was in the same patch, on the lime square.' : text }; out(); go('fallen', d);
+};
+const result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next one starts just as small.' : !w || byRun(d, { ...w }) <= 0 ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
+VIEW.fallen = d => {
+  if (!d) { setTimeout(() => go('hardcore')); return null; } d.boards = d.k; audio.play('lose'); const ask = people.api && !people.on() && !people.young();
+  return { ink: 'k', cls: 'fell', title: 'The run is over', note: esc(d.why), back: () => home(RUSH), acts: [['Start again', () => begin(true), 'go'], ...(ask ? [['Sign up', () => ui.need('signin').then(m => m?.join(() => go('hardcore'), () => go('hardcore')))]] : people.api && !people.young() ? [['The list', list]] : []), ['Home', () => home(RUSH)]],
+    body: `<div class="sum"><b class="k">${d.k}</b><div><b>${d.k === 1 ? 'board' : 'boards'}${d.k ? ` in ${span(d.ms)}` : ' cleared'}</b><p role="status">${result(d)}${ask && d.k ? ' Sign up to be on the list.' : ''}</p></div></div><p class="keys"><span><i class="guess"></i>Your guess</span><span><i class="home"></i>She was here</span></p><div class="seat">${picture(d)}</div>`,
+    wire: async s => { if (!d.k || !listed() || !(people.me().pals > 0)) return; try { await flush(); const { rows } = await people.standings('hard', true), l = rows.filter(r => r.rank), me = l.find(r => r.me); if (here('fallen') && me && l.length > 1) s.querySelector('[role=status]').textContent = `${result(d)} ${me.rank === 1 ? 'You lead your friends.' : `${nth(me.rank)} among your friends.`}`; } catch { } } };
+};
+risk.leave = () => { out(); home(RUSH); };
+E.on('adopt', () => { X = null; V = null; });
+E.on('quit', () => { if (!busy) X = null; });

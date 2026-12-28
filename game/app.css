@@ -4,7 +4,7 @@
    Heights that hold such text are minimums, or grow with --tx.
    A phone on its side gets two panels: see "On its side" at the end. Art in cqw, cqh and var(--slab) fits both. */
 @font-face{font-family:Anybody;src:url(anybody.woff2) format('woff2');font-weight:400 900;font-stretch:50% 150%;font-display:block}
-:root{--k:#0f0d0e;--paper:#fff;--tomato:#ff5a36;--cobalt:#4f7dff;--marigold:#ffbe14;--pink:#ff8cbe;--leaf:#2fbf6b;--violet:#a578ff;--sky:#8fc7ff;--ash:#aaa2a4;--char:#2b2728;
+:root{--k:#0f0d0e;--paper:#fff;--tomato:#ff5a36;--cobalt:#4f7dff;--marigold:#ffbe14;--lime:#dcec3a;--pink:#ff8cbe;--leaf:#2fbf6b;--violet:#a578ff;--sky:#8fc7ff;--ash:#aaa2a4;--char:#2b2728;
 --gold:linear-gradient(110deg,#d99a12,#ffe9a0 45%,#e0a01c 70%,#ffd35a);--pearl:linear-gradient(110deg,#fff,#ffe7a8 40%,#ffd1ee 70%,#cfe4ff);
 --line:5px;--st:max(12px,env(safe-area-inset-top,0px));--sb:max(14px,env(safe-area-inset-bottom,0px));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--tx:1}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}

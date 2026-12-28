@@ -14,6 +14,7 @@ import { packsIn } from '../../game/packs.js';
 import { books } from './books.js';
 import { chests } from './chests.js';
 import { friends } from './friends.js';
+import { hardcore } from './hardcore.js';
 import { EVER, lists } from './lists.js';
 import { races } from './races.js';
 
@@ -100,7 +101,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const all = await sql`select p.pid, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb))`;
     return new Map(await Promise.all(all.map(async a => { const { head, wear } = box.stale(a.shown, a.levels) ? await show(a.pid) : a.shown; return [a.name, { ...(head && { fav: head }), ...(wear && { wear }) }]; })));
   }
-  const circle = friends({ sql, now, limit, favourites, salt, single }); const duels = races({ sql, now, limit, favourites, salt });
+  const circle = friends({ sql, now, limit, favourites, salt, single }); const duels = races({ sql, now, limit, favourites, salt }), runs = hardcore({ sql, now, limit, monday: () => tops.monday(Math.floor(now() / DAY)), oddity });
   const listed = async ({ rows, of }) => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, pid, name, points, levels, me }) => ({ rank, pid, name, points, levels, me, ...fav.get(name) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of }; };
   /** A list as one player gets it: without anybody's real id, but with the one this player knows them by. */
   const known = (rows, pid) => rows.map(({ pid: them, ...r }) => ({ ...r, ...(pid && them !== pid && { id: pairId(salt, pid, them) }) })), seenBy = (j, pid) => ({ ...j, rows: known(j.rows, pid), ...(j.near && { near: known(j.near, pid) }) });
@@ -112,7 +113,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const tell = async ({ rows, near = [], of }, more) => { const me = rows.find(r => r.me), fav = await favourites([...rows, ...near].filter(r => r.name)), row = ({ rank, pid, name, me, held, at, gone, slips, misses, hints, finds, ...r }) => ({ rank, pid, name, me, ...r, ...fav.get(name) }), own = me && row(me); if (own) { delete own.pid; delete own.name; delete own.me; delete own.fav; delete own.wear; }
       return { rows: rows.filter(r => r.name).map(row), near: near.map(row), me: me ? { ...own, named: !!me.name, ...(me.held && { held: true }) } : null, of, ...more }; };
     if (span === 'day') { const l = await (ring ? tops.friends({ pid, day, ring }) : tops.day({ pid, day })); return tell({ of: l.of, rows: l.rows.map(r => ({ ...r, ...(r.total != null && { extra: r.slips, perfect: !r.slips, points: 50 + Math.max(0, 50 - Math.floor(r.total / 6000)) }) })) }); }
-    if (span === 'all') return tell(await tops.perfect({ pid, monday: EVER, ring })); const monday = thisWeek(d), ends = (dayNo(monday) + 7) * DAY; if (span === 'best') return tell(await tops.perfect({ pid, monday, ring }), { ends });
+    if (span === 'all') return tell(await tops.perfect({ pid, monday: EVER, ring })); const monday = thisWeek(d), ends = (dayNo(monday) + 7) * DAY; if (span === 'best') return tell(await tops.perfect({ pid, monday, ring }), { ends }); if (span === 'hard') return tell(await tops.hard({ pid, monday, ring }), { ends });
     if (!ring) throw new Refuse('bad request'); const back = n => dayKey(dayNo(monday) - n * 7), [l, was] = await Promise.all([1, 2].map(n => tops.perfect({ pid, monday: back(n), ring }))), j = await tell({ of: l.of, rows: l.rows.filter((r, i) => i < 3 && r.points > 0 || r.me) }, { ends: ends - 7 * DAY });
     return { ...j, me: { ...j.me, before: was.rows.find(r => r.me)?.perfect || 0 } };
   }
@@ -230,17 +231,17 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       await limit(req, 'trouble', DAY, 5, { parts: 3 }); await limit(null, 'troubles', DAY, 200); await sql`delete from troubles where at < ${stamp(now() - 180 * DAY)}::timestamptz`;
       await sql`insert into troubles (id, pid, what, about, text, at) values (${randomBytes(32).toString('hex')}, ${account ? account.pid : null}, ${what}, ${about}, ${text}, ${stamp()}::timestamptz)`; return { ok: true };
     },
-    ...circle.doing, ...(open && duels.doing), /* 1v1 */ review: reviews.list, judge: reviews.act,
+    ...circle.doing, ...(open && duels.doing), /* 1v1 */ ...runs.doing, /* hardcore */ review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go
       const keep = dayKey(Math.floor(now() / DAY) - 1);
       await sql`delete from scores where pid = ${pid} and day < ${keep}::date`; await sql`delete from runs where pid = ${pid} and day < ${keep}::date`;
       await sql`delete from players p where pid = ${pid} and not exists (select 1 from accounts a where a.pid = p.pid) and not exists (select 1 from runs r where r.pid = p.pid)`; return { ok: true };
     },
   };
-  const kept = new Map(), span = q => ['best', 'week', 'all', 'last'].includes(q) ? q : 'day';
+  const kept = new Map(), span = q => ['best', 'week', 'all', 'last', 'hard'].includes(q) ? q : 'day';
   return {
     GET: handler(async req => {
-      const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), v2 = q.get('v') === '2', what = span(q.get('span')) === 'last' && !v2 ? 'day' : span(q.get('span')), day = q.get('day'), book = q.has('book'), friends = q.get('of') === 'friends';
+      const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), v2 = q.get('v') === '2', what = /^(last|hard)$/.test(span(q.get('span'))) && !v2 ? 'day' : span(q.get('span')), day = q.get('day'), book = q.has('book'), friends = q.get('of') === 'friends';
       // Without an account nobody is on the week's list or the one of all time, so everybody without one gets the same answer
       const same = keep && !book && what !== 'week' && !friends && (what !== 'day' || !key) && !/(?:^|;\s*)pd=/.test(req.headers.get('cookie') || '') && !req.headers.get('authorization') && `${v2 ? 2 : 1} ${what} ${what === 'all' ? '' : day}`, mine = key ? who(key) : '', had = same && kept.get(same);
       if (had && had.at > now() - keep) return seenBy(had.j, mine); const [a] = await Promise.all([same || book ? null : session(req), limit(req, 'read', MINUTE, 90)]);
