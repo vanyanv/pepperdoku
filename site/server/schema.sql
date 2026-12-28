@@ -65,3 +65,5 @@ alter table players add column if not exists here timestamptz, add column if not
 create table if not exists troubles (id text primary key, pid text references players on delete cascade, what text not null, about text not null, text text not null default '', at timestamptz not null default now());
 create index if not exists troubles_at on troubles (at); create index if not exists troubles_pid on troubles (pid);
 -- board_app also needs: grant select, insert, delete on troubles to board_app;
+-- closed: only friends can open this player's page.
+alter table players add column if not exists closed boolean not null default false;

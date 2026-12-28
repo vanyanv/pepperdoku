@@ -26,7 +26,7 @@ const hoping = () => people.me().pals > 0 || !!people.known()?.sent.length;
 /** Asks who is awake, and with that says "I'm awake". Only where a race may start, and not for a game that lies open unused. */
 async function look(soon) {
   clearTimeout(called); if (!X && online() && !document.hidden && every() && now() - lastTouch < 3e5 && (soon || hoping())) try {
-    const l = await people.race('rivals'); if (X) return; list = l; heard = now(); const up = l.friends.find(f => f.awake), was = people.awake; people.awake = up?.name || ''; if (was !== people.awake) ui.posters();
+    const l = await people.race('rivals'); if (X) return; list = l; people.races = { of: E.S.acct.email, list: l.friends }; E.emit('races'); heard = now(); const up = l.friends.find(f => f.awake), was = people.awake; people.awake = up?.name || ''; if (was !== people.awake) ui.posters();
     if (l.on) return void begin(net, await net.race({ race: l.on })); if (here('rivals')) fill(); met(l); ask(l.ask);
   } catch (e) { if (here('rivals') && !list) { note(e.told ? esc(e.message) : 'Your friends need a connection. Pepper is here for practice.'); } }
   clearTimeout(called); called = setTimeout(look, asking ? 3000 : every() || 20000);

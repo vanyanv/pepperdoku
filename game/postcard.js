@@ -30,6 +30,8 @@ async function paint({ ink, big, title, by }) {
 export function postcard(what) {
   let made = null; const draw = () => made ??= paint(what).catch(() => null).then(b => { if (!b) made = null; return b; });
   return {
+    /** The picture itself, to look at before it is shared. Null when it couldn't be drawn. */
+    picture: draw,
     /** Whether a picture goes along on this device. */
     get goes() { return able(); },
     ahead: b => { if (b && able()) b.addEventListener('pointerdown', draw, { passive: true }); },

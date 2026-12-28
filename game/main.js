@@ -71,7 +71,7 @@ const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeo
 const soon = () => idle(async () => { // one after the other, so a tap never waits behind them
   await loadBoard().catch(() => { }); await lazy('motion').catch(() => { }); if (navigator.connection?.saveData) return;
   for (const i of document.querySelectorAll('#home img[loading]')) { await free(); await new Promise(r => idle(() => { i.loading = 'eager'; (i.complete && i.naturalWidth ? i.decode() : new Promise(f => { i.onload = i.onerror = f; setTimeout(f, 8000); }).then(() => i.decode())).catch(() => { }).then(r); })); } // the other posters' pictures are there before anybody swipes to them
-  for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour']) { await free(); await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r))); }
+  for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'profile', 'social', 'signin', 'tour']) { await free(); await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r))); }
 });
 // While a board or an opening is on the screen nothing is fetched or read ahead. boot.js hears it too.
 let playing = false; const waits = []; const free = () => playing ? new Promise(r => waits.push(r)) : null;
