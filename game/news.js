@@ -16,6 +16,11 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.13.0', items: [
+    { name: 'Your own page', text: 'Your days in paws, your records, and how far the next title is.', go: () => go('who') },
+    { when: () => people.on() && !!E.S.me.name, name: 'Who sees what', text: 'Strangers see less of you now, and you can keep your page for friends.', go: () => go('sees') },
+    { name: 'Show me off', text: 'A picture of me with your title on it. Share it or save it.', go: () => go('poster') },
+  ] },
   { v: '2.12.0', items: [
     { name: 'Show off my outfit', text: 'Share a win and your friends get a picture of me, in what I’m wearing.', go: () => go('wardrobe') },
     { when: () => people.on() && !people.young(), name: 'Look who’s asking', text: 'Friend requests and friend links show how their Pepper is dressed.', go: () => table(false) },
@@ -51,7 +56,7 @@ export const NEWS = [
   { v: '1.20.0', items: [{ name: 'Friends', text: 'Send your link, or ask by nickname. You both have to say yes.', go: () => table(false) }] },
   { v: '1.16.0', items: [{ name: 'A new race every week', text: 'Your best 40 levels and your dailies count, from Monday to Sunday.', go: () => table(true) }] },
   { v: '1.15.0', items: [{ name: 'Points need a connection', text: 'From December 29, open a level online and it earns points. Offline I’m still there, just not counting.', go: () => play(0) }] },
-  { v: '1.13.0', items: [{ name: 'How you’re doing', text: 'A title for you, and everything I’ve counted.', go: () => go('stats') }] },
+  { v: '1.13.0', items: [{ name: 'How you’re doing', text: 'A title for you, and everything I’ve counted.', go: () => go('who') }] },
   { v: '1.9.0', items: [{ name: 'Levels 50 to 200', text: 'Small boards, then big ones, up to 11 by 11.', go: () => play(0) }] },
   { v: '1.7.0', items: [{ name: 'Pepper cards', text: 'Treats open packs with cards of me.', go: () => go('album') }] },
   { v: '1.5.0', items: [

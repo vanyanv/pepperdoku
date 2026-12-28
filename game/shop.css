@@ -83,7 +83,7 @@
 #app:not(.large) #packs.grid{--slab:calc(46px + 40px*var(--tx) + var(--more,0px) + var(--sb))}
 .pick>button:not(.purse):focus-visible::after{content:"";position:absolute;inset:4px;border:4px solid var(--k);z-index:1;pointer-events:none}
 .large .pick{--row:calc(100px + 42px*var(--tx))}
-.ghost{pointer-events:none}.ghost.side{overflow:hidden;z-index:3}.ghost.pick{z-index:0}
+.ghost{pointer-events:none}.ghost.side{overflow:hidden;z-index:3;bottom:auto;will-change:opacity}.ghost.pick{z-index:0;will-change:transform}.side.bare>div{background:none}.side.bare .w{will-change:transform}
 .zoom{position:absolute;right:0;bottom:var(--slab);height:48px;padding:0 14px 0 12px;background:var(--k);color:var(--paper);display:flex;align-items:center;gap:9px;font-weight:900;font-size:min(calc(18px*var(--tx)),26px);font-stretch:86%;z-index:3}
 .zoom svg{width:22px;height:22px}.zoom:is(:active,.down){background:var(--paper);color:var(--k)}
 @container (max-width:389px){.pick>button>b,.pick>button>small{padding-inline:8px 4px;font-stretch:58%}.pick>button>b{font-size:min(calc(18px*var(--tx)),25px,5.8cqw)}.pick>button>small{font-size:min(calc(15px*var(--tx)),21px)}.large .side .tag{bottom:48px}.zoom{padding:0 10px 0 9px;gap:7px;font-stretch:74%}.side .tag{font-stretch:74%;padding:0 10px}}
@@ -91,7 +91,7 @@
 
 /* What it held: three small, two large. --a is the width of a small one, so that both rows fit what is left of the height */
 .haul{position:absolute;inset:calc(var(--st) + 13cqh - 6px) 0 var(--slab);display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;align-items:center;align-content:space-evenly;padding:0 1.5cqw;--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 13cqh - 92px)/3.3)}
-.haul .kard{grid-column:span 2;--cw:var(--a);--kb:26px;--pw:min(16px,calc(var(--a)*.15));--kl:4px;--kp:4px;transform:rotate(var(--r,-2deg));animation:deal .3s steps(1) calc(var(--i)*70ms) backwards}
+.haul .kard{grid-column:span 2;--cw:var(--a);--kb:26px;--pw:min(16px,calc(var(--a)*.15));--kl:4px;--kp:4px;transform:rotate(var(--r,-2deg));animation:deal .3s cubic-bezier(.3,.6,.4,1) calc(var(--i)*70ms) backwards}
 .haul .kard:nth-child(2){--r:1.5deg}.haul .kard:nth-child(3){--r:-1deg}.haul .kard:nth-child(5){--r:2deg}
 .haul .kard:nth-child(n+4){grid-column:span 3;--cw:min(calc(var(--a)*1.48),46cqw);--kb:32px;--pw:16px;--kl:5px;--kp:6px}
 .haul{isolation:isolate}.haul .kard:is(.r8,.r9){z-index:-1}.haul .rays::before{width:150%;margin:-75% 0 0 -75%}.haul .rays{inset:-14%;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,8.3% 8.3%,91.7% 8.3%,91.7% 91.7%,8.3% 91.7%,8.3% 8.3%)}.haul .pic:has(.living){overflow:visible}
