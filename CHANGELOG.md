@@ -8,6 +8,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
 - The name above a 10 by 10 board or bigger is no longer cut off on a phone.
 - "How it counts": the headings have their distance to the edge back.
+- Last week's result opens from the Friends poster also while a friend is awake.
 
 ## 2.15.0 (2026-12-28)
 - A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
