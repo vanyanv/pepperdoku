@@ -12,7 +12,7 @@
     {
       "source": "/((?!a/open-b2abddbf73/).*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-5k+X3X21UmDL2MG7Sh7vrKKnpkjuO2o8GDpUNC8xQQo='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-MAp76ox6MmySRKgwWmlHrAx3C7r+6bxyKetzOgnpGk8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-cJ1ynDEWxFsou6fIs8aLmpT0NCMHOpJx8S5lhxcB8Xo='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-Y8cBI+D8+cA5ZSHrsqIYSHec1KBRWVIh40iyFmb+0EY='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
         { "key": "X-Frame-Options", "value": "DENY" }
       ]
     },
