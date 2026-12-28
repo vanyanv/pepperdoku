@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/support", "destination": "/support.html" }
+    { "source": "/support", "destination": "/support.html" }{{OLD_PICTURES}}
   ],
   "headers": [
     {

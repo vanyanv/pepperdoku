@@ -8,8 +8,9 @@ import { TITLES, longest, nextTitle, titleOf } from './ranks.js';
 import { DEAR, WEEK_BEST } from './points.js';
 import * as ui from './ui.js';
 import { marks } from './album.js';
+import { postcard } from './postcard.js';
 import { join, num, owned, sure, typed, frame, wait, oops } from './signin.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, share, headOf, onShow } = ui;
+const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf, onShow } = ui;
 
 const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 const outfit = id => { const o = item(id); return o?.outfit ? o : PLAIN; }, CARD = id => { const c = item(String(id).replace('*', '')); return c?.outfit ? null : c; }, here = id => ui.cur.id === id;
@@ -152,7 +153,7 @@ VIEW.asks = () => {
   if (!signedIn()) { setTimeout(() => join(() => go('asks'), () => go('table'))); return null; } const j = people.known(), n = j?.asks.length || 0, off = people.hiddenNames();
   const act = (b, fn, t) => press(b, async () => { working = true; try { await fn(); } finally { working = false; } if (here('asks')) go('asks'); toast(t); });
   return { ink: 'paper', cls: 'sign', title: !j ? 'One moment…' : n ? `${num(n)} asking` : 'All answered', note: 'Nobody becomes a friend until you say yes.', back: () => go('table'),
-    body: `<div class="list plain">${n ? j.asks.map((name, i) => `<div class="ask" style="--c:${INK(['marigold', 'cobalt', 'pink', 'leaf'][i % 4])}">${pep('none')}<p><b>${esc(name)}</b> wants to be friends</p><div><button data-y="${esc(name)}" aria-label="Yes to ${esc(name)}">Yes</button><button data-x="${esc(name)}" aria-label="No thanks, ${esc(name)}">No thanks</button></div></div>`).join('') : `<div class="ask" style="--c:${INK('leaf')}">${pep()}<p>${j ? 'No one is waiting' : 'Fetching the list…'}</p></div>`}
+    body: `<div class="list plain">${n ? j.asks.map((name, i) => `<div class="ask" style="--c:${INK(['marigold', 'cobalt', 'pink', 'leaf'][i % 4])}">${pep(wears({ wear: j.wears.get(name) })).replaceAll('<img ', i > 2 ? '<img loading="lazy" decoding="async" ' : '<img ')}<p><b>${esc(name)}</b> wants to be friends</p><div><button data-y="${esc(name)}" aria-label="Yes to ${esc(name)}">Yes</button><button data-x="${esc(name)}" aria-label="No thanks, ${esc(name)}">No thanks</button></div></div>`).join('') : `<div class="ask" style="--c:${INK('leaf')}">${pep()}<p>${j ? 'No one is waiting' : 'Fetching the list…'}</p></div>`}
       <button class="line" role="switch" aria-checked="${!!j?.shy}" data-shy ${j ? '' : 'aria-disabled="true"'}><span>Only people with my link can ask</span><span class="sw"></span></button>${(j?.sent || []).map(name => `<div class="line"><span>${esc(name)}</span><small>Waiting for an answer</small></div>`).join('')}${off.length ? `<button class="line" data-off><span>Hidden players</span><small>${num(off.length)}</small></button>` : ''}</div>`,
     acts: [['Add a friend', invite, 'go']],
     wire: s => {
@@ -166,10 +167,14 @@ let pulled = 0;
 /* ---------- adding a friend ---------- */
 export function invite() {
   if (!signedIn()) return join(() => { go('table'); invite(); }, () => go('table')); if (!people.known()?.link) people.pals().catch(() => { });
-  sheet(`<h2 class="ask2">Add a friend</h2><p>Send your link. They ask, you say yes, and then you see each other’s scores.</p>${row('new', 'New link', 'The old one stops working')}${row('name', 'Ask by nickname')}${row('send', 'Send my link', '', 'go')}`, {
-    send: b => { const link = people.known()?.link, text = l => `Be my friend on PepperDoku, the puzzle where you find Pepper the napping cat! ${l}`; if (link) return share(text(link)); press(b, async () => { const j = await people.pals(); if (!j?.link) throw Object.assign(new Error('Your link isn’t here yet. Try again in a moment.'), { told: true }); await share(text(j.link)); }); },
+  const card = postcard({ ink: 'cobalt', big: 'Meow!', title: E.S.me.name, by: 'wants to play PepperDoku with you' });
+  /** Some apps keep the picture and lose the words, and the link is what matters, so it is copied as well. */
+  const post = async link => { let kept = false; if (card.goes) try { navigator.clipboard?.writeText(link).then(() => { kept = true; }, () => { }); } catch { } await card.send(`Be my friend on PepperDoku, the puzzle where you find Pepper the napping cat! ${link}`); if (kept) toast('Your link is copied too, in case only the picture arrives.', 4500); };
+  const p = sheet(`<h2 class="ask2">Add a friend</h2><p>Send your link. They ask, you say yes, and then you see each other’s scores.</p>${row('new', 'New link', 'The old one stops working')}${row('name', 'Ask by nickname')}${row('send', 'Send my link', '', 'go')}`, {
+    send: b => { const link = people.known()?.link; if (link) return post(link); press(b, async () => { const j = await people.pals(); if (!j?.link) throw Object.assign(new Error('Your link isn’t here yet. Try again in a moment.'), { told: true }); await post(j.link); }); },
     name: () => { closeSheet(); go('seek'); },
     new: b => { if (b.dataset.sure) return press(b, async () => { await people.newLink(); closeSheet(); toast('You have a new link. The old one no longer works.', 4000); }); b.dataset.sure = 1; b.classList.add('sure'); b.firstElementChild.textContent = 'Yes, change it'; } });
+  card.ahead(p.querySelector('[data-a=send]'));
 }
 VIEW.seek = () => {
   const send = () => { const s = $('#seek'), i = s.querySelector('input'), n = i.value.trim(); if (!n) return oops(s, 'Type their nickname first.', i); wait(s, 'One moment…', async () => { const j = await people.ask(n); if (here('seek')) go('table'); met(j); }, i); };
@@ -182,7 +187,8 @@ export async function arrive() {
   let j; try { j = await people.invited(); } catch (e) { toast(people.why(e), 5000); return false; } if (!j) return false;
   if (j.me) { toast('That’s your own link. Send it to a friend.', 4500); return false; } if (j.friends) { toast(`You and ${j.name} are friends already.`, 4000); return false; }
   const ask = async () => { closeSheet(); home(5); try { met(await people.accept()); } catch (e) { fail(e); } }, ready = signedIn(); ask.quiet = () => people.accept().then(met, fail); feel('success', 1);
-  sheet(`<h2 class="ask2">Be friends with ${esc(j.name)}?</h2><p>Pepper asks ${esc(j.name)} first. After a yes, you two share a table and see how the other one is doing.</p>${row('n', 'No thanks')}${row('y', ready ? 'Ask to be friends' : 'Sign up and ask', '', 'go')}`, { n: () => { people.decline(); closeSheet(); }, y: () => ready ? ask() : join(ask, () => home()) }, { shut: () => people.decline() }); return true;
+  sheet(`<h2 class="ask2">Be friends with ${esc(j.name)}?</h2><p>Pepper asks ${esc(j.name)} first. After a yes, you two share a table and see how the other one is doing.</p>${row('n', 'No thanks')}${row('y', ready ? 'Ask to be friends' : 'Sign up and ask', '', 'go')}`, { n: () => { people.decline(); closeSheet(); }, y: () => ready ? ask() : join(ask, () => home()) }, { ink: 'cobalt', shut: () => people.decline() });
+  $('#sheet .out').innerHTML = `<div class="duo">${pep(wears(j))}</div>`; return true;
 }
 
 /* ---------- looking after the leaderboard ---------- */

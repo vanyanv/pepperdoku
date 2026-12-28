@@ -25,7 +25,7 @@ E.on('toast', t => toast(t.text ?? t, t.ms)); let making = false;
 E.on('busy', on => { if (on) { making = true; toast('One moment…', 0); } else if (making) { making = false; toast(''); } });
 E.on('adopt', () => { sound(); ui.text(); home(0); }); // the save was replaced: another tab, another player, or a fresh start
 E.on('saved', () => native.saved()); E.on('saved', () => { full = false; });
-E.on('invite', () => arrive()); E.on('set', k => { if (k === 'sound' || k === 'music') sound(); });
+E.on('invite', () => arrive()); E.on('chosen', () => { ui.text(); ui.refit(); }); E.on('set', k => { if (k === 'sound' || k === 'music') sound(); });
 let full = false; const kept = () => { if (E.saveNow() !== false || full) return; full = true; toast('This browser isn’t saving your game. Check that it has room left, and that it isn’t in private mode.', 7000); };
 
 /* ---------- back: the phone's gesture, the browser's button ---------- */

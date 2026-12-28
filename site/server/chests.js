@@ -2,7 +2,7 @@
 // seeds for the chests it is at and a few more, so chests open without a connection too, but nobody can pick a lucky one.
 import { randomBytes } from 'node:crypto';
 import { BATCH, CARDS, SEED, bookOf, chestsIn, earned, favourite, stepsOf } from '../../game/cards.js';
-import { PACKS, collection, earnedIn, freePacks, packSteps, packsIn, tidyJar } from '../../game/packs.js';
+import { LONGEST, PACKS, collection, earnedIn, freePacks, packSteps, packsIn, tidyJar } from '../../game/packs.js';
 import { item } from '../../game/data.js';
 import { DAY, hash } from './shared.js';
 
@@ -23,7 +23,9 @@ export const TAKEOVER = '2027-01-10';
 export const SEALED = '2027-01-20';
 /** So many days of a guest's jar count when they sign up. */
 const GUEST = 90;
-const seedOf = (luck, k) => hash(`chest:${luck}:${k}`).slice(0, 16), packSeed = (p, k) => hash(`pack:${p.kept == null || k < p.kept ? p.luck : `${p.luck}:${p.pid}`}:${k}`).slice(0, 16), clean = (seed, log, most) => typeof seed === 'string' && SEED.test(seed) && typeof log === 'string' && log.length <= 60000 ? stepsOf(log).slice(0, most).join('') : '';
+/** What a batch of ten packs is made from. */
+export const packSeed = (p, k) => hash(`pack:${p.kept == null || k < p.kept ? p.luck : `${p.luck}:${p.pid}`}:${k}`).slice(0, 16);
+const seedOf = (luck, k) => hash(`chest:${luck}:${k}`).slice(0, 16), clean = (seed, log, most) => typeof seed === 'string' && SEED.test(seed) && typeof log === 'string' && log.length <= 60000 ? stepsOf(log).slice(0, most).join('') : '';
 const festive = s => s === 'x' || s[0] === 'm' && CARDS[parseInt(s.slice(1), 36)]?.ed === 'x', snowy = s => s.length === 1 && !!PACKS[s.toLowerCase().charCodeAt(0) - 97]?.season;
 const upTo = (steps, is) => { for (let i = steps.length; i > 0; i--) if (is(steps[i - 1])) return i; return 0; }; // the place of the last one, counted from 1
 
@@ -32,7 +34,7 @@ const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 /** list: everything the five-card packs hold, see game/packs.js. */
 export function chests({ sql, now, list = [] }) {
   const dayAt = t => new Date(t).toISOString().slice(0, 10), day = () => dayAt(now());
-  const text = v => typeof v === 'string' && v.length <= 60000 ? v : '', season = () => { const d = day().slice(5); return d >= '12-01' || d < SEALED.slice(5); };
+  const text = v => typeof v === 'string' && v.length <= LONGEST ? v : '', season = () => { const d = day().slice(5); return d >= '12-01' || d < SEALED.slice(5); };
   /** Notes that a player has opened something, and how far each log had come when it last held something from Christmas, as long as that may still arrive. A log can be made up, so it is never noted as longer than the player can have paid for. most: how many steps of the pack log were found to be possible. */
   async function seen(pid, chestLog, packLog, most = Infinity) {
     const c = text(chestLog), p = text(packLog), steps = c && day() < SEALED ? upTo(stepsOf(c), festive) : 0, snow = p && season() ? upTo(packSteps(p).slice(0, most), snowy) : 0; if (!c && !p) return;

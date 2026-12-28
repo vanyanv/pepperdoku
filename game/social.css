@@ -172,7 +172,8 @@ button.acchead{display:block;width:100%}
 .split .a .rec{left:0;top:calc(var(--st) + 64px)}.split .b .rec{right:0;bottom:70px}
 .on .split>.num{left:calc(50% - 19cqw);width:38cqw;top:calc(50% - 10cqh);height:20cqh}
 .split .pt{position:absolute;z-index:3;width:min(32cqw,18cqh);height:18cqh}.split .pt.me{right:5cqw;bottom:calc(110px + 2cqh)}.split .pt.they{left:5cqw;top:calc(var(--st) + 112px)}
-#sheet .duo{position:absolute;inset:0}#sheet .duo .pep{--w:130cqw;left:calc(50cqw - var(--w)*.484);bottom:calc(100cqh - 62cqw - var(--w)*.774)}
+#sheet .duo{position:absolute;inset:0}#sheet .duo .pep img{left:0;top:0;width:100%}#sheet .duo .pep{--w:130cqw;left:calc(50cqw - var(--w)*.484);bottom:calc(100cqh - 62cqw - var(--w)*.774)}
+@media (max-height:540px) and (min-aspect-ratio:1/1){#sheet .duo .pep{--w:min(66cqw,136cqh);left:calc(22.5cqw - var(--w)*.484);bottom:calc(42cqh - var(--w)*.774)}} /* beside the sheet, not behind it */
 @media (max-height:540px) and (min-aspect-ratio:1/1){
 .split .a .rec{top:calc(var(--st) + 54px)}.split .b .rec{bottom:auto;top:calc(var(--st) + 54px)}
 .split .pt{height:24cqh;width:16cqw}#app .split .pt.they{left:calc(var(--sl) + 12px);right:auto;top:auto;bottom:14px}#app .split .pt.me{left:auto;right:12px;bottom:14px}}
