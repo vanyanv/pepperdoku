@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## Next
+- Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
+- From a card back to the album, the card shrinks into its own place.
+- The five cards of a pack glide into their places. The time at the end of a board rolls up digit by digit, and petting Pepper, slips, hints and the arrow of the tour glide, too.
+- The opening of a pack draws less finely where a fast screen would otherwise stutter.
+- The speed test judges each action by itself, no longer together with the page before it.
+
 ## 2.9.0 (2026-12-27)
 - Levels 201 to 15,200 are new. They come in waves of ten: up to a hard one, a rest, up to a harder one, a rest. The waves rise slowly, from 1.3 times the work of an ordinary 8 by 8 at level 201 to 1.8 at 2,000 and 2 at 5,000, and stay there. Before, they hardly changed up to level 1,700, and the last ones were close to guessing.
 - Small boards are back after level 200, and a gentle 11 by 11 comes along about every twenty levels. Only hard levels and the biggest boards need a "what if" step.
