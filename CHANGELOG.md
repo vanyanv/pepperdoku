@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.23.2 (not released yet)
+## 2.23.2 (2026-12-28)
 - Every mode explains its own rules. "How to play" in Rush spoke of three lives, and a wrong guess that ended a Rush or a Hardcore run recommended a hint, which those modes don't have. Lives, help, prices and these words now come from one table, `game/rules.js`, and the engine plays by the same table.
 - The Daily shows the time that counts. Two minutes for a hint or a wrong guess and four for Find Pepper were only added on the leaderboard. Now they are on the clock the moment they are spent, and on the poster, in the calendar, in the records and in what is shared. Days from before count their hints and finds, too. What help costs is as it was, and playing a day again is free.
 - No quick tap is lost any more: Start on a page that is still sliding in, "Keep going" right after a tap that brought it up, and "Do it" right after Hint. A double tap still counts as one, and a poster that comes by itself still ignores the first fifth of a second, because that tap was meant for the board.
