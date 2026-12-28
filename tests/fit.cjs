@@ -16,7 +16,7 @@ const PROTO_ROUTES = 'level,daily,rush,cards,outfits,friends,menu,how,board,big,
 // In the page, with { E, ui, cards, people } at hand. Each may be a promise.
 const GAME_ROUTES = {
   ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`home${i}`, `ui.home(${i})`])),
-  play: 'E.play(0)', big: 'E.play(4321)', quilt: 'E.play(4549)', daily: 'E.playDaily()', rush: 'E.rush()', hint: 'E.play(150).then(() => E.hint())', pause: 'E.play(150).then(() => document.querySelector("#pause").click())',
+  play: 'E.play(0)', big: '(E.S.lvl = 4321, E.play(4321))', quilt: '(E.S.lvl = 4549, E.play(4549))', daily: 'E.playDaily()', rush: 'E.rush()', hint: 'E.play(150).then(() => E.hint())', pause: 'E.play(150).then(() => document.querySelector("#pause").click())',
   win: 'E.play(0).then(async () => { const s = await solution(); for (let y = 0; y < s.length; y++) E.guess(y * s.length + +s[y]); await wait(2600); })',
   lose: 'E.play(1).then(async () => { const s = await solution(), n = s.length; for (let y = 0, k = 0; y < n && k < 3; y++) { E.guess(y * n + (+s[y] + 1) % n); k++; await wait(750); } await wait(1500); })',
   menu: 'ui.home(0); document.querySelector("#more").click()',
