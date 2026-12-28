@@ -8,6 +8,15 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
 - The name above a 10 by 10 board or bigger is no longer cut off on a phone.
 
+## 2.14.0 (2026-12-28)
+- A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
+- A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.
+- Somebody who isn't your friend gets a short page: nickname, outfit, title, levels solved and three favorite cards. Until now everybody saw as much as friends do.
+- New: "Who sees what", with a switch so only friends can open your page, and a look at it the way others get it. The privacy page says the same.
+- A picture of her to share or save, with your title and numbers, and your nickname only if you want.
+- New players see what will fill the page, not a row of zeros. On a computer Pepper stays beside the tabs.
+- For the release: run the last line of schema.sql (players.closed) before the new server goes live.
+
 ## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
 - Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.

@@ -210,7 +210,7 @@ function createPeople() {
   /** Levels the server hasn't counted yet, and the points they will bring. */
   const waiting = () => { const W = Object.entries(S().wins); return { levels: W.length, points: W.reduce((s, [i, w]) => s + worthOf(i, w), 0) }; };
   /** Another player's page: { name, how, rank, points, levels, naps, rush, streak, own, shiny, fav }. */
-  const book = name => talk(`${API}?book=${encodeURIComponent(name)}`);
+  const book = (name, as = '') => talk(`${API}?book=${encodeURIComponent(name)}${as && `&as=${as}`}`); // as: your own page the way a 'friend' or 'anybody' gets it
 
   /* ---------- a player who shouldn't be up there ---------- */
   const report = twice('report', async (name, what) => { await board({ do: 'report', who: name, what: what === 'name' ? 'name' : 'other' }); }); // to whoever looks after the leaderboard
@@ -262,7 +262,7 @@ function createPeople() {
     api: !!API, duels: !!meta('pd-duel'), /* 1v1 is there: not in builds made with DUEL=0 */ race: (what, body) => board({ do: what, ...body }), on, young, me, why, show: unhide,
     entry, prepare, age, recall, sendCode, wait, enterCode, setName, signOut, signOutOthers, erase,
     standings, waiting, book, report: (name, what) => report(name, what), trouble, hide, hiddenNames: () => [...S().blocked],
-    pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
+    pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy, setClosed: pals.setClosed, races: null, /* the friends with their 1v1 scores, from duel.js */
     linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
     /** For an account that may try every outfit: all of them, or only the ones that were found. */
     lend(yes) { S().acct.plain = !yes; saveNow(); show(); E.emit('cards'); },

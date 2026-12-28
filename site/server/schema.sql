@@ -110,3 +110,5 @@ insert into weeks (monday, pid, points, levels) select first, pid, sum(points), 
 create index if not exists players_listed on players (points desc) where name is not null and odd is null;
 commit;
 -- board_app may do anything with a new table until it is taken away: revoke all on weeks from board_app; grant select on weeks to board_app;
+-- closed: only friends can open this player's page.
+alter table players add column if not exists closed boolean not null default false;
