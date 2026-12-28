@@ -108,7 +108,9 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   async function ranking(day, span, pid, ring = null) {
     if (span === 'all') return listed(await tops.best({ pid, ring }));
     const d = dayNo(day); if (!Number.isFinite(d) || Math.abs(d - now() / DAY) > 4000) throw new Refuse('bad day');
-    if (span === 'best') return listed(await tops.best({ pid, monday: tops.monday(d), ring })); const tell = (rows, of) => { const me = rows.find(r => r.me); return { rows: rows.filter(r => r.name).map(({ rank, pid, name, days, total, helps, me }) => ({ rank, pid, name, days, total, helps, me })), me: me ? { rank: me.rank, total: me.total, named: !!me.name, ...(me.held && { held: true }) } : null, of }; };
+    if (span === 'best') { // weeks start on Monday at midnight UTC. Whoever asks for today means the week that is on now, also where it is still Sunday or already Monday
+      const today = Math.floor(now() / DAY), monday = tops.monday(Math.abs(d - today) <= 1 ? today : d); return { ...await listed(await tops.best({ pid, monday, ring })), ends: (dayNo(monday) + 7) * DAY }; }
+    const tell = (rows, of) => { const me = rows.find(r => r.me); return { rows: rows.filter(r => r.name).map(({ rank, pid, name, days, total, helps, me }) => ({ rank, pid, name, days, total, helps, me })), me: me ? { rank: me.rank, total: me.total, named: !!me.name, ...(me.held && { held: true }) } : null, of }; };
     if (span === 'day' && !ring) { const l = await tops.day({ pid, day }); return tell(l.rows.map(({ slips, ...r }) => ({ ...r, days: 1, helps: Math.round(slips / 20000) })), l.of); }
     const from = span !== 'day' ? tops.monday(d) : day, to = span !== 'day' ? dayKey(dayNo(from) + 6) : day, rows = await sql`
       with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, round(sum(case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end) / 20000)::int as helps, max(s.at) as at, bool_or(s.odd is not null or p.odd = 'hidden') as held
