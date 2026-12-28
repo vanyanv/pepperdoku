@@ -35,8 +35,8 @@
 
 #guard .pep{--w:min(205cqw,var(--free)*1.2)}
 #guard .deal{top:calc(var(--st) + 20cqh);--cw:min(84cqw,calc((80cqh - var(--slab) - var(--st) - 76px)*.72))}
-@container (max-width:350px){.scr:is(.sign,.player)>.slab b{font-size:42px}}
-@container (max-width:310px){.scr:is(.sign,.player)>.slab b{font-size:36px}}
+@container (max-width:350px){.scr:is(.sign,.player,.pf)>.slab b{font-size:42px}}
+@container (max-width:310px){.scr:is(.sign,.player,.pf)>.slab b{font-size:36px}}
 
 /* Very large text: the part you use goes before the picture and the small print */
 #account .line{flex-wrap:wrap}#account .line>span:first-child{flex:none;max-width:100%}#account .line small{min-width:0;max-width:100%;overflow-wrap:anywhere}
