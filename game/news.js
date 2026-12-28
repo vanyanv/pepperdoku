@@ -16,6 +16,7 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.23.1', items: [{ when: () => people.api, name: 'Leaderboard, one tap', text: 'It has its own button now, on the Friends page.', go: () => play(5) }] },
   { v: '2.22.0', items: [
     { name: 'Night mode', text: 'If your phone is dark, so is the game, and I get a moon. Settings can turn it on or off.', go: () => go('settings', undefined, 0) },
   ] },

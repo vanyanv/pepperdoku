@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.23.1 (2026-12-28)
+- The Friends poster has two buttons, "Leaderboard" and "1v1", so the leaderboard is always one tap from home. Until now the poster opened 1v1 instead while a friend was awake or had left a race. The poster itself still opens what its note talks about. Children only see "Leaderboard".
+- In 1v1, the button "Add a friend" opened the leaderboard. It is called "Leaderboard" now, and "Add a friend" is under More and really asks a friend. Somebody without friends has it the other way round.
+
 ## 2.22.0 (2026-12-28)
 - Night mode, on every screen. A phone or computer set to dark shows it by itself, from the first moment. Settings has "Off", "On" and "Like my phone", and Pause has a switch. In Settings, night mode, board styles, bigger text and less motion have a tab of their own, "Look". Each device keeps its own choice.
 - The colors of every page go dark, and Pepper sits in front of a round moon in that color, so a black cat still shows at night.

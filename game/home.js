@@ -53,6 +53,7 @@ const POSTERS = [
     duo: [['Her outfits', () => go('wardrobe'), 'go'], ['Find more', () => go('packs')]],
     note: () => { const { have, all } = outfits(); return !have ? `All ${all} still hide in packs.` : have < all ? `${have} of ${all} are hers. The rest hide in packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
   { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span>', word: () => 'Friends',
+    duo: [['Leaderboard', () => people.api ? go('table') : toast('That needs a connection.'), 'go'], ['1v1', () => go('rivals'), '', () => people.duels && !people.young()]], // the poster itself opens what its note talks about, so each of the two has a button that never changes
     big: () => { const m = people.on() && people.me(); if (m && people.run && !told()) return people.run.big; return !m ? people.duels ? '1v1' : 'Race' : m.pals > 0 ? race?.at ? nth(race.at) : m.pals : 'Hi'; },
     note: () => { if (told()) return 'Last week is over. Tap to see how you did.'; if (people.run && people.on()) return people.run.note; if (people.awake && people.on()) return `${people.awake} is awake. Race them on the same board.`; if (people.duels && !people.api) return 'Race on the same board, best of three.'; if (!people.on()) return people.young() ? 'Friends come later. Everything else is yours.' : people.api ? 'Sign up to race your friends.' : 'You need a connection for this one.';
       const m = people.me(); if (m.asks) return `${some(m.asks, 'player')} ${m.asks === 1 ? 'wants' : 'want'} to be friends.`; if (m.pals < 1) return 'Send your link and race each other every week.';
@@ -64,6 +65,8 @@ const index = $('#index');
 pager.innerHTML = POSTERS.map(p => { const all = `<span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span>`, top = `class="poster ${p.duo ? 'duos ' : ''}p-${p.id}" style="--ink:${INK(p.ink)}"`; return p.ways ? `<div ${top}><div class="hit">${all}</div><div class="bands">${p.ways.map(w => `<button class="bd ${w.id}" style="--c:${INK(w.ink)}">${w.art}<b>${w.name}</b><small></small></button>`).join('')}</div></div>` : p.duo ? `<div ${top}><button class="hit">${all}</button><div class="twin">${p.duo.map(([t, , c = '']) => `<button class="${c}">${t}</button>`).join('')}</div></div>` : `<button ${top}>${all}</button>`; }).join('');
 index.innerHTML = POSTERS.map(p => `<button style="--c:${INK(p.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICON[p.id]}</svg><span>${p.tab}</span><i></i></button>`).join('');
 const TWIN = '.twin button,.bd', pEls = [...pager.children], hits = pEls.map(e => e.querySelector('.hit') || e), tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), slab: e.querySelector('.slab') }));
+/** The buttons that aren't there for everybody, each with its question. */
+const pairs = POSTERS.flatMap((p, i) => (p.duo || []).map((d, k) => [pEls[i].querySelectorAll('.twin button')[k], d[3]])).filter(d => d[1]);
 let at = 0;
 const MODES = POSTERS.findIndex(p => p.ways), bands = [...pEls[MODES].querySelectorAll('.bd')];
 /** Each band says what the mode is, or how the player is doing there. */
@@ -81,7 +84,7 @@ const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return tru
 /** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(force) {
   let any = force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; if (!p.ways) hits[i].setAttribute('aria-label', `${p.id === 'level' ? '' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
-  waits(); mineNow(); bandsNow(); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+  waits(); mineNow(); bandsNow(); pairs.forEach(([b, on]) => { b.hidden = !on(); }); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
 }
 /* A dot on a tab: something waits there. For packs only until the player has been to look, because some like to save their treats up. */
 let looked = 0; const packs = () => cards.free + (cards.treats / PACK | 0); onShow(id => { if (id === 'packs') looked = packs(); });

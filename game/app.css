@@ -222,6 +222,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .poster.duos .in{--slab:var(--low)}
 .twin{position:absolute;left:0;right:0;bottom:var(--slab);height:var(--duo);display:flex;background:var(--k);border-top:var(--line) solid var(--k);z-index:2}
 .twin button{flex:1;min-width:0;background:var(--k);color:var(--paper);font-weight:900;font-size:min(calc(20px*var(--tx)),26px,6cqw);font-stretch:80%;text-align:center;white-space:nowrap;border-bottom:2px solid #6b6667}
+.p-friends .twin button{min-width:max-content;padding:0 8px}
 .twin .go{background:var(--paper);color:var(--k);border-bottom-color:var(--k)}.twin button:is(:active,.down){background:var(--marigold);color:var(--k)}
 #home .hit:is(:active,.down) .slab{background:var(--paper);color:var(--k)}
 .heads{position:absolute;left:10px;bottom:calc(var(--slab) + 10px);display:flex;flex-direction:column-reverse;gap:5px;z-index:1}
