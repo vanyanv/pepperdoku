@@ -4,7 +4,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 
 ## 2.11.0 (2026-12-27)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
-- Ready, asking and the countdown are one page.
+- Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
 - "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
 - The Friends poster leads straight there while a friend is awake.
 

@@ -145,6 +145,7 @@ function tick() {
   if (left <= 0) { if (x.stage !== 'race' && x.v.r) start(); return; }
   const s = Math.ceil(left / 1000); if (left <= 3000 && x.stage === 'round') versus();
   if (x.stage === 'round') { const b = $('#round .acts .go'), t = `Round ${x.round} in ${s}`; if (b && b.textContent !== t) b.textContent = t; }
+  if (x.stage === 'versus' && x.v.r && x.laid !== x.round && left > 400 && left % 1000 > 350 && left % 1000 < 750) { const { round } = x; x.laid = round; duel.lay({ n: x.v.n, r: x.v.r }, round, () => X === x && x.round === round && x.stage === 'versus'); } // between two numbers
   if (x.stage === 'versus' && s <= 3 && counted !== s) { counted = s; const e = $('#versus .num'); if (!e) return; e.style.visibility = 'visible'; ui.fit(e, s); ui.feel('light'); audio.play('tap', { step: 12 - 3 * s }); if (!calm.matches) e.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(.94)' }, { transform: 'none' }], { duration: 200, easing: 'steps(4)' }); }
 }
 function start() {
