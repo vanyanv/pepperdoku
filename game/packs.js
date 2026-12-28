@@ -6,7 +6,8 @@
 // what somebody found is worked out again from a seed and a log, so any other change would swap the cards players already own.
 //
 // The log has one step after another. "a" opens the first pack in PACKS for treats, "A" opens the same one with a free pack,
-// "+" and two characters makes a card from treats, "*" and two characters takes something for stars.
+// "+" and two characters makes a card from treats, "*" and two characters takes something for stars, "=" and two characters is
+// something that was given. Only the server writes that one.
 import { FIRST, dice, seedFor } from './cards.js';
 
 export const KIND = ['Regular', 'Rare', 'Super rare', 'Full art', 'Legendary', 'Gold', 'Baby', '', 'Ultra rare', 'Mega rare',
@@ -71,7 +72,7 @@ function share(list, k) {
   const P = PACKS[k], shelf = shelves(list)[k], has = SHARE.map((w, i) => shelf[10 + i].length ? w : 0), all = has.reduce((a, b) => a + b, 0);
   return P.slots.map(slot => { const o = KIND.map((_, r) => shelf[r].length ? slot[r] || 0 : 0); if (all) has.forEach((w, i) => { o[10 + i] = (slot.outfit || 0) * w / all; }); o[P.low] = 0; o[P.low] = 1 - o.reduce((a, b) => a + b, 0); return o; });
 }
-const empty = (had = []) => ({ own: Object.fromEntries([...had].map(id => [id, 1])), spent: 0, back: 0, stars: 0, free: 0, packs: 0, steps: 0, dry: PACKS.map(() => 0) });
+export const empty = (had = []) => ({ own: Object.fromEntries([...had].map(id => [id, 1])), spent: 0, back: 0, stars: 0, free: 0, packs: 0, steps: 0, dry: PACKS.map(() => 0) });
 /** What the next pack holds: five things, the most special last. Only regulars may come twice while others of their kind are missing. */
 function deal(list, b, seed, k) {
   const P = PACKS[k], shelf = shelves(list)[k], roll = dice(`${seed}:pack:${b.packs}`), mine = new Set();
@@ -80,12 +81,14 @@ function deal(list, b, seed, k) {
   if (P.by && b.dry[k] + 1 >= P.by && !got.some(g => g.r === 4)) got.reduce((a, g) => REPEAT[g.r] < REPEAT[a.r] ? g : a).r = 4; // in place of the plainest one
   return got.map(({ r, at }) => { const all = shelf[r], fresh = r ? all.filter(t => !b.own[t.id] && !mine.has(t.id)) : all, from = fresh.length ? fresh : all, t = from[Math.floor(at * from.length)]; mine.add(t.id); return t; }).sort((x, y) => REPEAT[x.kind] - REPEAT[y.kind]);
 }
-const STEP = /[+*][0-9a-z]{2}|[A-Za-z]/g;
-export const packSteps = log => typeof log === 'string' && log.length <= 60000 ? log.match(STEP) || [] : [];
+const STEP = /[+*=][0-9a-z]{2}|[A-Za-z]/g;
+/** No log is longer: some 45 packs a day for thirty years. */
+export const LONGEST = 500000;
+export const packSteps = log => typeof log === 'string' && log.length <= LONGEST ? log.match(STEP) || [] : [];
 export const packsIn = log => packSteps(log).filter(s => s.length === 1).length;
 export const openStep = (id, free) => { const c = String.fromCharCode(97 + PACKS.findIndex(p => p.id === id)); return free ? c.toUpperCase() : c; };
 const place = (list, t) => list.indexOf(t).toString(36).padStart(2, '0');
-export const makingStep = (list, t) => '+' + place(list, t), starStep = (list, t) => '*' + place(list, t);
+export const makingStep = (list, t) => '+' + place(list, t), starStep = (list, t) => '*' + place(list, t), giftStep = (list, t) => '=' + place(list, t);
 
 /**
  * Takes one step on top of a collection, in place, and tells what came of it, or null when it can't be.
@@ -93,6 +96,7 @@ export const makingStep = (list, t) => '+' + place(list, t), starStep = (list, t
  */
 export function step(b, C, s, blank) {
   const jar = C.most - b.spent + b.back;
+  if (s[0] === '=') { const t = C.list[parseInt(s.slice(1), 36)]; if (!t) return null; const fresh = !b.own[t.id]; b.own[t.id] = (b.own[t.id] || 0) + 1; b.steps++; return { given: t, fresh }; }
   if (s.length === 3) {
     const t = C.list[parseInt(s.slice(1), 36)], price = t && (s[0] === '+' ? MAKING : STARS)[t.kind]; if (!price || b.own[t.id] || (s[0] === '+' ? jar : b.stars) < price) return null;
     if (s[0] === '+') b.spent += price; else b.stars -= price; b.own[t.id] = 1; b.steps++; return { made: t };

@@ -2,9 +2,16 @@
 import { newSeed } from '../game/cards.js';
 import { KIND, MAKING, PACKS, REPEAT, STARS, collection, earnedIn, freePacks, inSeason, joinJars, makingStep, newJar, odds, openStep, packSteps, packsIn, pay, starStep, step, tidyJar } from '../game/packs.js';
 import { madeUp } from './packs-list.mjs';
+import { LIST } from '../game/data.js';
+import { createHash } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); }, J = JSON.stringify, near = (a, b, by) => Math.abs(a - b) <= b * by;
 const list = madeUp(), S = '0123456789abcdef', day = n => new Date(Date.UTC(2027, 1, n)).toISOString().slice(0, 10), of = (k, p) => list.find(t => t.kind === k && (p === undefined || t.pack === p));
 ok('200 things to find: 172 cards and 28 outfits', list.length === 200 && list.filter(t => t.kind > 9).length === 28);
+
+// What players own is worked out from places in this list, so nothing that is out may ever move, change its kind or go. New things only go at the end:
+// then add a line here with the new length. If the check fails, put the list back. Don't change the number.
+for (const [n, is] of [[200, '0fe7f8c53cf890c5']]) ok(`the first ${n} things in the real list are where they were`, createHash('sha256').update(LIST.slice(0, n).map(t => [t.id, t.pack, t.kind].join()).join(';')).digest('hex').slice(0, 16) === is);
+ok('a log has room for 1,296 places, two characters each: before the list gets longer, the steps need a third', LIST.length <= 1296 && new Set(LIST.map(t => t.id)).size === LIST.length);
 
 // treats
 { const j = newJar(); ok('the daily pays one pack', pay(j, day(1), 'daily') === 15); ok('and only once a day', pay(j, day(1), 'daily') === 0);
@@ -39,7 +46,7 @@ ok('200 things to find: 172 cards and 28 outfits', list.length === 200 && list.f
 // If this fails, packs that are already open would change. Find another way.
 ok('the first cards never change', Object.keys(collection({ list, seed: S, log: 'ae' }).own).join() === 'p0k0n9,p0k0n7,p0k0n5,p0k0n1,p0k1n1,p4k2n3,p4k2n2,p4k2n0,p4k2n1', Object.keys(collection({ list, seed: S, log: 'ae' }).own));
 { const keys = ['1111111111111111', '2222222222222222'], K = { list, seed: S, from: 0, keys: keys.join(' ') }; ok('ten packs to a seed, and none without one', collection({ ...K, log: 'a'.repeat(25) }).packs === 20); ok('later seeds change nothing before them', J(collection({ ...K, log: 'a'.repeat(10) }).own) === J(collection({ ...K, keys: keys[0], log: 'a'.repeat(10) }).own)); }
-ok('damaged logs', [undefined, 7, '!!', 'z', '+zz', '*', 'a'.repeat(70000)].every(log => collection({ list, seed: S, log }).packs === 0) && packSteps('aE+0a*zz').join() === 'a,E,+0a,*zz' && packsIn('aE+0a*zz') === 2);
+ok('damaged logs', [undefined, 7, '!!', 'z', '+zz', '*', 'a'.repeat(600000)].every(log => collection({ list, seed: S, log }).packs === 0) && packSteps('aE+0a*zz').join() === 'a,E,+0a,*zz' && packsIn('aE+0a*zz') === 2);
 ok('Christmas only at Christmas', inSeason(PACKS[1], '2027-12-01') && inSeason(PACKS[1], '2028-01-06') && !inSeason(PACKS[1], '2027-01-07') && inSeason(PACKS[0], '2027-07-01'));
 ok('ten free packs until the end of January 1 in California', freePacks(Date.parse('2027-01-01T23:59:59-08:00')) === 10 && freePacks(Date.parse('2027-01-02T00:00:00-08:00')) === 0 && freePacks(NaN) === 0);
 console.log(bad ? 'FAILED ' + bad : 'packs: all passed'); process.exit(bad ? 1 : 0);

@@ -70,7 +70,7 @@ VIEW.privacy = (back = () => go('settings')) => ({ ink: 'leaf', cls: 'sign', tit
   body: `<div class="list plain">${top('I can keep a secret', cat('shy', 84, -30), 'leaf')}${[['Your email', 'Only for signing in. Never shown, never sold.'], ['Your nickname', 'Other players see it, with your scores and cards.'], ['Your birthday', 'Never kept. Only whether you’re old enough.'], ['Ads and tracking', 'None.'], ['Changed your mind?', people.on() ? 'Delete everything any time under Account.' : 'Without an account, your saved game stays on this device.']].map(([a, b]) => `<div class="line two2"><span>${a}<small>${b}</small></span></div>`).join('')}${people.api ? legal('/privacy', 'The full policy') : ''}</div>`,
   wire: s => s.querySelectorAll('a.line').forEach(outside) });
 
-VIEW.hidden = () => { const names = people.hiddenNames(); return { ink: 'paper', title: names.length ? some(names.length, 'hidden player') : 'Nobody', note: names.length ? 'You don’t see them, on this device. They aren’t told.' : 'You see every player.', back: () => go('settings'),
+VIEW.hidden = () => { const names = people.hiddenNames(); return { ink: 'paper', title: names.length ? some(names.length, 'hidden player') : 'Nobody', note: names.length ? 'You don’t see them. They aren’t told.' : 'You see every player.', back: () => go('settings'),
   body: `<div class="list plain">${top('Out of sight', cat('box', 84, -8), 'cobalt')}${names.map((n, i) => `<button class="line" data-i="${i}" aria-label="Show ${esc(n)} again"><span>${esc(n)}</span><small>Show again</small></button>`).join('')}</div>`,
   wire: s => each(s, '[data-i]', (e, i) => { feel('light', 1); people.show(names[i]); go('hidden'); toast(`${names[i]} is back.`); }) }; };
 
