@@ -38,7 +38,7 @@ function createPeople() {
   let era = 0; const mark = () => `${era} ${on()} ${S().acct.email}`; // changes whenever somebody signs in or out, also in another tab, so an answer that was on its way for the one before is not taken for the next
 
   /* ---------- telling the screens ---------- */
-  const me = () => { const A = S().acct, yes = on(); return { on: yes, name: S().me.name, email: yes ? A.email : '', points: yes ? A.points : 0, levels: yes ? A.levels : 0, rank: yes ? A.rank : 0, days: yes ? A.days : 0, best: yes ? A.best : 0, how: { ...A.how }, asks: yes ? A.asks : 0, pals: yes ? Math.max(0, A.pals) : 0, boss: yes && boss, suits: yes && A.suits, lent: yes && A.suits && !A.plain }; };
+  const me = () => { const A = S().acct, yes = on(); return { on: yes, name: S().me.name, email: yes ? A.email : '', points: yes ? A.points : 0, perfect: yes ? A.perfect : 0, levels: yes ? A.levels : 0, rank: yes ? A.rank : 0, days: yes ? A.days : 0, best: yes ? A.best : 0, how: { ...A.how }, asks: yes ? A.asks : 0, pals: yes ? Math.max(0, A.pals) : 0, boss: yes && boss, suits: yes && A.suits, lent: yes && A.suits && !A.plain }; };
   const facts = () => JSON.stringify([me(), young(), S().age.ok, S().blocked]); let shown = '';
   function show() { const now = facts(); if (now === shown) return; shown = now; E.emit('people'); } // only when there is something new, so a screen may ask again on every 'people'
 
@@ -187,7 +187,7 @@ function createPeople() {
   const changed = (wait = 1200) => { refill(); repack(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   let boss = false; // may this account look after the leaderboard? Asked anew on every visit
-  function take(j) { const A = S().acct; boss = !!j.boss; A.suits = !!j.suits; const left = g.unpark(tagOf(j.email)); if (left) { absorb(left); if (S().packs.log && !S().packs.keys && typeof left.keys === 'string') S().packs.keys = left.keys; } /* what they did here after the account had signed them out */ Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  function take(j) { const A = S().acct; boss = !!j.boss; A.suits = !!j.suits; const left = g.unpark(tagOf(j.email)); if (left) { absorb(left); if (S().packs.log && !S().packs.keys && typeof left.keys === 'string') S().packs.keys = left.keys; } /* what they did here after the account had signed them out */ Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; A.perfect = j.perfect || 0; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   function befriended(n) { const A = S().acct; if (A.pals >= 0 && n > A.pals) { if (E.G || E.R) return; toast('You have a new friend! See who under Friends.', 4500); } A.pals = n; } // somebody said yes. Never in the middle of a game, so then it waits
   async function refresh() { if (!on()) return; const my = mark(); try { await post(); await count(); if (!on() || my !== mark()) return; const j = await account({ do: 'me', rev: S().acct.rev }); if (!on() || my !== mark()) return; take(j); await sync(); saveNow(); show(); pals.tidy(); } catch { } }
   /** A browser that lost its saved game may still be signed in: only the server knows. Answers true when a player came back, with everything they had. */
@@ -198,15 +198,22 @@ function createPeople() {
   const all = () => { post(); refill(); repack(); if (on()) { count(); sync(); } };
 
   /* ---------- the leaderboards ---------- */
-  /** span: 'best' this week, 'day' today, 'all'. Answers { rows, me, of }: me is null when not on it, and me.held when Pepper is double-checking. A day's rows have total and helps, the others points and levels. off: today's time stayed on this device. */
+  /** span: 'best' this week, 'day' today, 'all', or 'last' for how last week ended among friends. Answers { rows, me, of, near, ends }: me is null when not on it, and me.held when Pepper is double-checking.
+      Rows have perfect and points. On a day they have total too, extra (what was added to it) and perfect as yes or no, and friends who haven't played have no total. rank is null for whoever has nothing yet.
+      near: whoever is right above and below you, when the list ends before your place. ends: when the week is over. off: today's time stayed on this device. */
   async function standings(span = 'best', friends = false) {
-    const none = { rows: [], me: null, of: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
+    const none = { rows: [], me: null, of: 0, near: [], ends: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
     if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count();
     if (friends && !on()) throw refuse(GONE, { status: 401 });
-    const j = await talk(`${API}?day=${day}&span=${span}${friends ? '&of=friends' : ''}`); if (my === mark()) know(j.rows.filter(r => !r.me).map(r => [r.name, r.id])); const rows = j.rows.filter(r => r.me || !S().blocked.includes(r.name));
+    const j = await talk(`${API}?day=${day}&span=${span}&v=2${friends ? '&of=friends' : ''}`); if (my === mark()) know([...j.rows, ...j.near || []].filter(r => !r.me).map(r => [r.name, r.id])); const seen = r => r.me || !S().blocked.includes(r.name), rows = j.rows.filter(seen);
     if (on() && my === mark()) { if (!j.me) refresh(); if (span === 'all' && !friends) { S().acct.rank = j.me?.rank || 0; show(); } }
-    return { rows, me: j.me || null, of: j.of || 0, off: span === 'day' && !!S().daily[day]?.off };
+    if (span === 'best' && friends && on() && my === mark()) { const m = j.me || rows.find(r => r.me); wk = { who: S().acct.email, ends: j.ends || 0, held: !!m?.held, perfect: m?.perfect || 0, points: m?.points || 0, pals: rows.filter(r => !r.me) }; }
+    return { rows, me: j.me || null, of: j.of || 0, near: (j.near || []).filter(seen), ends: j.ends || 0, off: span === 'day' && !!S().daily[day]?.off };
   }
+  let wk = null; /** Your week so far and your friends', as last heard: { perfect, points, pals, held, ends }, or null. */
+  const week = () => on() && wk && wk.who === S().acct.email && (!wk.ends || Date.now() < wk.ends) ? wk : null;
+  /** A board was finished: what the server will say in a moment, so the poster after it needn't wait. */
+  function tally(points, perfect) { const w = week(); if (!w) return null; w.points += points; if (perfect) w.perfect++; return w; }
   /** Levels the server hasn't counted yet, and the points they will bring. */
   const waiting = () => { const W = Object.entries(S().wins); return { levels: W.length, points: W.reduce((s, [i, w]) => s + worthOf(i, w), 0) }; };
   /** Another player's page: { name, how, rank, points, levels, naps, rush, streak, own, shiny, fav }. */
@@ -261,7 +268,7 @@ function createPeople() {
   return {
     api: !!API, duels: !!meta('pd-duel'), /* 1v1 is there: not in builds made with DUEL=0 */ race: (what, body) => board({ do: what, ...body }), on, young, me, why, show: unhide,
     entry, prepare, age, recall, sendCode, wait, enterCode, setName, signOut, signOutOthers, erase,
-    standings, waiting, book, report: (name, what) => report(name, what), trouble, hide, hiddenNames: () => [...S().blocked],
+    standings, week, tally, waiting, book, report: (name, what) => report(name, what), trouble, hide, hiddenNames: () => [...S().blocked],
     pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
     linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
     /** For an account that may try every outfit: all of them, or only the ones that were found. */

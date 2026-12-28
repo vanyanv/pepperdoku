@@ -20,6 +20,18 @@ export function running(today, daily, late) {
   const { days, gap, free } = walk(), more = free && !late[key(gap)] && today - gap < 8 ? walk(gap).days : 0; return { days, gap: key(gap), mend: more > days + 1 && more > 2 ? more : 0 };
 }
 
+/** 1st, 2nd, 3rd: a place in words. */
+export const nth = n => `${n.toLocaleString('en-US')}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+
+/** The order of the lists for a week and for all time: most perfect boards first, and points where those are even. */
+export const byPaws = (a, b) => b.perfect - a.perfect || b.points - a.points;
+/** Where somebody stands among these others: { at, up, down, even }. up is the one to catch, down the first one behind, even somebody on the same place. */
+export function chase(me, others) {
+  const l = others.filter(r => r.perfect || r.points).sort(byPaws), up = l.filter(r => byPaws(r, me) < 0); return { at: up.length + 1, up: up.at(-1) || null, even: l.find(r => !byPaws(r, me)) || null, down: l.find(r => byPaws(r, me) > 0) || null };
+}
+/** How far two are apart, in the thing that decides between them. */
+export const apart = (a, b) => { const d = Math.abs(a.perfect - b.perfect), n = d || Math.abs(a.points - b.points); return `${n.toLocaleString('en-US')} ${d ? 'perfect board' : 'point'}${n === 1 ? '' : 's'}`; };
+
 /** The most days in a row, from days written as 2026-12-24. */
 export function longest(days) {
   let run = 0, best = 0, last = NaN; for (const d of days.map(k => Date.parse(k) / 864e5).filter(Number.isFinite).sort((a, b) => a - b)) { run = d === last + 1 ? run + 1 : 1; last = d; best = Math.max(best, run); } return best;
