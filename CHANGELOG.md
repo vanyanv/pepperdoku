@@ -2,14 +2,20 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.13.0 (2026-12-28)
-- A new page for every player. Pepper stands on top in her outfit, with three numbers, the five titles and how far the next one is. Below it: the last two weeks in paws, your records, her shelf with cards and outfits, and your 1v1 scores with friends. The month, every record, and how you find her are one tap further.
-- A friend's page starts with the 1v1s between you two and who won the last five. Then your numbers side by side, and the cards they have and you don't.
+## 2.14.0 (2026-12-28)
+- A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
+- A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.
 - Somebody who isn't your friend gets a short page: nickname, outfit, title, levels solved and three favorite cards. Until now everybody saw as much as friends do.
 - New: "Who sees what", with a switch so only friends can open your page, and a look at it the way others get it. The privacy page says the same.
 - A picture of her to share or save, with your title and numbers, and your nickname only if you want.
-- New players see what will fill the page, not a row of zeros. On a computer the page uses the whole window.
+- New players see what will fill the page, not a row of zeros. On a computer Pepper stays beside the tabs.
 - For the release: run the last line of schema.sql (players.closed) before the new server goes live.
+
+## 2.13.0 (2026-12-28)
+- A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
+- Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
+- "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
+- The Friends poster leads straight there while a friend is awake.
 
 ## 2.12.1 (2026-12-28)
 - Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
