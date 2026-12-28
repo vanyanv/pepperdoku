@@ -10,7 +10,7 @@ import { isBig, isHard } from './hard.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.11.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.12.1'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */

@@ -2,10 +2,15 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.11.1 (2026-12-28)
+## 2.12.1 (2026-12-28)
 - Leaderboards that come at once, however many players there are. The database adds up each player's week by itself, in the new table `weeks`. What is the same for everybody is asked for once in ten seconds; the player who looks always sees their own newest points.
 - Signing in and other players' pages no longer count through all players to find a place.
 - The week's list is the week that is on now, everywhere. Until now, a level finished on Sunday evening in America was missing from it until Monday.
+
+## 2.12.0 (2026-12-28)
+- Her outfit shows in more places: on friend requests, each asker's own; on the question when a friend's link is opened; and at the top of Treats, News and Endless.
+- Sharing a win, a Rush or your friend link sends a picture along: Pepper in what she wears, with the time or the count and your nickname. It is drawn on the device once a finger is on the button, nothing is uploaded, and it never shows where she was. Where a picture can't be shared the words go alone, as before.
+- Some apps keep only the picture, so your friend link is copied as well when it is sent.
 
 ## 2.11.0 (2026-12-28)
 - With an account, the server opens the packs, makes the cards and grants the wishes, and writes down what was in them before anybody sees it. A phone only has a copy. Nothing a phone sends can take a card or an outfit away, and two phones can't get in each other's way. Opening a pack needs a connection now; without an account packs still open offline.

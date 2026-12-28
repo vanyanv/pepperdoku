@@ -12,7 +12,7 @@ import { LIST, LOOKS, item, secret } from './data.js';
 import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH } from './packs.js';
 import { alive, face, kindOf, look, opens, tight } from './album.js';
 import * as ui from './ui.js';
-const { $, FISH, INK, VIEW, app, cat, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast } = ui;
+const { $, FISH, INK, VIEW, app, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast, topper } = ui;
 
 const NAPS = () => { const n = cards.dailies || 0; return n % 7 || (n && E.S.daily[E.dayKey()] ? 7 : 0); };
 const line = (t, small, b = '') => `<div class="line two2"><span>${t}<small>${small}</small></span>${b ? `<b>${b}</b>` : ''}</div>`;
@@ -22,7 +22,7 @@ VIEW.treats = () => {
   const { treats: today, most, toGo } = cards.day, done = !!E.S.daily[E.dayKey()], t = cards.treats;
   return {
     ink: 'marigold', cls: 'sign', title: some(t, 'treat'), note: 'You play, Pepper eats. Treats are never sold.', back: () => home(3),
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>Snack time</span></span>${cat('party', 92, -44, 66)}</div>
+    body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>Snack time</span></span>${topper('party', 92, -44, 66)}</div>
       ${line('The daily nap', `${DAILY} treats, exactly one pack. ${done ? 'Done for today.' : 'Today’s is waiting.'}`, DAILY)}
       ${line(`Seven daily naps${ui.seven(NAPS())}`, `${toGo} more to go. A missed day doesn’t start it over.`, SEVENTH)}
       ${line(`Levels, endless and Rush<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`, today >= most ? 'Her bowl is full for today. Levels still count.' : `${today} of ${most} today. A hard level pays ${HARD}, a Big quilt ${BIG}. Other levels pay 1, or 2 without a slip or hint. After ${FULL} levels a day they pay 1, and only without a slip or hint.`)}
