@@ -46,6 +46,13 @@ function live() {
     const k3 = await caches_(p); ok(Object.keys(k3).length === 2 && k3['pepperdoku-pics'].length >= before, 'takes over at once when the page is new already, and keeps its pictures', `${before} to ${k3['pepperdoku-pics'].length}`);
     const twice = s.asked.filter(u => /^\/a\/.*(webp|jpg|mp4|json|woff2)$/.test(u)); ok(!twice.length, 'no picture, level or letter is downloaded twice', twice.slice(0, 4).join(', ')); await c.close();
 
+    console.log('Pictures a game asks for after an update came out'); // it was open before, so it knows only the old addresses
+    s.use(one, conf(one)); c = await fresh(); p = await tab(c); await p.goto(s.url); await active(p); await p.reload(); const now = all(two);
+    const olds = [...new Set([...all(one), ...now].filter(n => /^a\/[\w-]+-[0-9a-f]{10}\/.*\.(webp|mp4|mp3|jpg|png)$/.test(n)).map(n => n.replace(/-[0-9a-f]{10}\//, '-0123456789/')))].filter(n => now.some(m => m.replace(/-[0-9a-f]{10}\//, '-0123456789/') === n)); s.use(two, conf(two));
+    const lost = await p.evaluate(async l => { const no = []; for (const u of l) { const r = await fetch(u); if (!r.ok || !/^(image|video|audio)/.test(r.headers.get('content-type'))) no.push(u); } return no; }, olds);
+    ok(olds.length > 0 && !lost.length, 'every picture is still there under its old address', `${olds.length - lost.length} of ${olds.length}`);
+    ok(await p.evaluate(u => fetch(u, { cache: 'reload' }).then(r => r.status), pack.replace(/-\w+\//, '-0123456789/')) === 404, 'but levels never come from another version'); await c.close();
+
     console.log('Two tabs');
     s.use(one, conf(one)); c = await fresh(); p = await tab(c); await p.goto(s.url); await active(p); await p.reload(); s.use(two, conf(two));
     const q = await tab(c); await q.goto(s.url); ok(await version(q) === V.two, 'a new tab gets the new version'); await until(async () => q.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting)); await wait(800); await well(q, 'and is complete');
