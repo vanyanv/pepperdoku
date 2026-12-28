@@ -2,11 +2,23 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.21.0 (not released)
+## 2.23.0 (not released)
 - Points decide the leaderboard, with new prices that go by how hard a board is and no longer by its size. A perfect board pays 10 points on levels 1 to 20, 20 up to level 100, 40 up to 1,000 and 60 after that; hard levels pay double, Big quilts three times as much, a daily 40. One wrong guess or one hint leaves half, more leaves nothing. Everything solved before is counted the new way too. The same points share the place.
 - A gold paw stays what it was, a perfect board. How many somebody has stands under the name, and Pepper's titles still go by them.
 - The home screen says what the next level can bring.
 - Release: the last part of `site/server/schema.sql` ("New prices") on the live database first, then the site.
+
+## 2.21.0 (2026-12-28)
+- Pages instead of long scrolling, on every screen that had it. Tabs on top say what a screen is about, what is under them fits the screen, and a longer list has pages: big arrows at the bottom, or a swipe. How many fit depends on the screen, and nothing gets smaller than a finger or than 15 px. The tab and page you were on stay until you go home.
+- My cards: Mine and Missing as before. Newest and Rarest show one page, and Packs is a shelf with every pack, how many you have and how many you still have to find. A pack opens in pages. After an opening, "My cards" shows the new ones first.
+- A friend's cards have the same shelf, and tabs for the cards that are new to you and for their outfits.
+- Endless fits the screen, too: Pepper makes room for the choices.
+- Levels: 50 on a page, fewer on a small phone. The pictures are all on one screen. News shows one update at a time.
+- Settings in three tabs: Board, Sound and Help.
+- Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs, too; without friends it is only practice.
+- Not in this update: treats, stars and what is under Account.
+- When the server refuses to tell how a run ended, the page waits for its next look instead of asking again at once.
+- 1v1's list has the friends who can race right now on its first tab: those awake, those who left you a race, and how your own runs ended. The next tab has everybody asleep, to race first.
 
 ## 2.20.1 (2026-12-28)
 - 1v1: whoever has the game open counts as awake on every page, not only at home, in Friends and on a level. Before, a friend could look asleep while looking at cards or settings, and then no invite was sent.

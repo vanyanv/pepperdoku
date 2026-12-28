@@ -83,7 +83,7 @@ function stretch(t, W, size, gap, most, least) {
 }
 let extra = 0; /** Browsers on some computers round every letter up to whole pixels, so small text is wider than it should be there. How much, measured once. */
 function whole() { if (extra) return; const e = document.createElement('span'), t = 'Strawberries'; e.textContent = t; e.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:900;font-stretch:50%'; app.append(e); extra = Math.max(1, Math.min(1.25, e.getBoundingClientRect().width / 15 / widths(t)[0])); e.remove(); }
-const NAMES = '#stars .band>span:first-child,.ask b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
+const NAMES = '#stars .band>span:first-child,.rq b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
 /** Names in a narrow place: the longest word condenses until it fits, and only then gets smaller, down to 15 px. First all reads, then all writes. */
 export function names(s = cur, like) { // like: a name in a row of the table that is on the screen already, so that new rows needn't be laid out to be measured
   if (s.querySelector(NAMES)) whole();  const l = [...s.querySelectorAll(NAMES)]; if (!l.length) return; l.forEach(e => { if (e.style.fontSize || e.style.fontStretch) e.style.fontSize = e.style.fontStretch = ''; });
@@ -190,7 +190,7 @@ const backs = {}; /** Where the back gesture leads from a screen that go() doesn
 export const setBack = (id, fn) => { backs[id] = fn; };
 /** What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to. */
 export function goBack() { if (!$('#sheet').hidden) { shut(); return true; } if (cur.id === 'home') return false; const f = backs[cur.id]; if (f === null) return true; (f || (() => home()))(); return true; }
-const buttons = acts => `<div class="acts">${acts.map(([t, , c = '']) => `<button class="${c}" ${c === 'off' ? 'aria-disabled="true"' : ''} ${c === 'sel' ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>`;
+const buttons = acts => `<div class="acts">${acts.map(([t, , c = '']) => `<button class="${c}" ${/\boff\b/.test(c) ? 'aria-disabled="true"' : ''} ${c === 'sel' ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>`;
 const onActs = (s, acts) => s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); acts[i][1](b); }; });
 /** Other buttons on a screen that stays. The ones that are there are only taken away when they say something else. */
 export function swap(s, acts) { const e = s.querySelector(':scope>.acts'), is = [...e.children].map(b => b.textContent).join('|'); if (is !== acts.map(a => a[0]).join('|')) { e.outerHTML = buttons(acts); s.style.setProperty('--an', acts.length); } onActs(s, acts); }
@@ -212,6 +212,46 @@ function grow(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProp
 export const roomy = s => { if (grow(s)) refit(s); };
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+/* ---------- tabs and pages instead of a long list ---------- */
+// One row of tabs on top says what this is about, a second row (.seg) only orders it, and what is under them fits the screen. A longer list gets pages.
+const ARROW = d => `<svg viewBox="0 0 20 32" aria-hidden="true"><path d="${d < 0 ? 'M16 4L5 16l11 12' : 'M4 4l11 12L4 28'}" fill="none" stroke="currentColor" stroke-width="6"/></svg>`, edges = {}, edge = k => { if (edges[k] == null) { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(--${k})`; app.append(e); edges[k] = e.offsetHeight; e.remove(); } return edges[k]; };
+/** The room a screen has under what is on top of it, in px, without asking the page. top: how high that is. acts: whether it has buttons. */
+export function area(top = 0, acts = true) {
+  const w = app.clientWidth, h = app.clientHeight, tx = +app.style.getPropertyValue('--tx') || 1; if (land.matches) return [w - Math.max(282, Math.min(innerWidth * .4, 370)) - edge('sl'), h - edge('st') - top];
+  return [w, h - edge('st') - edge('sb') - 40 * tx - (acts ? tx > 1.15 ? 134 : 128 : 66) - top];
+}
+export const large = v => v * (+app.style.getPropertyValue('--tx') || 1);
+/** l: [name, ink, count]. The open one has the color of what is under it. */
+export const tabRow = (l, on, name) => `<div class="halves" role="tablist" aria-label="${name}">${l.map(([t, c, n], i) => `<button role="tab" aria-selected="${i === on}" tabindex="${i === on ? 0 : -1}" style="--c:${INK(c)}"><span>${t}</span>${n == null ? '' : `<b>${n.toLocaleString('en-US')}</b>`}</button>`).join('')}</div>`;
+/** A tap, or the arrow keys. */
+export function onTabs(s, show) { const l = [...s.querySelectorAll('.halves [role=tab]')]; l.forEach((b, i) => { b.onclick = () => { if (b.getAttribute('aria-selected') !== 'true') show(i); }; b.onkeydown = e => { const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: l.length - 1 }[e.key]; if (l[k]) { e.preventDefault(); l[k].focus({ preventScroll: true }); if (k !== i) show(k); } }; }); }
+/** A finger that goes sideways: f(1) for the next one, f(-1) for the one before. */
+export function sideways(e, f) {
+  let x = 0, y = 0; e.addEventListener('touchstart', v => { x = v.touches.length === 1 ? v.touches[0].clientX : NaN; y = v.touches[0].clientY; }, { passive: true });
+  e.addEventListener('touchend', v => { const t = v.changedTouches[0], a = t.clientX - x, b = t.clientY - y; if (Math.abs(a) > 50 && Math.abs(a) > 1.6 * Math.abs(b)) f(a < 0 ? 1 : -1); }, { passive: true });
+}
+/** What is new comes from the side it lies on. dir 0: from nowhere. */
+export const glide = (e, dir) => { if (e && dir && !calm.matches) e.animate([{ transform: `translateX(${28 * dir}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' }); };
+/** Another tab, order or page of the same screen. again() opens it, and the finger or the keyboard stays on the button it was on. */
+export function turnTo(again, dir = 0) {
+  feel('selection', 1); const s = cur, a = document.activeElement, i = [...s.querySelectorAll('.acts button')].indexOf(a), at = !s.contains(a) ? null : i >= 0 ? i : a.matches('[role=tab]') ? '[role=tab][aria-selected=true]' : a.matches('.seg button') ? '.seg [aria-pressed=true]' : null;
+  again(); if (cur !== s) return; glide(s.querySelector('.pg'), dir); if (at != null) (typeof at === 'number' ? s.querySelectorAll('.acts button')[at] : s.querySelector(at))?.focus({ preventScroll: true });
+}
+/** The buttons of a page that is one of several: an arrow at each side, and what else there is between them. to(page) opens another one. */
+export const arrows = (at, of, to, ...mid) => of < 2 ? mid : [[`${ARROW(-1)}<span class="vh">${at ? `Back to page ${at} of ${of}` : 'This is the first page'}</span>`, () => at && turnTo(() => to(at - 1), -1), at ? 'ar' : 'ar off'], ...mid, [`${ARROW(1)}<span class="vh">${at < of - 1 ? `On to page ${at + 2} of ${of}` : 'This is the last page'}</span>`, () => at < of - 1 && turnTo(() => to(at + 1), 1), at < of - 1 ? 'ar' : 'ar off']];
+/** The same by swiping over the page. */
+export const leaf = (s, at, of, to) => { if (of > 1) sideways(s.querySelector('.pg'), d => { if (at + d >= 0 && at + d < of) turnTo(() => to(at + d), d); }); };
+export const pageOf = (at, of) => of > 1 ? ` Page ${at + 1} of ${of}.` : '';
+/** Tabs whose panels are all in the page from the start, so a tap only shows one. l: [name, ink, what is in it]. key: whose tabs, so that coming back from a page behind a tab ends at that tab. */
+const kept = new Map(); export const openTab = (key, i) => kept.set(key, i); onShow(id => { if (id === 'home' || id === 'table') kept.clear(); });
+export const tabs = (key, l) => { l = l.filter(t => t[2]); const at = Math.min(kept.get(key) || 0, l.length - 1), id = key.split(' ')[0]; return `<div class="page tabbed" data-key="${key}"><div class="halves pf-tabs" role="tablist">${l.map(([t, c], i) => `<button role="tab" id="${id}-t${i}" aria-controls="${id}-p${i}" aria-selected="${i === at}" tabindex="${i === at ? 0 : -1}" style="--c:${INK(c)}">${t}</button>`).join('')}</div><div class="pf-cols">${l.map(([, c, b], i) => `<div class="pf-tab${i === at ? ' on' : ''}" role="tabpanel" id="${id}-p${i}" aria-labelledby="${id}-t${i}" style="--c:${INK(c)}">${b}</div>`).join('')}</div></div>`; };
+/** A tap, the arrow keys, or a finger that goes sideways. */
+export function tabbed(s, shown) {
+  const page = s.querySelector('.tabbed'); if (!page) return; const bs = [...page.querySelectorAll('[role=tab]')], ps = [...page.querySelectorAll('.pf-tab')], now = () => Math.min(kept.get(page.dataset.key) || 0, bs.length - 1);
+  const show = (i, from = now()) => { if (i === from || !bs[i]) return; kept.set(page.dataset.key, i); feel('selection', 1); bs.forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; }); ps.forEach((e, k) => e.classList.toggle('on', k === i)); page.scrollTop = 0; ps[i].querySelectorAll('.fit').forEach(e => fit(e)); /* a hidden name has no size to be fitted to */ glide(ps[i], i > from ? 1 : -1); shown?.(i); };
+  onTabs(page, i => show(i)); sideways(page, d => show(now() + d));
+}
 
 /* ---------- Pepper ---------- */
 /** Pepper in an outfit. Her eyes are in the same place in every picture. */
@@ -282,3 +322,4 @@ export const sw = (a, t, on = D.E?.S.set[a]) => `<button class="row sm" role="sw
 let rt = 0; const again = []; /** fn() after the window changed size, before the next frame. */
 export const onResize = fn => { again.push(fn); };
 addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { text(); refit(cur); roomy(cur); $('#panel').querySelectorAll('.fit').forEach(e => fit(e)); again.forEach(f => f()); }); });
+onResize(() => { for (const k in edges) delete edges[k]; });
