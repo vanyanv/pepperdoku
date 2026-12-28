@@ -341,7 +341,6 @@ function hop() { if (calm.matches) return; if (ui.moves.on) return ui.moves.hop(
 function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G === g && E.G === g && ui.cur === play) fn(); }; endT = wait(run, calm.matches ? Math.min(ms, 500) : ms); wait(() => { if (endT && G === g) addEventListener('pointerdown', skip = run, true); }, 380); }
 E.on('win', d => {
   if (!G) return; letGo(); plain(); found(); hop(); time(true); say(d.perfect ? 'Perfect paws! No slips, no hints.' : 'That’s all of them.', true); ui.feel('success'); wait(() => d.perfect ? audio.finish() : audio.play('win'), 140);
-  if (d.perfect) { stamp.textContent = 'Perfect paws'; stamp.hidden = false; if (!calm.matches) stamp.animate([{ transform: 'translate(-50%,-50%) scale(2.2) rotate(-9deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.92) rotate(-3deg)', opacity: 1, offset: .5 }, { transform: 'translate(-50%,-50%) rotate(-4deg)', opacity: 1 }], { duration: 260, delay: 260, easing: 'steps(6)', fill: 'backwards' }); }
   after(d.perfect ? 1250 : 850, () => won(d));
 });
 /** A round of a race is done. What comes next is up to both, so duel.js says it. */

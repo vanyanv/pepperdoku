@@ -127,7 +127,7 @@ function home(i) {
   if (E.G) E.quit(); dress(); $('#home').hidden = false; posters(); ui.show('home', true); ui.around(POSTERS[i ?? at].ink); if (i != null) { spot(i); slide(i); } else ui.after(() => { if (ui.cur.id === 'home' && Math.abs(pager.scrollLeft - at * pager.clientWidth) > 1) slide(at); }); /* it is where it was: asking for that now would lay the page out inside the tap */ standing();
 }
 ui.plug({ home, posters, dress });
-onShow((id, was) => { if (was === 'home') pet.stop(); if (id !== 'home' && was !== 'home') return; const out = id !== 'home'; pEls[at].tabIndex = out ? -1 : 0; if (out) pager.setAttribute('aria-hidden', 'true'); else pager.removeAttribute('aria-hidden'); }); // the posters are never invisible, only out of sight: see app.css
+onShow((id, was) => { if (was === 'home') pet.stop(); if (id !== 'home' && was !== 'home') return; const out = id !== 'home'; [hits[at], ...pEls[at].querySelectorAll('.twin button')].forEach(b => { b.tabIndex = out ? -1 : 0; }); if (out) pager.setAttribute('aria-hidden', 'true'); else pager.removeAttribute('aria-hidden'); }); // the posters are never invisible, only out of sight: see app.css
 onResize(() => { if (ui.cur.id === 'home') { ui.around(POSTERS[at].ink); room(); slide(at); } else stale = true; });
 const later = () => { clearTimeout(later.t); later.t = setTimeout(() => { if (ui.cur.id === 'home') { dress(); posters(); } else stale = true; }, 60); };
 for (const k of ['saved', 'people', 'adopt', 'cards', 'set']) E.on(k, later); E.on('news', dot); E.on('people', () => { if (!people.on()) race = null; });
