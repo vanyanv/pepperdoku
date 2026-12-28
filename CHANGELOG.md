@@ -2,6 +2,27 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.9.0 (2026-12-27)
+- Levels 201 to 15,200 are new. They come in waves of ten: up to a hard one, a rest, up to a harder one, a rest. The waves rise slowly, from 1.3 times the work of an ordinary 8 by 8 at level 201 to 1.8 at 2,000 and 2 at 5,000, and stay there. Before, they hardly changed up to level 1,700, and the last ones were close to guessing.
+- Small boards are back after level 200, and a gentle 11 by 11 comes along about every twenty levels. Only hard levels and the biggest boards need a "what if" step.
+- Big quilts: 12 by 12, every fifty levels from level 500 on.
+- Treats follow the difficulty. A hard level pays 5 and a Big quilt 12, however it goes and all day long. Other levels pay 1, or 2 without a slip or hint; after ten levels a day they pay 1, and only without a slip or hint. The daily, the 60 a day and everything already earned stay as they are.
+- A level solved on the old boards still counts, also when it is sent in later.
+
+## 2.8.1 (2026-12-27)
+- A square that is crossed off can't cost a life. A double tap, a hold, the Pepper tool and Enter clear the cross first, and the board says how to place her then.
+- Hint and Find Pepper act when the finger lifts. Sliding off the button calls them off.
+- Two fingers that move across the board are a pinch and leave no crosses. Tapping fast with two thumbs works as before.
+- The right mouse button leaves a paw print and never guesses.
+- The first lesson always names the main rule: one in every row, column and color.
+- A hint that only repeats what a found Pepper rules out is free, and the hint for the last square says why it is the last one.
+- Undo no longer takes away a Pepper that Find Pepper found.
+- Who clears the browser but is still signed in gets their game back by itself.
+- Signing in with packs opened as a guest says beforehand what happens to them, and the message about packs from two places names the free packs, too.
+- The tour's words are whole, the message about seven naps comes when the 60 treats do, and the tile of the next level is there at levels 100, 200, 300 and so on.
+- The quickest times count first finds without help only. Secret cards keep their names on the Stars page. The leaderboard starts with Friends for whoever has some.
+- Search engines may list the game: a title that says what it is, robots.txt, a site map, and a few words for browsers without scripts. The pictures stay out of image search.
+
 ## 2.8.0 (2026-12-27)
 - What you own is plain to see. On the home screen, Cards shows your own number and your own cards, and Outfits what she has. Each has a button to look at them and one to find more.
 - My cards (the album) has two tabs: Mine, in full color, sorted by newest, rarest or pack, and Missing, with an empty numbered place for every card, what it costs to make and which pack it hides in.

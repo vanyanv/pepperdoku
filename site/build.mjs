@@ -192,6 +192,9 @@ const head = [
   ...(SITE ? [`<link rel="canonical" href="${SITE}">`, `<meta property="og:url" content="${SITE}">`, `<meta property="og:image" content="${SITE}${icons['og.jpg']}">`, '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', '<meta property="og:image:alt" content="PepperDoku, a cat logic puzzle">', `<meta name="twitter:image" content="${SITE}${icons['og.jpg']}">`] : []),
   ]),
 ].filter(Boolean).join('\n');
+// Search engines: the page may be found, the server's answers with players' names in them may not.
+if (!APP) add('robots.txt', `User-agent: *\nDisallow: /api/\n${SITE ? `\nSitemap: ${SITE}sitemap.xml\n` : ''}`);
+if (SITE) add('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}</loc></url>\n</urlset>\n`);
 const swSource = APP ? '' : readFileSync(join(OWN, 'sw.js'), 'utf8');
 const version = hash(html, head, swSource, boot, process.env.RELEASE || '', ...[...files].filter(([p]) => !p.startsWith('mail/')).flat());
 html = html.replace('<style>', () => `${head}\n<style>`);

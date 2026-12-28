@@ -18,7 +18,7 @@ async function player(email, name, save, key) {
   const r = await post('account', { do: 'enter', email, otp: '123456', over13: true, key }, pg), c = r.headers.get('set-cookie').split(';')[0], P = { email, name, c, first: await r.json(), rev: 0, acc: async b => (await post('account', b, c)).json(), board: async b => (await post('board', b, c)).json(), get: async s => (await fetch(`${AT}api/board?day=${day()}&${s}`, { headers: { cookie: c } })).json() };
   P.rev = P.first.rev; if (name) { const n = await P.acc({ do: 'name', name }); if (n.error) throw new Error(n.error); } if (save) { P.rev = (await P.acc({ do: 'sync', rev: P.rev, save })).rev; } P.pid = (await sql(`select pid from accounts where email = ${q(email)}`))[0].pid; return P;
 }
-const points = (P, n) => sql(`insert into solves (pid, lvl, points, ms, misses, hints, finds, at) select ${q(P.pid)}, g, 50, 60000, 0, 0, 0, now() - interval '2 days' from generate_series(0, ${n - 1}) g`, `update players set points = ${50 * n}, levels = ${n} where pid = ${q(P.pid)}`);
+const points = (P, n) => sql(`insert into solves (pid, lvl, points, ms, misses, hints, finds, at) select ${q(P.pid)}, g, 50, 60000, 0, 0, 0, greatest(now() - interval '2 days', date_trunc('week', now() at time zone 'utc') at time zone 'utc') from generate_series(0, ${n - 1}) g`, `update players set points = ${50 * n}, levels = ${n} where pid = ${q(P.pid)}`);
 
 /* ---------- phones ---------- */
 let browser, S, wd; const said = new Set();
@@ -76,7 +76,7 @@ class Webkit extends Phone { // one window at a time. The clicks are made in the
   }
   url(u) { return Webkit.call('POST', `/session/${S}/url`, { url: u }); } raw(code, arg) { return Webkit.call('POST', `/session/${S}/execute/sync`, { script: code, args: [arg] }); }
   async pic(n) { fs.writeFileSync(`${D}/wk-${n}.png`, Buffer.from(await Webkit.call('GET', `/session/${S}/screenshot`), 'base64')); }
-  async tap(s) { await this.js(`const e=$(ARG[0]);e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));e.click()`, s); }
+  async tap(s) { await this.js(`const o=$(ARG[0]),r=o.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),e=o.matches('button,a,input,[role]')||!h||!o.contains(h)?o:h;e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));e.click()`, s); }
   async hand(i, n, k) { await this.js(SPOT.replace('return{', 'const o={').replace(/$/, `;b.dispatchEvent(new PointerEvent(ARG[2],{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',clientX:o.x,clientY:o.y}))`), i, n, k); }
   async touch(i, n) { await this.hand(i, n, 'pointerdown'); await this.hand(i, n, 'pointerup'); } async hold(i, n, ms = 520) { await this.hand(i, n, 'pointerdown'); await nap(ms); await this.hand(i, n, 'pointerup'); }
   async fill(s, v) { await this.js(`const e=$(ARG[0]);e.value=ARG[1];e.dispatchEvent(new Event('input',{bubbles:true}))`, s, v); } type(s, v) { return this.fill(s, v); } async pick(s, v) { await this.js(`const e=$(ARG[0]);e.value=ARG[1];e.dispatchEvent(new Event('change',{bubbles:true}))`, s, v); }

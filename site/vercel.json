@@ -12,7 +12,7 @@
     {
       "source": "/((?!a/open-d3d5f663b7/).*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-NpY3U6vZVs3FeDM0JF4UXz/2Jai56dsMLf/ekYnvQQQ='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-+RUBv3OWc0GpnPVEkgkVezKbK5/NRLaVuhQGDeB3fyM='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-9amH2X4Z/3Y2+EiAAHJlawypl1yCys6dZwZY5FTH/uw='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-SjZk9VdQEVAcWBs8vzFEA93ElmKrjOh9gCY4Ff2Yxb8='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
         { "key": "X-Frame-Options", "value": "DENY" }
       ]
     },
@@ -30,8 +30,12 @@
         { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "Permissions-Policy", "value": "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
-        { "key": "X-Robots-Tag", "value": "noindex, noimageindex" }
+        { "key": "X-Robots-Tag", "value": "noimageindex" }
       ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, noimageindex" }]
     },
     {
       "source": "/a/(.*)",

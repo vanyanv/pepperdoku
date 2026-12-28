@@ -14,15 +14,19 @@ export const word = n => WORDS[n] || String(n);
 /* Newest first. For a new version, add an entry on top. go: what a tap opens. when: only shown while this is true. tour: in the letter it starts the tour. In a getter, a text can say what is so right now.
    tease: a screen that shows itself once, to players who have read the last letter. In that letter it is one more line.
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
-const boards = () => go('settings'), table = everyone => { E.S.acct.near = !everyone; E.save(); go('table'); }, play = i => home(i);
+const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.9.0', items: [
+    { name: 'New levels from 201 on', text: 'They come in waves: two hard ones in every ten, and a rest after each.', go: () => go('levels') },
+    { name: 'Big quilts', text: '12 by 12, every fifty levels from level 500 on. Each one pays 12 treats.', go: () => play(0) },
+    { name: 'Hard levels pay 5 treats', text: 'However it goes, all day long. Other levels pay 1, or 2 without a slip or hint.', go: () => go('treats') }] },
   { v: '2.8.0', items: [
     { name: 'See what’s yours', text: 'My cards shows only the ones you have. What’s missing waits in its own tab.', go: () => go('album') },
     { name: 'Her outfits', text: 'Hers are big and bright. The rest are shapes until you find them.', go: () => go('wardrobe') },
   ] },
   { v: '2.7.0', tease: 'duel', items: [{ when: () => people.api && !people.young() && people.duels, name: '1v1 is here', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('rivals') }] },
   { v: '2.6.0', items: [
-    { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays 3 extra treats.', go: () => go('levels') },
+    { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays extra treats.', go: () => go('levels') },
     { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings') },
     { name: 'One slip hurts less', text: 'The first wrong guess takes a fifth of a level’s points, not half.', go: () => table(true) }] },
   { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },

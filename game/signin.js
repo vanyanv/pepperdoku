@@ -64,7 +64,7 @@ let email = '';
 VIEW.email = () => {
   const send = () => { const s = $('#email'), i = s.querySelector('input'), v = i.value.trim(); if (!v) return oops(s, 'Type your email first.', i); if (!/^\S+@\S+\.\S{2,}$/.test(v)) return oops(s, 'That doesn’t look like an email yet. Check it and try again.', i);
     wait(s, 'Sending…', async () => { await people.sendCode(v); email = v; if (here('email')) go('code'); }, i); };
-  return { ink: 'marigold', cls: 'sign', title: 'Your email', note: 'New here or coming back, it’s the same step. No password.', back: leave,
+  return { ink: 'marigold', cls: 'sign', title: 'Your email', note: `New here or coming back, it’s the same step. No password.${E.S.packs.log ? ' If your account has cards already, those stay, and packs opened here turn back into treats.' : ''}`, back: leave,
     body: frame('Hello you', cat('wave', 108, -52), `<label class="big"><span class="vh">Your email</span><input type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="200" placeholder="you@example.com" value="${esc(email)}"></label>`),
     acts: [['Send my code', send, 'go'], ['Privacy', () => go('privacy', () => go('email'))]], wire: s => { typed(s, send); } };
 };

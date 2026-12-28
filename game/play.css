@@ -32,7 +32,9 @@
 #found{font-weight:900;font-size:clamp(20px,24cqh,min(46px,11.5cqw));line-height:1;font-stretch:84%;letter-spacing:-.01em;white-space:nowrap}
 /* Over the count where there is height for it, beside it where there isn't: on a narrow phone "10 of 10" takes the whole width. */
 #found.hard::before{content:'Hard';display:block;width:fit-content;margin-bottom:6px;padding:3px 8px;background:var(--k);color:var(--paper);font-size:max(15px,.42em);line-height:1.1;letter-spacing:0;vertical-align:middle;-webkit-text-stroke:0}
+#found.hard.big::before{content:'Big'}
 @container (max-height:130px){#found.hard::before{display:inline-block;margin:0 8px 0 0}}
+@container (max-height:340px){.talk:has(.long) #found.hard::before{display:none}} /* a long message needs the room */
 #msg{font-size:min(calc(var(--ms,16px)*var(--tx)),max(15px,min(17cqh,7.4cqw)));line-height:1.18;font-weight:700;font-stretch:84%;overflow-wrap:break-word}
 #msg.loud{font-weight:850}#msg.long{font-stretch:72%}
 .huge .nook{--w:0px}.huge #watch{display:none}.huge .talk{left:12px;height:100%}
@@ -58,6 +60,7 @@
 .k8{--c:var(--c8);--g:var(--ground8);--m:var(--mark8);--h:var(--home8);--f:var(--faint8)}
 .k9{--c:var(--c9);--g:var(--ground9);--m:var(--mark9);--h:var(--home9);--f:var(--faint9)}
 .k10{--c:var(--c10);--g:var(--ground10);--m:var(--mark10);--h:var(--home10);--f:var(--faint10)}
+.k11{--c:var(--c11);--g:var(--ground11);--m:var(--mark11);--h:var(--home11);--f:var(--faint11)}
 /* Both layers of a square are always there and only change what they show, so a move never needs a new layout. */
 .c::before,.c::after{content:"";position:absolute;inset:0;pointer-events:none}.c:where(.x,.no,.bad)::after{clip-path:var(--x)} /* only where there is a cross: at every touch the browser works out each cut-out shape on the board, to find what the finger is on */
 .r>.c{contain:layout size}

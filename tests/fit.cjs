@@ -16,7 +16,7 @@ const PROTO_ROUTES = 'level,daily,rush,cards,outfits,friends,menu,how,board,big,
 // In the page, with { E, ui, cards, people } at hand. Each may be a promise.
 const GAME_ROUTES = {
   ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`home${i}`, `ui.home(${i})`])),
-  play: 'E.play(0)', big: 'E.play(4321)', daily: 'E.playDaily()', rush: 'E.rush()', hint: 'E.play(150).then(() => E.hint())', pause: 'E.play(150).then(() => document.querySelector("#pause").click())',
+  play: 'E.play(0)', big: '(E.S.lvl = 4321, E.play(4321))', quilt: '(E.S.lvl = 4549, E.play(4549))', daily: 'E.playDaily()', rush: 'E.rush()', hint: 'E.play(150).then(() => E.hint())', pause: 'E.play(150).then(() => document.querySelector("#pause").click())',
   win: 'E.play(0).then(async () => { const s = await solution(); for (let y = 0; y < s.length; y++) E.guess(y * s.length + +s[y]); await wait(2600); })',
   lose: 'E.play(1).then(async () => { const s = await solution(), n = s.length; for (let y = 0, k = 0; y < n && k < 3; y++) { E.guess(y * n + (+s[y] + 1) % n); k++; await wait(750); } await wait(1500); })',
   menu: 'ui.home(0); document.querySelector("#more").click()',
@@ -24,7 +24,7 @@ const GAME_ROUTES = {
   stranger: 'people.book("WWWWWWWWWWWWWW").then(j => ui.go("who", { ...j, name: "WWWWWWWWWWWWWW" }))',
   card: 'ui.go("one", cards.LIST?.[0]?.id ?? "angel")', locked: 'ui.go("one", "dragon")', odds: 'Promise.resolve(ui.go("packs", 0)).then(async () => { await wait(300); [...document.querySelectorAll("#packs .acts button")].find(b => /odds/i.test(b.textContent)).click(); })',
 };
-const MEANT = { big: 'play', daily: 'play', rush: 'play', hint: 'play', pause: 'play', win: 'end', lose: 'end', menu: 'home', stranger: 'who', card: 'one', locked: 'one', odds: 'packs' }, SHEETS = new Set(['pause', 'menu', 'odds']);
+const MEANT = { big: 'play', quilt: 'play', daily: 'play', rush: 'play', hint: 'play', pause: 'play', win: 'end', lose: 'end', menu: 'home', stranger: 'who', card: 'one', locked: 'one', odds: 'packs' }, SHEETS = new Set(['pause', 'menu', 'odds']);
 const names = ['WWWWWWWWWWWWWW', 'Mochi', 'BlanketThief99', 'Nova', 'MidnightMochi7', 'illililiilil', 'Captain Nap', 'Ö'], person = (name, i) => ({ rank: i ? i * 137 : 1, name, days: 12, total: 3723000 - i * 9e4, helps: i % 3, levels: 14999 - i * 1500, points: 1234567 - i * 154320, me: i === 4, fav: 'northern', wear: 'astronaut' });
 const SERVER = { ok: true, rows: names.map(person), me: person(names[4], 4), of: 12345, friends: names.slice(0, 4).map(person), asks: ['Captain Nap', 'WWWWWWWWWWWWWX'], sent: ['Ö'], shy: false, code: 'abcdefghij', name: names[0], how: { perfect: 1234, one: 88, more: 12 }, naps: 98765, points: 1234567, levels: 14999, rank: 137, streak: 365, rush: 14, cards: 120, own: { northern: 1, queen: 2, angel: 9 }, favs: ['northern', 'queen', 'angel'], days: [] };
 const only = process.env.ROUTES?.split(',');
