@@ -2,11 +2,39 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.14.0 (2026-12-28)
+## 2.17.0 (2026-12-28)
 - Every way to play is on one page: Modes, in Rush's place on the home screen. Rush, Endless and 1v1 are a tap each, with your best, your boards, or the name of a friend who is awake. Endless is no longer under More.
 - Pepper brings up a mode when a player is ready for it, with one small button after a win: Rush from level 12, Endless from 18, 1v1 from 25 or with the first friend. One a day at most, each no more than twice, and never one that has been tried.
 - The first Rush opens with what it is, and the clock waits for Start.
 - Leaving an Endless board leads back to Modes, and so does the way back from a 1v1 opened there.
+
+## 2.16.0 (2026-12-28)
+- Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.
+- "Less motion" in Settings: Pepper and the screens hold still, also in the opening of a pack. Until now only the phone's own setting did that. It goes along with the account.
+- A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
+- The name above a 10 by 10 board or bigger is no longer cut off on a phone.
+- "How it counts": the headings have their distance to the edge back.
+- Last week's result opens from the Friends poster also while a friend is awake.
+
+## 2.15.0 (2026-12-28)
+- A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
+- It says in words how far the next player is ahead and how long the week goes on. Friends have a bar to compare, and those with nothing yet are on the list, too.
+- Today shows what was added to a time, and which friends haven't played yet.
+- No long scrolling: a page has as many rows as fit, with the best players and those around you first. Arrows lead to the rest.
+- "How it counts" is a page of its own, with what each board pays.
+- After a board, the poster shows your perfect boards this week and who is next.
+- How last week ended among friends, once a week from the Friends poster and any time from the list.
+- "Who sees what" and the privacy page say that everybody sees the number of perfect boards on the leaderboard.
+- Before the release, run the last part of schema.sql ("Perfect boards decide") on the live database.
+
+## 2.14.0 (2026-12-28)
+- A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
+- A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.
+- Somebody who isn't your friend gets a short page: nickname, outfit, title, levels solved and three favorite cards. Until now everybody saw as much as friends do.
+- New: "Who sees what", with a switch so only friends can open your page, and a look at it the way others get it. The privacy page says the same.
+- A picture of her to share or save, with your title and numbers, and your nickname only if you want.
+- New players see what will fill the page, not a row of zeros. On a computer Pepper stays beside the tabs.
+- For the release: run the last line of schema.sql (players.closed) before the new server goes live.
 
 ## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.

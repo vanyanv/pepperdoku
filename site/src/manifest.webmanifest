@@ -2,7 +2,7 @@
   "id": "/",
   "name": "PepperDoku",
   "short_name": "PepperDoku",
-  "description": "A cat logic puzzle. Find where Pepper is napping on every board.",
+  "description": "A cat logic puzzle with no ads. Find where Pepper is napping on every board.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

@@ -3,14 +3,14 @@
 import './native.js'; // the iPhone app may put a newer save back, and that has to happen before load() below
 import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
-import { levelPoints, penalty, worth } from './points.js';
+import { dayPoints, levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 import { DAILY } from './packs.js';
 import { isBig, isHard } from './hard.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.14.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.17.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -28,13 +28,13 @@ function link(o) { if (o.people) people = o.people; if (o.cards) cards = o.cards
 const pay = (...a) => Math.max(0, Number(cards.pay?.(...a)) || 0);
 
 /* ---------- saved progress (this browser only) ---------- */
-const KEY = 'pepperdoku1', LOOKS = 'qedcab';
+const KEY = 'pepperdoku1', LOOKS = 'qedcab', SIZES = [6, 7, 8, 9, 10, 11, 12]; // of the boards in endless
 const fresh = () => ({
   seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, met: { day: '', rush: 0, endless: 0, duel: 0 }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
-  set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, only: false, put: false, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
+  set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, only: false, calm: false, put: false, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   duel: { n: 8, tier: 3 }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // met: how often Pepper has brought up each mode, 9 for one the player has opened, see modes.js. blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
-  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [], suits: false, plain: false, mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 } }, // mine: what was picked here and when, see choices.js
+  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, perfect: 0, over: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [], suits: false, plain: false, mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 } }, // mine: what was picked here and when, see choices.js
 });
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => {
@@ -56,7 +56,7 @@ function load() {
   const d = S = fresh();
   try { disk = localStorage.getItem(KEY); const o = JSON.parse(disk); S = merge(d, o); if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) if (!(k in S) && k !== '__proto__') S[k] = o[k]; if (o && S.lvl >= 0 && !('jar' in o)) rescue(); if (typeof o?.set?.near !== 'boolean' && (o?.lvl > 0 || o?.naps > 0 || o?.acct?.on)) S.set.near = false; } catch { } // what this copy doesn't know, such as a field of the packs or of a newer version, is kept as it is
   // near: only players who are new since 2.6 start with the squares around her crossed off. picked: it was chosen in Settings, so an account doesn't change it
-  S.lvl = Math.floor(S.lvl); if (![6, 7, 8, 9, 10].includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look) || S.set.look === 'd' && !S.set.own) S.set.look = 'q'; // 2.0 saved Clear for everybody who never picked a board: they get the quilt, whoever picked one keeps it
+  S.lvl = Math.floor(S.lvl); if (!SIZES.includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look) || S.set.look === 'd' && !S.set.own) S.set.look = 'q'; // 2.0 saved Clear for everybody who never picked a board: they get the quilt, whoever picked one keeps it
 }
 load();
 // A move is written down when the browser has a moment, at most a second or two later. A slip, a win, a pack, leaving a board and going to
@@ -251,10 +251,17 @@ async function playLate(k) {
   const lv = await fetched(() => dailyOf(k)); if (!lv || !settled()) return false; if (S.cur.d?.id === k) { S.cur['l' + k] = S.cur.d; delete S.cur.d; }
   return start('l', k, lv, kept(slotOf('l', k), 'l', k, lv));
 }
+/** A quilt made before it is asked for, while the player still picks: a big one takes a slow phone a few seconds. */
+let early = null; const endlessKey = () => `${S.endless.n} ${S.endless.tier}`;
+async function bakeEndless() {
+  const k = endlessKey(); if (early?.k === k) return; const seed = (Math.random() * 1e9 | 0) + 1, e = early = { k, seed, lv: null };
+  e.lv = ready().then(ok => ok && early === e ? makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed }) : null).catch(() => null); if (!await e.lv && early === e) early = null;
+}
 /** again: a new quilt, also when one is waiting. Its size and kind of clue are S.endless.n and S.endless.tier. */
 async function playEndless(again) {
   if (!again) { if (!settled()) return false; const c = S.cur.e; if (c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); } }
-  const seed = (Math.random() * 1e9 | 0) + 1, lv = await fetched(() => makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); return !!lv && settled() && start('e', seed, lv);
+  const e = early?.k === endlessKey() ? early : null; early = null; let seed = e?.seed || (Math.random() * 1e9 | 0) + 1;
+  const lv = await fetched(async () => await e?.lv || makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); return !!lv && settled() && start('e', seed, lv);
 }
 function quit() { nav++; step = last = null; rolling = false; R = null; if (!G) return; runClock(false); if (write() === undefined) return; G = null; emit('quit'); }
 // Starting over clears the board and nothing else: lives, help, time and mistakes stay with the level.
@@ -328,6 +335,8 @@ function clash(i) {
 }
 
 /* Perfect Paws: one print for every Pepper found before the first miss, hint or find. What was spent stays with the level, so a slip does too. */
+/** Wrong guesses on this board, as the server will count them. */
+const missed = () => (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length;
 const slipped = () => !!G && !!(G.treats < 3 || G.losses || G.hints || G.finds);
 const rowOf = i => cellOf(G.turn, G.n, i) / G.n | 0; // in the level's own rows, so a turned board keeps them
 function cleanFrom({ clean, log }) {
@@ -397,7 +406,7 @@ function win() {
   if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); }
   G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, away = false, treats = 0, hard = false, big = false;
   if (G.mode === 'j' && G.id < total()) {
-    const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length, p = people.solved(G.id, G.n, ms, G.log, { misses: miss, hints: G.hints, finds: G.finds });
+    const p = people.solved(G.id, G.n, ms, G.log, { misses: missed(), hints: G.hints, finds: G.finds });
     if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else points = p; }
   }
   if (G.mode === 'j') {
@@ -410,10 +419,11 @@ function win() {
     if (first) treats = pay('daily', stars, G.id); // for the day of the puzzle, which past midnight is no longer today
     if (people.api) { if (G.log && first) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
   }
+  const dayPts = G.mode === 'd' && people.api && !S.daily[G.id].off && S.daily[G.id].ms === ms ? dayPoints(ms + penalty(G.id, { misses: missed(), hints: G.hints, finds: G.finds })) : 0;
   let mended = 0; if (G.mode === 'l') { const was = streak(); S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) }; const is = streak(); if (is > was) mended = is; }
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
   if (anew && !G.hints && !G.finds) S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); /* a board known by heart, or with help, is no quickest find */ people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, worth: worth(G.n), mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
+  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, dayPoints: dayPts, worth: worth(G.n), mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
   if (!G) return; G.lost = true; runClock(false); if (!R) return emit('lose');
@@ -465,7 +475,7 @@ ready();
 export const E = {
   get S() { return S; }, get G() { return G; }, get R() { return R; }, get over() { return over(); }, get canUndo() { return !over() && G.hist.length > 0; }, get teaching() { return teaching(); },
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
-  play, playDaily, playLate, playEndless, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
+  play, playDaily, playLate, playEndless, bakeEndless, SIZES, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
   cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(i) : null,
   race, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, isHard, isBig, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
 };

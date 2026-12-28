@@ -1,0 +1,165 @@
+// The leaderboard: this week, today and all time, among friends or everyone; how it counts, and how last week ended.
+// Nicknames come from other players: they go through esc() or textContent, always.
+import { E } from './engine.js';
+import { people } from './account.js';
+import { cards } from './collection.js';
+import { FIND, HINT, dayPoints, worth } from './points.js';
+import { apart, byPaws, nextTitle, nth } from './ranks.js';
+import * as ui from './ui.js';
+import { postcard } from './postcard.js';
+import { join, num } from './signin.js';
+import { seenOver, weekNow } from './home.js';
+import { clock, wears, who } from './profile.js';
+import { frames, invite, settled } from './social.js';
+const { $, VIEW, go, home, toast, feel, each, esc, cat, some, headOf, onShow } = ui;
+
+const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
+const SPANS = [['best', 'This week'], ['day', 'Today'], ['all', 'All time']], kept = new Map(); // kept: the last answer for each table, so coming back to one shows something at once
+let span = 'best', asked = 0, spot = 0; // spot: how far the list was scrolled
+let once = null; onShow(id => { if (id !== 'table') once = null; }); // the side a link asked for, for this visit only
+/** Somebody with friends starts on their side, until they pick the other one. near: how 2.7 and older kept that pick. */
+const wants = () => { const A = E.S.acct; return once ?? (A.side ? A.side === 'friends' : A.near || A.pals > 0); }, near = () => people.on() && !people.young() && wants(), key = () => `${span}|${near()}|${E.S.acct.email}`;
+const mine = j => j?.me || j?.rows.find(r => r.me) || null, has = r => r.perfect > 0 || r.points > 0;
+
+/* ---------- the words in the slab ---------- */
+/** How long the week goes on, in the time of whoever reads it: "2 days left, until Sunday, 4 PM." */
+function left(ends) {
+  const ms = ends - Date.now(); if (!(ms > 0)) return ''; const d = new Date(ends), night = !d.getHours() && !d.getMinutes(), at = night ? 'midnight' : d.toLocaleTimeString('en-US', d.getMinutes() ? { hour: 'numeric', minute: '2-digit' } : { hour: 'numeric' }), days = Math.floor(ms / 864e5), hours = Math.floor(ms / 36e5);
+  return days ? `${some(days, 'day')} left, until ${new Date(ends - 1).toLocaleDateString('en-US', { weekday: 'long' })}, ${at}.` : hours ? `${some(hours, 'hour')} left, until ${at}.` : `It ends at ${at}.`;
+}
+const secs = ms => { const s = Math.max(1, Math.round(ms / 1000)); return s < 60 ? some(s, 'second') : clock(s * 1000); };
+/** Who is right in front of you, and right behind. */
+function around(j, me) {
+  const l = [...j.rows, ...j.near || []].filter(r => !r.me && r.rank), day = span === 'day', off = day ? r => r.total - me.total : r => byPaws(r, me); let up = null, down = null, even = null;
+  for (const r of l) { const d = off(r); if (d < 0) { if (!up || off(r) > (day ? off(up) : -Infinity) && (day || byPaws(r, up) > 0)) up = r; } else if (d > 0) { if (!down || (day ? off(r) < off(down) : byPaws(r, down) < 0)) down = r; } else even ??= r; } return { up, down, even };
+}
+/** Title and note: your place, what is between you and the next one, and until when. */
+function standing(j) {
+  const f = near(), day = span === 'day', w = people.waiting(), side = f || !people.on() && !people.young() && wants() ? 'Friends' : 'Everyone', more = w.levels ? `${some(w.levels, 'level')} still to count.` : '', low = innerHeight < 700, say = (t, ...n) => [t, n.filter(Boolean).slice(0, low ? 1 : 3).join('\n')];
+  if (people.young()) return say(side, 'These are other players. Your own page is under More.');
+  if (!people.on()) return say(side, !day && w.points ? `${some(w.points, 'point')} waiting for you. Sign up to put them up here.` : 'Sign up to join in and race your friends.');
+  if (!j) return say(side, 'Waking Pepper up…'); const me = mine(j);
+  if (j.off) return say(side, 'Today’s time stayed on this device. It counts when you’re online from the first tap to the last.');
+  if (me?.held) return say(side, 'Pepper is double-checking your score. Until then only you can see it.');
+  if (f && !j.rows.some(r => !r.me)) return say(innerWidth < 300 ? 'Just us' : 'Bring a friend', 'You see each other’s gold paws, week by week.');
+  const top = j.rows.find(r => !r.me && r.rank), late = !day && span === 'best' && left(j.ends);
+  if (!me?.rank) return day ? say('Your turn', top ? `${top.name} has ${clock(top.total)} so far. Can you beat that?` : 'Nobody has played yet. Be the first.') : top ? say(f ? 'Your turn' : side, `${top.name} leads with ${top.perfect ? some(top.perfect, 'perfect board') : some(top.points, 'point')}.`, more || 'Solve a level to join in.') : say(span === 'best' ? 'A new week' : side, 'The first perfect board leads.', more || late);
+  const { up, down, even } = around(j, me), title = `You’re ${nth(me.rank)}${day && innerWidth > 340 && !ui.land.matches ? ' today' : ''}`;
+  if (day) return say(title, up ? `${secs(me.total - up.total)} behind ${up.name}.` : down ? `${secs(down.total - me.total)} ahead of ${down.name}.` : even ? `Level with ${even.name}.` : 'Nobody else yet.', 'A new puzzle comes at midnight.');
+  let gap = even ? `Level with ${even.name}.` : up ? `${apart(up, me)} behind ${up.name}.` : down ? `${apart(me, down)} ahead of ${down.name}.` : '';
+  if (!f && up && !even) { const d = up.perfect - me.perfect, n = me.points + 30 * d > up.points ? Math.max(1, d) : d + 1; gap = `${n === 1 ? '1 more perfect board' : `${num(n)} more perfect boards`} and you pass ${up.name}.`; } // every one of them pays 30 points or more
+  if (span === 'all') { const t = nextTitle(me.perfect); return say(title, gap, more || t && `${num(t.at - me.perfect)} more make you ${t.name === 'Chief Nap Inspector' ? '' : 'a '}${t.name}.`); }
+  return say(title, f || low ? '' : `Of ${num(j.of)} players this week.`, gap, more || f && late);
+}
+
+/* ---------- the rows ---------- */
+const gold = (yes, big = '') => `<i class="gpaw ${yes ? '' : 'no'} ${big}"></i>`;
+/** best: the most perfect boards on this list, which is what a full bar stands for. Without it there is no bar. */
+function line(r, best = 0) {
+  const me = r.me, day = span === 'day', off = day && r.total == null, gone = !day && !has(r), added = day && r.extra ? `With ${clock(r.extra)} added` : '', pts = some(r.points, 'point');
+  const small = off ? 'Hasn’t played yet' : day ? added ? `${added}<br>${pts}` : `${r.perfect ? 'Perfect, ' : ''}${pts}` : gone ? me ? 'Your first perfect board counts' : 'Nothing yet' : pts, big = off ? '' : day ? clock(r.total) : num(r.perfect);
+  return `<li class="${me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${r.rank ? `${num(r.rank)}. ` : ''}${esc(r.name)}${me ? ', you' : ''}, ${off ? 'hasn’t played yet' : day ? `${clock(r.total)}${added ? `, with ${clock(r.extra)} added` : r.perfect ? ', perfect' : ''}, ${pts}` : `${some(r.perfect, 'perfect board')}, ${pts}`}"><span><i class="n ${r.rank > 999 ? 'far' : ''}">${r.rank ? num(r.rank) : ''}</i><img src="${headOf(me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><span class="mid"><b>${esc(r.name)}</b>${best ? `<u${r.perfect ? ` style="--p:${r.perfect < best ? Math.round(r.perfect / best * 100) : 110}%"` : ''}></u>` : ''}<small>${small}</small></span><em>${big}</em>${off ? '<i></i>' : gold(day ? r.perfect : r.perfect > 0)}</span></button></li>`; // the <span>: what slides in is one piece and not four
+}
+// Nobody scrolls through a long list: a page has as many rows as fit. The first one has the best players and whoever is around you, the arrows lead to everybody else.
+let page = 0, pages = 1; const LEAST = 5, fits = () => Math.max(LEAST, Math.min(10, Math.floor((innerHeight - (ui.land.matches ? 190 : 430)) / (near() ? 105 : 80)))); // 430: the tabs, what wins, the arrows and the slab. 105 and 80: a row with its line, see social.css
+/** The rows of the page that is open: [top, how many players are between, those around you]. */
+function cut(l, own, close) {
+  let n = fits(); if (l.length < n + 3) n += 2; /* no second page for one or two */ const i = l.indexOf(own), far = own?.rank && (i < 0 || i >= n), first = far ? Math.max(2, n - 3) : n, rest = l.filter(r => i >= 0 || r !== own); pages = 1 + Math.ceil(Math.max(0, rest.length - first) / n); page = Math.min(page, pages - 1);
+  if (page) return [rest.slice(first + (page - 1) * n, first + page * n), 0, []]; if (!far) return [l.slice(0, n), 0, i < 0 && own ? [own] : []];
+  const by = i < 0 ? [...close.filter(r => r.rank <= own.rank), own, ...close.filter(r => r.rank > own.rank)] : l.slice(i - 1, i + 2), top = l.slice(0, first).filter(r => !by.includes(r)); return [top, by[0].rank - (top.at(-1)?.rank || 0) - 1, by];
+}
+const says = (n, t, extra = '', title = '') => `<li class="says">${cat(n, 50, 0)}${title ? `<strong>${title}</strong>` : ''}<p>${t}</p>${extra}</li>`;
+const CLOCK = '<svg class="watch" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="15" fill="#ffbe14" stroke="#0f0d0e" stroke-width="4"/><path d="M20 13v10h7M14 3h12" fill="none" stroke="#0f0d0e" stroke-width="4"/></svg>', NEXT = '<svg class="next" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
+/** What wins on this list, in one line. */
+const band = () => { const [a, b] = { best: ['Most perfect boards wins', 'Perfect: no wrong guess and no hint.'], day: ['Fastest time wins', `Same puzzle for all. A hint or slip adds ${clock(HINT)}.`], all: ['Most perfect boards ever', 'This list never starts over.'] }[span]; return `<li class="band"><button data-how>${span === 'day' ? CLOCK : gold(true, 'big')}<span><strong>${a}</strong><small>${b}</small></span>${NEXT}<span class="vh">How it counts</span></button></li>`; };
+function rows(j) {
+  if (!j) return ''; const l = [...j.rows], f = near(), day = span === 'day', alone = f && !l.some(r => !r.me); let own = l.find(r => r.me);
+  if (!own && signedIn() && (j.me || f)) own = { rank: null, perfect: 0, points: 0, total: null, ...j.me, name: E.S.me.name, me: true };
+  if (own && j.near?.length && l.includes(own)) l.splice(l.indexOf(own), 1); // further down than the list goes
+  const full = f && !day && !alone ? Math.max(1, ...l.map(r => r.perfect)) : 0, [top, gap, by] = alone ? [[], 0, own ? [own] : []] : cut(l, own, j.near || []), all = [...top, ...by];
+  const wide = Math.max(1, ...all.map(r => (day ? r.total == null ? '' : clock(r.total) : num(r.perfect)).length)); // the last column is as wide as its longest number, so every name has the same room
+  const note = alone ? says('box', 'Send a friend your link. You’ll see each other’s gold paws, week by week.', '', 'It’s just you and me here') : !l.length ? says('yarn', people.young() ? 'Nobody is up here yet.' : day ? 'Nobody yet. Finish today’s board and be the first.' : 'Nobody is up here yet. Be the first.') : '', put = l => l.map(r => line(r, full)).join('');
+  return `${band()}<li class="set0" style="--nc:${wide}"></li>${note}${put(top)}${gap > 0 ? `<li class="between">${some(gap, 'player')} between</li>` : ''}${put(by)}${!alone && pages > 1 ? `<li class="pages"><button data-page="-1" aria-label="Page before" ${page ? '' : 'aria-disabled="true"'}>${NEXT}</button><span role="status">${page + 1} of ${pages}</span><button data-page="1" aria-label="Next page" ${page < pages - 1 ? '' : 'aria-disabled="true"'}>${NEXT}</button></li>` : ''}${f && !alone && span === 'best' ? `<li class="last"><button data-last>How last week ended${NEXT}</button></li>` : ''}`;
+}
+
+/* ---------- the screen ---------- */
+const played = () => !!E.S.daily[E.dayKey()], level = () => [`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go'];
+/** The buttons: what helps you up on this list comes first. */
+function acts(j) {
+  const n = people.on() ? people.me().asks : 0; if (people.young()) return [['Play', () => home(0), 'go']]; if (!people.on()) return [['Sign up or log in', () => join(() => go('table'), () => go('table')), 'go']];
+  const add = n ? [`${num(n)} asking`, () => go('asks')] : ['Add a friend', invite];
+  if (near() && j && !j.rows.some(r => !r.me)) return [n ? [add[0], add[1], 'go'] : ['Add a friend', invite, 'go'], [level()[0], level()[1]]];
+  if (span !== 'day') return [level(), ...(people.duels ? [['1v1', () => go('rivals')]] : []), add];
+  const days = ['Past days', () => go('month')]; if (!played()) return [['Play today’s', () => E.playDaily(), 'go'], days, add];
+  const me = mine(j), them = near() && people.duels && me?.rank && around(j, me), r = them && (them.up || them.even || them.down);
+  return [r ? [r.name.length < 9 ? `Race ${esc(r.name)}` : '1v1', () => go('rivals', r.name), 'go'] : level(), ['Share', () => send(j)], days];
+}
+/** Today's time as a picture, with your place when others have played. It names nobody else. */
+function send(j) {
+  const d = E.S.daily[E.dayKey()], me = mine(j), t = clock(me?.total ?? d.ms), n = near() ? j.rows.filter(r => r.rank).length : j?.of || 0, at = me?.rank && !me.held && n > 1 ? `${nth(me.rank)} of ${near() ? some(n - 1, 'friend') + ' and me' : num(n)}` : '';
+  return postcard({ ink: 'sky', big: t, title: at || 'Today’s puzzle', by: `${E.S.me.name ? `${E.S.me.name}, ` : ''}daily nap` }).send(`PepperDoku daily nap: ${t}${at ? `. ${at} today` : ''}. Can you beat it?`);
+}
+/** when: 'best', 'day' or 'all', for a button that promises one of them. */
+VIEW.table = (when, side) => {
+  if (side) once = side === 'friends';
+  if (when && when !== span) { span = when; spot = page = 0; }
+  const young = people.young(), out = !people.on() && !young && wants(), j = kept.get(key()), f = near() || out, [title, note] = standing(j);
+  return { ink: span === 'day' ? 'sky' : 'tomato', cls: `list-on ${f ? 'pals' : ''}`, title: esc(title), note: esc(note), back: () => home(5),
+    body: `<div class="table">${young ? '' : `<div class="seg" role="group" aria-label="Who">${['Friends', 'Everyone'].map((t, i) => `<button data-side="${i}" aria-pressed="${!f === !!i}">${t}</button>`).join('')}</div>`}<div class="seg" role="group" aria-label="When">${SPANS.map(([k, t]) => `<button data-span="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div><ol tabindex="-1">${out ? says('party', 'Only you and the friends you add, side by side. Sign up or log in first.') : rows(j)}</ol></div>`,
+    acts: acts(j),
+    wire: s => {
+      each(s, '[data-side]', e => { once = null; E.S.acct.side = e.dataset.side === '0' ? 'friends' : 'all'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
+      const ol = s.querySelector('ol'); widths(ol); ol.onscroll = () => { spot = ol.scrollTop; }; if (spot) ol.scrollTop = spot; wireRows(s); if (out) asked++; else load(s);
+    } };
+};
+/** The width of the last column goes from the list's first line to the list. */
+const widths = ol => { const e = ol.querySelector('.set0'); if (!e) return; ol.style.setProperty('--nc', e.style.getPropertyValue('--nc')); e.remove(); };
+/** Another list on the same screen. In place, because go() would ignore the next tap for a moment, and somebody who looks around taps quickly. */
+function turn(s) {
+  feel('selection'); if (spot) s.querySelector('ol').scrollTop = 0; spot = page = 0; const v = VIEW.table(), t = document.createElement('div'); t.innerHTML = v.body;
+  t.querySelectorAll('.seg button').forEach((b, i) => s.querySelectorAll('.seg button')[i].setAttribute('aria-pressed', b.getAttribute('aria-pressed')));
+  s.style.setProperty('--ink', ui.INK(v.ink)); ui.around(v.ink); s.classList.toggle('pals', /pals/.test(v.cls)); const ol = s.querySelector('ol'), n = t.querySelector('ol'); widths(n); ol.style.setProperty('--nc', n.style.getPropertyValue('--nc') || 1);
+  ol.replaceChildren(...n.childNodes); s.querySelector('.slab b').innerHTML = v.title; s.querySelector('.slab i').innerHTML = v.note; ui.swap(s, v.acts); ui.refit(s, true); v.wire(s);
+}
+function wireRows(s) { s.querySelector('ol').onclick = e => { const b = e.target.closest('[data-n],[data-how],[data-last],[data-page]'); if (!b) return; feel('light', 1); if (b.dataset.page) return leaf(s, b); if (b.dataset.n != null) who(b.dataset.n, () => go('table')); else if (b.dataset.last != null) lately(b); else go('how'); }; }
+/** The page before or after, with the finger still on the arrow. */
+function leaf(s, b) { if (b.getAttribute('aria-disabled') === 'true') return; const ol = s.querySelector('ol'), d = b.dataset.page; page += +d; ol.innerHTML = rows(kept.get(key())); widths(ol); ui.names(ol); ol.scrollTop = 0; const e = ol.querySelector(`[data-page="${d}"]`); e?.focus({ preventScroll: true }); }
+/** The words in the slab and the buttons, when what came in changes them. */
+function dressed(s, j) { const [t, n] = standing(j), a = s.querySelector('.slab b'), b = s.querySelector('.slab i'); ui.swap(s, acts(j)); if (a.textContent === t && b.textContent === n) return; a.textContent = t; b.textContent = n; ui.head(a); ui.roomy(s); }
+async function load(s) {
+  const my = ++asked, k = key(), ol = s.querySelector('ol'), live = () => my === asked && here('table') && k === key(), slow = kept.has(k) ? 0 : setTimeout(() => { if (live()) ol.innerHTML = band() + says('curl', 'Waking Pepper up…'); }, 250);
+  if (people.on() && !people.known() && signedIn()) people.pals().catch(() => { }); // the link for "Add a friend", fetched ahead: phones only share right after a tap
+  try { const j = await people.standings(span, near()); clearTimeout(slow); if (!live()) return; const same = kept.has(k) && JSON.stringify(kept.get(k)) === JSON.stringify(j); kept.set(k, j); await settled(s); if (!live()) return; // the same list again stays as it is
+    if (!same) { const at = spot; ol.innerHTML = rows(j); widths(ol); if (at) ol.scrollTop = at; ui.names(ol); await frames(1); if (!live()) return; } dressed(s, j); }
+  catch (e) { clearTimeout(slow); if (!live()) return; const say = e.told ? esc(e.message) : 'The leaderboard needs a connection. Everything else works without one.'; if (kept.has(k)) return toast(people.why(e), 4000); ol.innerHTML = says('box', say, '<button data-again>Try again</button>'); s.querySelector('.slab i').textContent = 'Pepper couldn’t fetch the list.'; each(s, '[data-again]', () => { ol.innerHTML = ''; s.querySelector('.slab i').textContent = standing()[1]; load(s); }); }
+}
+E.on('hid', () => kept.clear());
+E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.email)) kept.delete(k); }); if (here('table') && $('#sheet').hidden) ui.swap($('#table'), acts(kept.get(key()))); });
+
+/* ---------- how it counts ---------- */
+VIEW.how = () => {
+  const day = span === 'day', l = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`, part = (ink, icon, t, b) => `<section style="--c:var(--${ink})"><div>${icon}<h2>${t}</h2></div><p>${b}</p></section>`, me = people.on() && mine(kept.get(key())), plus = '<i class="plus">+50</i>';
+  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: !me?.rank || me.held ? 'The same for everybody.' : day ? `${clock(me.total)} and ${some(me.points, 'point')} for you today.` : `${some(me.perfect, 'gold paw')} and ${some(me.points, 'point')} for you ${span === 'best' ? 'this week' : 'so far'}.`, back: () => go('table'), acts: [['Got it', () => go('table'), 'go']],
+    body: `<div class="list plain">${day ? part('sky', CLOCK, 'The fastest time wins', 'Everybody gets the same puzzle. Time away from the board counts too, up to 5 minutes. A time only counts when you’re online from the first tap to the last.')
+      + `<h2 class="part-h">What is added to your time</h2>${l('Each hint, each wrong guess', clock(HINT))}${l('Find Pepper', clock(FIND))}<h2 class="part-h">What it brings</h2>${l('No wrong guess and no help', 'a gold paw')}${l('Points, by your time', `50 to ${dayPoints(0)}`)}`
+      : part('marigold', gold(true, 'big'), 'Gold paws set your place', 'One for every board you solve with no wrong guess, no hint and no Find Pepper. Levels and dailies both count, the first time only.')
+      + part('paper', plus, 'Points break a tie', 'Same number of gold paws? More points goes first.')
+      + `<h2 class="part-h">What a board pays</h2>${l('A small board, 6 by 6', worth(6))}${l('A big board, 11 by 11', worth(11))}${l('The daily, by your time', `50 to ${dayPoints(0)}`)}<h2 class="part-h">What is left on a level after</h2>${l('Your first wrong guess', 'four fifths')}${l('Each hint, each wrong guess after', 'half')}${l('Find Pepper', 'a quarter')}`}<p class="fine">There are no made-up players on these lists. A score that looks odd waits until it has been checked.</p></div>` };
+};
+
+/* ---------- how last week ended ---------- */
+/** From the list: asks for it, and shows it. */
+async function lately(b) {
+  if (b.getAttribute('aria-disabled') === 'true') return; b.setAttribute('aria-disabled', 'true');
+  try { const j = await people.standings('last', true), me = mine(j); if (!here('table')) return; if (!j.rows.some(has)) toast('Nobody had anything last week.', 3500); else go('over', { ...j, me }); } catch (e) { feel('error', 1); toast(people.why(e), 4000); } if (b.isConnected) b.removeAttribute('aria-disabled');
+}
+const DAY = 864e5, dates = () => { const m = ((weekNow() - 1) * 7 - 3) * DAY, a = new Date(m), b = new Date(m + 6 * DAY), f = (d, o) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), M = { month: 'long', day: 'numeric' }; return `${f(a, M)} to ${a.getUTCMonth() === b.getUTCMonth() ? b.getUTCDate() : f(b, M)}`; };
+VIEW.over = (j, back = () => go('table')) => {
+  if (!j) { setTimeout(() => go('table')); return null; } seenOver();
+  const me = j.me, top = j.rows.filter(r => r.rank && has(r)).slice(0, 3), up = me?.before != null ? me.perfect - me.before : 0, at = me?.rank && has(me) ? nth(me.rank) : '';
+  const step = (r, i) => r ? `<div class="p${i}${r.me ? ' me' : ''}"><img src="${headOf(r.me ? cards.wear : wears(r))}" alt=""><div><b>${r.rank}</b><b class="nm">${r.me ? 'You' : esc(r.name)}</b><small aria-label="${some(r.perfect, 'perfect board')}">${num(r.perfect)}${gold(r.perfect > 0)}</small></div></div>` : '';
+  const text = `PepperDoku, ${dates()}: ${at ? `${at} among my friends, with ${some(me.perfect, 'perfect board')}.` : 'a week with friends.'}`, card = postcard({ ink: 'violet', big: at ? `${at}!` : 'Meow!', title: me?.perfect ? some(me.perfect, 'perfect board') : 'What a week', by: `${E.S.me.name}, ${dates()}` });
+  return { ink: 'violet', cls: 'lastwk', title: at ? me.rank === 1 ? 'You won!' : 'What a week' : 'Last week', note: up > 0 ? `You found ${some(up, 'more gold paw')} than the week before.` : me?.perfect ? `${some(me.perfect, 'gold paw')} and ${some(me.points, 'point')} for you. Everybody starts at zero again.` : 'Everybody starts at zero again.', back,
+    body: `<div class="fit"><span>${at ? `${at}!` : 'Ta-da'}</span></div><p class="when">${dates()}, friends</p><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div>`,
+    acts: [['Start the new week', () => E.play(), 'go'], ['Share', () => card.send(text)]], wire: s => card.ahead(s.querySelector('.acts button:last-child')) };
+};

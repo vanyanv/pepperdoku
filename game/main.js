@@ -23,9 +23,9 @@ E.on('start', async g => { // a board that was quicker than its screen waits for
 });
 E.on('toast', t => toast(t.text ?? t, t.ms)); let making = false;
 E.on('busy', on => { if (on) { making = true; toast('One moment…', 0); } else if (making) { making = false; toast(''); } });
-E.on('adopt', () => { sound(); ui.text(); home(0); }); // the save was replaced: another tab, another player, or a fresh start
+E.on('adopt', () => { sound(); ui.text(); home(0); ui.calmer(); }); // the save was replaced: another tab, another player, or a fresh start
 E.on('saved', () => native.saved()); E.on('saved', () => { full = false; });
-E.on('invite', () => arrive()); E.on('chosen', () => { ui.text(); ui.refit(); }); E.on('set', k => { if (k === 'sound' || k === 'music') sound(); });
+E.on('invite', () => arrive()); E.on('chosen', () => { ui.text(); ui.refit(); ui.calmer(); }); E.on('set', k => { if (k === 'sound' || k === 'music') sound(); });
 let full = false; const kept = () => { if (E.saveNow() !== false || full) return; full = true; toast('This browser isn’t saving your game. Check that it has room left, and that it isn’t in private mode.', 7000); };
 
 /* ---------- back: the phone's gesture, the browser's button ---------- */
@@ -49,7 +49,7 @@ native.late = () => { E.adopt('Welcome back. Everything you’ve done is here.')
 native.tapped(() => { if (ui.cur.id === 'home' && ui.$('#sheet').hidden) ui.go('month'); });
 
 /* ---------- the first screen ---------- */
-ui.text(); sound(); first(); app.classList.add('ready'); requestAnimationFrame(() => native.ready());
+ui.text(); ui.calmer(); sound(); first(); app.classList.add('ready'); requestAnimationFrame(() => native.ready());
 
 const arrive = async () => { const m = await need('social'); return !!m && !!await m.arrive(); };
 /** Pepper says hello to a new player, and brings a returning one a letter when an update has something new. Never over anything else. */
@@ -71,7 +71,7 @@ const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeo
 const soon = () => idle(async () => { // one after the other, so a tap never waits behind them
   await loadBoard().catch(() => { }); await lazy('motion').catch(() => { }); if (navigator.connection?.saveData) return;
   for (const i of document.querySelectorAll('#home img[loading]')) { await free(); await new Promise(r => idle(() => { i.loading = 'eager'; (i.complete && i.naturalWidth ? i.decode() : new Promise(f => { i.onload = i.onerror = f; setTimeout(f, 8000); }).then(() => i.decode())).catch(() => { }).then(r); })); } // the other posters' pictures are there before anybody swipes to them
-  for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour']) { await free(); await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r))); }
+  for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'profile', 'social', 'signin', 'tour']) { await free(); await new Promise(r => idle(() => lazy(m).catch(() => { }).then(r))); }
 });
 // While a board or an opening is on the screen nothing is fetched or read ahead. boot.js hears it too.
 let playing = false; const waits = []; const free = () => playing ? new Promise(r => waits.push(r)) : null;
