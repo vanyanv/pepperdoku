@@ -2,25 +2,29 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-<<<<<<< HEAD
+## 2.14.0 (2026-12-28)
+- A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
+- It says in words how far the next player is ahead and how long the week goes on. Friends have a bar to compare, and those with nothing yet are on the list, too.
+- Today shows what was added to a time, and which friends haven't played yet.
+- No long scrolling: a page has as many rows as fit, with the best players and those around you first. Arrows lead to the rest.
+- "How it counts" is a page of its own, with what each board pays.
+- After a board, the poster shows your perfect boards this week and who is next.
+- How last week ended among friends, once a week from the Friends poster and any time from the list.
+- Before the release, run the last part of site/server/schema.sql ("Perfect boards decide") on the live database.
+
 ## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
 - Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
 - "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
 - The Friends poster leads straight there while a friend is awake.
 
-=======
->>>>>>> origin/claude/project-thread-9im577
 ## 2.12.1 (2026-12-28)
 - Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
 - From a card back to the album, the card shrinks into its own place.
 - The five cards of a pack glide into their places. The time at the end of a board rolls up digit by digit, and petting Pepper, slips, hints and the arrow of the tour glide, too.
 - The opening of a pack draws less finely where a fast screen would otherwise stutter.
 - The speed test judges each action by itself, no longer together with the page before it.
-<<<<<<< HEAD
-=======
 - A card's film is here before the tap on Next, and a long wardrobe loads only the outfits near the screen.
->>>>>>> origin/claude/project-thread-9im577
 - Leaderboards that come at once, however many players there are. The database adds up each player's week by itself, in the new table `weeks`. What is the same for everybody is asked for once in ten seconds; the player who looks always sees their own newest points.
 - Signing in and other players' pages no longer count through all players to find a place.
 - The week's list is the week that is on now, everywhere. Until now, a level finished on Sunday evening in America was missing from it until Monday.

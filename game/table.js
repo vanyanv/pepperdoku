@@ -40,10 +40,10 @@ function standing(j) {
   if (!j) return say(side, 'Waking Pepper up…'); const me = mine(j);
   if (j.off) return say(side, 'Today’s time stayed on this device. It counts when you’re online from the first tap to the last.');
   if (me?.held) return say(side, 'Pepper is double-checking your score. Until then only you can see it.');
-  if (f && !j.rows.some(r => !r.me)) return say('Bring a friend', 'You see each other’s gold paws, week by week.');
+  if (f && !j.rows.some(r => !r.me)) return say(innerWidth < 300 ? 'Just us' : 'Bring a friend', 'You see each other’s gold paws, week by week.');
   const top = j.rows.find(r => !r.me && r.rank), late = !day && span === 'best' && left(j.ends);
   if (!me?.rank) return day ? say('Your turn', top ? `${top.name} has ${clock(top.total)} so far. Can you beat that?` : 'Nobody has played yet. Be the first.') : top ? say(f ? 'Your turn' : side, `${top.name} leads with ${top.perfect ? some(top.perfect, 'perfect board') : some(top.points, 'point')}.`, more || 'Solve a level to join in.') : say(span === 'best' ? 'A new week' : side, 'The first perfect board leads.', more || late);
-  const { up, down, even } = around(j, me), title = `You’re ${nth(me.rank)}${day && innerWidth > 340 ? ' today' : ''}`;
+  const { up, down, even } = around(j, me), title = `You’re ${nth(me.rank)}${day && innerWidth > 340 && !ui.land.matches ? ' today' : ''}`;
   if (day) return say(title, up ? `${secs(me.total - up.total)} behind ${up.name}.` : down ? `${secs(down.total - me.total)} ahead of ${down.name}.` : even ? `Level with ${even.name}.` : 'Nobody else yet.', 'A new puzzle comes at midnight.');
   let gap = even ? `Level with ${even.name}.` : up ? `${apart(up, me)} behind ${up.name}.` : down ? `${apart(me, down)} ahead of ${down.name}.` : '';
   if (!f && up && !even) { const d = up.perfect - me.perfect, n = me.points + 30 * d > up.points ? Math.max(1, d) : d + 1; gap = `${n === 1 ? '1 more perfect board' : `${num(n)} more perfect boards`} and you pass ${up.name}.`; } // every one of them pays 30 points or more
@@ -143,7 +143,7 @@ VIEW.how = () => {
       + `<h2 class="part-h">What is added to your time</h2>${l('Each hint, each wrong guess', clock(HINT))}${l('Find Pepper', clock(FIND))}<h2 class="part-h">What it brings</h2>${l('No wrong guess and no help', 'a gold paw')}${l('Points, by your time', `50 to ${dayPoints(0)}`)}`
       : part('marigold', gold(true, 'big'), 'Gold paws set your place', 'One for every board you solve with no wrong guess, no hint and no Find Pepper. Levels and dailies both count, the first time only.')
       + part('paper', plus, 'Points break a tie', 'Same number of gold paws? More points goes first.')
-      + `<h2 class="part-h">What a board pays</h2>${l('A small board, 6 by 6', worth(6))}${l('A big board, 11 by 11', worth(11))}${l('The daily, by your time', `50 to ${dayPoints(0)}`)}<h2 class="part-h">What is left on a level after</h2>${l('Your first wrong guess', 'four fifths')}${l('Each hint, each wrong guess after', 'half')}${l('Find Pepper', 'a quarter')}`}</div>` };
+      + `<h2 class="part-h">What a board pays</h2>${l('A small board, 6 by 6', worth(6))}${l('A big board, 11 by 11', worth(11))}${l('The daily, by your time', `50 to ${dayPoints(0)}`)}<h2 class="part-h">What is left on a level after</h2>${l('Your first wrong guess', 'four fifths')}${l('Each hint, each wrong guess after', 'half')}${l('Find Pepper', 'a quarter')}`}<p class="fine">There are no made-up players on these lists. A score that looks odd waits until it has been checked.</p></div>` };
 };
 
 /* ---------- how last week ended ---------- */

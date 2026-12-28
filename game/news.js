@@ -16,6 +16,10 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.14.0', items: [
+    { when: () => people.api, name: 'A clearer leaderboard', text: 'Most perfect boards wins. Points break a tie, and it says who’s next.', go: () => table(!people.on()) },
+    { when: () => people.on() && !people.young(), name: 'Today, among friends', text: 'See everybody’s time, what was added to it, and who hasn’t played.', go: () => go('table', 'day', 'friends') },
+  ] },
   { v: '2.12.0', items: [
     { name: 'Show off my outfit', text: 'Share a win and your friends get a picture of me, in what I’m wearing.', go: () => go('wardrobe') },
     { when: () => people.on() && !people.young(), name: 'Look who’s asking', text: 'Friend requests and friend links show how their Pepper is dressed.', go: () => table(false) },
