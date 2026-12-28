@@ -15,7 +15,7 @@ const buzz=p=>{if(buzzes)try{navigator.vibrate?.(p)}catch{}},/* in braces: Safar
 const late=(p,ms=2500)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms,Error('late')))]);
 /* work done ahead leaves room for a finger on the screen behind it: small steps, one after the other whoever asks, each in a quiet moment and none while
    something moves there (shop.js says 'hold'). Steps that take next to nothing share a moment. Once this page is on the screen itself, every step only lets a picture in between */
-let moved=-1e3,till=0,line=Promise.resolve();const nap=ms=>new Promise(r=>setTimeout(r,ms)),quiets=async()=>{if(performance.now()<till)return;for(;;){if(up||innerWidth)await nap(12);else{await new Promise(r=>self.requestIdleCallback?requestIdleCallback(r,{timeout:120}):setTimeout(r,24));if(performance.now()-moved<300){await nap(60);continue}}till=performance.now()+3;return}},rest=()=>line=line.then(quiets);
+let moved=-1e3,till=0,line=Promise.resolve();const nap=ms=>new Promise(r=>setTimeout(r,ms)),quiets=async()=>{if(performance.now()<till)return;for(;;){if(up||innerWidth)await nap(12);else{await nap(16);/* a frame for the page around it between two steps: what swipes or sways there would stop */await new Promise(r=>self.requestIdleCallback?requestIdleCallback(r,{timeout:120}):setTimeout(r,24));if(performance.now()-moved<300){await nap(60);continue}}till=performance.now()+3;return}},rest=()=>line=line.then(quiets);
 /* the big card, drawn by the graphics chip: scene, foil, frame, Pepper, words, cover */
 
 /* one program for every card, and a small one for each outfit in the pack: only the effects it needs, and what is known about it is written in */
