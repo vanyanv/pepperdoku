@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.11.0 (2026-12-27)
+- A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
+- Ready, asking and the countdown are one page.
+- "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
+- The Friends poster leads straight there while a friend is awake.
+
 ## 2.10.0 (2026-12-28)
 - A missed day can join the streak again: find it in the calendar, once in seven days. It brings no treats and no place on a list. The calendar marks the day.
 - After the daily: days in a row, how the time compares with your usual one, and your place among your friends today.

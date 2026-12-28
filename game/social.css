@@ -127,6 +127,22 @@ button.acchead{display:block;width:100%}
 .split .a .fit{left:12px;top:calc(var(--st) + 10px)}.split .b .fit{right:12px;bottom:16px}
 .split>.num{z-index:3;left:calc(50% - 30cqw);width:60cqw;top:calc(50% - 9cqh);height:18cqh}
 
+/* 1v1: ready, asking and the countdown, with the board between the two */
+.pickb{position:absolute;z-index:3;left:calc(50% - min(23cqw,13cqh));top:calc(50% - min(25cqw,14.5cqh));width:min(46cqw,26cqh);padding:0;background:none;display:block;transform:rotate(-4deg);transition:scale .12s}
+.pickb:active{scale:.96}.pickb span{display:block}.pickb svg{display:block;width:100%;border:5px solid var(--k);background:var(--k);border-radius:10px}
+.pickb b{display:block;width:max-content;white-space:nowrap;margin:-14px auto 0;position:relative;left:50%;translate:-50%;margin-left:0;background:var(--k);color:var(--paper);font-size:min(calc(18px*var(--tx)),26px);font-weight:900;font-stretch:80%;padding:9px 13px;line-height:1}
+.asking .pickb{animation:nod 1s steps(8) infinite}@keyframes nod{0%,60%,100%{transform:rotate(-4deg)}15%{transform:rotate(3deg)}30%{transform:rotate(-7deg)}45%{transform:rotate(1deg)}}
+.pickb.out{animation:pickout .22s cubic-bezier(.5,0,.9,.5) both}@keyframes pickout{from{transform:rotate(-4deg)}to{transform:rotate(16deg) scale(0)}}
+.live{display:grid;place-items:center;padding:4px 0 16px}.live svg{width:min(52cqw,230px,30cqh);border-radius:12px;display:block}
+.size{display:flex;align-items:stretch;background:var(--paper);color:var(--k);border-bottom:var(--line) solid var(--k)}.size b{flex:1;display:grid;place-items:center;font-size:min(calc(30px*var(--tx)),40px);font-weight:900;font-stretch:90%}
+.size button{width:84px;min-height:68px;padding:0;background:linear-gradient(var(--k),var(--k)) 50%/26px 6px no-repeat var(--marigold)}.size button:first-child{border-right:var(--line) solid var(--k)}.size button:last-child{background-image:linear-gradient(var(--k),var(--k)),linear-gradient(var(--k),var(--k));background-size:26px 6px,6px 26px;border-left:var(--line) solid var(--k)}.size button[aria-disabled=true]{background-color:#d9d4d5;opacity:.55}
+#panel .seg{background:var(--paper);color:var(--k)}#panel .seg button{min-height:60px}
+.rival .up:not(.bot){min-height:116px}.rival .up:not(.bot) img{width:128px;height:128px}.rival .up:not(.bot)>span:nth-child(2){font-size:min(calc(29px*var(--tx)),38px)}.rival .up:not(.bot)>.tag{font-size:20px;padding:13px 16px}
+.rival .fold{background:var(--paper)}.rival .turn{width:16px;height:16px;border:solid var(--k);border-width:0 5px 5px 0;rotate:45deg;margin:-6px 12px 0 0;flex:none}.rival .fold[aria-expanded=true] .turn{rotate:225deg;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.asking .pickb{animation:none}.pickb.out{visibility:hidden}}
+
+@media not all and (max-height:540px) and (min-aspect-ratio:1/1){#versus.ready>.acts .go{flex:1 1 38%}#versus.ready>.acts button+button{flex:1 1 34%}#versus.ready>.acts button+button+button{flex:1 1 28%}}
+
 /* The tour */
 #home #tour .slab{padding-right:16px;padding-bottom:calc(var(--nav) + var(--sb) + var(--act) + 6px);z-index:4}#tour .slab b{width:calc(100% - 124px)}#tour .acts{z-index:5}
 .pips2{position:absolute;right:16px;bottom:calc(var(--slab) - 38px);display:flex;gap:5px;z-index:5}.pips2 i{width:13px;height:13px;border:2px solid var(--paper)}.pips2 i.on{background:var(--marigold);border-color:var(--marigold)}
@@ -161,12 +177,6 @@ button.acchead{display:block;width:100%}
 .rival .up{background:var(--marigold)}.rival .bot{background:var(--paper)}
 .rival .line>.tag{font-size:16px;font-weight:900;background:var(--k);color:var(--paper);padding:9px 12px;flex:none;font-stretch:80%}
 .rival .off>.tag{background:none;color:var(--k);border:3px solid var(--k);padding:6px 10px}
-.setup .acchead{height:calc(var(--st) + 106px)}.setup .foe{position:absolute;right:4px;bottom:-14px;width:124px;height:124px}
-#app .setup .acchead .fit{left:12px;right:auto;width:calc(100% - 142px);top:calc(var(--st) + 20px);height:68px}
-.setup .cap{padding-block:8px}.setup .seg button:has(small){font-size:27px;line-height:1;min-height:60px}
-.setup .looks{background:var(--k);padding:12px 12px 14px;gap:8px}.setup .looks svg{max-height:74px}.setup .looks span{color:var(--paper)}.setup .looks [aria-checked=true] span{color:var(--k)}
-.setup .own{background:var(--k);color:var(--paper);padding:0 14px 14px;font-size:min(calc(16px*var(--tx)),24px);font-weight:700;margin:0}
-.psst{left:12px;right:12px;top:calc(var(--st) + 8px);height:27cqh}.nudge{position:absolute;width:min(128cqw,80cqh);max-width:none;left:calc(50cqw - min(64cqw,40cqh));bottom:calc(var(--slab) - 24cqw)}
 .split .rec{position:absolute;font-weight:850;font-size:17px;font-stretch:80%;line-height:1.1;background:var(--k);color:var(--paper);padding:7px 12px}
 .split .a .rec{left:0;top:calc(var(--st) + 64px)}.split .b .rec{right:0;bottom:70px}
 .on .split>.num{left:calc(50% - 19cqw);width:38cqw;top:calc(50% - 10cqh);height:20cqh}
@@ -174,4 +184,5 @@ button.acchead{display:block;width:100%}
 #sheet .duo{position:absolute;inset:0}#sheet .duo .pep{--w:130cqw;left:calc(50cqw - var(--w)*.484);bottom:calc(100cqh - 62cqw - var(--w)*.774)}
 @media (max-height:540px) and (min-aspect-ratio:1/1){
 .split .a .rec{top:calc(var(--st) + 54px)}.split .b .rec{bottom:auto;top:calc(var(--st) + 54px)}
-.split .pt{height:24cqh;width:16cqw}#app .split .pt.they{left:calc(var(--sl) + 12px);right:auto;top:auto;bottom:14px}#app .split .pt.me{left:auto;right:12px;bottom:14px}}
+.split .pt{height:24cqh;width:16cqw}#app .split .pt.they{left:calc(var(--sl) + 12px);right:auto;top:auto;bottom:14px}#app .split .pt.me{left:auto;right:12px;bottom:14px}.live{display:none}.pickb{width:min(24cqw,44cqh);left:calc(50% - min(12cqw,22cqh));top:calc(48% - min(12cqw,22cqh))}
+}
