@@ -1,82 +1,21 @@
-// A player's page, everything Pepper has counted, who asks to be friends, and the page where the leaderboard is looked after. The leaderboard itself is in table.js.
+// Who asks to be friends, adding a friend, and the page where the leaderboard is looked after. The leaderboard itself is in table.js, a player's page in profile.js.
 // Nicknames come from other players: they go through esc() or textContent, always.
 import { E } from './engine.js';
 import { people } from './account.js';
-import { cards } from './collection.js';
-import { PLAIN, item } from './data.js';
-import { TITLES, longest, nextTitle, nth, titleOf } from './ranks.js';
 import * as ui from './ui.js';
-import { marks } from './album.js';
 import { postcard } from './postcard.js';
-import { join, num, owned, sure, typed, frame, wait, oops } from './signin.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, } = ui;
+import { fail, met, press, wears, who } from './profile.js';
+import { join, num, typed, frame, wait, oops } from './signin.js';
+const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some } = ui;
 
-export const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
-const outfit = id => { const o = item(id); return o?.outfit ? o : PLAIN; }, CARD = id => { const c = item(String(id).replace('*', '')); return c?.outfit ? null : c; }, here = id => ui.cur.id === id;
-export const wears = r => outfit(r?.wear).id, signedIn = () => people.on() && !!E.S.me.name;
-const fail = e => { feel('error', 1); toast(people.why(e), 4500); };
-/** Runs one request for a button that was pressed: it goes quiet meanwhile, and a mistake is said at the top. */
-async function press(b, fn) { if (b.getAttribute('aria-disabled') === 'true') return; b.setAttribute('aria-disabled', 'true'); try { await fn(); } catch (e) { fail(e); } if (b.isConnected) b.removeAttribute('aria-disabled'); }
+const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
 
 export const frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
 /** Resolves when the screen has stopped sliding in, and the one under it is away. What takes the browser long waits for that. */
 export const settled = async s => { const a = s.getAnimations(); if (a.length) { await Promise.all(a.map(a => a.finished.catch(() => { }))); await frames(3); } };
-
-/* ---------- a player's page ---------- */
-/** Your own numbers. With an account, the server's count of first solves; without one, the stars kept on this device. */
-function own() {
-  const s = E.S, on = people.on(), m = people.me(), here = [3, 2, 1].map(k => Object.values(s.stars).filter(v => v === k).length), sent = [m.how.perfect || 0, m.how.one || 0, m.how.more || 0], how = on && sent.some(Boolean) ? sent : here, all = how.reduce((a, b) => a + b);
-  return { me: true, on, name: s.me.name || 'You', how, some: on && s.lvl > all, naps: s.naps, rank: on && m.points && s.me.name ? m.rank : 0, points: m.points, levels: s.lvl, streak: Math.max(longest(Object.keys(s.daily)), E.streak()), perfect: Math.max(how[0], on ? m.perfect : 0), rush: s.rush.best, endless: s.endless.won, cards: owned(), wear: cards.wear, favs: cards.fav() }; // levels played offline, or before the account, may not be counted
-}
-const theirs = j => ({ on: true, name: String(j.name), how: [j.how?.perfect || 0, j.how?.one || 0, j.how?.more || 0], perfect: Math.max(j.perfect || 0, j.how?.perfect || 0), naps: j.naps || 0, rank: j.rank || 0, points: j.points || 0, levels: j.levels || 0, streak: j.streak || 0, rush: j.rush || 0, cards: Object.keys(j.found || { ...j.own, ...j.shiny }).filter(CARD).length, wear: wears(j), favs: (j.card || j.fav || '').split(' ').filter(Boolean), has: j.found || { ...j.own, ...j.shiny } });
-const three = p => (p.favs || []).map(CARD).filter(Boolean).slice(0, 3);
-const tiny = c => `<button class="kard sm r${c.r}" data-c="${c.id}" aria-label="${esc(c.name)}"><span class="pic"><img src="t/${c.id}.webp" alt="" decoding="async"></span><span class="band">${marks(c.r)}</span></button>`;
-let looking = 0;
-/** Opens somebody's page: at once with their name, and the rest when it is here. */
-export async function who(name, back = () => go('table')) {
-  if (name === E.S.me.name && signedIn()) return go('who', null, back); const my = ++looking; go('who', { name }, back);
-  const live = () => my === looking && here('who'); if (people.on() && !people.known() && signedIn()) people.pals().then(() => live() && $('#sheet').hidden && got && go('who', got, back), () => { }); let got = null;
-  try { got = theirs(await people.book(name)); if (live()) go('who', got, back); } catch (e) { if (live()) { back(); toast(people.why(e), 4000); } }
-}
-/** Without a player it is your own page: what your friends see. */
-VIEW.who = (p = null, back = () => home()) => {
-  const mine = !p || p.me; if (mine) p = own(); const there = !!p.how, o = outfit(p.wear), n = esc(p.name), k = mine ? '' : people.is(p.name), title = there ? titleOf(p.perfect).name : 'One moment…', f = there ? three(p) : [];
-  const facts = there ? [[num(p.how.reduce((a, b) => a + b) || p.levels), 'levels solved'], [num(p.streak), 'best day streak'], [num(p.perfect), 'perfect boards']] : [];
-  const again = () => go('who', p, back), ask = b => { if (!signedIn()) return join(again, again); press(b, async () => { const r = await (k === 'asks' ? people.answer(p.name, true) : people.ask(p.name)); if (here('who')) again(); met(k === 'asks' ? { name: p.name, now: true } : r); }); };
-  const numbers = ['Numbers', () => go('stats', mine ? null : p, again)], more = ['More', () => sheet(`<h2 class="ask2">${n}</h2>${k === 'friend' ? (people.duels ? row('num', 'Numbers') : '') + row('near', 'The table', 'You and your friends') + row('drop', 'Remove', 'As a friend') : ''}${row('rep', 'Report')}${row('hide', 'Hide', 'For both of you')}${row('n', 'Never mind', '', 'go')}`, { n: closeSheet, num: () => { closeSheet(); go('stats', p, again); }, near: () => { closeSheet(); go('table', null, 'friends'); }, drop: () => remove(p.name, back), rep: () => report(p.name), hide: () => hide(p.name) })];
-  return { ink: mine || there ? o.ink : 'tomato', cls: 'player', title, back,
-    note: mine ? p.on ? 'This is what other players see.' : 'Only you can see this page.' : !there ? 'Pepper is fetching their page.' : k === 'friend' ? `${n} is your friend. ${some(p.points, 'point')} so far.` : k === 'sent' ? `${n} has to say yes first.` : k === 'asks' ? `${n} wants to be friends.` : `${p.rank ? `${nth(p.rank)} of everyone, with ` : ''}${some(p.points, 'point')}.`,
-    body: `<div class="page"><div class="hero"><span class="fit"><span>${n}</span></span>${pep(o.id)}</div><div class="facts ${f.length ? '' : 'alone'}"><dl>${facts.map(([a, b]) => `<div><dt>${b}</dt><dd>${a}</dd></div>`).join('')}</dl>${f.length ? `<div class="fan">${f.map(tiny).join('')}</div>` : mine ? '<button class="pickfav" data-pick>Pick three favorite cards</button>' : ''}</div></div>`,
-    acts: mine ? [['Change outfit', () => go('wardrobe'), 'go'], numbers, ['My cards', () => go('album')]] : !there ? [['One moment…', () => { }, 'go off']] : people.young() || k === null ? [numbers, more] : k === 'friend' ? people.duels ? [['1v1', () => go('rivals', p.name), 'go'], ['Their cards', () => go('theirs', p, again)], more] : [['Their cards', () => go('theirs', p, again), 'go'], numbers, more] : [[k === 'sent' ? 'Asked' : k === 'asks' ? 'Yes, friends' : 'Ask to be friends', ask, k === 'sent' ? 'go off' : 'go'], numbers, more],
-    wire: s => { each(s, '[data-c]', e => mine ? go('one', e.dataset.c, () => go('who', null, back)) : toast(CARD(e.dataset.c).name)); each(s, '[data-pick]', () => go('album')); } };
-};
-const met = j => { feel('success', 1); toast(j.now ? `You and ${j.name} are friends now.` : `Pepper is off to ask ${j.name}.`, 4000); };
-const remove = (name, back) => sure(`Remove ${esc(name)} from your friends?`, `${esc(name)} won’t be told.`, 'Remove', 'Keep', async () => { await people.drop(name); back(); toast('Removed.'); }, 'sure');
-const report = name => { const send = what => async b => press(b, async () => { await people.report(name, what); closeSheet(); toast('Thank you. A person will take a look.', 4000); }); sheet(`<h2 class="ask2">What’s wrong?</h2>${row('name', 'The name is rude')}${row('else', 'Something else')}${row('n', 'Never mind', '', 'go')}`, { name: send('name'), else: send('other'), n: closeSheet }); };
-const hide = name => { people.hide(name); E.emit('hid'); go('table'); toast(`${name} is hidden. You can undo that in Settings.`, 4000); };
-
-/* ---------- everything Pepper has counted ---------- */
-const SIZES = '5556666666777777777777777777777788878888788887888'; // the boards of levels 1 to 49: their best times are older than the list of quickest times
-function quickest() { const F = {}, add = (n, ms) => { if (n >= 5 && n <= 12 && Number.isFinite(ms) && ms > 0) F[n] = Math.min(ms, F[n] ?? 1e12); }; for (const n in E.S.fast) add(+n, E.S.fast[n]); [...SIZES].forEach((n, i) => { if (!(n in E.S.fast)) add(+n, E.S.best[i]); }); return Object.entries(F); }
-function remarks(p, quick) {
-  const [a, b, c] = p.how, all = a + b + c, times = n => n === 1 ? 'once' : `${num(n)} times`, n = esc(p.name); if (!p.me) return [`${n} has found me ${times(p.naps)}.`, a ? `${some(a, 'level')} without any help. Not bad at all.` : 'We’re still getting to know each other.'];
-  return [!all ? 'We haven’t played yet. I’ll go and hide.' : a / all >= .9 && a > 9 ? 'You hardly ever need help. I should hide better.' : a / all >= .6 ? `You found me without help ${times(a)}. I’m impressed.` : 'You’re getting warmer. I’ll be napping right here.',
-    p.naps && `${some(p.naps, 'nap')}, all interrupted by you.`, quick.length && `Your quickest find took ${clock(Math.min(...quick.map(q => q[1])))}. I had barely closed my eyes.`, p.rush ? `${some(p.rush, 'board')} in one Rush. I need a lie-down.` : 'You haven’t tried Rush yet. I’ll run if you will.', p.streak > 2 && `${num(p.streak)} days in a row at best. I set my clock by you.`].filter(Boolean);
-}
-VIEW.stats = (p = null, back = () => go('who')) => {
-  const mine = !p || p.me; if (mine) p = own(); const [a, b, c] = p.how, all = a + b + c, pc = all ? Math.floor(a / all * 100) : 0, up = nextTitle(p.perfect), quick = mine ? quickest() : [], says = remarks(p, quick), o = outfit(p.wear), l = (t, v, small = '') => `<div class="line two2"><span>${t}${small ? `<small>${small}</small>` : ''}</span><b>${v}</b></div>`;
-  const T = Date.parse(E.dayKey()), days = mine ? Array.from({ length: 14 }, (_, i) => { const k = new Date(T - (13 - i) * 864e5).toISOString().slice(0, 10), d = E.S.daily[k]; return { d: d && Number.isFinite(d.ms) ? d : null, at: new Date(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) }; }) : [], got = days.filter(x => x.d).map(x => x.d.ms), top = Math.max(...got, 1);
-  const tell = ({ d, at }) => `${at}: ${d ? `${clock(d.ms)}, ${d.stars > 2 ? 'perfect' : 'with a slip or help'}` : 'not played'}`;
-  return { ink: o.ink, cls: 'sign', title: titleOf(p.perfect).name, note: says[0], back,
-    body: `<div class="list plain"><button class="acchead" data-cat aria-label="Hear what Pepper says" style="--c:${INK(o.ink)}"><span class="fit"><span>${pc}%</span></span>${pep(o.id)}</button>
-      ${p.perfect > a ? l('Perfect boards', num(p.perfect), 'Levels and dailies, with no slips, hints or finds') : ''}${l('Perfect levels', num(a), all ? `Of ${num(all)} ${p.some ? 'counted ' : ''}${all === 1 ? 'level' : 'levels'}, with no slips, hints or finds` : 'Solve a level with no slips, hints or finds')}<div class="part" aria-hidden="true">${all ? [a, b, c].map((n, i) => n ? `<i class="w${i}" style="flex:${n}"></i>` : '').join('') : ''}</div>${l('One slip or hint', num(b))}${l('More help', num(c))}
-      ${mine ? `<p class="fine">${up ? `${some(up.at - p.perfect, 'more perfect board', 'more perfect boards')} and Pepper makes you ${up === TITLES.at(-1) ? '' : 'a '}${up.name}.` : 'That’s the top title. Pepper is saving you the warm spot.'}</p>` : ''}
-      ${l('Naps found', num(p.naps))}${p.on ? l('Place', p.rank ? num(p.rank) : 'None yet', 'Among everyone, all time') + l('Points', num(p.points)) : l('Levels done', num(p.levels))}${mine ? l('Endless boards', num(p.endless)) : ''}${l('Best day streak', num(p.streak))}${l('Best Rush', num(p.rush))}${mine ? `<button class="line two2" data-album><span>Cards</span><b>${num(p.cards)}</b></button>` : l('Cards', num(p.cards))}
-      ${mine ? `<h2 class="part-h">Daily, the last 14 days</h2><div class="days">${days.map((x, i) => `<button data-i="${i}" class="${x.d ? x.d.stars > 2 ? 'p' : 'y' : ''}" aria-label="${tell(x)}"><i style="height:${x.d ? Math.max(8, x.d.ms / top * 100) : 3}%"></i></button>`).join('')}</div><p class="fine" data-day role="status">${got.length ? `${got.length} of 14 days. Best ${clock(Math.min(...got))}${got.length > 1 ? `, on average ${clock(got.reduce((x, y) => x + y) / got.length)}` : ''}.` : 'None in the last 14 days. There’s a new one every day.'}</p>` : ''}
-      ${quick.length ? `<h2 class="part-h">Your quickest finds</h2>${quick.map(([n, ms]) => l(`${n} by ${n}`, clock(ms))).join('')}` : ''}</div>`,
-    wire: s => { let i = 0; const note = s.querySelector('.slab i'), chart = s.querySelector('.days'); if (chart) chart.scrollLeft = 1e4; /* today first */ each(s, '[data-cat]', () => { i = (i + 1) % says.length; note.innerHTML = says[i]; feel('selection', 1); ui.roomy(s); }); each(s, '[data-album]', () => go('album')); each(s, '[data-i]', (e, i) => { s.querySelector('[data-day]').textContent = tell(days[i]); s.querySelectorAll('[data-i]').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); feel('selection'); }); if (mine && people.on() && !stale) { stale = true; people.refresh(); setTimeout(() => { stale = false; }, 20000); } } };
-};
-let stale = false;
+/** A moment, or until somebody scrolls. */
+const scrolls = e => new Promise(r => { e.addEventListener('scroll', r, { once: true, passive: true }); setTimeout(() => { e.removeEventListener('scroll', r); r(); }, 150); });
+export { who };
 
 /* ---------- who asks ---------- */
 let working = false; E.on('people', () => { if (here('asks') && !working) go('asks'); });

@@ -2,7 +2,16 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.14.0 (2026-12-28)
+## 2.17.0 (2026-12-28)
+- Hardcore: a run of boards that get bigger and harder, on one life. No hints, no Find Pepper, no automatic crosses. The first wrong guess ends the run, and every board can be solved by thinking alone.
+- A double tap, a hold and the Pepper tool only pick a square there. "Is she here?" asks once more before it counts, so a slip of the finger never ends a run.
+- The clock runs while a board is open and stands still between two boards. A run can wait there until the week ends.
+- Hardcore is the fourth entry on the leaderboard: the most boards in one run this week, then the shorter time, with everybody's longest run beside it.
+- The server deals every board, keeps the clock and checks each guess. Without an account the same run is played on the device and isn't on the list.
+- The way in is the second button on the Rush poster. Each board pays 2 treats, within the daily limit.
+- For the release: run the last part of schema.sql (table hardcore) on the live database before the new server goes live.
+
+## 2.15.0 (2026-12-28)
 - A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
 - It says in words how far the next player is ahead and how long the week goes on. Friends have a bar to compare, and those with nothing yet are on the list, too.
 - Today shows what was added to a time, and which friends haven't played yet.
@@ -10,7 +19,16 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - "How it counts" is a page of its own, with what each board pays.
 - After a board, the poster shows your perfect boards this week and who is next.
 - How last week ended among friends, once a week from the Friends poster and any time from the list.
-- Before the release, run the last part of site/server/schema.sql ("Perfect boards decide") on the live database.
+- Before the release, run the last part of schema.sql ("Perfect boards decide") on the live database.
+
+## 2.14.0 (2026-12-28)
+- A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
+- A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.
+- Somebody who isn't your friend gets a short page: nickname, outfit, title, levels solved and three favorite cards. Until now everybody saw as much as friends do.
+- New: "Who sees what", with a switch so only friends can open your page, and a look at it the way others get it. The privacy page says the same.
+- A picture of her to share or save, with your title and numbers, and your nickname only if you want.
+- New players see what will fill the page, not a row of zeros. On a computer Pepper stays beside the tabs.
+- For the release: run the last line of schema.sql (players.closed) before the new server goes live.
 
 ## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.

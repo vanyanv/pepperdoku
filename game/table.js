@@ -10,7 +10,8 @@ import * as ui from './ui.js';
 import { postcard } from './postcard.js';
 import { join, num } from './signin.js';
 import { seenOver, weekNow } from './home.js';
-import { clock, frames, invite, settled, wears, who } from './social.js';
+import { clock, wears, who } from './profile.js';
+import { frames, invite, settled } from './social.js';
 const { $, VIEW, go, home, toast, feel, each, esc, cat, some, headOf, onShow } = ui;
 
 const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
