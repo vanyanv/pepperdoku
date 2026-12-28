@@ -229,7 +229,8 @@ const dirOf = n => dirs[n] || [], source = p => p.replace(/^a\/([\w-]+?)-[0-9a-f
 const CORE = p => /\.(js|json|woff2)$/.test(p) && !dirOf('levels').includes(p) || p === 'manifest.webmanifest' || frames.some(f => p === f.dir + 'index.html') || wanted.includes(p)
   || /^(art\/board\.webp|fit\/(none|none2|bow|bow-h|none-h)\.webp|b\/b-(sit|sit2|curl|run|run2)\.webp)$/.test(source(p)) || p === icons['favicon-48.png'] || p === icons['icon-192.png'];
 const SOON = p => /^b\/b-(party|yarn|box|wave)\.webp$|^fit\/(wsnow|astronaut|frostqueen|pirate|bee)\.webp$|^t\/(northern|globe|o_\w+)\.webp$|^open\/a\/(tune\.mp3|s\w+\.webp)$/.test(source(p));
-const core = [...files.keys()].filter(p => CORE(p)), soon = [...ids.keys()].filter(p => !core.includes(p) && SOON(p));
+const core = [...files.keys()].filter(p => CORE(p)), suits = [...ids.keys()].filter(p => /^t\/o_/.test(source(p))).slice(60), // the wardrobe fetches the rest when somebody scrolls there
+  soon = [...ids.keys()].filter(p => !core.includes(p) && SOON(p) && !suits.includes(p));
 const sales = (rules.PACKS || []).map((p, i) => [p.season || null, [`w${rules.LOOKS?.[i]?.file}`, `back${i}`].map(n => dirOf('open').find(q => q.endsWith(`/a/${n}.webp`))).filter(Boolean)]).filter(([, l]) => l.length);
 if (!APP) {
   const other = {}; for (const [p, id] of ids) if (!core.includes(p) && !Object.values(icons).includes(p)) (other[dirname(p) + '/'] ??= {})[basename(p)] = id; // the installer reads the big icons itself
