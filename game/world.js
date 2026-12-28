@@ -255,6 +255,8 @@ export async function ready(t, near, all, here) {
   } catch (e) { if (e.message?.includes('ERROR')) console.warn(e.message); }
 }
 const pace = pacer('living');
+/** The one that moves now ends: another card is on its way, and comes to life when it lies still. */
+export const over = () => now?.stop();
 /**
  * Brings an outfit to life inside `host`: { card: true } on a card's picture, otherwise on the poster in the wardrobe. o: how rare, 0 to 5.
  * It stops by itself when the host leaves the page. Gives back { stop, tilt } or null when there is nothing to move.
