@@ -208,3 +208,4 @@
 .stuck #cells .c:not(.bad){opacity:.42}
 @container (max-height:92px){.lane b{top:3px;font-size:15px}#word{min-height:26px}}
 @media (prefers-reduced-motion:reduce){.lane img{transition:none}}
+.calm .lane img{transition:none}

@@ -87,6 +87,7 @@
 /* How it counts */
 .counts .list{padding-top:var(--st)}.counts section{background:var(--c);border-bottom:var(--line) solid var(--k);padding:16px}.counts section div{display:flex;align-items:center;gap:12px}.counts section h2{font-weight:900;font-size:min(calc(25px*var(--tx)),40px);line-height:1.05;font-stretch:78%;min-width:0}.counts section p{margin-top:10px;font-size:calc(17px*var(--tx));line-height:1.3}
 .plus{flex:none;width:44px;height:44px;background:var(--k);color:var(--paper);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:18px;font-stretch:70%}
+.part-h{padding:20px 16px 8px;font-size:calc(24px*var(--tx));line-height:1.05;font-weight:900;font-stretch:84%;overflow-wrap:break-word}.part-h~.part-h{border-top:3px solid var(--k)}
 .counts .line{min-height:48px;padding:7px 16px;font-size:min(calc(17px*var(--tx)),30px);font-weight:750;border-bottom-width:2px}.counts .line b{font-size:min(calc(18px*var(--tx)),30px);flex:0 1 auto;text-align:right}.counts .part-h{font-size:min(calc(21px*var(--tx)),36px);padding-top:16px;padding-bottom:4px}.counts .part-h~.part-h{border-top:0}
 
 /* How last week ended */
@@ -224,6 +225,7 @@
 @container (max-width:340px){.rival .up:not(.bot) img{width:96px;height:96px}.rival .up:not(.bot)>span:nth-child(2){font-size:min(calc(23px*var(--tx)),30px)}.rival .up:not(.bot)>.tag{font-size:17px;padding:11px 12px}}
 .rival .fold{background:var(--paper)}.rival .turn{width:16px;height:16px;border:solid var(--k);border-width:0 5px 5px 0;rotate:45deg;margin:-6px 12px 0 0;flex:none}.rival .fold[aria-expanded=true] .turn{rotate:225deg;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.asking .pickb{animation:none}.pickb.out{visibility:hidden}}
+.calm .pickb.out{visibility:hidden}
 
 @media not all and (max-height:540px) and (min-aspect-ratio:1/1){#versus.ready>.acts .go{flex:1 1 38%}#versus.ready>.acts button+button{flex:1 1 34%}#versus.ready>.acts button+button+button{flex:1 1 28%}}
 

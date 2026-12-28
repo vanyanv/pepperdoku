@@ -170,7 +170,7 @@ vec2 y0=(cc0*vec2(500.,629.)-vec2(200.,236.))/vec2(46.,38.),y1=(cc0*vec2(500.,62
 vec4 r=vec4(c,0.);${o > 1 ? 'float ag=aura(u,f.a)*e;r+=vec4(halo(u)*ag,ag*.75)*.8;' : ''}${o > 3 ? 'float m=f.a<1.?mots(u*vec2(.75,1.),11.,.07,.05,.07)*(1.-f.a)*e:0.;r+=vec4((halo(u)*.5+.5)*m,m);' : ''}
 gl_FragColor=min(r,1.);}`;
 
-const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const less = matchMedia('(prefers-reduced-motion:reduce)'), calm = { get matches() { return less.matches || document.documentElement.classList.contains('calm'); } }; // the class is set by calmer() in ui.js
 let G = null, cv = null, dead = false, now = null, resting = 0, stay = null, aim = [], line = 0, rush = ''; const made = new Map(), pics = new Map();
 const key = (t, card) => (card ? 'c' : 'p') + t.id;
 const off = () => calm.matches || navigator.connection?.saveData || dead;
