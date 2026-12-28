@@ -10,7 +10,7 @@ import { isBig, isHard } from './hard.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.11.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.13.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -34,7 +34,7 @@ const fresh = () => ({
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
   set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, only: false, put: false, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   duel: { n: 8, tier: 3 }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
-  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [], suits: false, plain: false },
+  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [], suits: false, plain: false, mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 } }, // mine: what was picked here and when, see choices.js
 });
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => {

@@ -2,18 +2,34 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.11.0 (2026-12-27)
+## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
 - Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
 - "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
 - The Friends poster leads straight there while a friend is awake.
 
-## 2.10.2 (2026-12-28)
+## 2.12.1 (2026-12-28)
 - Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
 - From a card back to the album, the card shrinks into its own place.
 - The five cards of a pack glide into their places. The time at the end of a board rolls up digit by digit, and petting Pepper, slips, hints and the arrow of the tour glide, too.
 - The opening of a pack draws less finely where a fast screen would otherwise stutter.
 - The speed test judges each action by itself, no longer together with the page before it.
+
+## 2.12.0 (2026-12-28)
+- Her outfit shows in more places: on friend requests, each asker's own; on the question when a friend's link is opened; and at the top of Treats, News and Endless.
+- Sharing a win, a Rush or your friend link sends a picture along: Pepper in what she wears, with the time or the count and your nickname. It is drawn on the device once a finger is on the button, nothing is uploaded, and it never shows where she was. Where a picture can't be shared the words go alone, as before.
+- Some apps keep only the picture, so your friend link is copied as well when it is sent.
+
+## 2.11.0 (2026-12-28)
+- With an account, the server opens the packs, makes the cards and grants the wishes, and writes down what was in them before anybody sees it. A phone only has a copy. Nothing a phone sends can take a card or an outfit away, and two phones can't get in each other's way. Opening a pack needs a connection now; without an account packs still open offline.
+- A list of everything a player owns, one row for each card and outfit, and a way to give somebody something: a row in `gifts`. It arrives with the next visit, on every device.
+- A saved game that has lost levels, best times, dailies or treats never replaces the one on the account. The phone gets back what it lost. An older copy stays for each of the last seven days somebody played.
+- Cards stay even if the treats that paid for them went missing.
+- The account keeps the board style, the settings of the board, bigger text, the sizes picked for endless and 1v1, and the hidden players. Sound, music and vibration stay with the phone.
+- A saved game can be five times as big, enough for more levels than there are.
+- Signing in and coming back ask the database everything at once instead of one after another.
+- After an update, a game that was still open finds its pictures again: an old picture address gives the picture of today.
+- New tables `books`, `owned`, `gifts` and `copies`, see the end of site/server/schema.sql: run it on the live database, with its grants, before the release.
 
 ## 2.10.1 (2026-12-28)
 - An account that looks after the leaderboard can try on every outfit, also the ones that can't be won yet. The switch is on the account page. What it has found, its treats and its stars stay as they are.

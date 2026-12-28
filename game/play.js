@@ -9,6 +9,7 @@ import { people } from './account.js';
 import { audio } from './audio.js';
 import { native } from './native.js';
 import { colOf } from './logic.js';
+import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
 import * as ui from './ui.js';
 import { LOOKS, choosePrints, patchesOf, printed, sample, sewn, tints } from './sight.js';
@@ -410,16 +411,22 @@ function won(d) {
     d.best && ['New best time'],
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
   ]);
-  const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: earned(paid, day && paid) + labels(list), go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => ui.share(result(d))], ['Home', away]] });
+  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', card = postcard({ ink, big: clock(d.ms), title: hit ? cheers : `${cheers} in ${clock(d.ms)}`, by: signed(sort(d)) }), text = result(d);
+  const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: cheers, note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: earned(paid, day && paid) + labels(list), go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => card.send(text)], ['Home', away]] }); card.ahead(shareOf(s));
   if (friends) people.standings('day', true).then(({ rows }) => { const i = rows.findIndex(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (i >= 0 && rows.length > 1 && b && ui.cur === s) b.textContent = `${nth(i + 1)} of ${rows.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows
 }
+/** What was played, for whoever hears of it. */
+const sort = d => d.mode === 'j' ? `level ${(d.id + 1).toLocaleString('en-US')}` : d.mode === 'e' ? `endless ${n} by ${n}` : `daily nap, ${dayName(d.id)}`;
+/** The line on a picture that is shared: with the nickname, when there is one. */
+const signed = t => { const name = people.on() && S().me.name; return name ? `${name}, ${t}` : t[0].toUpperCase() + t.slice(1); };
+const shareOf = s => s.querySelector('.acts button:nth-last-child(2)');
 /** The words that are shared: never where she was. */
 function result(d) {
-  const r = d.mode === 'd' && S().daily[d.id], h = r ? r.hints : G?.hints || 0, f = r ? r.finds : G?.finds || 0, name = d.mode === 'j' ? `level ${(d.id + 1).toLocaleString('en-US')}` : d.mode === 'e' ? `endless ${n} by ${n}` : `daily nap, ${dayName(d.id)}`;
-  return `PepperDoku ${name}: ${clock(r ? r.ms : d.ms)}${d.perfect ? ', perfect paws' : `, ${h ? some(h, 'hint') : 'no hints'}${f ? `, ${some(f, 'find')}` : ''}`}`;
+  const r = d.mode === 'd' && S().daily[d.id], h = r ? r.hints : G?.hints || 0, f = r ? r.finds : G?.finds || 0;
+  return `PepperDoku ${sort(d)}: ${clock(r ? r.ms : d.ms)}${d.perfect ? ', perfect paws' : `, ${h ? some(h, 'hint') : 'no hints'}${f ? `, ${some(f, 'find')}` : ''}`}`;
 }
 function lost() {
   const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1 }[G.mode] || 0; audio.play('lose'); wide(false);
@@ -427,7 +434,8 @@ function lost() {
 }
 function rushed(d) {
   const best = d.n > d.was || d.best === true, was = d.was ?? 0, most = S().rush.best, t = d.why === 'time'; audio.play(best ? 'win' : 'purr'); const away = () => leave(2); wide(false);
-  end({ ink: 'marigold', art: cheer(), numb: HIGH, big: d.n, word: best ? 'New best!' : t ? 'Time’s up' : d.n ? 'Good run' : 'One more go?', note: `${t ? '' : 'A wrong guess ends a rush. '}${some(d.n, 'board')} done.${best ? was ? ` Your best before was ${was}.` : '' : most ? ` Your best is ${most}.` : ''}`, main: 'Rush again', extra: d.n ? earned(d.treats || 0) : '', go: () => E.rush(), back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ...(d.n ? [['Share', () => ui.share(`PepperDoku Rush: ${some(d.n, 'board')} in a row`)]] : []), ['Home', away]] });
+  const card = postcard({ ink: 'marigold', big: String(d.n), title: `${some(d.n, 'board')} in a row`, by: signed('Pepper Rush') });
+  const s = end({ ink: 'marigold', art: cheer(), numb: HIGH, big: d.n, word: best ? 'New best!' : t ? 'Time’s up' : d.n ? 'Good run' : 'One more go?', note: `${t ? '' : 'A wrong guess ends a rush. '}${some(d.n, 'board')} done.${best ? was ? ` Your best before was ${was}.` : '' : most ? ` Your best is ${most}.` : ''}`, main: 'Rush again', extra: d.n ? earned(d.treats || 0) : '', go: () => E.rush(), back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ...(d.n ? [['Share', () => card.send(`PepperDoku Rush: ${some(d.n, 'board')} in a row`)]] : []), ['Home', away]] }); if (d.n) card.ahead(shareOf(s));
 }
 
 ui.onResize(() => { if (!G) return; letGo(); measure(); });
