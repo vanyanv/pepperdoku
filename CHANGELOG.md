@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.11.0 (2026-12-28)
+## 2.12.0 (2026-12-28)
 - Her outfit shows in more places: on friend requests, each asker's own; on the question when a friend's link is opened; and at the top of Treats, News and Endless.
 - Sharing a win, a Rush or your friend link sends a picture along: Pepper in what she wears, with the time or the count and your nickname. It is drawn on the device once a finger is on the button, nothing is uploaded, and it never shows where she was. Where a picture can't be shared the words go alone, as before.
 - Some apps keep only the picture, so your friend link is copied as well when it is sent.
