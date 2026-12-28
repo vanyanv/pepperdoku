@@ -5,6 +5,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 ## 2.23.1 (2026-12-28)
 - The Friends poster has two buttons, "Leaderboard" and "1v1", so the leaderboard is always one tap from home. Until now the poster opened 1v1 instead while a friend was awake or had left a race. The poster itself still opens what its note talks about. Children only see "Leaderboard".
 - In 1v1, the button "Add a friend" opened the leaderboard. It is called "Leaderboard" now, and "Add a friend" is under More and really asks a friend. Somebody without friends has it the other way round.
+- 1v1: without any friend yet, the page says how to add one, instead of "Looking who is up" for ever.
 
 ## 2.23.0 (2026-12-28)
 - Points decide the leaderboard, with new prices that go by how hard a board is and no longer by its size. A perfect board pays 10 points on levels 1 to 20, 20 up to level 100, 40 up to 1,000 and 60 after that; hard levels pay double, Big quilts three times as much, a daily 40. One wrong guess or one hint leaves half, more leaves nothing. Everything solved before is counted the new way too. The same points share the place.
