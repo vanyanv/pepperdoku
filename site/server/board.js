@@ -8,7 +8,7 @@ import { wayOf } from './signs.js';
 import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
 import { DEAR, FIND, HINT, RULE, SLIP, levelPoints, penalty, pointsBy } from '../../game/points.js';
-import { longest } from '../../game/ranks.js';
+import { TITLES, longest, titleOf } from '../../game/ranks.js';
 import { plan } from '../../game/rhythm.js';
 import { packsIn } from '../../game/packs.js';
 import { books } from './books.js';
@@ -89,12 +89,17 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     if (!a) return {}; let s; try { s = box.showcase(a); } catch { s = { ...box.showcase({ ...a, save: {} }) }; } // one damaged save can't take the leaderboard down
     await sql`update accounts set shown = ${JSON.stringify(s)}::jsonb where pid = ${pid} and rev = ${a.rev}`; return s;
   }
-  async function cardbook(name) {
+  /** What others see of a player: friends more than strangers. The privacy page says exactly what, so it changes along with this. pid: who is looking. as: 'friend' or 'anybody', for a player who looks at their own page the way others do. */
+  async function cardbook(name, pid = '', as = '') {
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
-    const [a] = await sql`select p.pid, p.name, case when p.odd is null then p.points else 0 end as points, p.levels, a.shown from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
-    const { own, shiny, fav, naps, rush, found, wear, card } = box.stale(a.shown, a.levels) ? await show(a.pid) : a.shown;
-    const [rank, days, how] = await Promise.all([a.points ? tops.place(a.points) : 0, sql`select day::text as day from scores where pid = ${a.pid} and odd is null`, solvedHow(sql, a.pid)]);
-    return { how, rank, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: a.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }) };
+    const [a] = await sql`select p.pid, p.name, p.closed, case when p.odd is null then p.points else 0 end as points, p.levels, a.shown, exists (select 1 from friends f where f.state = 'yes' and (f.a = p.pid and f.b = ${pid} or f.a = ${pid} and f.b = p.pid)) as pals from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
+    const me = a.pid === pid, near = me ? as !== 'anybody' : a.pals, { own, shiny, fav, naps, rush, found, wear, card } = box.stale(a.shown, a.levels) ? await show(a.pid) : a.shown;
+    if (!near && a.closed) return { name: a.name, near, closed: true, ...(found && { wear }) };
+    const how = await solvedHow(sql, a.pid); if (!near) return { name: a.name, near, title: TITLES.indexOf(titleOf(how.perfect)), levels: a.levels, fav, ...(found && { wear, card: card.split(' ').slice(0, 3).join(' ') }) };
+    const [rank, days] = await Promise.all([a.points ? tops.place(a.points) : 0, sql`select day::text as day from scores where pid = ${a.pid} and odd is null`]);
+    // the 1v1s between these two, and who won the last five, the newest first
+    const [duel] = me || !open ? [] : await sql`select count(*) filter (where (won = 'a') = (a = ${pid}))::int as won, count(*) filter (where (won = 'a') <> (a = ${pid}))::int as lost, coalesce(to_jsonb((array_agg((won = 'a') = (a = ${pid}) order by at desc))[1:5]), '[]') as last from races where state = 'done' and won is not null and (a = ${pid} and b = ${a.pid} or a = ${a.pid} and b = ${pid})`;
+    return { near, how: { perfect: how.perfect }, /* boards with mistakes or help are nobody else's business */ rank, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: a.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }), ...(duel && { duel }) };
   }
   async function favourites(rows) { // the card next to each name, and what Pepper wears
     const all = await sql`select p.pid, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb))`;
@@ -235,7 +240,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       const same = keep && !book && what !== 'week' && !friends && (what !== 'day' || !key) && !/(?:^|;\s*)pd=/.test(req.headers.get('cookie') || '') && !req.headers.get('authorization') && `${what} ${what === 'all' ? '' : day}`, mine = key ? who(key) : '', had = same && kept.get(same);
       if (had && had.at > now() - keep) return seenBy(had.j, mine); const [a] = await Promise.all([same || book ? null : session(req), limit(req, 'read', MINUTE, 90)]);
       if (same) { const j = await ranking(day, what, ''); if (kept.size > 50) kept.clear(); kept.set(same, { at: now(), j }); return seenBy(j, mine); }
-      if (book) { await limit(req, 'book', 60 * MINUTE, 300); return cardbook(q.get('book')); }
+      if (book) { await limit(req, 'book', 60 * MINUTE, 300); const me = await session(req); return cardbook(q.get('book'), me?.pid, q.get('as')); }
       if (friends) { if (!a) throw new Refuse('signed out', 401); return table(day, what, a.pid, await circle.ring(a.pid)); } return table(day, what, a ? a.pid : mine);
     }, min),
     POST: handler(async req => {
