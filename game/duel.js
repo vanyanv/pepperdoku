@@ -1,7 +1,9 @@
 // 1v1: who is awake, what kind of board, the countdown, the two lanes above the board, and what comes after.
 // The server keeps the race (site/server/races.js). This page asks it about once a second how things stand, brings along what was guessed,
 // and shows what comes back. The board itself is play.js in mode 'v'. A race against Pepper (practice.js) looks the same from here.
+// A friend who is asleep is raced in two halves (site/server/runs.js): 'run' is the first one, alone, and 'turn' is the friend's, against that run.
 import { E } from './engine.js';
+import { cards } from './collection.js';
 import { people } from './account.js';
 import { audio } from './audio.js';
 import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
@@ -12,7 +14,9 @@ const { $, VIEW, INK, FISH, calm, cat, cheer, closeSheet, each, end, esc, go, he
 
 const now = () => performance.now(), here = id => ui.cur.id === id, WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], HARD = { 2: 'Gentle', 3: 'Tricky', 4: 'Fiendish' };
 const secs = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
-const net = { raceask: b => people.race('raceask', b), race: b => people.race('race', b), raceleave: b => people.race('raceleave', b), raceanswer: b => people.race('raceanswer', b) };
+const net = { raceask: b => people.race('raceask', b), race: b => people.race('race', b), raceleave: b => people.race('raceleave', b), raceanswer: b => people.race('raceanswer', b), runleave: b => people.race('runleave', b), runtake: b => people.race('runtake', b) };
+/** How long a run still waits. */
+const togo = ms => { const h = Math.max(1, Math.ceil(ms / 36e5)); return `${h > 24 ? some(Math.ceil(h / 24), 'day') : some(h, 'hour')} to go`; };
 const online = () => people.on() && !people.young() && !!E.S.me.name, wearOf = t => t?.wear || 'none', mine = () => ui.worn(), vs = t => mine() === wearOf(t) ? 'cobalt' : 'leaf';
 
 /* ---------- who is up ---------- */
@@ -26,10 +30,23 @@ const hoping = () => people.me().pals > 0 || !!people.known()?.sent.length;
 /** Asks who is awake, and with that says "I'm awake". Only where a race may start, and not for a game that lies open unused. */
 async function look(soon) {
   clearTimeout(called); if (!X && online() && !document.hidden && every() && now() - lastTouch < 3e5 && (soon || hoping())) try {
-    const l = await people.race('rivals'); if (X) return; list = l; heard = now(); const up = l.friends.find(f => f.awake), was = people.awake; people.awake = up?.name || ''; if (was !== people.awake) ui.posters();
+    const l = await people.race('rivals'); if (X) return; list = l; heard = now(); const up = l.friends.find(f => f.awake), was = people.awake; people.awake = up?.name || ''; if (waiting() | was !== people.awake) ui.posters();
     if (l.on) return void begin(net, await net.race({ race: l.on })); if (here('rivals')) fill(); met(l); ask(l.ask);
   } catch (e) { if (here('rivals') && !list) { note(e.told ? esc(e.message) : 'Your friends need a connection. Pepper is here for practice.'); } }
   clearTimeout(called); called = setTimeout(look, asking ? 3000 : every() || 20000);
+}
+/** What the poster on the home screen says of runs: how mine ended, or that somebody has left one for me. */
+function waiting() {
+  const n = list.news?.[0], f = list.friends.find(f => f.theirs), was = JSON.stringify(people.run), prize = n?.won === 'me' && (cards.today || 0) < 60;
+  people.run = n ? { big: n.won === 'me' ? prize ? '+5' : 'Won' : '1v1', note: n.won === 'me' ? `${n.name} couldn’t beat your ${secs(n.me)}.${prize ? ' 5 treats are yours.' : ''}` : `${n.name} beat your run, ${secs(n.them)} to ${secs(n.me)}.` } : f ? { big: '1v1', note: `${f.name} left you a race. ${togo(f.theirs.left)}.` } : null;
+  return was !== JSON.stringify(people.run);
+}
+/** How my runs ended, told in the friend's own row. A win is paid when it is told, once. */
+const told = new Map(); let telling = false;
+async function tell() {
+  if (telling || !list?.news?.length) return; telling = true; const l = list;
+  try { while (l.news.length) { const n = l.news[0], first = (await people.race('runtold', { race: n.race })).new; l.news.shift(); if (!first) continue; const paid = n.won === 'me' ? E.prize() : 0; told.set(n.id, n.won === 'me' ? `Your ${secs(n.me)} won.${paid ? ` +${some(paid, 'treat')}.` : ''}` : `Beat your run, ${secs(n.them)} to ${secs(n.me)}.`); if (paid) { audio.play('win'); ui.feel('success'); } } } catch { } // the next look tries again
+  telling = false; waiting(); ui.posters(); if (here('rivals')) fill();
 }
 /** Tells about somebody who has said yes since the list was read. Never over a board: then it waits. */
 function met(l) {
@@ -48,28 +65,35 @@ function ask(a) {
 }
 const record = f => f.won || f.lost ? f.won === f.lost ? ` ${f.won} all.` : f.won > f.lost ? ` You lead ${f.won} to ${f.lost}.` : ` They lead ${f.lost} to ${f.won}.` : ' Your first 1v1.';
 const everyone = () => [...(online() && list ? [...list.friends].sort((a, b) => b.awake - a.awake) : []), ...BOTS.map(b => ({ ...b, awake: true, bot: true }))];
-const open = { asleep: false, bots: null }; // bots: open by itself while nobody is awake, until a tap says otherwise
-const one = f => `<button class="line ${f.awake ? 'up' : 'off'}${f.bot ? ' bot' : ''}" data-id="${esc(f.id)}"><img src="${headOf(wearOf(f))}" alt=""><span>${esc(f.name)}<small>${f.bot ? f.note.replace('Practice. ', '') : f.awake ? record(f).trim() : 'Asleep'}</small></span>${f.awake ? `<span class="tag">${f.bot ? 'Practice' : 'Race'}</span>` : ''}</button>`;
+const open = { asleep: null, bots: null }; // open by themselves while nobody is awake, until a tap says otherwise. Practice only when there is no friend at all
+const says = f => told.get(f.id) || (f.theirs ? `Left you a race. ${togo(f.theirs.left)}.` : f.awake ? record(f).trim() : f.mine ? `Your run waits. ${togo(f.mine)}.` : `Asleep.${record(f)}`);
+const can = f => f.awake || f.theirs || !f.mine, top = f => !f.bot && (f.awake || f.theirs || told.has(f.id));
+const one = f => `<button class="line ${top(f) || f.bot ? 'up' : 'off'}${f.bot ? ' bot' : ''}" data-id="${esc(f.id)}"><img src="${headOf(wearOf(f))}" alt=""><span>${esc(f.name)}<small>${f.bot ? f.note.replace('Practice. ', '') : says(f)}</small></span>${can(f) ? `<span class="tag">${f.bot ? 'Practice' : 'Race'}</span>` : ''}</button>`;
 /** A row that stands for several, and opens in place. */
-let shownBots = false; const isOpen = k => k === 'bots' ? shownBots : open[k];
+const was = { bots: false, asleep: false }, isOpen = k => was[k];
 const fold = (k, t, note, img, all) => `<button class="line fold" data-fold="${k}" aria-expanded="${isOpen(k)}"><img src="${img}" alt=""><span>${t}<small>${note}</small></span><i class="turn" aria-hidden="true"></i></button>${isOpen(k) ? all.map(one).join('') : ''}`;
-const lines = () => { const l = everyone(), up = l.filter(f => f.awake && !f.bot), off = l.filter(f => !f.awake), bots = l.filter(f => f.bot); shownBots = open.bots ?? !up.length; return up.map(one).join('') + fold('bots', 'Practice', 'With Pepper herself', headOf(), bots) + (off.length ? fold('asleep', some(off.length, 'friend') + ' asleep', off.map(f => esc(f.name)).join(', '), poseOf('curl'), off) : ''); };
-const words = () => !people.api ? 'Practice with Pepper. She has three moods.' : !people.on() ? people.young() ? 'Practice with Pepper. Friends come later.' : 'Practice with Pepper, or sign up to race friends.' : !list ? 'Looking who is up…' : list.calm ? 'You said no 1v1s today, so you look asleep.' : list.friends.some(f => f.awake) ? 'Only your friends can ask you.' : list.friends.length ? 'All your friends are asleep. Practice with Pepper?' : 'Add a friend first, or practice with Pepper.';
+const lines = () => {
+  const l = everyone(), rank = f => f.theirs ? 0 : told.has(f.id) ? 1 : 2, up = l.filter(top).sort((a, b) => rank(a) - rank(b)), off = l.filter(f => !f.bot && !top(f)).sort((a, b) => can(b) - can(a)), bots = l.filter(f => f.bot); was.bots = open.bots ?? !(up.length || off.length); was.asleep = open.asleep ?? !up.length;
+  const nap = off.length ? fold('asleep', some(off.length, 'friend') + ' asleep', off.some(can) ? 'Race them now, they race later' : 'Your runs wait for them', poseOf('curl'), off) : '', play = fold('bots', 'Practice', 'With Pepper herself', headOf(), bots); return up.map(one).join('') + (was.asleep ? nap + play : play + nap);
+};
+const words = () => !people.api ? 'Practice with Pepper. She has three moods.' : !people.on() ? people.young() ? 'Practice with Pepper. Friends come later.' : 'Practice with Pepper, or sign up to race friends.' : !list ? 'Looking who is up…' : list.calm ? 'You said no 1v1s today, so you look asleep.' : list.friends.some(f => f.theirs) ? `${esc(list.friends.find(f => f.theirs).name)} raced while you were away.` : list.friends.some(f => f.awake) ? 'Awake or asleep, everyone can race.' : list.friends.length ? 'All asleep. Race now, their turn comes later.' : 'Add a friend first, or practice with Pepper.';
 const note = t => { const e = $('#rivals .slab i'); if (e && e.textContent !== t) { e.innerHTML = t; ui.roomy($('#rivals')); } };
 let want = '', drawn = '';
 function fill() {
   const l = lines(), box = $('#rivals .people'); if (!box) return; note(words()); if (l !== drawn) { drawn = l; const had = document.activeElement?.dataset?.id; box.innerHTML = l; wire(box); if (had) box.querySelector(`[data-id="${CSS.escape(had)}"]`)?.focus({ preventScroll: true }); }
   const b = $('#rivals .acts button:last-child'), t = list?.calm ? 'Wake me up' : 'More'; if (online() && b.textContent !== t) b.textContent = t;
-  if (want && list) { const f = list.friends.find(f => f.name === want); want = ''; if (f?.awake) ready(f); else if (f) toast(`${f.name} is asleep right now.`, 3500); }
+  if (want && list) { const f = list.friends.find(f => f.name === want); want = ''; if (f) pick(f); } if (list?.news?.length) tell();
 }
-const wire = box => { each(box, '[data-fold]', b => { const k = b.dataset.fold; open[k] = !isOpen(k); ui.feel('light', 1); drawn = ''; fill(); box.querySelector(`[data-fold=${k}]`)?.focus({ preventScroll: true }); if (open[k]) box.querySelector(`[data-fold=${k}]`).scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); }); each(box, '[data-id]', b => { const f = everyone().find(f => f.id === b.dataset.id); ui.feel('light', 1); if (f?.awake) ready(f); else if (f) toast(`${f.name} is asleep. You can race when both of you are playing.`, 4000); }); };
+/** Asleep, or their run is waiting: then it is another kind of race. */
+const pick = f => can(f) ? ready(f) : toast(`Your run is waiting for ${f.name}. ${togo(f.mine)}.`, 4000);
+const wire = box => { each(box, '[data-fold]', b => { const k = b.dataset.fold; open[k] = !isOpen(k); ui.feel('light', 1); drawn = ''; fill(); box.querySelector(`[data-fold=${k}]`)?.focus({ preventScroll: true }); if (open[k]) box.querySelector(`[data-fold=${k}]`).scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); }); each(box, '[data-id]', b => { const f = everyone().find(f => f.id === b.dataset.id); ui.feel('light', 1); if (f) pick(f); }); };
 VIEW.rivals = name => { want = name || ''; return { ink: 'tomato', cls: 'sign', title: 'Who’s up?', note: words(), back: () => people.on() ? go('table') : home(5),
   body: `<div class="list plain rival"><div class="acchead" style="--c:${INK('tomato')}"><span class="fit"><span>1v1</span></span>${cat('run', 118, -8, 50)}</div><div class="people">${drawn = lines()}</div></div>`,
   acts: [online() ? ['Add a friend', () => go('table')] : people.api && !people.young() ? ['Sign up', () => ui.need('signin').then(m => m?.join(() => go('rivals'), () => go('rivals'))), 'go'] : ['How it works', rules, 'go'], ...(people.api ? [[list?.calm ? 'Wake me up' : 'More', () => list?.calm ? quiet() : more()]] : [])],
   wire: s => { wire(s); if (online()) { if (list) fill(); } } }; };
 async function quiet() { const on = !list?.calm; try { await people.race('calm', { on }); if (list) list.calm = on; fill(); toast(on ? 'Nobody can ask you today.' : 'Your friends can ask you again.', 3500); } catch (e) { toast(people.why(e), 4000); } }
 const more = () => sheet(`<h2 class="ask2">1v1</h2>${row('r', 'How it works')}${online() ? row('q', 'Not today', 'Nobody can ask you for 12 hours') : ''}${row('n', 'Never mind', '', 'go')}`, { r: rules, q: () => { closeSheet(); quiet(); }, n: closeSheet });
-const rules = () => sheet(`<h2 class="ask2">How 1v1 works</h2><p>You both get the very same board at the same moment. Whoever finds every Pepper first wins the round, and two rounds win the race.</p><p>There are no hints and no lives. A wrong guess leaves you stuck in the yarn for five seconds. You see how many the other one has found, never where.</p><p>Your friends can see when you’re in the game. “Not today” hides that and stops all asks for 12 hours.</p>${row('n', 'Got it', '', 'go')}`, { n: closeSheet });
+const rules = () => sheet(`<h2 class="ask2">How 1v1 works</h2><p>You both get the very same board at the same moment. Whoever finds every Pepper first wins the round, and two rounds win the race.</p><p>There are no hints and no lives. A wrong guess leaves you stuck in the yarn for five seconds. You see how many the other one has found, never where.</p><p>A friend is asleep? Race one board alone. They have three days to race your run, and the faster one wins. A board like that opens only once.</p><p>Your friends can see when you’re in the game. “Not today” hides that and stops all asks for 12 hours.</p>${row('n', 'Got it', '', 'go')}`, { n: closeSheet });
 
 /* ---------- face to face: ready, asking and the countdown are one screen ---------- */
 // How a board of each size looks. The real one is only made when both are in.
@@ -83,9 +107,10 @@ function board(n) {
 }
 const middle = () => `<button class="pickb" aria-label="Change the board, now ${called2()}"><span>${board(choice().n)}</span><b aria-live="polite">${called2()}</b></button>`;
 /** The board on the Ready page, after a choice. n and text while it shuffles. */
-function put2(n = choice().n, text = called2()) { const e = $('#versus .pickb:not(.out)'), b = board(n); if (!e) return null; if (e.on !== b) { e.on = b; e.firstChild.innerHTML = b; } e.lastChild.textContent = text; e.setAttribute('aria-label', `Change the board, now ${called2()}`); return e; }
+function put2(n = choice().n, text = called2()) { const e = $('#versus .pickb:not(.out,.fix)'), b = board(n); if (!e) return null; if (e.on !== b) { e.on = b; e.firstChild.innerHTML = b; } e.lastChild.textContent = text; e.setAttribute('aria-label', `Change the board, now ${called2()}`); return e; }
 $('#sheet').addEventListener('click', () => { if (here('versus') && !X) put2(); }); // also after another style, however that sheet was closed
-function ready(f) { go('versus', { stage: 'ready', them: f, v: { n: choice().n, wins: [0, 0] } }); clearTimeout(called); called = setTimeout(look, 1500); }
+/** run: how it goes. A run left for this player comes first, a friend who is awake is raced live, and one who is asleep later. */
+function ready(f, run = f.theirs ? 'turn' : f.awake ? '' : 'run') { const t = run === 'turn' && f.theirs; go('versus', { stage: 'ready', them: f, run, v: { n: t ? t.n : choice().n, tier: t?.tier, wins: [0, 0] } }); clearTimeout(called); called = setTimeout(look, 1500); }
 let rolling = 0;
 /** Any size, any difficulty, never what is there now. The board shuffles and lands, and Race is still theirs to press. */
 function surprise() {
@@ -108,14 +133,14 @@ function change() {
   ends();
 }
 let sending = false;
-async function challenge(f, { n, tier } = E.S.duel) {
-  if (sending) return; sending = true; const t = f.bot ? practice : net;
-  try { begin(t, await t.raceask({ id: f.id, n, tier }), f); } catch (e) { toast(people.why(e), 4500); if (!here('rivals')) go('rivals'); } finally { sending = false; }
+async function challenge(f, { n, tier } = E.S.duel, run = '') {
+  if (sending) return; sending = true; told.delete(f.id); const t = f.bot ? practice : net;
+  try { begin(t, await (run === 'turn' ? t.runtake({ race: f.theirs.race }) : run ? t.runleave({ id: f.id, n, tier }) : t.raceask({ id: f.id, n, tier })), f); } catch (e) { toast(people.why(e), 4500); if (!run && !f.bot && /asleep/.test(e.message)) ready({ ...f, awake: false }); else if (!here('rivals')) go('rivals'); } finally { sending = false; }
 }
 /* ---------- the race ---------- */
 // zero: when this round starts, on this page's clock. moves: my guesses, have: how many of them the server knows. stage: asking, versus, race, over (a round has ended), round
 let X = null; const NEWS = 900;
-function begin(t, v, f) { clearTimeout(called); clearTimeout(held); if (E.G && E.G.mode !== 'v') E.quit(); /* the board they were on is kept */ asking = ''; if (X) clearInterval(X.tick); const x = X = { t, id: v.race, them: v.them, bot: !!v.practice, f, round: 0, moves: [], have: 0, zero: Infinity, stage: '', say: '', heard: now(), spoke: 0, fails: 0, heardAt: v.says?.at || 0 }; closeSheet(); audio.unlock?.(); x.tick = setInterval(tick, 100); take(v); x.timer = setTimeout(beat, 700); }
+function begin(t, v, f) { clearTimeout(called); clearTimeout(held); if (E.G && E.G.mode !== 'v') E.quit(); /* the board they were on is kept */ asking = ''; if (X) clearInterval(X.tick); const x = X = { t, id: v.race, them: v.them, run: v.solo || '', bot: !!v.practice, f, round: 0, moves: [], have: 0, zero: Infinity, stage: '', say: '', heard: now(), spoke: 0, fails: 0, heardAt: v.says?.at || 0 }; closeSheet(); audio.unlock?.(); x.tick = setInterval(tick, 100); take(v); x.timer = setTimeout(beat, 700); }
 /** The race is over for this page. The other one hears it when it was still on. */
 function drop() { const x = X; if (!x) return; clearTimeout(x.timer); clearTimeout(x.hold); clearInterval(x.tick); X = null; x.t.raceleave({ race: x.id }).catch(() => { }); }
 function finish() { const x = X; clearTimeout(x.timer); clearTimeout(x.hold); clearInterval(x.tick); X = null; return x; }
@@ -124,7 +149,7 @@ async function beat() {
   try { const v = await x.t.race({ race: x.id, ...(moves.length && { round, from: have, moves }), ...(say && { say }) }); if (X !== x) return; if (x.say === say) x.say = ''; x.fails = 0; x.heard = now(); take(v); }
   catch (e) { if (X !== x) return; if (e.status === 400) { x.moves.length = x.have; x.fresh = true; } /* the server saw it differently: its word counts */ else if (e.no) { finish(); E.quit(); toast(people.why(e), 4500); return go('rivals'); } else x.fails++; words2(); }
   finally { x.busy = false; } if (X !== x) return;
-  const wait = x.stage === 'asking' ? 1500 : Math.max(100, (x.bot ? 300 : 1000) - (now() - from)); x.timer = setTimeout(beat, x.again ? 30 : x.fails ? 1500 : wait);
+  const wait = x.stage === 'asking' ? 1500 : Math.max(100, (x.bot ? 300 : x.run === 'run' ? 5000 : 1000) - (now() - from)); x.timer = setTimeout(beat, x.again ? 30 : x.fails ? 1500 : wait);
 }
 function take(v) {
   const x = X; x.v = v; x.id = v.race; x.them = v.them; if (v.state === 'asked') { x.stage = 'asking'; if (!here('versus') || !$('#versus.asking')) go('versus', x); const s = Math.ceil(v.left / 1000), e = $('#versus .slab i'), t = `Waiting for ${v.them.name}.${s < 44 ? ` ${s} seconds left.` : ''}`; if (e && e.textContent !== t) e.textContent = t; return; }
@@ -145,63 +170,82 @@ function tick() {
   if (left <= 0) { if (x.stage !== 'race' && x.v.r) start(); return; }
   const s = Math.ceil(left / 1000); if (left <= 3000 && x.stage === 'round') versus();
   if (x.stage === 'round') { const b = $('#round .acts .go'), t = `Round ${x.round} in ${s}`; if (b && b.textContent !== t) b.textContent = t; }
-  if (x.stage === 'versus' && x.v.r && x.laid !== x.round && left > 400 && left % 1000 > 350 && left % 1000 < 750) { const { round } = x; x.laid = round; duel.lay({ n: x.v.n, r: x.v.r }, round, () => X === x && x.round === round && x.stage === 'versus'); } // between two numbers
+  if (x.stage === 'versus' && x.v.r && x.laid !== x.round && left > 400 && left < 4000 && left % 1000 > 350 && left % 1000 < 750) { const { round } = x; x.laid = round; duel.lay({ n: x.v.n, r: x.v.r }, round, () => X === x && x.round === round && x.stage === 'versus'); } // between two numbers, and not while the page still moves
   if (x.stage === 'versus' && s <= 3 && counted !== s) { counted = s; const e = $('#versus .num'); if (!e) return; e.style.visibility = 'visible'; ui.fit(e, s); ui.feel('light'); audio.play('tap', { step: 12 - 3 * s }); if (!calm.matches) e.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(.94)' }, { transform: 'none' }], { duration: 200, easing: 'steps(4)' }); }
 }
 function start() {
-  const x = X; x.stage = 'race'; x.began = true; heads = ''; if (!E.race({ n: x.v.n, r: x.v.r, round: x.round, zero: x.zero, trail: x.v.trail })) { drop(); return home(5); } lanes(); words2(); audio.play('star', { step: 1 }); ui.feel('success');
+  const x = X; x.stage = 'race'; x.began = true; heads = ''; kind(); if (!E.race({ n: x.v.n, r: x.v.r, round: x.round, zero: x.zero, trail: x.v.trail })) { drop(); return home(5); } lanes(); words2(); audio.play('star', { step: 1 }); ui.feel('success');
 }
 const half = (k, o, ink, name, rec) => `<div class="half ${k}" style="--c:${INK(ink)}">${pep(o)}<span class="fit"><span>${esc(name)}</span></span>${rec ? `<span class="rec">${rec}</span>` : ''}</div>`;
-const halves = (x, a, b) => `<div class="split">${half('a', wearOf(x.them), vs(x.them), x.them.name, a)}${half('b', mine(), 'marigold', 'You', b)}`;
+const napping = (x, rec) => `<div class="half a nap" style="--c:${INK(vs(x.them))}"><img src="${poseOf('curl')}" alt=""><span class="fit"><span>${esc(x.them.name)}</span></span>${rec ? `<span class="rec">${rec}</span>` : ''}</div>`;
+const halves = (x, a, b) => `<div class="split">${x.run === 'run' ? napping(x, a) : half('a', wearOf(x.them), vs(x.them), x.them.name, a)}${half('b', mine(), 'marigold', 'You', b)}`;
 const numb = '<span class="fit num" style="visibility:hidden"><span>3</span></span>';
 const won = (f, k) => f.won || f.lost ? `${f[k]} won` : ''; // from all the races before
 // The first round goes on in the page they are looking at: only the words, the buttons and the board change.
 VIEW.versus = x => {
-  const at = x.stage, on = here('versus') && $('#versus .pickb:not(.out)'), first = at !== 'versus' || x.round < 2, keep = first && !!on && $('#versus').dataset.them === x.them.id, ask = at === 'asking', score = k => at === 'versus' ? first ? '' : some(x.v.wins[k], 'round') : won(x.f || x.them, k ? 'lost' : 'won');
-  const base = { ink: 'k', cls: `duel on ${at}`, back: null, keep, body: keep ? '' : `${halves(x, score(1), score(0))}${!first ? '' : at === 'versus' ? `<div class="pickb out">${board(x.v.n)}</div>` : middle()}${numb}</div>`,
-    wire: s => { s.dataset.them = x.them.id; const b = s.querySelector('.pickb'); if (!b) return; if (at === 'versus') { b.classList.add('out'); s.querySelectorAll('.rec').forEach(e => { if (first) e.remove(); }); } else { clearTimeout(rolling); put2(); } b.disabled = at !== 'ready'; b.onclick = () => { ui.feel('light', 1); change(); }; } };
-  if (at === 'ready') return { ...base, title: 'Ready?', note: 'Same board for both. Two rounds win.', back: () => go('rivals'), acts: [['Race', () => challenge(x.them), 'go'], ['Surprise us', () => surprise()], ['Change', () => change()]] };
+  const at = x.stage, on = here('versus') && $('#versus .pickb:not(.out)'), first = at !== 'versus' || x.round < 2, whom = x.them.id + (x.run || ''), turn = x.run === 'turn', keep = first && !!on && $('#versus').dataset.them === whom, name = esc(x.them.name), ask = at === 'asking', score = k => at === 'versus' ? first ? '' : some(x.v.wins[k], 'round') : won(x.f || x.them, k ? 'lost' : 'won');
+  const base = { ink: 'k', cls: `duel on ${at}`, back: null, keep, body: keep ? '' : `${halves(x, score(1), score(0))}${!first ? '' : at === 'versus' ? `<div class="pickb out">${board(x.v.n)}</div>` : turn ? `<div class="pickb fix"><span>${board(x.v.n)}</span><b>${x.v.n} by ${x.v.n}, ${HARD[x.v.tier]}</b></div>` : middle()}${numb}</div>`,
+    wire: s => { s.dataset.them = whom; const b = s.querySelector('.pickb'); if (!b) return; if (at === 'versus') { b.classList.add('out'); s.querySelectorAll('.rec').forEach(e => { if (first) e.remove(); }); } else { clearTimeout(rolling); put2(); } if (turn) return; b.disabled = at !== 'ready'; b.onclick = () => { ui.feel('light', 1); change(); }; } };
+  if (at === 'ready' && turn) return { ...base, title: 'Ready?', note: `${name}’s run is waiting. One board, first try counts.`, back: () => go('rivals'), acts: [['Race', () => challenge(x.them, x.v, 'turn'), 'go'], x.them.awake ? ['Race live', () => ready(x.them, '')] : ['Not now', () => go('rivals')]] };
+  if (at === 'ready') return { ...base, title: 'Ready?', note: x.run ? `${name} is asleep. Race now, their turn comes later.` : 'Same board for both. Two rounds win.', back: () => go('rivals'), acts: [['Race', () => challenge(x.them, E.S.duel, x.run), 'go'], ['Surprise us', () => surprise()], ['Change', () => change()]] };
   if (ask) return { ...base, title: 'Asking…', note: `Waiting for ${esc(x.them.name)}.`, acts: [['Never mind', () => { const f = x.f || x.them; drop(); ready(f); }]] };
+  if (x.run) return { ...base, title: turn ? 'One board' : 'Your run', note: turn ? `Beat ${name}’s run.` : `Find all ${WORD[x.v.n].toLowerCase()} as fast as you can.`, acts: [['Get ready', () => { }, 'off']] };
   return { ...base, title: `Round ${x.round}`, note: `First to find all ${WORD[x.v.n].toLowerCase()} wins.`, acts: [['Get ready', () => { }, 'off']] };
 };
-function versus() { X.stage = 'versus'; counted = 0; go('versus', X); ui.around('k'); }
+/** What the board says it is, before it is laid out. */
+const kind = () => { duel.title = X.run ? X.run === 'run' ? 'Your run' : '1v1' : ''; $('#play').classList.toggle('solo', !!X.run); };
+function versus() { X.stage = 'versus'; kind(); counted = 0; go('versus', X); ui.around('k'); }
 VIEW.round = x => { const l = x.v.log.at(-1), won = l.won === 'me', by = l.me && l.them ? Math.abs(l.me - l.them) : 0, name = esc(x.them.name); return { ink: 'k', cls: 'duel on', title: won ? `Round ${x.round - 1} is yours` : `Round ${x.round - 1} is lost`, note: by ? `By ${by < 1000 ? 'less than a second' : some(Math.round(by / 1000), 'second')}. Two rounds win it.` : won ? 'Two rounds win it.' : `${name} was faster. Two rounds win it.`, back: null,
   body: `${halves(x, l.them ? secs(l.them) : '', l.me ? secs(l.me) : '')}<span class="fit pt they"><span>${x.v.wins[1]}</span></span><span class="fit pt me"><span>${x.v.wins[0]}</span></span></div>`, acts: [['Next round', () => { }, 'go off'], ['Leave', leave]] }; };
 /** The score between two rounds. */
 function pause() { const x = X; x.stage = 'round'; if (E.G) E.quit(); go('round', x); ui.around('k'); tick(); }
 /** The last look at the board, before the score. */
-function over(v) { const l = v.log.at(-1); if (l) put(v.why ? '' : l.won === 'me' ? 'First! That round is yours.' : `${v.them.name} found them all.`); if (v.state === 'done' && v.why) put(''); }
+function over(v) { const l = v.log.at(-1); if (v.solo) return put(v.solo === 'run' ? 'That’s your run!' : v.won === 'me' ? 'Faster! You win.' : `${v.them.name} was faster.`); if (l) put(v.why ? '' : l.won === 'me' ? 'First! That round is yours.' : `${v.them.name} found them all.`); if (v.state === 'done' && v.why) put(''); }
 
 /* ---------- on the board ---------- */
 const put = t => { const e = $('#word'); if (e && t && e.textContent !== t) e.textContent = t; };
 let heads = ''; // the lanes are made once for each round, and then only move
 function lanes() {
   const x = X, g = E.G; if (!x || g?.mode !== 'v') return; const box = $('#track .lanes'), key = `${x.id}${x.round}${mine()}`, me = g.found, they = x.v.round === x.round ? x.v.found || 0 : 0, n = g.n;
-  if (heads !== key) { heads = key; const lane = (k, name, o, ink) => `<div class="lane ${k}" style="--c:${INK(ink)};--n:${n}">${'<i></i>'.repeat(n)}<span class="goal">${FISH}</span><b>${esc(name)}</b><img src="${headOf(o)}" alt=""><span class="says" hidden></span></div>`; box.innerHTML = lane('they', x.them.name, wearOf(x.them), vs(x.them)) + lane('me', 'You', mine(), 'paper'); $('#score').textContent = `${x.v.wins[0]}–${x.v.wins[1]}`; $('#score').setAttribute('aria-label', `Rounds: you ${x.v.wins[0]}, ${x.them.name} ${x.v.wins[1]}`); }
+  if (heads !== key) { heads = key; const lane = (k, name, o, ink) => `<div class="lane ${k}" style="--c:${INK(ink)};--n:${n}">${'<i></i>'.repeat(n)}<span class="goal">${FISH}</span><b>${esc(name)}</b><img src="${headOf(o)}" alt=""><span class="says"${k === 'they' && x.run === 'run' ? '>Zzz' : ' hidden>'}</span></div>`; box.innerHTML = lane('they', x.them.name, wearOf(x.them), vs(x.them)) + lane('me', 'You', mine(), 'paper'); $('#score').textContent = `${x.v.wins[0]}–${x.v.wins[1]}`; $('#score').setAttribute('aria-label', `Rounds: you ${x.v.wins[0]}, ${x.them.name} ${x.v.wins[1]}`); }
   [['they', they], ['me', me]].forEach(([k, at]) => { const e = box.querySelector('.' + k); if (e.at === at) return; e.at = at; e.style.setProperty('--k1', at); e.querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < at)); if (k === 'they' && at) audio.play('untap'); });
-  box.setAttribute('aria-label', `You have ${me} of ${n}, ${x.them.name} has ${they}.`); box.classList.toggle('gone', x.v.away > 5000); box.querySelector('.they').classList.toggle('yarn', !!x.v.stuck);
+  box.setAttribute('aria-label', x.run === 'run' ? `You have ${me} of ${n}. ${x.them.name} is asleep.` : `You have ${me} of ${n}, ${x.them.name} has ${they}.`); box.classList.toggle('gone', x.v.away > 5000); box.querySelector('.they').classList.toggle('yarn', !!x.v.stuck);
 }
 /** One line about how it stands. */
 function words2() {
-  const x = X, g = E.G; if (!x || x.stage !== 'race' || g?.mode !== 'v') return; if (g.won) return put(x.fails > 1 ? 'All found! Reaching for the connection…' : 'All found! Checking who was first…'); if (x.fails > 1) return put('Your connection is gone. Trying again…'); if (E.stuck()) return put('Not there. Five seconds in the yarn.');
+  const x = X, g = E.G; if (!x || x.stage !== 'race' || g?.mode !== 'v') return; if (g.won) return put(x.fails > 1 ? 'All found! Reaching for the connection…' : x.run === 'run' ? 'All found! Saving your run…' : 'All found! Checking who was first…'); if (x.fails > 1) return put('Your connection is gone. Trying again…'); if (E.stuck()) return put('Not there. Five seconds in the yarn.');
+  if (x.run === 'run') return put(g.found ? `${WORD[g.found]} found. ${WORD[g.n - g.found]} to go.` : 'Go! One in each row, column and patch.');
   if (x.v.away > 5000) return put(`They lost the connection. Waiting ${Math.max(0, Math.ceil((20000 - x.v.away) / 1000))} s.`); if (x.v.stuck) return put('They’re stuck in the yarn. Go!');
   const me = g.found, they = x.v.found || 0, d = me - they, left = g.n - me, to = `${WORD[left]} to go.`; put(!me && !they ? 'Go! One in each row, column and patch.' : d ? d > 0 ? `You’re ${WORD[d].toLowerCase()} ahead. ${to}` : `${WORD[-d]} behind. ${to}` : `Neck and neck. ${to}`);
 }
 let bubbles = {}; function bubble(k, what) { const e = $(`#track .${k} .says`); if (!e) return; clearTimeout(bubbles[k]); e.textContent = what === 'hiss' ? 'Hiss!' : 'Meow!'; e.hidden = false; bubbles[k] = setTimeout(() => { e.hidden = true; }, 2200); }
 duel.word = words2;
-duel.say = what => { const x = X; if (!x || now() - x.spoke < 1200) return; x.spoke = now(); x.say = what; bubble('me', what); audio.play(what === 'hiss' ? 'zoom' : 'meow'); ui.feel('light'); beat(); };
+duel.say = what => { const x = X; if (!x || x.run || now() - x.spoke < 1200) return; x.spoke = now(); x.say = what; bubble('me', what); audio.play(what === 'hiss' ? 'zoom' : 'meow'); ui.feel('light'); beat(); };
 duel.leave = leave;
-function leave() { const x = X; if (!x) { E.quit(); return home(5); } sheet(`<h2 class="ask2">Leave the race?</h2><p>The clock keeps running, and ${esc(x.them.name)} wins if you go.</p>${row('y', 'Leave')}${row('n', 'Keep racing', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); drop(); if (E.G) E.quit(); go('rivals'); } }); $('#sheet .out').innerHTML = `<img src="${poseOf('puzzled')}" alt="">`; }
+function leave() { const x = X; if (!x) { E.quit(); return home(5); } sheet(`<h2 class="ask2">Leave the race?</h2><p>${x.run === 'run' ? 'Your run isn’t saved then.' : x.run ? `The board opens only once. ${esc(x.them.name)} wins if you go.` : `The clock keeps running, and ${esc(x.them.name)} wins if you go.`}</p>${row('y', 'Leave')}${row('n', 'Keep racing', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); drop(); if (E.G) E.quit(); go('rivals'); } }); $('#sheet .out').innerHTML = `<img src="${poseOf('puzzled')}" alt="">`; }
 E.on('guess', m => { const x = X; if (!x || x.stage !== 'race') return; const last = x.moves.at(-1); x.moves.push([Math.max(m[0], last ? last[0] : 0), m[1]]); lanes(); words2(); beat(); });
 E.on('raced', () => { words2(); beat(); });
 E.on('adopt', () => { if (X?.stage === 'race') X.fresh = true; }); // the save was replaced by another tab: the board comes back from what the server knows
 
 /* ---------- after it ---------- */
+const gap = ms => ms < 1000 ? 'a whisker' : ms < 99500 ? some(Math.round(ms / 1000), 'second') : `${secs(ms)} minutes`;
+const YARN = () => ({ ink: 'paper', art: still(poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))' });
+/** A race in two halves: my run is saved, or I have raced theirs. */
+function solo(x, v) {
+  const f = list?.friends.find(f => f.id === v.them.id), name = esc(v.them.name), l = v.log.at(-1) || {}, home5 = () => home(5), rivals = ['Rivals', () => go('rivals')], back = () => ready({ ...(f || {}), ...v.them, theirs: null });
+  if (x.run === 'run') {
+    if (f) f.mine = 3 * 864e5; const next = list?.friends.filter(o => o.id !== v.them.id && can(o)).sort((a, b) => !!b.theirs - !!a.theirs || b.awake - a.awake)[0]; audio.play('win'); ui.feel('success');
+    return end({ ink: 'leaf', art: still(poseOf('curl'), '1/1', 'min(112cqw,56cqh)', 'calc(50cqw - var(--w)*.5)', 'calc(var(--slab) - 6cqw)'), numb: HIGH, big: secs(l.me || 0), word: 'Run saved', note: `${name} has 3 days to beat it. We’ll tell you here.`, main: next ? `Race ${esc(next.name)}` : 'Rivals', go: next ? () => ready(next) : rivals[1], back: home5, tabs: next ? [rivals, ['Home', home5]] : [['Home', home5]], extra: '<div class="extras"><span>A win brings 5 treats</span></div>' });
+  }
+  const won = v.won === 'me', by = l.me && l.them ? Math.abs(l.me - l.them) : 0, paid = won ? E.prize() : 0; if (f) { f.theirs = null; f[won ? 'won' : 'lost']++; } if (list) { waiting(); ui.posters(); } audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const tabs = [rivals, ['Home', home5]], facts = f ? `<div class="extras"><span>${record(f).trim().replace(/\.$/, '')}</span></div>` : '';
+  if (won) end({ ink: 'marigold', art: cheer(), numb: HIGH, big: secs(l.me), word: 'You win', note: `${gap(by).replace('a w', 'A w')} faster than ${name}’s run.`, main: 'Race back', go: back, back: home5, tabs, extra: earned(paid) + facts });
+  else end({ ...YARN(), big: secs(l.them || 0), word: 'So close', note: `That was ${name}’s time. ${by ? `You were ${gap(by)} behind.` : `You had found ${WORD[x.found || 0].toLowerCase()}.`}`, main: 'Race back', go: back, back: home5, tabs, extra: facts });
+}
 function result(x, v) {
-  if (E.G) E.quit(); if (list) list.at = 0; const won = v.won === 'me', name = esc(v.them.name), l = v.log, last = l.at(-1), by = last?.me && last?.them ? Math.abs(last.me - last.them) : 0, best = Math.min(...l.map(r => r.me || Infinity)), full = !v.why;
+  if (x.run) x.found = E.G?.found; if (E.G) E.quit(); if (x.run) return solo(x, v); const won = v.won === 'me', name = esc(v.them.name), l = v.log, last = l.at(-1), by = last?.me && last?.them ? Math.abs(last.me - last.them) : 0, best = Math.min(...l.map(r => r.me || Infinity)), full = !v.why;
   const paid = won && full && !x.bot ? E.prize() : 0, again = () => challenge({ ...(x.f || {}), ...v.them, bot: x.bot }, v), away = () => home(5), facts = [best < Infinity && `Best round ${secs(best)}`, x.bot && 'Practice pays no treats'].filter(Boolean);
   const why = v.why === 'away' ? won ? `${name} lost the connection.` : 'Your connection was gone too long.' : v.why === 'left' ? won ? `${name} left the race.` : 'You left the race.' : '';
   audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const tabs = [['Rivals', () => go('rivals')], ['Home', away]], score = `${v.wins[0]}–${v.wins[1]}`;
-  if (won) end({ ink: 'marigold', art: cheer(), numb: HIGH, big: score, word: 'You win', note: why || (by ? `By ${by < 1000 ? 'a whisker' : some(Math.round(by / 1000), 'second')} in the last round.` : `${name} was still looking.`), main: 'Rematch', go: again, back: away, tabs, extra: (full && !x.bot ? earned(paid) : '') + (facts.length ? `<div class="extras">${facts.map(t => `<span>${t}</span>`).join('')}</div>` : '') });
-  else end({ ink: 'paper', art: still(poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))', big: score, word: 'So close', note: why || (by ? `${name} won the last round by ${by < 1000 ? 'a whisker' : some(Math.round(by / 1000), 'second')}.` : `${name} was faster this time.`), main: 'Rematch', go: again, back: away, tabs });
+  if (won) end({ ink: 'marigold', art: cheer(), numb: HIGH, big: score, word: 'You win', note: why || (by ? `By ${gap(by)} in the last round.` : `${name} was still looking.`), main: 'Rematch', go: again, back: away, tabs, extra: (full && !x.bot ? earned(paid) : '') + (facts.length ? `<div class="extras">${facts.map(t => `<span>${t}</span>`).join('')}</div>` : '') });
+  else end({ ...YARN(), big: score, word: 'So close', note: why || (by ? `${name} won the last round by ${gap(by)}.` : `${name} was faster this time.`), main: 'Rematch', go: again, back: away, tabs });
 }

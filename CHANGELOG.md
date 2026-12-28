@@ -2,6 +2,14 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.14.0 (2026-12-28)
+- 1v1 with a friend who is asleep. You race first, alone, on one board. When they're back they get the same board and race your run, which comes back guess by guess. The faster one wins, it counts in "You lead 3 to 1", and a win pays 5 treats inside the 60 a day.
+- A run waits three days for its answer. After that nobody has won or lost. One run waits for each friend at a time, and its board opens only once.
+- The Friends poster says when a friend has left you a race and how your own run ended. Nothing about it shows over a board, and "Not today" hides it.
+- Live races are as they were. A friend who has left you a run and is awake can also be raced live.
+- The server keeps the runs in a new table, `turns`, which has to be there before the site (last block of `site/server/schema.sql`). A run's time and board stay on the server until the friend's own turn.
+- The board of a round is laid out after the page has come to rest, so the countdown starts more smoothly.
+
 ## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
 - Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
