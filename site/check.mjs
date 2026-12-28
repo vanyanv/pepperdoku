@@ -54,7 +54,7 @@ async function solve(p) {
   for (let y = 0; y < lv.n; y++) { await p.locator('#cells .c').nth(y * lv.n + +lv.s[y]).click({ force: true }); await wait(120); } return at(p, 'end');
 }
 const menu = async (p, name) => { await p.click('#more'); await wait(300); await p.locator('#panel button', { hasText: name }).first().click(); };
-async function endless(p) { await menu(p, 'Endless'); await at(p, 'endless'); await p.locator('#endless .acts:not([inert]) .go').click(); const on = await playing(p); return [on, await p.evaluate(() => __w.gen)]; }
+async function endless(p) { await p.locator('#index button').nth(2).click(); await wait(900); await p.locator('.bd.endless').click(); await at(p, 'endless'); await p.locator('#endless .acts:not([inert]) .go').click(); const on = await playing(p); return [on, await p.evaluate(() => __w.gen)]; }
 const audioDone = p => yes(p, () => __w.audio?.sent > 5 && !__w.audio.failed, null, 12000);
 const stored = p => p.evaluate(async () => { const o = {}; for (const k of await caches.keys()) o[k] = (await (await caches.open(k)).keys()).length; return o; });
 

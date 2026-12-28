@@ -84,7 +84,7 @@ VIEW.hidden = () => { const names = people.hiddenNames(); return { ink: 'paper',
 /* ---------- Levels: fifty on a page, or fewer where the squares would get too small for a finger, and more than 15,000 of them ---------- */
 const SHEET = ['leaf', 'cobalt', 'pink', 'tomato', 'marigold'], all = () => Math.max(E.total() || 200, E.S.lvl + 1), HEAD = () => 48 + ui.large(12);
 /** How many levels a page has, and in how many columns. */
-const sheetOf = () => { const [W, H] = ui.area(HEAD()), cols = W > 1.1 * H && W >= 480 ? 10 : 5, per = [50, 40, 30, 20].find(n => (H - 4) * cols / n >= 48) || 20; return { cols, per, W, H }; };
+const sheetOf = () => { const [W, H] = ui.area(HEAD()), cols = W > 1.1 * H && W >= 480 ? 10 : 5, per = [50, 40, 30, 20].find(n => (H - 4) * cols / n >= 48) || 15; return { cols, per, W, H }; };
 let shown = 0, per_ = '';
 /** at: any level on the page to show, or nothing for the next one to play. here: a level to stand on. */
 VIEW.levels = (at = E.S.lvl, here) => {
