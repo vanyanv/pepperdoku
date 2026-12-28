@@ -112,6 +112,7 @@ commit;
 -- board_app may do anything with a new table until it is taken away: revoke all on weeks from board_app; grant select on weeks to board_app;
 -- Perfect boards decide the lists: levels and dailies without a wrong guess, a hint or a find. The week counts every level now. The row of the day 1970-01-01 is not a week but everything a player ever did.
 begin;
+lock table solves, scores in share row exclusive mode; -- first of all, so nothing new comes in until the filling is done and no save waits in a circle
 alter table weeks add column if not exists perfect int not null default 0;
 create index if not exists weeks_perfect on weeks (monday, perfect desc, points desc);
 create or replace function public.add_week(who text, first date) returns void language plpgsql security definer set search_path = public, pg_temp as $$
@@ -128,7 +129,6 @@ begin for r in select pid, date_trunc('week', at at time zone 'UTC')::date as fi
 create or replace function public.week_scores() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 declare r record;
 begin for r in select pid, date_trunc('week', day::timestamp)::date as first from changed union select pid, '1970-01-01' from changed order by 1, 2 loop perform add_week(r.pid, r.first); end loop; return null; end $$;
-lock table solves, scores in share row exclusive mode; -- nothing new until the first filling is done
 with x as (
   select date_trunc('week', at at time zone 'UTC')::date as first, pid, points, 1 as n, (coalesce(misses + hints + finds, case when points >= 30 + lvl / 50 then 0 else 1 end) = 0)::int as f from solves
   union all select date_trunc('week', day::timestamp)::date, pid, 50 + greatest(0, 50 - total / 6000), 0, (misses + hints + finds = 0)::int from scores where odd is null)
