@@ -34,6 +34,7 @@
 #found.hard::before{content:'Hard';display:block;width:fit-content;margin-bottom:6px;padding:3px 8px;background:var(--k);color:var(--paper);font-size:max(15px,.42em);line-height:1.1;letter-spacing:0;vertical-align:middle;-webkit-text-stroke:0}
 #found.hard.big::before{content:'Big'}
 @container (max-height:130px){#found.hard::before{display:inline-block;margin:0 8px 0 0}}
+@container (max-height:340px){.talk:has(.long) #found.hard::before{display:none}} /* a long message needs the room */
 #msg{font-size:min(calc(var(--ms,16px)*var(--tx)),max(15px,min(17cqh,7.4cqw)));line-height:1.18;font-weight:700;font-stretch:84%;overflow-wrap:break-word}
 #msg.loud{font-weight:850}#msg.long{font-stretch:72%}
 .huge .nook{--w:0px}.huge #watch{display:none}.huge .talk{left:12px;height:100%}
