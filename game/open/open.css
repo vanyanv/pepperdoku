@@ -17,6 +17,7 @@ img{display:block;max-width:none}
 /* a plain outfit: its own ink. The rarest: every ink there is */
 #bg.plain i{background:repeating-conic-gradient(var(--win) 0 10deg,color-mix(in srgb,var(--win),#fff 34%) 10deg 20deg)}
 #bg.five i{background:repeating-conic-gradient(#ff5a36 0 9deg,#0f0d0e 9deg 18deg,#4f7dff 18deg 27deg,#0f0d0e 27deg 36deg,#ffbe14 36deg 45deg,#0f0d0e 45deg 54deg,#ff8cbe 54deg 63deg,#0f0d0e 63deg 72deg,#2fbf6b 72deg 81deg,#0f0d0e 81deg 90deg)}
+/* night mode, see night.css out there: the same show with the lights down. The card itself keeps its light */.night #bg::after{content:"";position:absolute;inset:0;background:rgba(16,12,20,.6)}
 #bg.win i{opacity:1;transform:none;transition:transform .5s .1s cubic-bezier(.2,.8,.3,1);animation:turn 40s linear infinite}
 @keyframes turn{to{rotate:360deg}}
 #st{position:relative;height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/100%;justify-items:center}

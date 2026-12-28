@@ -3,7 +3,7 @@
 //   ONLY=home,board,packs,cards,outfits,people,levels,rest   some parts      PAGE=album    pages whose name has that in it      VIEW=phone,desk
 //   RUNS=4   how often a page may try: other programs only ever make it slower, so the first run within the budget counts      WHY=1   what the longest jobs did
 //   HZ=120   counts the places of a screen with 120 pictures a second (8.3 ms)
-//   GAME=folder   another copy of the game      LOCK=folder   for several of these at once: they measure one after the other
+//   NIGHT=1   in night mode      GAME=folder   another copy of the game      LOCK=folder   for several of these at once: they measure one after the other
 // About eight minutes for everything, on a computer that does nothing else. One part takes a minute.
 //
 // How it counts: a second has sixty places of 16.7 ms. A picture is lost when the page's own thread was busy in all of its place (less than 0.7 ms free). Chrome writes a task down twice,
@@ -24,7 +24,7 @@ const SAVE = { seen: '99.0.0', age: { ok: true, under: 0 }, join: { lvl: true, r
 const PALS = many(30, i => 'Pal ' + i), pals = { ok: true, shy: false, link: 'abcdefghjk', friends: PALS.map((name, i) => ({ name, levels: 5, points: 100 * i, fav: 'globe' })), asks: many(12, i => 'Asker ' + i), wears: Object.fromEntries(many(12, i => ['Asker ' + i, HEADS[i * 3 % HEADS.length]])), sent: ['Zoë'] };
 const DO = { me: { email: 'you@example.com', name: 'NapInspector', points: 774, levels: 90, rank: 214, days: 12, best: 9000, asks: 12, pals: 30, how, boss: true, rev: 1 }, rivals: { ok: true, calm: false, on: null, ask: null, friends: PALS.map((name, i) => ({ id: 'r' + i, name, awake: i < 9, won: i % 4, lost: i % 3, fav: 'globe' })) }, friends: pals, invite: { ok: true, code: 'abcdefghjk' }, review: { ok: true, at: day(0) + 'T00:00:00.000Z', players: many(150, i => ({ id: 'a' + i, name: 'Player ' + i, points: 9000 - i, levels: 300, odd: i % 5 ? null : 'fast', today: 4, typical: 3000, size: 8, signs: i % 7 ? [] : [{ why: 'order', c: 9, of: 10 }], read: 10, more: 0 })), times: [], reports: [] } };
 const answer = (u, b) => { if (b?.do === 'runleave' || b?.do === 'race' && run) return alone(b); if (b?.do === 'raceleave') run = null; if (b) return b.do === 'sync' ? { ok: true, rev: (b.rev || 0) + 1 } : DO[b.do] || { ok: true }; const name = u.searchParams.get('book'); if (name) return { name, how, naps: 1200, rank: 12, points: 3040, levels: 90, streak: 26, rush: 14, own: { moon: 1, globe: 2 }, shiny: {}, fav: 'moon globe northern' };
-  return { rows: (u.searchParams.get('of') === 'friends' ? PALS : many(150, i => 'Player ' + i)).map((name, i) => ({ rank: i + 1, name, points: 99999 - i * 77, levels: 200, me: false, fav: '', wear: HEADS[i % HEADS.length], total: 61000 + i * 900, helps: 1 })), me: { rank: 214, points: 774, levels: 90, total: 222000, named: true }, of: 300 }; };
+  return { rows: (u.searchParams.get('of') === 'friends' ? PALS : many(150, i => 'Player ' + i)).map((name, i) => ({ rank: i + 1, name, points: 99999 - i * 77, perfect: 90 - (i >> 1), extra: i % 3 ? 0 : 30000, levels: 200, me: false, fav: '', wear: HEADS[i % HEADS.length], total: 61000 + i * 900, helps: 1 })), me: { rank: 214, points: 774, perfect: 12, before: 9, levels: 90, total: 222000, named: true }, ends: Date.now() + 2 * 864e5, of: 300 }; };
 /* A friend who is asleep: the player's run against r20, on one board. */
 let QUILT, run = null; const quilt = import('../game/logic.js').then(l => { const q = l.generate({ n: 8, tier: 3, seed: 'fps', tries: 300 }); QUILT = { r: q.r, spots: Array.from({ length: 8 }, (_, y) => y * 8 + l.colOf(String(q.s), y)) }; });
 const alone = b => { if (b.do === 'runleave') run = { start: Date.now() + 4500, trail: [] }; else for (const m of (b.moves || []).slice(run.trail.length - b.from)) run.trail.push([m[0], m[1], QUILT.spots.includes(m[1])]); const { start, trail } = run, done = trail.filter(m => m[2]).length === 8;
@@ -72,19 +72,21 @@ async function scroll(p, d, touch, [x, top, bottom]) {
   const send = (type, y) => d.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x, y }] }); for (let k = 0; k < 5; k++) { const [a, z] = k < 3 ? [bottom, top] : [top, bottom]; await send('touchStart', a); for (let i = 1; i <= 16; i++) { await send('touchMove', a + (z - a) * i / 16); await nap(10); } await send('touchEnd'); } await nap(400);
 }
 
-module.exports = { measure, lock, unlock, server, nap, VIEWS, BUDGET, SAVE, RUNS, HZ }; // for moves-fps.cjs
-if (require.main === module) (async () => {
-  await quilt; await new Promise(r => server.listen(0, '127.0.0.1', r)); const b = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'], ...(process.env.CHROME && { executablePath: process.env.CHROME }) }), rows = [], seen = new Set, bad = [];
-  for (const view of (process.env.VIEW || 'phone,desk').split(',')) {
-    const V = VIEWS[view], [width, height] = V.size, c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: V.dots, isMobile: V.touch, hasTouch: V.touch }), p = await c.newPage(), d = await c.newCDPSession(p), errs = new Set; p.on('pageerror', e => errs.add(e.message));
-    await c.addInitScript(s => { if (top === window && !localStorage.pepperdoku1) localStorage.pepperdoku1 = s; }, JSON.stringify(SAVE)); // not in the frame of a pack: the page would take it for another tab
-    await p.goto(`http://localhost:${server.address().port}/`); await nap(1000);
-    await p.evaluate(async () => { // every module is here and every card is found
+/** Everything loaded, every card found, and ui, E, LIST, LV and nap in reach of the lines in PARTS. */
+const full = p => p.evaluate(async () => { // every module is here and every card is found
       const [ui, { E }, { LIST }, K, lv] = await Promise.all([import('/ui.js'), import('/engine.js'), import('/data.js'), import('/packs.js'), fetch('/levels.json').then(r => r.json())]); for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour', 'play']) await ui.lazy(m); await E.ready();
       const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = ''; const step = s => { const r = K.step(own, C, s); if (r) log += s; return r; };
       for (let i = 0; i < 900; i++) step('abcdefg'[i % 7]); for (let i = 0; i < 4000 && LIST.some(t => !own.own[t.id]); i++) { for (const t of LIST) if (!own.own[t.id]) step(K.makingStep(LIST, t)) || step(K.starStep(LIST, t)); step('e'); }
       Object.assign(E.S.jar, { on: true, was: 9999999, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 12, log }); E.saveNow(); Object.assign(window, { ui, E, LIST, LV: lv.journey.slice(0, 1).map(l => String(l.s)), nap: ms => new Promise(r => setTimeout(r, ms)) });
-    }); await nap(3000);
+    });
+module.exports = { PARTS, full, measure, lock, unlock, server, nap, VIEWS, BUDGET, SAVE, RUNS, HZ }; // for moves-fps.cjs and night.cjs
+if (require.main === module) (async () => {
+  await quilt; await new Promise(r => server.listen(0, '127.0.0.1', r)); const b = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'], ...(process.env.CHROME && { executablePath: process.env.CHROME }) }), rows = [], seen = new Set, bad = [];
+  for (const view of (process.env.VIEW || 'phone,desk').split(',')) {
+    const V = VIEWS[view], [width, height] = V.size, c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: V.dots, isMobile: V.touch, hasTouch: V.touch, colorScheme: process.env.NIGHT ? 'dark' : 'light' }), p = await c.newPage(), d = await c.newCDPSession(p), errs = new Set; p.on('pageerror', e => errs.add(e.message));
+    await c.addInitScript(s => { if (top === window && !localStorage.pepperdoku1) localStorage.pepperdoku1 = s; }, JSON.stringify(SAVE)); // not in the frame of a pack: the page would take it for another tab
+    await p.goto(`http://localhost:${server.address().port}/`); await nap(1000);
+    await full(p); await nap(3000);
     const home = async () => { await p.evaluate(async () => { ui.closeSheet(); if (ui.cur.id === 'open') { ui.goBack(); await nap(600); } /* a pack that is left another way stays half open */ if (E.G) E.quit(); ui.home(0); }); await nap(1000); };
     const judge = async (name, before, fn) => {
       const [least, most] = OWN[`${view} ${name}`] || BUDGET[view], all = []; let best; for (let i = 0; i < RUNS; i++) { await lock(); try { await before(); await d.send('Emulation.setCPUThrottlingRate', { rate: V.slow }); await nap(150); const r = await measure(b, p, fn, GL.test(name)); all.push(`${r.fps}/${Math.round(r.longest)}`); if (!best || r.fps - r.longest / 10 > best.fps - best.longest / 10) best = r; } finally { await d.send('Emulation.setCPUThrottlingRate', { rate: 1 }); unlock(); } if (best.fps >= least && best.longest <= most) break; }

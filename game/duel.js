@@ -9,6 +9,7 @@ import { audio } from './audio.js';
 import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
 import { duel, earned, styles } from './play.js';
 import { BOTS, practice } from './practice.js';
+import { night, onNight } from './night.js';
 import * as ui from './ui.js';
 const { $, VIEW, INK, FISH, calm, cat, cheer, closeSheet, each, end, esc, go, headOf, HIGH, home, pep, poseOf, row, sheet, some, still, toast } = ui;
 
@@ -112,13 +113,14 @@ const choice = () => { const D = E.S.duel; if (!LIKE[D.n]) D.n = 8; if (!HARD[D.
 const drawnB = new Map(); let ids = 0;
 /** The picture of a board that size, in this player's own style. Made once: the shuffle shows five of them in half a second. */
 function board(n) {
-  const k = LOOKS.some(l => l[0] === E.S.set.look) ? E.S.set.look : 'q', prints = E.S.plain !== true, key = n + k + prints; if (drawnB.has(key)) return drawnB.get(key);
+  const k = LOOKS.some(l => l[0] === E.S.set.look) ? E.S.set.look : 'q', prints = E.S.plain !== true, key = n + k + prints + night(); if (drawnB.has(key)) return drawnB.get(key);
   const p = patchesOf(LIKE[n]), a = printed(n, p, k, choosePrints(n, p, k), prints), id = `b${++ids}t`, svg = `<svg viewBox="${a.box}" aria-hidden="true">${a.art.replace(/(id="|url\(#)t/g, `$1${id}`)}${a.lines}</svg>`; drawnB.set(key, svg); return svg; // its own names for the prints, because the real board has them too
 }
 const middle = () => `<button class="pickb" aria-label="Change the board, now ${called2()}"><span>${board(choice().n)}</span><b aria-live="polite">${called2()}</b></button>`;
 /** The board on the Ready page, after a choice. n and text while it shuffles. */
 function put2(n = choice().n, text = called2()) { const e = $('#versus .pickb:not(.out,.fix)'), b = board(n); if (!e) return null; if (e.on !== b) { e.on = b; e.firstChild.innerHTML = b; } e.lastChild.textContent = text; e.setAttribute('aria-label', `Change the board, now ${called2()}`); return e; }
 $('#sheet').addEventListener('click', () => { if (here('versus') && !X) put2(); }); // also after another style, however that sheet was closed
+onNight(() => { if (here('versus') && !X) put2(); });
 /** run: how it goes. A run left for this player comes first, a friend who is awake is raced live, and one who is asleep later. */
 let front = null; // what Ready? is about
 function ready(f, run = f.theirs ? 'turn' : f.awake ? '' : 'run') { front = { them: f, run }; const t = run === 'turn' && f.theirs; go('versus', { stage: 'ready', them: f, run, v: { n: t ? t.n : choice().n, tier: t?.tier, wins: [0, 0] } }); clearTimeout(called); called = setTimeout(look, 1500); }
