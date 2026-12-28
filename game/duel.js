@@ -46,7 +46,7 @@ function waiting() {
 const told = new Map(); let telling = false;
 async function tell() {
   if (telling || !list?.news?.length) return; telling = true; const l = list;
-  try { while (l.news.length) { const n = l.news[0], first = (await people.race('runtold', { race: n.race })).new; l.news.shift(); if (!first) continue; const paid = n.won === 'me' ? E.prize() : 0; told.set(n.id, n.won === 'me' ? `Your ${secs(n.me)} won.${paid ? ` +${some(paid, 'treat')}.` : ''}` : `Beat your run, ${secs(n.them)} to ${secs(n.me)}.`); if (paid) { audio.play('win'); ui.feel('success'); } } } catch { } // the next look tries again
+  try { while (l.news.length) { const n = l.news[0], first = (await people.race('runtold', { race: n.race })).new; l.news.shift(); if (!first) continue; const paid = n.won === 'me' ? E.prize() : 0; told.set(n.id, n.won === 'me' ? `Your ${secs(n.me)} won.${paid ? ` +${some(paid, 'treat')}.` : ''}` : `Beat your run, ${secs(n.them)} to ${secs(n.me)}.`); if (paid) { audio.play('win'); ui.feel('success'); } } } catch { telling = false; return; } // the next look tries again
   telling = false; waiting(); ui.posters(); if (here('rivals')) fill();
 }
 /** A friend has raced while this player looked asleep: that asks as well, once for each run, and never over a board. The list keeps it for later. */
