@@ -3,14 +3,14 @@
 import './native.js'; // the iPhone app may put a newer save back, and that has to happen before load() below
 import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
-import { dayPoints, levelPoints, penalty, worth } from './points.js';
+import { DAILY_PAWS, dayPoints, levelPoints, mostPaws, pawsLeft, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 import { DAILY } from './packs.js';
 import { isBig, isHard } from './hard.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.16.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.18.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -423,7 +423,8 @@ function win() {
   let mended = 0; if (G.mode === 'l') { const was = streak(); S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) }; const is = streak(); if (is > was) mended = is; }
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
   if (anew && !G.hints && !G.finds) S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); /* a board known by heart, or with help, is no quickest find */ people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, dayPoints: dayPts, worth: worth(G.n), mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
+  const most = G.mode === 'j' ? mostPaws(G.id) : G.mode === 'd' ? DAILY_PAWS : 0;
+  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), most, paws: pawsLeft(most, { misses: missed(), hints: G.hints, finds: G.finds }), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, dayPoints: dayPts, worth: worth(G.n), mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
   if (!G) return; G.lost = true; runClock(false); if (!R) return emit('lose');
@@ -477,5 +478,5 @@ export const E = {
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
   play, playDaily, playLate, playEndless, bakeEndless, SIZES, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
   cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(i) : null,
-  race, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, isHard, isBig, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
+  race, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, isHard, isBig, mostPaws, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
 };

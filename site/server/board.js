@@ -111,15 +111,15 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   const known = (rows, pid) => rows.map(({ pid: them, ...r }) => ({ ...r, ...(pid && them !== pid && { id: pairId(salt, pid, them) }) })), seenBy = (j, pid) => ({ ...j, rows: known(j.rows, pid), ...(j.near && { near: known(j.near, pid) }) });
   const table = async (day, span, pid, ring, v2) => seenBy(await (v2 ? boards : ranking)(day, span, pid, ring), pid);
   const thisWeek = d => { const today = Math.floor(now() / DAY); return tops.monday(Math.abs(d - today) <= 1 ? today : d); }; // weeks start on Monday at midnight UTC. Whoever asks for today means the week that is on now, also where it is still Sunday or already Monday
-  /** The lists as the game shows them now: most perfect boards first, then points. 'last' is how last week ended among friends: the first three and the player who looks. */
+  /** The lists as the game shows them now: most gold paws first, then points. 'last' is how last week ended among friends: the first three and the player who looks. */
   async function boards(day, span, pid, ring = null) {
     const d = dayNo(day); if (span !== 'all' && !(Math.abs(d - now() / DAY) <= 4000)) throw new Refuse('bad day');
     const tell = async ({ rows, near = [], of }, more) => { const me = rows.find(r => r.me), fav = await favourites([...rows, ...near].filter(r => r.name)), row = ({ rank, pid, name, me, held, at, gone, slips, misses, hints, finds, ...r }) => ({ rank, pid, name, me, ...r, ...fav.get(name) }), own = me && row(me); if (own) { delete own.pid; delete own.name; delete own.me; delete own.fav; delete own.wear; }
       return { rows: rows.filter(r => r.name).map(row), near: near.map(row), me: me ? { ...own, named: !!me.name, ...(me.held && { held: true }) } : null, of, ...more }; };
     if (span === 'day') { const l = await (ring ? tops.friends({ pid, day, ring }) : tops.day({ pid, day })); return tell({ of: l.of, rows: l.rows.map(r => ({ ...r, ...(r.total != null && { extra: r.slips, perfect: !r.slips, points: 50 + Math.max(0, 50 - Math.floor(r.total / 6000)) }) })) }); }
-    if (span === 'all') return tell(await tops.perfect({ pid, monday: EVER, ring })); const monday = thisWeek(d), ends = (dayNo(monday) + 7) * DAY; if (span === 'best') return tell(await tops.perfect({ pid, monday, ring }), { ends });
-    if (!ring) throw new Refuse('bad request'); const back = n => dayKey(dayNo(monday) - n * 7), [l, was] = await Promise.all([1, 2].map(n => tops.perfect({ pid, monday: back(n), ring }))), j = await tell({ of: l.of, rows: l.rows.filter((r, i) => i < 3 && r.points > 0 || r.me) }, { ends: ends - 7 * DAY });
-    return { ...j, me: { ...j.me, before: was.rows.find(r => r.me)?.perfect || 0 } };
+    if (span === 'all') return tell(await tops.paws({ pid, monday: EVER, ring })); const monday = thisWeek(d), ends = (dayNo(monday) + 7) * DAY; if (span === 'best') return tell(await tops.paws({ pid, monday, ring }), { ends });
+    if (!ring) throw new Refuse('bad request'); const back = n => dayKey(dayNo(monday) - n * 7), [l, was] = await Promise.all([1, 2].map(n => tops.paws({ pid, monday: back(n), ring }))), j = await tell({ of: l.of, rows: l.rows.filter((r, i) => i < 3 && r.points > 0 || r.me) }, { ends: ends - 7 * DAY });
+    return { ...j, me: { ...j.me, before: was.rows.find(r => r.me)?.paws || 0 } };
   }
   async function ranking(day, span, pid, ring = null) {
     if (span === 'all') return listed(await tops.best({ pid, ring }));

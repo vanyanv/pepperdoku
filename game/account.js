@@ -199,7 +199,7 @@ function createPeople() {
 
   /* ---------- the leaderboards ---------- */
   /** span: 'best' this week, 'day' today, 'all', or 'last' for how last week ended among friends. Answers { rows, me, of, near, ends }: me is null when not on it, and me.held when Pepper is double-checking.
-      Rows have perfect and points. On a day they have total too, extra (what was added to it) and perfect as yes or no, and friends who haven't played have no total. rank is null for whoever has nothing yet.
+      Rows have paws (which decide), perfect and points. On a day they have total too, no paws, extra (what was added to it) and perfect as yes or no, and friends who haven't played have no total. rank is null for whoever has nothing yet.
       near: whoever is right above and below you, when the list ends before your place. ends: when the week is over. off: today's time stayed on this device. */
   async function standings(span = 'best', friends = false) {
     const none = { rows: [], me: null, of: 0, near: [], ends: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
@@ -207,13 +207,13 @@ function createPeople() {
     if (friends && !on()) throw refuse(GONE, { status: 401 });
     const j = await talk(`${API}?day=${day}&span=${span}&v=2${friends ? '&of=friends' : ''}`); if (my === mark()) know([...j.rows, ...j.near || []].filter(r => !r.me).map(r => [r.name, r.id])); const seen = r => r.me || !S().blocked.includes(r.name), rows = j.rows.filter(seen);
     if (on() && my === mark()) { if (!j.me) refresh(); if (span === 'all' && !friends) { S().acct.rank = j.me?.rank || 0; show(); } }
-    if (span === 'best' && friends && on() && my === mark()) { const m = j.me || rows.find(r => r.me); wk = { who: S().acct.email, ends: j.ends || 0, held: !!m?.held, perfect: m?.perfect || 0, points: m?.points || 0, pals: rows.filter(r => !r.me) }; }
+    if (span === 'best' && friends && on() && my === mark()) { const m = j.me || rows.find(r => r.me); wk = { who: S().acct.email, ends: j.ends || 0, held: !!m?.held, paws: m?.paws || 0, points: m?.points || 0, pals: rows.filter(r => !r.me) }; }
     return { rows, me: j.me || null, of: j.of || 0, near: (j.near || []).filter(seen), ends: j.ends || 0, off: span === 'day' && !!S().daily[day]?.off };
   }
-  let wk = null; /** Your week so far and your friends', as last heard: { perfect, points, pals, held, ends }, or null. */
+  let wk = null; /** Your week so far and your friends', as last heard: { paws, points, pals, held, ends }, or null. */
   const week = () => on() && wk && wk.who === S().acct.email && (!wk.ends || Date.now() < wk.ends) ? wk : null;
   /** A board was finished: what the server will say in a moment, so the poster after it needn't wait. */
-  function tally(points, perfect) { const w = week(); if (!w) return null; w.points += points; if (perfect) w.perfect++; return w; }
+  function tally(points, paws) { const w = week(); if (!w) return null; w.points += points; w.paws += paws; return w; }
   /** Levels the server hasn't counted yet, and the points they will bring. */
   const waiting = () => { const W = Object.entries(S().wins); return { levels: W.length, points: W.reduce((s, [i, w]) => s + worthOf(i, w), 0) }; };
   /** Another player's page: { name, how, rank, points, levels, naps, rush, streak, own, shiny, fav }. */

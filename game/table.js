@@ -3,7 +3,7 @@
 import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
-import { FIND, HINT, dayPoints, worth } from './points.js';
+import { DAILY_PAWS, FIND, HINT, STEPS, dayPoints, worth } from './points.js';
 import { apart, byPaws, nextTitle, nth } from './ranks.js';
 import * as ui from './ui.js';
 import { postcard } from './postcard.js';
@@ -19,7 +19,7 @@ let span = 'best', asked = 0, spot = 0; // spot: how far the list was scrolled
 let once = null; onShow(id => { if (id !== 'table') once = null; }); // the side a link asked for, for this visit only
 /** Somebody with friends starts on their side, until they pick the other one. near: how 2.7 and older kept that pick. */
 const wants = () => { const A = E.S.acct; return once ?? (A.side ? A.side === 'friends' : A.near || A.pals > 0); }, near = () => people.on() && !people.young() && wants(), key = () => `${span}|${near()}|${E.S.acct.email}`;
-const mine = j => j?.me || j?.rows.find(r => r.me) || null, has = r => r.perfect > 0 || r.points > 0;
+const mine = j => j?.me || j?.rows.find(r => r.me) || null, has = r => r.paws > 0 || r.points > 0;
 
 /* ---------- the words in the slab ---------- */
 /** How long the week goes on, in the time of whoever reads it: "2 days left, until Sunday, 4 PM." */
@@ -43,22 +43,22 @@ function standing(j) {
   if (me?.held) return say(side, 'Pepper is double-checking your score. Until then only you can see it.');
   if (f && !j.rows.some(r => !r.me)) return say(innerWidth < 300 ? 'Just us' : 'Bring a friend', 'You see each other’s gold paws, week by week.');
   const top = j.rows.find(r => !r.me && r.rank), late = !day && span === 'best' && left(j.ends);
-  if (!me?.rank) return day ? say('Your turn', top ? `${top.name} has ${clock(top.total)} so far. Can you beat that?` : 'Nobody has played yet. Be the first.') : top ? say(f ? 'Your turn' : side, `${top.name} leads with ${top.perfect ? some(top.perfect, 'perfect board') : some(top.points, 'point')}.`, more || 'Solve a level to join in.') : say(span === 'best' ? 'A new week' : side, 'The first perfect board leads.', more || late);
+  if (!me?.rank) return day ? say('Your turn', top ? `${top.name} has ${clock(top.total)} so far. Can you beat that?` : 'Nobody has played yet. Be the first.') : top ? say(f ? 'Your turn' : side, `${top.name} leads with ${top.paws ? some(top.paws, 'gold paw') : some(top.points, 'point')}.`, more || 'Solve a level to join in.') : say(span === 'best' ? 'A new week' : side, 'The first gold paw leads.', more || late);
   const { up, down, even } = around(j, me), title = `You’re ${nth(me.rank)}${day && innerWidth > 340 && !ui.land.matches ? ' today' : ''}`;
   if (day) return say(title, up ? `${secs(me.total - up.total)} behind ${up.name}.` : down ? `${secs(down.total - me.total)} ahead of ${down.name}.` : even ? `Level with ${even.name}.` : 'Nobody else yet.', 'A new puzzle comes at midnight.');
   let gap = even ? `Level with ${even.name}.` : up ? `${apart(up, me)} behind ${up.name}.` : down ? `${apart(me, down)} ahead of ${down.name}.` : '';
-  if (!f && up && !even) { const d = up.perfect - me.perfect, n = me.points + 30 * d > up.points ? Math.max(1, d) : d + 1; gap = `${n === 1 ? '1 more perfect board' : `${num(n)} more perfect boards`} and you pass ${up.name}.`; } // every one of them pays 30 points or more
-  if (span === 'all') { const t = nextTitle(me.perfect); return say(title, gap, more || t && `${num(t.at - me.perfect)} more make you ${t.name === 'Chief Nap Inspector' ? '' : 'a '}${t.name}.`); }
+  if (!f && up && !even) gap = `${some(up.paws - me.paws + 1, 'more gold paw')} and you pass ${up.name}.`;
+  if (span === 'all') { const t = nextTitle(me.perfect); return say(title, gap, more || t && `${some(t.at - me.perfect, 'more perfect board')} ${t.at - me.perfect === 1 ? 'makes' : 'make'} you ${t.name === 'Chief Nap Inspector' ? '' : 'a '}${t.name}.`); }
   return say(title, f || low ? '' : `Of ${num(j.of)} players this week.`, gap, more || f && late);
 }
 
 /* ---------- the rows ---------- */
 const gold = (yes, big = '') => `<i class="gpaw ${yes ? '' : 'no'} ${big}"></i>`;
-/** best: the most perfect boards on this list, which is what a full bar stands for. Without it there is no bar. */
+/** best: the most gold paws on this list, which is what a full bar stands for. Without it there is no bar. */
 function line(r, best = 0) {
   const me = r.me, day = span === 'day', off = day && r.total == null, gone = !day && !has(r), added = day && r.extra ? `With ${clock(r.extra)} added` : '', pts = some(r.points, 'point');
-  const small = off ? 'Hasn’t played yet' : day ? added ? `${added}<br>${pts}` : `${r.perfect ? 'Perfect, ' : ''}${pts}` : gone ? me ? 'Your first perfect board counts' : 'Nothing yet' : pts, big = off ? '' : day ? clock(r.total) : num(r.perfect);
-  return `<li class="${me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${r.rank ? `${num(r.rank)}. ` : ''}${esc(r.name)}${me ? ', you' : ''}, ${off ? 'hasn’t played yet' : day ? `${clock(r.total)}${added ? `, with ${clock(r.extra)} added` : r.perfect ? ', perfect' : ''}, ${pts}` : `${some(r.perfect, 'perfect board')}, ${pts}`}"><span><i class="n ${r.rank > 999 ? 'far' : ''}">${r.rank ? num(r.rank) : ''}</i><img src="${headOf(me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><span class="mid"><b>${esc(r.name)}</b>${best ? `<u${r.perfect ? ` style="--p:${r.perfect < best ? Math.round(r.perfect / best * 100) : 110}%"` : ''}></u>` : ''}<small>${small}</small></span><em>${big}</em>${off ? '<i></i>' : gold(day ? r.perfect : r.perfect > 0)}</span></button></li>`; // the <span>: what slides in is one piece and not four
+  const small = off ? 'Hasn’t played yet' : day ? added ? `${added}<br>${pts}` : `${r.perfect ? 'Perfect, ' : ''}${pts}` : gone ? me ? 'Your first gold paw counts' : 'Nothing yet' : r.perfect ? `${num(r.perfect)} perfect, ${pts.replace(' ', '\u00a0')}` : pts, big = off ? '' : day ? clock(r.total) : num(r.paws);
+  return `<li class="${me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${r.rank ? `${num(r.rank)}. ` : ''}${esc(r.name)}${me ? ', you' : ''}, ${off ? 'hasn’t played yet' : day ? `${clock(r.total)}${added ? `, with ${clock(r.extra)} added` : r.perfect ? ', perfect' : ''}, ${pts}` : `${some(r.paws, 'gold paw')}, ${some(r.perfect, 'perfect board')}, ${pts}`}"><span><i class="n ${r.rank > 999 ? 'far' : ''}">${r.rank ? num(r.rank) : ''}</i><img src="${headOf(me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><span class="mid"><b>${esc(r.name)}</b>${best ? `<u${r.paws ? ` style="--p:${r.paws < best ? Math.round(r.paws / best * 100) : 110}%"` : ''}></u>` : ''}<small>${small}</small></span><em>${big}</em>${off ? '<i></i>' : gold(day ? r.perfect : r.paws > 0)}</span></button></li>`; // the <span>: what slides in is one piece and not four
 }
 // Nobody scrolls through a long list: a page has as many rows as fit. The first one has the best players and whoever is around you, the arrows lead to everybody else.
 let page = 0, pages = 1; const LEAST = 5, fits = () => Math.max(LEAST, Math.min(10, Math.floor((innerHeight - (ui.land.matches ? 190 : 430)) / (near() ? 105 : 80)))); // 430: the tabs, what wins, the arrows and the slab. 105 and 80: a row with its line, see social.css
@@ -71,13 +71,13 @@ function cut(l, own, close) {
 const says = (n, t, extra = '', title = '') => `<li class="says">${cat(n, 50, 0)}${title ? `<strong>${title}</strong>` : ''}<p>${t}</p>${extra}</li>`;
 const CLOCK = '<svg class="watch" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="15" fill="#ffbe14" stroke="#0f0d0e" stroke-width="4"/><path d="M20 13v10h7M14 3h12" fill="none" stroke="#0f0d0e" stroke-width="4"/></svg>', NEXT = '<svg class="next" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
 /** What wins on this list, in one line. */
-const band = () => { const [a, b] = { best: ['Most perfect boards wins', 'Perfect: no wrong guess and no hint.'], day: ['Fastest time wins', `Same puzzle for all. A hint or slip adds ${clock(HINT)}.`], all: ['Most perfect boards ever', 'This list never starts over.'] }[span]; return `<li class="band"><button data-how>${span === 'day' ? CLOCK : gold(true, 'big')}<span><strong>${a}</strong><small>${b}</small></span>${NEXT}<span class="vh">How it counts</span></button></li>`; };
+const band = () => { const [a, b] = { best: ['Most gold paws wins', 'Harder boards pay more of them.'], day: ['Fastest time wins', `Same puzzle for all. A hint or slip adds ${clock(HINT)}.`], all: ['Most gold paws ever', 'This list never starts over.'] }[span]; return `<li class="band"><button data-how>${span === 'day' ? CLOCK : gold(true, 'big')}<span><strong>${a}</strong><small>${b}</small></span>${NEXT}<span class="vh">How it counts</span></button></li>`; };
 function rows(j) {
   if (!j) return ''; const l = [...j.rows], f = near(), day = span === 'day', alone = f && !l.some(r => !r.me); let own = l.find(r => r.me);
-  if (!own && signedIn() && (j.me || f)) own = { rank: null, perfect: 0, points: 0, total: null, ...j.me, name: E.S.me.name, me: true };
+  if (!own && signedIn() && (j.me || f)) own = { rank: null, paws: 0, perfect: 0, points: 0, total: null, ...j.me, name: E.S.me.name, me: true };
   if (own && j.near?.length && l.includes(own)) l.splice(l.indexOf(own), 1); // further down than the list goes
-  const full = f && !day && !alone ? Math.max(1, ...l.map(r => r.perfect)) : 0, [top, gap, by] = alone ? [[], 0, own ? [own] : []] : cut(l, own, j.near || []), all = [...top, ...by];
-  const wide = Math.max(1, ...all.map(r => (day ? r.total == null ? '' : clock(r.total) : num(r.perfect)).length)); // the last column is as wide as its longest number, so every name has the same room
+  const full = f && !day && !alone ? Math.max(1, ...l.map(r => r.paws)) : 0, [top, gap, by] = alone ? [[], 0, own ? [own] : []] : cut(l, own, j.near || []), all = [...top, ...by];
+  const wide = Math.max(1, ...all.map(r => (day ? r.total == null ? '' : clock(r.total) : num(r.paws)).length)); // the last column is as wide as its longest number, so every name has the same room
   const note = alone ? says('box', 'Send a friend your link. You’ll see each other’s gold paws, week by week.', '', 'It’s just you and me here') : !l.length ? says('yarn', people.young() ? 'Nobody is up here yet.' : day ? 'Nobody yet. Finish today’s board and be the first.' : 'Nobody is up here yet. Be the first.') : '', put = l => l.map(r => line(r, full)).join('');
   return `${band()}<li class="set0" style="--nc:${wide}"></li>${note}${put(top)}${gap > 0 ? `<li class="between">${some(gap, 'player')} between</li>` : ''}${put(by)}${!alone && pages > 1 ? `<li class="pages"><button data-page="-1" aria-label="Page before" ${page ? '' : 'aria-disabled="true"'}>${NEXT}</button><span role="status">${page + 1} of ${pages}</span><button data-page="1" aria-label="Next page" ${page < pages - 1 ? '' : 'aria-disabled="true"'}>${NEXT}</button></li>` : ''}${f && !alone && span === 'best' ? `<li class="last"><button data-last>How last week ended${NEXT}</button></li>` : ''}`;
 }
@@ -138,13 +138,14 @@ E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.e
 
 /* ---------- how it counts ---------- */
 VIEW.how = () => {
-  const day = span === 'day', l = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`, part = (ink, icon, t, b) => `<section style="--c:var(--${ink})"><div>${icon}<h2>${t}</h2></div><p>${b}</p></section>`, me = people.on() && mine(kept.get(key())), plus = '<i class="plus">+50</i>';
-  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: !me?.rank || me.held ? 'The same for everybody.' : day ? `${clock(me.total)} and ${some(me.points, 'point')} for you today.` : `${some(me.perfect, 'gold paw')} and ${some(me.points, 'point')} for you ${span === 'best' ? 'this week' : 'so far'}.`, back: () => go('table'), acts: [['Got it', () => go('table'), 'go']],
+  const day = span === 'day', l = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`, part = (ink, icon, t, b) => `<section style="--c:var(--${ink})"><div>${icon}<h2>${t}</h2></div><p>${b}</p></section>`, me = people.on() && mine(kept.get(key())), plus = '<i class="plus">+50</i>', paws = (a, b, c) => `<div class="line three"><span>${a}</span><b>${b}</b><b>${c}</b></div>`;
+  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: !me?.rank || me.held ? 'The same for everybody.' : day ? `${clock(me.total)} and ${some(me.points, 'point')} for you today.` : `${some(me.paws, 'gold paw')} and ${some(me.points, 'point')} for you ${span === 'best' ? 'this week' : 'so far'}.`, back: () => go('table'), acts: [['Got it', () => go('table'), 'go']],
     body: `<div class="list plain">${day ? part('sky', CLOCK, 'The fastest time wins', 'Everybody gets the same puzzle. Time away from the board counts too, up to 5 minutes. A time only counts when you’re online from the first tap to the last.')
-      + `<h2 class="part-h">What is added to your time</h2>${l('Each hint, each wrong guess', clock(HINT))}${l('Find Pepper', clock(FIND))}<h2 class="part-h">What it brings</h2>${l('No wrong guess and no help', 'a gold paw')}${l('Points, by your time', `50 to ${dayPoints(0)}`)}`
-      : part('marigold', gold(true, 'big'), 'Gold paws set your place', 'One for every board you solve with no wrong guess, no hint and no Find Pepper. Levels and dailies both count, the first time only.')
-      + part('paper', plus, 'Points break a tie', 'Same number of gold paws? More points goes first.')
-      + `<h2 class="part-h">What a board pays</h2>${l('A small board, 6 by 6', worth(6))}${l('A big board, 11 by 11', worth(11))}${l('The daily, by your time', `50 to ${dayPoints(0)}`)}<h2 class="part-h">What is left on a level after</h2>${l('Your first wrong guess', 'four fifths')}${l('Each hint, each wrong guess after', 'half')}${l('Find Pepper', 'a quarter')}`}<p class="fine">There are no made-up players on these lists. A score that looks odd waits until it has been checked.</p></div>` };
+      + `<h2 class="part-h">What is added to your time</h2>${l('Each hint, each wrong guess', clock(HINT))}${l('Find Pepper', clock(FIND))}<h2 class="part-h">What it brings</h2>${l('No wrong guess and no help', some(DAILY_PAWS, 'gold paw'))}${l('One of them', some(DAILY_PAWS >> 1, 'gold paw'))}${l('Points, by your time', `50 to ${dayPoints(0)}`)}`
+      : part('marigold', gold(true, 'big'), 'Gold paws set your place', 'The further you are, the more a board pays. One wrong guess or hint leaves half. After two, or with Find Pepper, there are none. Only the first time counts.')
+      + `${paws('What a board pays', 'Perfect', 'One slip')}${STEPS.map(([a, n], i) => paws(STEPS[i + 1] ? `Levels ${num(a + 1)} to ${num(STEPS[i + 1][0])}` : `From level ${num(a + 1)}`, n, n >> 1)).join('')}${paws('The daily', DAILY_PAWS, DAILY_PAWS >> 1)}${paws('Hard levels', 'double', 'double')}${paws('Big quilts', 'triple', 'triple')}`
+      + part('paper', plus, 'Points break a tie', 'Same number of gold paws? More points goes first. Titles go by perfect boards.')
+      + `<h2 class="part-h">What it pays in points</h2>${l('A small board, 6 by 6', worth(6))}${l('A big board, 11 by 11', worth(11))}${l('The daily, by your time', `50 to ${dayPoints(0)}`)}<h2 class="part-h">What is left on a level after</h2>${l('Your first wrong guess', 'four fifths')}${l('Each hint, each wrong guess after', 'half')}${l('Find Pepper', 'a quarter')}`}<p class="fine">There are no made-up players on these lists. A score that looks odd waits until it has been checked.</p></div>` };
 };
 
 /* ---------- how last week ended ---------- */
@@ -156,10 +157,10 @@ async function lately(b) {
 const DAY = 864e5, dates = () => { const m = ((weekNow() - 1) * 7 - 3) * DAY, a = new Date(m), b = new Date(m + 6 * DAY), f = (d, o) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), M = { month: 'long', day: 'numeric' }; return `${f(a, M)} to ${a.getUTCMonth() === b.getUTCMonth() ? b.getUTCDate() : f(b, M)}`; };
 VIEW.over = (j, back = () => go('table')) => {
   if (!j) { setTimeout(() => go('table')); return null; } seenOver();
-  const me = j.me, top = j.rows.filter(r => r.rank && has(r)).slice(0, 3), up = me?.before != null ? me.perfect - me.before : 0, at = me?.rank && has(me) ? nth(me.rank) : '';
-  const step = (r, i) => r ? `<div class="p${i}${r.me ? ' me' : ''}"><img src="${headOf(r.me ? cards.wear : wears(r))}" alt=""><div><b>${r.rank}</b><b class="nm">${r.me ? 'You' : esc(r.name)}</b><small aria-label="${some(r.perfect, 'perfect board')}">${num(r.perfect)}${gold(r.perfect > 0)}</small></div></div>` : '';
-  const text = `PepperDoku, ${dates()}: ${at ? `${at} among my friends, with ${some(me.perfect, 'perfect board')}.` : 'a week with friends.'}`, card = postcard({ ink: 'violet', big: at ? `${at}!` : 'Meow!', title: me?.perfect ? some(me.perfect, 'perfect board') : 'What a week', by: `${E.S.me.name}, ${dates()}` });
-  return { ink: 'violet', cls: 'lastwk', title: at ? me.rank === 1 ? 'You won!' : 'What a week' : 'Last week', note: up > 0 ? `You found ${some(up, 'more gold paw')} than the week before.` : me?.perfect ? `${some(me.perfect, 'gold paw')} and ${some(me.points, 'point')} for you. Everybody starts at zero again.` : 'Everybody starts at zero again.', back,
+  const me = j.me, top = j.rows.filter(r => r.rank && has(r)).slice(0, 3), up = me?.before != null ? me.paws - me.before : 0, at = me?.rank && has(me) ? nth(me.rank) : '';
+  const step = (r, i) => r ? `<div class="p${i}${r.me ? ' me' : ''}"><img src="${headOf(r.me ? cards.wear : wears(r))}" alt=""><div><b>${r.rank}</b><b class="nm">${r.me ? 'You' : esc(r.name)}</b><small aria-label="${some(r.paws, 'gold paw')}">${num(r.paws)}${gold(r.paws > 0)}</small></div></div>` : '';
+  const text = `PepperDoku, ${dates()}: ${at ? `${at} among my friends, with ${some(me.paws, 'gold paw')}.` : 'a week with friends.'}`, card = postcard({ ink: 'violet', big: at ? `${at}!` : 'Meow!', title: me?.paws ? some(me.paws, 'gold paw') : 'What a week', by: `${E.S.me.name}, ${dates()}` });
+  return { ink: 'violet', cls: 'lastwk', title: at ? me.rank === 1 ? 'You won!' : 'What a week' : 'Last week', note: up > 0 ? `You found ${some(up, 'more gold paw')} than the week before.` : me?.paws ? `${some(me.paws, 'gold paw')} and ${some(me.points, 'point')} for you. Everybody starts at zero again.` : 'Everybody starts at zero again.', back,
     body: `<div class="fit"><span>${at ? `${at}!` : 'Ta-da'}</span></div><p class="when">${dates()}, friends</p><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div>`,
     acts: [['Start the new week', () => E.play(), 'go'], ['Share', () => card.send(text)]], wire: s => card.ahead(s.querySelector('.acts button:last-child')) };
 };

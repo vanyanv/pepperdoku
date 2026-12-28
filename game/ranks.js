@@ -23,14 +23,14 @@ export function running(today, daily, late) {
 /** 1st, 2nd, 3rd: a place in words. */
 export const nth = n => `${n.toLocaleString('en-US')}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
 
-/** The order of the lists for a week and for all time: most perfect boards first, and points where those are even. */
-export const byPaws = (a, b) => b.perfect - a.perfect || b.points - a.points;
+/** The order of the lists for a week and for all time: most gold paws first, and points where those are even. */
+export const byPaws = (a, b) => b.paws - a.paws || b.points - a.points;
 /** Where somebody stands among these others: { at, up, down, even }. up is the one to catch, down the first one behind, even somebody on the same place. */
 export function chase(me, others) {
-  const l = others.filter(r => r.perfect || r.points).sort(byPaws), up = l.filter(r => byPaws(r, me) < 0); return { at: up.length + 1, up: up.at(-1) || null, even: l.find(r => !byPaws(r, me)) || null, down: l.find(r => byPaws(r, me) > 0) || null };
+  const l = others.filter(r => r.paws || r.points).sort(byPaws), up = l.filter(r => byPaws(r, me) < 0); return { at: up.length + 1, up: up.at(-1) || null, even: l.find(r => !byPaws(r, me)) || null, down: l.find(r => byPaws(r, me) > 0) || null };
 }
 /** How far two are apart, in the thing that decides between them. */
-export const apart = (a, b) => { const d = Math.abs(a.perfect - b.perfect), n = d || Math.abs(a.points - b.points); return `${n.toLocaleString('en-US')} ${d ? 'perfect board' : 'point'}${n === 1 ? '' : 's'}`; };
+export const apart = (a, b) => { const d = Math.abs(a.paws - b.paws), n = d || Math.abs(a.points - b.points); return `${n.toLocaleString('en-US')} ${d ? 'gold paw' : 'point'}${n === 1 ? '' : 's'}`; };
 
 /** The most days in a row, from days written as 2026-12-24. */
 export function longest(days) {
