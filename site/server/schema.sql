@@ -61,3 +61,7 @@ create index if not exists races_a on races (a, state);
 create index if not exists races_b on races (b, state);
 alter table players add column if not exists here timestamptz, add column if not exists calm timestamptz; -- here: when somebody was last around, for their friends. calm: no 1v1s until then
 -- board_app also needs: grant select, insert, update, delete on races to board_app;
+-- What players say is wrong with the game. pid: only of somebody with an account. Thrown away once it is dealt with, or after half a year.
+create table if not exists troubles (id text primary key, pid text references players on delete cascade, what text not null, about text not null, text text not null default '', at timestamptz not null default now());
+create index if not exists troubles_at on troubles (at); create index if not exists troubles_pid on troubles (pid);
+-- board_app also needs: grant select, insert, delete on troubles to board_app;

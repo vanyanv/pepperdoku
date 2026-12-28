@@ -2,6 +2,18 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.9.0 (2026-12-28)
+- A missed day can join the streak again: find it in the calendar, once in seven days. It brings no treats and no place on a list. The calendar marks the day.
+- After the daily: days in a row, how the time compares with your usual one, and your place among your friends today.
+- The Daily poster says how big today's board is and what kind.
+- Finding the last card of a set gets a moment of its own, and packs with every card found say so.
+- Dots on the buttons below: today's nap, a pack that is ready, a friend request.
+- Everything that is shared carries the link to the game.
+- A switch in Settings: only the Pepper button places her.
+- The game can go on the home screen, from More, and offers it once to players with an account. It asks the browser to keep the saved game.
+- "Something's wrong?" in Settings. It lands on the page that looks after the leaderboard. New table `troubles`, see the end of site/server/schema.sql: run it on the live database before the release.
+- "The table" on a friend's page always opens the friends' side.
+
 ## 2.8.1 (2026-12-27)
 - A square that is crossed off can't cost a life. A double tap, a hold, the Pepper tool and Enter clear the cross first, and the board says how to place her then.
 - Hint and Find Pepper act when the finger lifts. Sliding off the button calls them off.

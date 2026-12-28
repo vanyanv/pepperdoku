@@ -195,6 +195,8 @@ function createPeople() {
 
   /* ---------- a player who shouldn't be up there ---------- */
   const report = twice('report', async (name, what) => { await board({ do: 'report', who: name, what: what === 'name' ? 'name' : 'other' }); }); // to whoever looks after the leaderboard
+  /** Something is wrong with the game. what: one of a few words. text: only from somebody with an account. */
+  const trouble = twice('trouble', async (what, text = '') => { const u = navigator.userAgent, b = /Firefox|FxiOS/.test(u) ? 'Firefox' : /EdgA?\/|EdgiOS/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Other', o = /iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Other'; if (young()) return; await board({ do: 'trouble', what, about: `${E.VERSION} ${innerWidth}x${innerHeight} ${b} ${o}`, ...(on() && text.trim() && { text: text.trim() }) }); });
   function hide(name) { const s = S(); if (!name || name === s.me.name) return; if (!s.blocked.includes(name)) s.blocked = [...s.blocked, name].slice(-500); if (ids.has(name)) { s.shut ??= {}; s.shut[ids.get(name)] = name; const all = Object.keys(s.shut); if (all.length > 500) delete s.shut[all[0]]; } saveNow(); show(); pals.shun(name); } // stays on this device, and works offline
   function unhide(name) { const s = S(); s.blocked = s.blocked.filter(n => n !== name); for (const id in s.shut) if (s.shut[id] === name) delete s.shut[id]; pals.spare(name); saveNow(); show(); }
 
@@ -240,7 +242,7 @@ function createPeople() {
   return {
     api: !!API, duels: !!meta('pd-duel'), /* 1v1 is there: not in builds made with DUEL=0 */ race: (what, body) => board({ do: what, ...body }), on, young, me, why, show: unhide,
     entry, prepare, age, recall, sendCode, wait, enterCode, setName, signOut, signOutOthers, erase,
-    standings, waiting, book, report: (name, what) => report(name, what), hide, hiddenNames: () => [...S().blocked],
+    standings, waiting, book, report: (name, what) => report(name, what), trouble, hide, hiddenNames: () => [...S().blocked],
     pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
     linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
     review: looks.review, judge: looks.judge,

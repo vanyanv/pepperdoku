@@ -6,6 +6,7 @@ import { cards } from './collection.js';
 import { audio } from './audio.js';
 import { native } from './native.js';
 import { center } from './center.js';
+import * as install from './install.js';
 import * as ui from './ui.js';
 import { first, settle, standing } from './home.js';
 const { app, home, toast, need, lazy, onShow } = ui;
@@ -59,7 +60,7 @@ async function greet() {
     if (people.linked() && await Promise.race([back, new Promise(r => setTimeout(r, 1500))]) && !people.linked()) return; // a friend's link asks whoever is signed in
   }
   if (people.linked() && await arrive().catch(() => false)) return; // a friend's link comes first
-  if (S().seen === E.VERSION || ui.cur.id !== 'home' || !ui.$('#sheet').hidden) return; const m = await lazy('tour').catch(() => null); // offline before it was ever loaded: next time
+  if (ui.cur.id !== 'home' || !ui.$('#sheet').hidden) return; if (S().seen === E.VERSION) { if (!E.G) install.offer(); return; } const m = await lazy('tour').catch(() => null); // offline before it was ever loaded: next time
   if (m && ui.cur.id === 'home' && ui.$('#sheet').hidden && !E.G) m.greet();
 }
 // On a developer's own computer a screen opens by its address (localhost/#table), and the tests get at the game. Nowhere else.
@@ -76,4 +77,4 @@ const soon = () => idle(async () => { // one after the other, so a tap never wai
 let playing = false; const waits = []; const free = () => playing ? new Promise(r => waits.push(r)) : null;
 onShow(id => { const on = id === 'play' || id === 'open'; if (on === playing) return; playing = on; dispatchEvent(new CustomEvent('pd-busy', { detail: on })); if (!on) waits.splice(0).forEach(f => f()); });
 if (document.readyState === 'complete') soon(); else addEventListener('load', soon);
-setTimeout(() => { settle(); remind(); kept(); }, 600); if (people.duels) setTimeout(() => lazy('duel').then(m => m.watch()).catch(() => { }), 1500); setTimeout(() => center.start(() => cards.count ?? 0), 1200);
+setTimeout(() => { settle(); remind(); kept(); install.keep(); }, 600); if (people.duels) setTimeout(() => lazy('duel').then(m => m.watch()).catch(() => { }), 1500); setTimeout(() => center.start(() => cards.count ?? 0), 1200);
