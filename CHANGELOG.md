@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.14.0 (2026-12-28)
+- Every way to play is on one page: Modes, in Rush's place on the home screen. Rush, Endless and 1v1 are a tap each, with your best, your boards, or the name of a friend who is awake. Endless is no longer under More.
+- Pepper brings up a mode when a player is ready for it, with one small button after a win: Rush from level 12, Endless from 18, 1v1 from 25 or with the first friend. One a day at most, each no more than twice, and never one that has been tried.
+- The first Rush opens with what it is, and the clock waits for Start.
+- Leaving an Endless board leads back to Modes, and so does the way back from a 1v1 opened there.
+
 ## 2.13.0 (2026-12-28)
 - A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
 - Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.

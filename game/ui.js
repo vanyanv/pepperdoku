@@ -234,7 +234,7 @@ export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
 /* ---------- home: home.js fills these in ---------- */
 export const pager = $('#pager');
 const plugs = {}; export const plug = o => Object.assign(plugs, o);
-/** The posters; with a number, that one: 0 level, 1 daily, 2 rush, 3 cards, 4 outfits, 5 friends. */
+/** The posters; with a number, that one: 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. */
 export const home = i => { closeSheet(); trip++; plugs.home?.(i); };
 /** Posters with today's facts. */
 export const posters = () => plugs.posters?.();
