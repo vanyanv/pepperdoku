@@ -168,7 +168,7 @@ function soon(p, wait = 350) { clearTimeout(due); due = setTimeout(() => idle(()
 /** Whatever moves on the page, the frame waits with its work until it is still again. */
 let held = 0; const hold = e => { if (state !== 'ready' && state !== 'coming' || opening || e?.type === 'pointermove' && !e.buttons) return; const t = performance.now(); if (t - held > 80) { held = t; post({ do: 'hold' }); } };
 for (const e of ['scroll', 'touchmove', 'pointermove', 'pointerdown']) document.addEventListener(e, hold, { capture: true, passive: true });
-function warm(p) { if (navigator.connection?.saveData) return; const l = cards.peek(p); if (!l) return; const k = p + l.map(c => c.id).join(); if (k === readyFor) return; readyFor = k; post({ do: 'warm', p, cards: l.map(told) }); }
+function warm(p) { if (navigator.connection?.saveData) return; const l = cards.peek(p); if (!l) return; const k = p + l.map(c => c.id).join(); if (k === readyFor) return; readyFor = k; post({ do: 'warm', p, cards: l.map(told), w: app.clientWidth, h: app.clientHeight, st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1 }); }
 addEventListener('message', e => {
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return; const m = e.data?.pack;
   if (m === 'ready') { state = 'ready'; if (opening) begin(); else soon(last, 0); }

@@ -91,7 +91,7 @@
 
 /* What it held: three small, two large. --a is the width of a small one, so that both rows fit what is left of the height */
 .haul{position:absolute;inset:calc(var(--st) + 13cqh - 6px) 0 var(--slab);display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;align-items:center;align-content:space-evenly;padding:0 1.5cqw;--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 13cqh - 92px)/3.3)}
-.haul .kard{grid-column:span 2;--cw:var(--a);--kb:26px;--pw:min(16px,calc(var(--a)*.15));--kl:4px;--kp:4px;transform:rotate(var(--r,-2deg));animation:deal .3s steps(1) calc(var(--i)*70ms) backwards}
+.haul .kard{grid-column:span 2;--cw:var(--a);--kb:26px;--pw:min(16px,calc(var(--a)*.15));--kl:4px;--kp:4px;transform:rotate(var(--r,-2deg));animation:deal .3s cubic-bezier(.3,.6,.4,1) calc(var(--i)*70ms) backwards}
 .haul .kard:nth-child(2){--r:1.5deg}.haul .kard:nth-child(3){--r:-1deg}.haul .kard:nth-child(5){--r:2deg}
 .haul .kard:nth-child(n+4){grid-column:span 3;--cw:min(calc(var(--a)*1.48),46cqw);--kb:32px;--pw:16px;--kl:5px;--kp:6px}
 .haul{isolation:isolate}.haul .kard:is(.r8,.r9){z-index:-1}.haul .rays::before{width:150%;margin:-75% 0 0 -75%}.haul .rays{inset:-14%;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,8.3% 8.3%,91.7% 8.3%,91.7% 91.7%,8.3% 91.7%,8.3% 8.3%)}.haul .pic:has(.living){overflow:visible}
