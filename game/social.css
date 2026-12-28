@@ -94,11 +94,11 @@
 .pf-s{background:var(--c);border-bottom:var(--line) solid var(--k);padding:20px 16px 22px}
 /* Tabs on top, one screen under each. What is left over goes to the last part, so its ink fills the screen. .roomy: only where there is room */
 .tabbed{padding-top:calc(var(--st) + var(--pt));--pt:54px;touch-action:pan-y pinch-zoom;overscroll-behavior:contain}
-.pf-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:calc(var(--st) + var(--pt));gap:3px}.pf-tabs button{padding:0 3px;font-size:min(calc(18px*var(--tx)),max(15px,4.7cqw));font-stretch:78%}
+.pf-tabs{height:calc(var(--st) + var(--pt));gap:3px}.pf-tabs button{padding:0 3px;font-size:min(calc(18px*var(--tx)),max(15px,4.7cqw));font-stretch:78%}
 .pf-tabs [aria-selected=true]{background:var(--c);color:var(--k)}.pf-tabs [aria-selected=true]::after{content:"";position:absolute;width:28px;height:4px;margin-top:32px;background:var(--k)}
 .tabbed>.pf-cols{flex:1 0 auto;display:flex;flex-direction:column}.pf-tab{display:none}.pf-tab.on{flex:1;display:flex;flex-direction:column}
 .pf-tab>*{flex:none}.pf-tab>.hero{flex:1 1 130px;min-height:130px}.pf-tab>.wide{display:none}.weeks+.pf-quip{padding-block:6px}.pf-tab>.pf-s:last-child{flex:1 0 auto;border-bottom:0}:is(.pf-tab,.page)>.pf-s:has(+:is(.pf-quip,.pf-switch)){flex:1 0 auto}.pf-tab>.hero~.pf-s{flex:none!important}
-.pf-two{display:flex;gap:8px}.pf-two .pf-more{flex:1 1 auto;min-width:0;padding-inline:10px;gap:8px;font-stretch:76%}.pf-switch:last-child{border-bottom:0}
+.pf-two{display:flex;gap:8px}.large .pf-two{flex-wrap:wrap}.pf-two .pf-more{flex:1 1 auto;min-width:0;padding-inline:10px;gap:8px;font-stretch:76%}.pf-switch:last-child{border-bottom:0}
 .pf-list{list-style:none;padding:0}.pf-list li{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 0;border-top:3px solid var(--k);font-size:calc(17px*var(--tx));line-height:1.2;font-weight:750}.pf-list svg{width:22px;height:22px;flex:none}.pf-list span{min-width:0;overflow-wrap:break-word}
 .pf-s.rows .pf-more:first-of-type{margin-top:0}.pf-s.rows .pf-more+.pf-more{margin-top:8px}.favs .fan{padding:0 4px}.favs .kard{--cw:min(96px,27cqw,15cqh)}
 .beds{display:flex;flex-direction:column;padding-block:4px}.large .beds .no{flex-wrap:nowrap}.beds .pf-line{flex:1 0 auto;min-height:44px;padding:2px 0}.beds .pf-line:first-child{border-top:0}.beds .pf-line strong{font-size:26px}.beds .no strong{font-size:calc(15px*var(--tx));max-width:none}
@@ -155,7 +155,7 @@
 .broad .long :is(.slab,.acts){right:auto;width:var(--left)}.broad .long .corner{right:calc(100% - var(--left))}
 .broad .long .page{inset:0 0 0 var(--left);border-left:var(--line) solid var(--k)}
 .broad .long .hero{position:fixed;left:calc(50% - 540px);top:0;width:var(--left);height:calc(100% - var(--slab))}.broad .hero .pep{--w:min(150cqw,100cqh)}.broad .hero .fit{height:min(20cqh,150px)}
-.broad .pf-tab:first-child:not(.on){display:contents}.broad .pf-tab:first-child:not(.on)>:not(.hero){display:none}.broad .pf-tab>.hero~.pf-s{flex:1 0 auto!important}.broad .pf-tab.on>.wide{display:flex}.broad .pf-facts{border-top:0}}
+.broad .pf-tab:first-child:not(.on){display:contents}.broad .pf-tab:first-child:not(.on)>:not(.hero){display:none}.broad .pf-tab>.hero~.pf-s{flex:1 0 auto!important}.broad .pf-tab.on>.wide{display:flex}.broad .pf-facts{border-top:0}.broad .pf-tabs button{font-size:min(calc(18px*var(--tx)),24px)}}
 
 /* Asks */
 .ask{position:relative;min-height:max(176px,30cqh);background:var(--c);border-bottom:var(--line) solid var(--k);overflow:hidden;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:12px}
