@@ -49,7 +49,8 @@ const empty = (k, t, s) => `<button class="pf-none" data-k="${k}">${PAW}<span><b
 const ladder = at => `<div class="pf-steps" aria-hidden="true">${TITLES.map((t, i) => `<i class="${i < at ? 'was' : i === at ? 'is' : ''}">${i <= at ? PAW : t.at}</i>`).join('')}</div>`;
 const tiny = c => `<button class="kard sm r${c.r}" data-c="${c.id}" aria-label="${esc(c.name)}"><span class="pic"><img src="t/${c.id}.webp" alt="" loading="lazy" decoding="async"></span><span class="band">${marks(c.r)}</span></button>`;
 const three = p => (p.favs || []).map(CARD).filter(Boolean).slice(0, 3), fan = l => `<div class="fan">${l.map(tiny).join('')}</div>`;
-const facts = l => `<div class="pf-facts">${l.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`;
+const long = t => TITLES[t].name.length > 16 ? ' wordy' : ''; // smaller on a small phone, or it runs under the corner button
+const facts = l => `<div class="pf-facts">${l.map(([a, b]) => `<div><b${String(a).length > 5 ? ' class="thin"' : ''}>${a}</b><span>${b}</span></div>`).join('')}</div>`;
 const line = (t, v, s = '') => `<div class="pf-line"><span><b>${t}</b>${s}</span><strong>${v}</strong></div>`;
 const face = (id, ink) => `<span class="pf-face" style="--c:${INK(ink || outfit(id).ink)}"><img src="${headOf(id)}" alt="" loading="lazy" decoding="async"></span>`;
 
@@ -106,7 +107,7 @@ function mine(back) {
   const rows = `<div class="pf-rows">${begin(p) ? '' : onward('stats', 'How you find her')}${signedIn() ? onward('sees', 'Who sees what') : ''}${p.on ? onward('account', 'Nickname, email and sign out') : people.api && !people.young() ? onward('join', 'Sign up, so nothing gets lost') : ''}</div>`;
   if (begin(p)) return { ink: 'sky', cls: 'player long', title: TITLES[0].name, back, note: 'Find her once and this page starts to fill.', body: `<div class="page"><div class="hero pose"><span class="fit"><span>Hello!</span></span>${p.wear === 'none' ? cat('box', 66, -2) : pep(o.id)}</div><div class="pf-cols">${part('paper', 'Your first title', `${ladder(0)}<div class="pf-nones">${empty('play', 'Your first perfect board', 'No mistake, no hint. Ten make you a Nap Spotter.')}${empty('daily', 'Your first Daily', 'One new puzzle every day, with a clock.')}${empty('album', 'Your first cards', 'Puzzles pay treats, and treats buy packs.')}</div>`, `1 of ${TITLES.length}`)}</div>${rows}</div>`,
     acts: [['Play level 1', () => E.play(0), 'go'], ['Her outfits', () => go('wardrobe')]], wire: s => { TO.play = () => E.play(0); wire(s); } };
-  return { ink: o.ink, cls: 'player long', title: TITLES[p.title].name, back, note: done ? 'Today’s nap is found. On to the next level.' : 'Today’s puzzle is waiting for you.',
+  return { ink: o.ink, cls: `player long${long(p.title)}`, title: TITLES[p.title].name, back, note: done ? 'Today’s nap is found. On to the next level.' : 'Today’s puzzle is waiting for you.',
     body: `<div class="page">${hero(n, o.id)}${facts([[num(p.levels), 'levels solved'], [num(p.how[0]), 'perfect boards'], [num(p.cards), p.cards === 1 ? 'card' : 'cards']])}<div class="pf-cols">${title(p)}${fortnight(p)}${best()}${shelf(p)}${races()}</div>${p.naps ? quip(asleep(p.naps)) : ''}${rows}</div>`,
     acts: [done ? [`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go'] : ['Play today’s', () => E.playDaily(), 'go'], ['Outfit', () => go('wardrobe')], ['Share', () => go('poster', again)]],
     wire: s => { wire(s); if (people.on() && !stale) { stale = true; people.refresh(); setTimeout(() => { stale = false; }, 20000); } } };
@@ -115,6 +116,8 @@ let stale = false;
 E.on('races', () => { const old = here('who') && $('#who .races'); if (!old) return; const t = document.createElement('template'); t.innerHTML = races(); const s = t.content.firstElementChild; if (!s || s.innerHTML === old.innerHTML) return; const back = $('#who>.corner').onclick; each(s, '[data-n]', e => who(e.dataset.n, () => go('who', null, back))); each(s, '[data-k]', () => go('rivals')); old.replaceWith(s); });
 
 /* ---------- somebody else's page ---------- */
+/** Their name where a line has room for it. The widest ones would break in the middle, and they are on top of the page anyway. */
+const short = (name, or = 'your friend') => name.length > 11 ? or : esc(name);
 function together(p) {
   const { won = 0, lost = 0, last = [] } = p.duel || {}, n = esc(p.name); if (!p.duel || !people.duels) return ''; if (!won && !lost) return part('#ff9a80', 'You two', empty('race', 'No 1v1 yet', `Two players, the same board. Can you beat ${n}?`));
   const side = (w, t) => `<span>${face(w, w === wears(p) && w === cards.wear ? 'sky' : '')}<em>${t}</em></span>`, me = outfit(cards.wear).id;
@@ -122,7 +125,7 @@ function together(p) {
 }
 function beside(p) {
   const m = own(), out = cards.outfits.have, l = [['perfect boards', m.how[0], p.how[0]], ['best days in a row', m.streak, p.streak], ['boards in one Rush', m.rush, p.rush], ['cards', m.cards, p.cards], ['outfits', out, p.suits]];
-  return part('paper', p.as ? 'Your numbers' : 'Side by side', `<dl class="pf-vs ${p.as ? 'one' : ''}">${l.map(([t, a, b]) => `<div><dt>${t}</dt>${p.as ? '' : `<dd><span class="vh">You: </span>${num(a)}</dd>`}<dd><span class="vh">${esc(p.name)}: </span>${num(b)}</dd></div>`).join('')}</dl>`, p.as ? '' : `You, then ${esc(p.name)}`);
+  return part('paper', p.as ? 'Your numbers' : 'Side by side', `<dl class="pf-vs ${p.as ? 'one' : ''}">${l.map(([t, a, b]) => `<div><dt>${t}</dt>${p.as ? '' : `<dd><span class="vh">You: </span>${num(a)}</dd>`}<dd><span class="vh">${esc(p.name)}: </span>${num(b)}</dd></div>`).join('')}</dl>`, p.as ? '' : `You, then ${short(p.name)}`);
 }
 function other(p, back) {
   const { there, near, closed, as } = p, o = outfit(p.wear), n = esc(p.name), k = as ? as === 'friend' ? 'friend' : '' : people.is(p.name) || (near ? 'friend' : ''), /* the server knows before the list of friends is here */ f = there ? three(p) : [], again = () => go('who', p, back), full = there && near;
@@ -130,9 +133,9 @@ function other(p, back) {
   const more = ['More', () => sheet(`<h2 class="ask2">${n}</h2>${k === 'friend' ? row('near', 'The table', 'You and your friends') + row('drop', 'Remove', 'As a friend') : ''}${row('rep', 'Report')}${row('hide', 'Hide', 'For both of you')}${row('n', 'Never mind', '', 'go')}`, { n: closeSheet, near: () => { closeSheet(); go('table', null, 'friends'); }, drop: () => remove(p.name, back), rep: () => report(p.name), hide: () => hide(p.name) })];
   const news = full ? Object.keys(p.has).filter(id => CARD(id) && !cards.own(id)).length : 0, book = ['Their cards', () => go('theirs', p, again)], first = [k === 'sent' ? 'Asked' : k === 'asks' ? 'Yes, friends' : 'Ask to be friends', ask, k === 'sent' ? 'go off' : 'go'];
   const body = !there ? hero(n, o.id) : !full ? `${hero(n, o.id)}${closed ? `<p class="pf-shut">${LOCK}<span>${n} keeps this page for friends.</span></p>` : `<div class="pf-only"><b>${num(p.levels)}</b><span>${p.levels === 1 ? 'level' : 'levels'} solved</span></div>${f.length ? `<div class="pf-favs"><h2>Favorite cards</h2>${fan(f)}</div>` : ''}`}`
-    : `${hero(n, o.id)}${facts([[num(p.levels), 'levels solved'], [num(p.how[0]), 'perfect boards'], [num(p.cards), p.cards === 1 ? 'card' : 'cards']])}<div class="pf-cols">${as ? '' : together(p)}${beside(p)}${f.length || p.cards ? part('pink', as ? 'Her shelf' : `${n}’s shelf`, `${f.length ? fan(f) : ''}${as ? '' : onward('book', news ? `${some(news, 'card')} you don’t have` : 'Look at their cards')}`) : ''}</div>`;
-  return { ink: there ? o.ink : 'tomato', cls: `player${full ? ' long' : ''}`, title: !there ? 'One moment…' : closed ? 'For friends' : TITLES[p.title].name, back,
-    note: !there ? 'Pepper is fetching their page.' : as ? as === 'friend' ? 'This is what a friend sees.' : 'This is what anybody sees.' : k === 'friend' ? `${n} is your friend.` : k === 'sent' ? `${n} has to say yes first.` : k === 'asks' ? `${n} wants to be friends.` : 'Friends see more of each other.',
+    : `${hero(n, o.id)}${facts([[num(p.levels), 'levels solved'], [num(p.how[0]), 'perfect boards'], [num(p.cards), p.cards === 1 ? 'card' : 'cards']])}<div class="pf-cols">${as ? '' : together(p)}${beside(p)}${f.length || p.cards ? part('pink', as ? 'Her shelf' : `${short(p.name, 'Your friend')}’s shelf`, `${f.length ? fan(f) : ''}${as ? '' : onward('book', news ? `${some(news, 'card')} you don’t have` : 'Look at their cards')}`) : ''}</div>`;
+  return { ink: there ? o.ink : 'tomato', cls: `player${full ? ' long' : ''}${there && !closed ? long(p.title) : ''}`, title: !there ? 'One moment…' : closed ? 'For friends' : TITLES[p.title].name, back,
+    note: !there ? 'Pepper is fetching their page.' : as ? as === 'friend' ? 'This is what a friend sees.' : 'This is what anybody sees.' : k === 'friend' ? short(p.name) === n ? `${n} is your friend.` : 'You two are friends.' : k === 'sent' ? `${n} has to say yes first.` : k === 'asks' ? `${n} wants to be friends.` : 'Friends see more of each other.',
     body: `<div class="page">${body}</div>`,
     acts: as ? [['Done', back, 'go']] : !there ? [['One moment…', () => { }, 'go off']] : people.young() || k === null ? [more] : k === 'friend' ? people.duels ? [[p.duel?.won || p.duel?.lost ? 'Race again' : '1v1', () => go('rivals', p.name), 'go'], ...(full ? [book] : []), more] : [...(full ? [[book[0], book[1], 'go']] : []), more] : [first, more],
     wire: s => { each(s, '[data-c]', e => toast(CARD(e.dataset.c).name)); each(s, '[data-k]', e => { feel('light', 1); e.dataset.k === 'race' ? go('rivals', p.name) : go('theirs', p, again, news > 0); }); } };
