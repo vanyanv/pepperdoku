@@ -34,7 +34,7 @@ export function friends({ sql, now, limit, favourites, salt, single }) {
   async function list(pid) {
     const all = await sql`select f.state, p.pid, f.a = ${pid} as mine, extract(epoch from f.at)::float8 * 1000 as at, p.name, p.levels, case when p.odd is null then p.points else 0 end as points
       from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`;
-    const yes = all.filter(f => f.state === 'yes'), asks = all.filter(f => f.state === 'asked' && !f.mine), fav = await favourites([...yes, ...asks]);
+    const yes = all.filter(f => f.state === 'yes'), asks = all.filter(f => f.state === 'asked' && !f.mine), fav = await favourites([...yes, ...asks.slice(0, 50)]); // the first screens of requests are enough to dress
     // a no looks like still waiting, and after a month either is gone from the list
     const sent = all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY);
     return { ok: true, ids: Object.fromEntries([...yes, ...asks, ...sent].map(f => [f.name, pairId(salt, pid, f.pid)])), shy: (await sql`select shy from players where pid = ${pid}`)[0].shy, friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...fav.get(name) })), asks: asks.map(f => f.name), wears: Object.fromEntries(asks.map(f => [f.name, fav.get(f.name)?.wear]).filter(a => a[1])), sent: sent.map(f => f.name) };
