@@ -110,3 +110,8 @@ insert into weeks (monday, pid, points, levels) select first, pid, sum(points), 
 create index if not exists players_listed on players (points desc) where name is not null and odd is null;
 commit;
 -- board_app may do anything with a new table until it is taken away: revoke all on weeks from board_app; grant select on weeks to board_app;
+-- 1v1 against a friend who is asleep, see runs.js. a raced first, b races that run later. at: when it came into this state. done_a, done_b: their times in ms. told: a has heard how it ended.
+create table if not exists turns (id text primary key, a text not null references players on delete cascade, b text not null references players on delete cascade, n int not null, tier int not null, state text not null default 'run' check (state in ('run', 'left', 'turn', 'done', 'no')), board jsonb, at timestamptz not null, start timestamptz not null, seen timestamptz not null,
+  trail_a jsonb not null default '[]', trail_b jsonb not null default '[]', done_a int, done_b int, won text, why text, told boolean not null default false, check (a <> b));
+create index if not exists turns_a on turns (a, state); create index if not exists turns_b on turns (b, state);
+-- board_app also needs: grant select, insert, update, delete on turns to board_app;
