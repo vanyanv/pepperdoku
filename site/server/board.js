@@ -58,7 +58,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
   return null;
 }
 
-const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
+const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0 && r[k] < 1e4);
 export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [], list = [], keep = 0, min, duels: open, tops = lists({ sql, now }) }) { // keep: how long, in milliseconds, a leaderboard may be shown again to players without an account before it's made anew
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
   const reviews = review({ sql, levels, now, depths, salt }), box = chests({ sql, now, list }), own = books({ sql, now, list, box }), single = (what, fn) => alone({ sql, salt, now }, what, fn);
