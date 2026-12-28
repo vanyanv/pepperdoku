@@ -11,11 +11,11 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Settings in three tabs: Board, Sound and Help.
 - Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs, too; without friends it is only practice.
 - Not in this update: treats, stars and what is under Account.
-- When the server refuses to tell how a run ended, the page waits for its next look instead of asking again at once.
 - 1v1's list has the friends who can race right now on its first tab: those awake, those who left you a race, and how your own runs ended. The next tab has everybody asleep, to race first.
 
 ## 2.20.1 (2026-12-28)
 - 1v1: whoever has the game open counts as awake on every page, not only at home, in Friends and on a level. Before, a friend could look asleep while looking at cards or settings, and then no invite was sent.
+- An invite arrives within ten seconds instead of twenty.
 - A run that a friend has left comes up as an invite, once, on any page but a board. While they are still racing it, a line says so.
 - One rule for who is awake, for the list, "Ready?" and Race: whoever was shown as awake gets the invite, also when their phone has just gone dark. Before, Race looked once more and could turn it into a run for later.
 - Somebody who wakes up while a friend is on "Ready?" is raced live.
