@@ -10,7 +10,7 @@ import { marks } from './album.js';
 import { native } from './native.js';
 import { postcard } from './postcard.js';
 import * as ui from './ui.js';
-const { $, VIEW, INK, PAW, go, home, onShow, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf } = ui;
+const { $, VIEW, INK, PAW, go, home, onShow, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf, tabs, tabbed } = ui;
 
 export const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 const outfit = id => { const o = item(id); return o?.outfit ? o : PLAIN; }, CARD = id => { const c = item(String(id).replace('*', '')); return c?.outfit ? null : c; }, SUIT = id => !!item(id)?.outfit;
@@ -53,18 +53,6 @@ const long = t => TITLES[t].name.length > 16 ? ' wordy' : ''; // smaller on a sm
 const facts = l => `<div class="pf-facts">${l.map(([a, b]) => `<div><b${String(a).length > 5 ? ' class="thin"' : ''}>${a}</b><span>${b}</span></div>`).join('')}</div>`;
 const line = (t, v, s = '') => `<div class="pf-line"><span><b>${t}</b>${s}</span><strong>${v}</strong></div>`;
 const face = (id, ink) => `<span class="pf-face" style="--c:${INK(ink || outfit(id).ink)}"><img src="${headOf(id)}" alt="" loading="lazy" decoding="async"></span>`;
-
-/** Tabs: one screen for each subject, nothing to scroll for. l: [name, ink, what is in it]. All of it is in the page from the start, so a tap only shows it; on a computer Pepper stays beside them (social.css). key: whose tabs, so that coming back from a page behind a tab ends at that tab. */
-const kept = new Map(); onShow(id => { if (id === 'home' || id === 'table') kept.clear(); });
-const tabs = (key, l) => { l = l.filter(t => t[2]); const at = Math.min(kept.get(key) || 0, l.length - 1); return `<div class="page tabbed" data-key="${key}"><div class="halves pf-tabs" role="tablist">${l.map(([t, c], i) => `<button role="tab" id="${key.split(' ')[0]}-t${i}" aria-controls="${key.split(' ')[0]}-p${i}" aria-selected="${i === at}" tabindex="${i === at ? 0 : -1}" style="--c:${INK(c)}">${t}</button>`).join('')}</div><div class="pf-cols">${l.map(([, c, b], i) => `<div class="pf-tab${i === at ? ' on' : ''}" role="tabpanel" id="${key.split(' ')[0]}-p${i}" aria-labelledby="${key.split(' ')[0]}-t${i}" style="--c:${INK(c)}">${b}</div>`).join('')}</div></div>`; };
-/** A tap, the arrow keys, or a finger that goes sideways. */
-function tabbed(s) {
-  const page = s.querySelector('.tabbed'); if (!page) return; const bs = [...page.querySelectorAll('[role=tab]')], ps = [...page.querySelectorAll('.pf-tab')]; let x = 0, y = 0;
-  const show = (i, from = kept.get(page.dataset.key) || 0) => { if (i === from || !bs[i]) return; kept.set(page.dataset.key, i); feel('selection', 1); bs.forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; }); ps.forEach((e, k) => e.classList.toggle('on', k === i)); page.scrollTop = 0; ps[i].querySelectorAll('.fit').forEach(e => ui.fit(e)); /* a hidden name has no size to be fitted to */ if (!ui.calm.matches) ps[i].animate([{ transform: `translateX(${i > from ? 28 : -28}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' }); };
-  bs.forEach((b, i) => { b.onclick = () => show(i); b.onkeydown = e => { const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key]; if (bs[k]) { e.preventDefault(); show(k); bs[k].focus(); } }; });
-  page.addEventListener('touchstart', e => { x = e.touches.length === 1 ? e.touches[0].clientX : NaN; y = e.touches[0].clientY; }, { passive: true });
-  page.addEventListener('touchend', e => { const t = e.changedTouches[0], a = t.clientX - x, b = t.clientY - y; if (Math.abs(a) > 50 && Math.abs(a) > 1.6 * Math.abs(b)) show((kept.get(page.dataset.key) || 0) + (a < 0 ? 1 : -1)); }, { passive: true });
-}
 
 /** One day as a paw. A big paw: perfect. A small one: found. Stripes: a missed day that was found later. */
 function paw(k, today) {
@@ -196,7 +184,7 @@ VIEW.sees = (back = () => go('who')) => {
   if (!signedIn()) { setTimeout(() => join(() => go('sees'), () => go('who'))); return null; } const k = people.known(), says = (c, t, l, more = '') => part(c, t, `<ul class="pf-list">${l.map(x => `<li>${PAW}<span>${x}</span></li>`).join('')}</ul>${more}`), look = (as, t) => `<button class="pf-more" data-as="${as}"><span>${t}</span>${NEXT}</button>`;
   return { ink: 'sky', cls: 'pf', title: 'Who sees what', back, note: 'You can change this any time.',
     body: tabs('sees', [
-      ['Everyone', 'sky', `${says('sky', 'Everyone sees', ['Nickname, outfit and title', 'Three favorite cards', 'Levels solved', 'On leaderboards: place, perfect boards, points, Daily time'], look('anybody', 'See it as anybody'))}<button class="pf-switch" role="switch" aria-checked="${!!k?.closed}" ${k ? '' : 'aria-disabled="true"'} data-closed><span><b>Only friends can open my page</b>Others only see you on the leaderboards.</span><em>${k?.closed ? 'On' : 'Off'}</em><span class="sw"></span></button>`],
+      ['Everyone', 'sky', `${says('sky', 'Everyone sees', ['Nickname, outfit and title', 'Three favorite cards', 'Levels solved', 'On lists: place, perfect boards, points, Daily, Hardcore'], look('anybody', 'See it as anybody'))}<button class="pf-switch" role="switch" aria-checked="${!!k?.closed}" ${k ? '' : 'aria-disabled="true"'} data-closed><span><b>Only friends can open my page</b>Others only see you on the leaderboards.</span><em>${k?.closed ? 'On' : 'Off'}</em><span class="sw"></span></button>`],
       ['Friends', 'marigold', says('marigold', 'Friends also see', ['Best days in a row, best Rush', 'All your cards and outfits', 'When you’re awake', 'Your 1v1s with them'], look('friend', 'See it as a friend'))],
       ['Only you', 'paper', says('paper', 'Only you see', ['Mistakes and hints on levels', 'Your calendar', 'Your days in a row right now', 'Best times by size', 'Your email'])]]),
     acts: [['Done', back, 'go']],
