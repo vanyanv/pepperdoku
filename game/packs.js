@@ -25,12 +25,12 @@ const whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v),
 const real = k => { const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN; return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k; };
 /** A player's jar. was: the treats earned before these rules, which stay. days: for each day, how many levels, the treats from everything but the daily, and 1 if the daily was finished. */
 export const newJar = (was = FIRST) => ({ was, days: {} });
-/** Pays for something finished on a day ("2027-02-01") and tells how many treats that was. what: 'daily', 'level', 'hard' (a hard level), 'big' (a Big quilt), 'endless' or 'rush'. left: the treats left at the end of a level, 3 only without a slip or a hint. An ordinary level pays 1, or 2 without a slip. After the first ten of a day only one without a slip still pays, 1. Only a first finish is worth a call, a level played again pays nothing. */
+/** Pays for something finished on a day ("2027-02-01") and tells how many treats that was. what: 'daily', 'level', 'hard' (a hard level), 'big' (a Big quilt), 'endless', 'hardcore' or 'rush'. left: the treats left at the end of a level, 3 only without a slip or a hint. An ordinary level pays 1, or 2 without a slip. After the first ten of a day only one without a slip still pays, 1. Only a first finish is worth a call, a level played again pays nothing. */
 export function pay(jar, day, what, left = 1) {
   const d = jar.days[day] ??= [0, 0, 0];
   if (what === 'daily') { if (d[2]) return 0; d[2] = 1; return DAILY + (dailies(jar) % 7 ? 0 : SEVENTH); }
   const plain = () => (left > 2 ? 2 : 1) - (d[0] > FULL ? 1 : 0); if (what === 'level' || what === 'hard' || what === 'big') d[0]++;
-  const n = { endless: ENDLESS, rush: RUSH, race: RACE, hard: HARD, big: BIG }[what] ?? plain(), got = Math.min(n, MOST - d[1]); d[1] += got; return got;
+  const n = { endless: ENDLESS, rush: RUSH, race: RACE, hardcore: ENDLESS, hard: HARD, big: BIG }[what] ?? plain(), got = Math.min(n, MOST - d[1]); d[1] += got; return got;
 }
 export const dailies = jar => Object.values(jar.days).reduce((s, d) => s + d[2], 0);
 export const earnedIn = jar => jar.was + Object.values(jar.days).reduce((s, d) => s + d[1], 0) + dailies(jar) * DAILY + Math.floor(dailies(jar) / 7) * SEVENTH;

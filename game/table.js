@@ -4,6 +4,7 @@ import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { FIND, HINT, dayPoints, worth } from './points.js';
+import { LADDER, byRun } from './ladder.js';
 import { apart, byPaws, nextTitle, nth } from './ranks.js';
 import * as ui from './ui.js';
 import { postcard } from './postcard.js';
@@ -14,12 +15,13 @@ import { frames, invite, settled } from './social.js';
 const { $, VIEW, go, home, toast, feel, each, esc, cat, some, headOf, onShow } = ui;
 
 const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
-const SPANS = [['best', 'This week'], ['day', 'Today'], ['all', 'All time']], kept = new Map(); // kept: the last answer for each table, so coming back to one shows something at once
+const SPANS = [['best', 'This week'], ['day', 'Today'], ['hard', 'Hardcore'], ['all', 'All time']], kept = new Map(); // kept: the last answer for each table, so coming back to one shows something at once
+const INKS = { day: 'sky', hard: 'lime' };
 let span = 'best', asked = 0, spot = 0; // spot: how far the list was scrolled
 let once = null; onShow(id => { if (id !== 'table') once = null; }); // the side a link asked for, for this visit only
 /** Somebody with friends starts on their side, until they pick the other one. near: how 2.7 and older kept that pick. */
 const wants = () => { const A = E.S.acct; return once ?? (A.side ? A.side === 'friends' : A.near || A.pals > 0); }, near = () => people.on() && !people.young() && wants(), key = () => `${span}|${near()}|${E.S.acct.email}`;
-const mine = j => j?.me || j?.rows.find(r => r.me) || null, has = r => r.perfect > 0 || r.points > 0;
+const mine = j => j?.me || j?.rows.find(r => r.me) || null, has = r => r.perfect > 0 || r.points > 0 || r.boards > 0;
 
 /* ---------- the words in the slab ---------- */
 /** How long the week goes on, in the time of whoever reads it: "2 days left, until Sunday, 4 PM." */
@@ -41,9 +43,11 @@ function standing(j) {
   if (!j) return say(side, 'Waking Pepper up…'); const me = mine(j);
   if (j.off) return say(side, 'Today’s time stayed on this device. It counts when you’re online from the first tap to the last.');
   if (me?.held) return say(side, 'Pepper is double-checking your score. Until then only you can see it.');
-  if (f && !j.rows.some(r => !r.me)) return say(innerWidth < 300 ? 'Just us' : 'Bring a friend', 'You see each other’s gold paws, week by week.');
-  const top = j.rows.find(r => !r.me && r.rank), late = !day && span === 'best' && left(j.ends);
+  if (f && !j.rows.some(r => !r.me)) return say(innerWidth < 300 ? 'Just us' : 'Bring a friend', span === 'hard' ? 'See who gets further on one life.' : 'You see each other’s gold paws, week by week.');
+  const top = j.rows.find(r => !r.me && r.rank), late = /best|hard/.test(span) && left(j.ends);
+  if (span === 'hard' && !me?.rank) return top ? say(f ? 'Your turn' : side, `${top.name} leads with ${some(top.boards, 'board')} on one life.`, late) : say('Nobody yet', 'One life, no help. The first cleared board leads.', late);
   if (!me?.rank) return day ? say('Your turn', top ? `${top.name} has ${clock(top.total)} so far. Can you beat that?` : 'Nobody has played yet. Be the first.') : top ? say(f ? 'Your turn' : side, `${top.name} leads with ${top.perfect ? some(top.perfect, 'perfect board') : some(top.points, 'point')}.`, more || 'Solve a level to join in.') : say(span === 'best' ? 'A new week' : side, 'The first perfect board leads.', more || late);
+  if (span === 'hard') return brave(j, me, say);
   const { up, down, even } = around(j, me), title = `You’re ${nth(me.rank)}${day && innerWidth > 340 && !ui.land.matches ? ' today' : ''}`;
   if (day) return say(title, up ? `${secs(me.total - up.total)} behind ${up.name}.` : down ? `${secs(down.total - me.total)} ahead of ${down.name}.` : even ? `Level with ${even.name}.` : 'Nobody else yet.', 'A new puzzle comes at midnight.');
   let gap = even ? `Level with ${even.name}.` : up ? `${apart(up, me)} behind ${up.name}.` : down ? `${apart(me, down)} ahead of ${down.name}.` : '';
@@ -52,10 +56,23 @@ function standing(j) {
   return say(title, f || low ? '' : `Of ${num(j.of)} players this week.`, gap, more || f && late);
 }
 
+/** Hardcore: your place, and what is between you and the next run. */
+function brave(j, me, say) {
+  const l = [...j.rows, ...j.near || []].filter(r => !r.me && r.rank), up = l.filter(r => byRun(r, me) < 0).sort(byRun).at(-1), down = l.filter(r => byRun(r, me) > 0).sort(byRun)[0], even = l.find(r => !byRun(r, me)), gap = (a, b) => a.boards === b.boards ? secs(Math.abs(a.ms - b.ms)) : some(Math.abs(a.boards - b.boards), 'board');
+  return say(`You’re ${nth(me.rank)}`, near() ? '' : `Of ${num(j.of)} players this week.`, even ? `Level with ${even.name}.` : up ? `${gap(up, me)} behind ${up.name}.` : down ? `${gap(me, down)} ahead of ${down.name}.` : '', left(j.ends));
+}
+
 /* ---------- the rows ---------- */
+const EYES = '<svg class="watch" viewBox="0 0 34 34" aria-hidden="true"><path fill="#0f0d0e" d="M3 32V12L5 1l8 7h8l8-7 2 11v20z"/><path fill="#dcec3a" d="M11 12a4.4 5 0 1 0 .01 0zM23 12a4.4 5 0 1 0 .01 0z"/><path d="M11 13v8M23 13v8" stroke="#0f0d0e" stroke-width="2.8"/></svg>';
 const gold = (yes, big = '') => `<i class="gpaw ${yes ? '' : 'no'} ${big}"></i>`;
+/** Hardcore: the best run of this week, and the longest ever. */
+function run(r) {
+  const n = r.boards || 0, t = n ? `in ${clock(r.ms)}` : 'No run yet this week', ever = r.ever > 0 ? `Best ever: ${num(r.ever)}` : '';
+  return `<li class="${r.me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${r.rank ? `${num(r.rank)}. ` : ''}${esc(r.name)}${r.me ? ', you' : ''}, ${n ? `${some(n, 'board')} ` : ''}${t}${ever ? `. ${ever}` : ''}"><span><i class="n ${r.rank > 999 ? 'far' : ''}">${r.rank ? num(r.rank) : ''}</i><img src="${headOf(r.me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><span class="mid"><b>${esc(r.name)}</b><small>${t}${ever ? `<br>${ever}` : ''}</small></span><em>${n ? num(n) : ''}</em><i class="unit">${n ? n === 1 ? 'board' : 'boards' : ''}</i></span></button></li>`;
+}
 /** best: the most perfect boards on this list, which is what a full bar stands for. Without it there is no bar. */
 function line(r, best = 0) {
+  if (span === 'hard') return run(r);
   const me = r.me, day = span === 'day', off = day && r.total == null, gone = !day && !has(r), added = day && r.extra ? `With ${clock(r.extra)} added` : '', pts = some(r.points, 'point');
   const small = off ? 'Hasn’t played yet' : day ? added ? `${added}<br>${pts}` : `${r.perfect ? 'Perfect, ' : ''}${pts}` : gone ? me ? 'Your first perfect board counts' : 'Nothing yet' : pts, big = off ? '' : day ? clock(r.total) : num(r.perfect);
   return `<li class="${me ? 'me' : ''}"><button data-n="${esc(r.name)}" aria-label="${r.rank ? `${num(r.rank)}. ` : ''}${esc(r.name)}${me ? ', you' : ''}, ${off ? 'hasn’t played yet' : day ? `${clock(r.total)}${added ? `, with ${clock(r.extra)} added` : r.perfect ? ', perfect' : ''}, ${pts}` : `${some(r.perfect, 'perfect board')}, ${pts}`}"><span><i class="n ${r.rank > 999 ? 'far' : ''}">${r.rank ? num(r.rank) : ''}</i><img src="${headOf(me ? cards.wear : wears(r))}" alt="" loading="lazy" decoding="async"><span class="mid"><b>${esc(r.name)}</b>${best ? `<u${r.perfect ? ` style="--p:${r.perfect < best ? Math.round(r.perfect / best * 100) : 110}%"` : ''}></u>` : ''}<small>${small}</small></span><em>${big}</em>${off ? '<i></i>' : gold(day ? r.perfect : r.perfect > 0)}</span></button></li>`; // the <span>: what slides in is one piece and not four
@@ -71,14 +88,14 @@ function cut(l, own, close) {
 const says = (n, t, extra = '', title = '') => `<li class="says">${cat(n, 50, 0)}${title ? `<strong>${title}</strong>` : ''}<p>${t}</p>${extra}</li>`;
 const CLOCK = '<svg class="watch" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="15" fill="#ffbe14" stroke="#0f0d0e" stroke-width="4"/><path d="M20 13v10h7M14 3h12" fill="none" stroke="#0f0d0e" stroke-width="4"/></svg>', NEXT = '<svg class="next" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
 /** What wins on this list, in one line. */
-const band = () => { const [a, b] = { best: ['Most perfect boards wins', 'Perfect: no wrong guess and no hint.'], day: ['Fastest time wins', `Same puzzle for all. A hint or slip adds ${clock(HINT)}.`], all: ['Most perfect boards ever', 'This list never starts over.'] }[span]; return `<li class="band"><button data-how>${span === 'day' ? CLOCK : gold(true, 'big')}<span><strong>${a}</strong><small>${b}</small></span>${NEXT}<span class="vh">How it counts</span></button></li>`; };
+const band = () => { const [a, b] = { best: ['Most perfect boards wins', 'Perfect: no wrong guess and no hint.'], hard: ['Most boards on one life wins', 'Same number? The faster run goes first.'], day: ['Fastest time wins', `Same puzzle for all. A hint or slip adds ${clock(HINT)}.`], all: ['Most perfect boards ever', 'This list never starts over.'] }[span]; return `<li class="band"><button data-how>${span === 'day' ? CLOCK : span === 'hard' ? EYES : gold(true, 'big')}<span><strong>${a}</strong><small>${b}</small></span>${NEXT}<span class="vh">How it counts</span></button></li>`; };
 function rows(j) {
   if (!j) return ''; const l = [...j.rows], f = near(), day = span === 'day', alone = f && !l.some(r => !r.me); let own = l.find(r => r.me);
-  if (!own && signedIn() && (j.me || f)) own = { rank: null, perfect: 0, points: 0, total: null, ...j.me, name: E.S.me.name, me: true };
+  if (!own && signedIn() && (j.me || f)) own = { rank: null, perfect: 0, points: 0, boards: 0, ms: 0, ever: 0, total: null, ...j.me, name: E.S.me.name, me: true };
   if (own && j.near?.length && l.includes(own)) l.splice(l.indexOf(own), 1); // further down than the list goes
-  const full = f && !day && !alone ? Math.max(1, ...l.map(r => r.perfect)) : 0, [top, gap, by] = alone ? [[], 0, own ? [own] : []] : cut(l, own, j.near || []), all = [...top, ...by];
-  const wide = Math.max(1, ...all.map(r => (day ? r.total == null ? '' : clock(r.total) : num(r.perfect)).length)); // the last column is as wide as its longest number, so every name has the same room
-  const note = alone ? says('box', 'Send a friend your link. You’ll see each other’s gold paws, week by week.', '', 'It’s just you and me here') : !l.length ? says('yarn', people.young() ? 'Nobody is up here yet.' : day ? 'Nobody yet. Finish today’s board and be the first.' : 'Nobody is up here yet. Be the first.') : '', put = l => l.map(r => line(r, full)).join('');
+  const full = f && !day && span !== 'hard' && !alone ? Math.max(1, ...l.map(r => r.perfect)) : 0, [top, gap, by] = alone ? [[], 0, own ? [own] : []] : cut(l, own, j.near || []), all = [...top, ...by];
+  const wide = Math.max(1, ...all.map(r => (day ? r.total == null ? '' : clock(r.total) : num(span === 'hard' ? r.boards || 0 : r.perfect)).length)); // the last column is as wide as its longest number, so every name has the same room
+  const note = alone ? says('box', 'Send a friend your link. You’ll see each other’s gold paws, week by week.', '', 'It’s just you and me here') : !l.length ? says('yarn', people.young() ? 'Nobody is up here yet.' : day ? 'Nobody yet. Finish today’s board and be the first.' : span === 'hard' ? 'Nobody has cleared a board yet. Be the first.' : 'Nobody is up here yet. Be the first.') : '', put = l => l.map(r => line(r, full)).join('');
   return `${band()}<li class="set0" style="--nc:${wide}"></li>${note}${put(top)}${gap > 0 ? `<li class="between">${some(gap, 'player')} between</li>` : ''}${put(by)}${!alone && pages > 1 ? `<li class="pages"><button data-page="-1" aria-label="Page before" ${page ? '' : 'aria-disabled="true"'}>${NEXT}</button><span role="status">${page + 1} of ${pages}</span><button data-page="1" aria-label="Next page" ${page < pages - 1 ? '' : 'aria-disabled="true"'}>${NEXT}</button></li>` : ''}${f && !alone && span === 'best' ? `<li class="last"><button data-last>How last week ended${NEXT}</button></li>` : ''}`;
 }
 
@@ -89,6 +106,7 @@ function acts(j) {
   const n = people.on() ? people.me().asks : 0; if (people.young()) return [['Play', () => home(0), 'go']]; if (!people.on()) return [['Sign up or log in', () => join(() => go('table'), () => go('table')), 'go']];
   const add = n ? [`${num(n)} asking`, () => go('asks')] : ['Add a friend', invite];
   if (near() && j && !j.rows.some(r => !r.me)) return [n ? [add[0], add[1], 'go'] : ['Add a friend', invite, 'go'], [level()[0], level()[1]]];
+  if (span === 'hard') return [['Start a run', () => go('hardcore'), 'go'], add];
   if (span !== 'day') return [level(), ...(people.duels ? [['1v1', () => go('rivals')]] : []), add];
   const days = ['Past days', () => go('month')]; if (!played()) return [['Play today’s', () => E.playDaily(), 'go'], days, add];
   const me = mine(j), them = near() && people.duels && me?.rank && around(j, me), r = them && (them.up || them.even || them.down);
@@ -99,13 +117,13 @@ function send(j) {
   const d = E.S.daily[E.dayKey()], me = mine(j), t = clock(me?.total ?? d.ms), n = near() ? j.rows.filter(r => r.rank).length : j?.of || 0, at = me?.rank && !me.held && n > 1 ? `${nth(me.rank)} of ${near() ? some(n - 1, 'friend') + ' and me' : num(n)}` : '';
   return postcard({ ink: 'sky', big: t, title: at || 'Today’s puzzle', by: `${E.S.me.name ? `${E.S.me.name}, ` : ''}daily nap` }).send(`PepperDoku daily nap: ${t}${at ? `. ${at} today` : ''}. Can you beat it?`);
 }
-/** when: 'best', 'day' or 'all', for a button that promises one of them. */
+/** when: 'best', 'day', 'hard' or 'all', for a button that promises one of them. */
 VIEW.table = (when, side) => {
   if (side) once = side === 'friends';
   if (when && when !== span) { span = when; spot = page = 0; }
   const young = people.young(), out = !people.on() && !young && wants(), j = kept.get(key()), f = near() || out, [title, note] = standing(j);
-  return { ink: span === 'day' ? 'sky' : 'tomato', cls: `list-on ${f ? 'pals' : ''}`, title: esc(title), note: esc(note), back: () => home(5),
-    body: `<div class="table">${young ? '' : `<div class="seg" role="group" aria-label="Who">${['Friends', 'Everyone'].map((t, i) => `<button data-side="${i}" aria-pressed="${!f === !!i}">${t}</button>`).join('')}</div>`}<div class="seg" role="group" aria-label="When">${SPANS.map(([k, t]) => `<button data-span="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div><ol tabindex="-1">${out ? says('party', 'Only you and the friends you add, side by side. Sign up or log in first.') : rows(j)}</ol></div>`,
+  return { ink: INKS[span] || 'tomato', cls: `list-on ${f ? 'pals' : ''}`, title: esc(title), note: esc(note), back: () => home(5),
+    body: `<div class="table">${young ? '' : `<div class="seg" role="group" aria-label="Who">${['Friends', 'Everyone'].map((t, i) => `<button data-side="${i}" aria-pressed="${!f === !!i}">${t}</button>`).join('')}</div>`}<div class="seg four" role="group" aria-label="When">${SPANS.map(([k, t]) => `<button data-span="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div><ol tabindex="-1">${out ? says('party', 'Only you and the friends you add, side by side. Sign up or log in first.') : rows(j)}</ol></div>`,
     acts: acts(j),
     wire: s => {
       each(s, '[data-side]', e => { once = null; E.S.acct.side = e.dataset.side === '0' ? 'friends' : 'all'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
@@ -138,6 +156,7 @@ E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.e
 
 /* ---------- how it counts ---------- */
 VIEW.how = () => {
+  if (span === 'hard') return hardly();
   const day = span === 'day', l = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`, part = (ink, icon, t, b) => `<section style="--c:var(--${ink})"><div>${icon}<h2>${t}</h2></div><p>${b}</p></section>`, me = people.on() && mine(kept.get(key())), plus = '<i class="plus">+50</i>';
   return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: !me?.rank || me.held ? 'The same for everybody.' : day ? `${clock(me.total)} and ${some(me.points, 'point')} for you today.` : `${some(me.perfect, 'gold paw')} and ${some(me.points, 'point')} for you ${span === 'best' ? 'this week' : 'so far'}.`, back: () => go('table'), acts: [['Got it', () => go('table'), 'go']],
     body: `<div class="list plain">${day ? part('sky', CLOCK, 'The fastest time wins', 'Everybody gets the same puzzle. Time away from the board counts too, up to 5 minutes. A time only counts when you’re online from the first tap to the last.')
@@ -146,6 +165,13 @@ VIEW.how = () => {
       + part('paper', plus, 'Points break a tie', 'Same number of gold paws? More points goes first.')
       + `<h2 class="part-h">What a board pays</h2>${l('A small board, 6 by 6', worth(6))}${l('A big board, 11 by 11', worth(11))}${l('The daily, by your time', `50 to ${dayPoints(0)}`)}<h2 class="part-h">What is left on a level after</h2>${l('Your first wrong guess', 'four fifths')}${l('Each hint, each wrong guess after', 'half')}${l('Find Pepper', 'a quarter')}`}<p class="fine">There are no made-up players on these lists. A score that looks odd waits until it has been checked.</p></div>` };
 };
+
+/** The same for hardcore. */
+function hardly() {
+  const me = people.on() && mine(kept.get(key())), part = (ink, t, b) => `<section style="--c:var(--${ink})"><h2>${t}</h2><p>${b}</p></section>`;
+  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: me?.rank && !me.held ? `${some(me.boards, 'board')} in ${clock(me.ms)} for you this week.` : 'The same for everybody.', back: () => go('table'), acts: [['Got it', () => go('table'), 'go']],
+    body: `<div class="list plain">${part('lime', 'Your best run of the week counts', 'Play as many as you like. Most boards wins, then the shorter time. One wrong guess ends a run.')}<h2 class="part-h">Every board is a bit harder</h2>${LADDER.map(([t, n]) => `<div class="line"><span>${t}</span><b>${n} by ${n}</b></div>`).join('')}${part('paper', 'Fair for everybody', 'Every run gets new boards, so nobody can learn them. I deal each one and check every guess myself.')}${part('paper', 'The clock', 'It runs while a board is open, also when you leave. Between two boards it stands still.')}<p class="fine">Each board pays 2 treats, like Endless. A run that looks odd waits until it has been checked.</p></div>` };
+}
 
 /* ---------- how last week ended ---------- */
 /** From the list: asks for it, and shows it. */

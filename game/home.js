@@ -107,7 +107,7 @@ const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behav
 pEls.forEach((e, i) => early(e, NEEDS[POSTERS[i].id])); tabs.forEach((e, i) => early(e, NEEDS[POSTERS[i].id]));
 let busy = -1; // two quick taps open one board
 pEls.forEach((e, i) => e.querySelectorAll('.twin button').forEach((b, k) => { b.onclick = () => { feel('light', 1); POSTERS[i].duo[k][1](); }; }));
-bands.forEach((b, k) => { const w = POSTERS[MODES].ways[k]; if (w.id === 'duel') early(b, 'duel'); let on = false; b.onclick = async () => { if (on) return; on = true; feel('light', 1); try { await w.go(); } finally { on = false; } }; });
+bands.forEach((b, k) => { const w = POSTERS[MODES].ways[k]; if (w.id === 'duel') early(b, 'duel'); if (w.id === 'hard') early(b, 'hardcore'); let on = false; b.onclick = async () => { if (on) return; on = true; feel('light', 1); try { await w.go(); } finally { on = false; } }; });
 hits.forEach((e, i) => { if (i !== MODES) e.onclick = async () => { if (busy === i || pet.busy()) return; busy = i; feel('light', 1); try { await POSTERS[i].go(); } finally { if (busy === i) busy = -1; } }; });
 tabs.forEach((t, i) => { t.onclick = () => { feel('selection', 1); if (Math.abs(i - at) > 1 && !calm.matches) { ui.wipe(INK(POSTERS[at].ink), () => slide(i)); spot(i); } else slide(i, true); }; });
 index.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = tabs.indexOf(document.activeElement); if (d && tabs[i + d]) { e.preventDefault(); tabs[i + d].focus(); tabs[i + d].click(); } });

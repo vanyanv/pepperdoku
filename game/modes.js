@@ -14,6 +14,8 @@ export const WAYS = [
     fact: () => E.S.cur.e ? 'A board is waiting for you' : E.S.endless.won ? `${some(E.S.endless.won, 'board')} done` : '', from: 18, hey: 'Can’t stop? Endless has any size.', known: () => E.S.endless.won > 0 || E.S.met.endless > 8, go: () => go('endless') },
   { id: 'duel', name: '1v1', ink: 'tomato', art: '<img class="them" src="fit/pirate.webp" alt="" loading="lazy"><img class="me" src="fit/none.webp" alt="" loading="lazy">', what: 'Race a friend, same board', on: () => people.duels && !people.young(), /* racing friends is not for children */
     fact: () => !people.on() ? '' : people.run ? 'A race is waiting' : people.awake ? `${people.awake} is awake` : '', lit: () => people.on() && !!(people.run || people.awake), from: 25, sooner: () => people.on() && people.me().pals > 0, hey: '1v1: same board, who’s faster?', known: () => E.S.met.duel > 8, go: () => go('rivals') },
+  { id: 'hard', name: 'Hardcore', ink: 'lime', art: `<img src="${poseOf('sit')}" alt="" loading="lazy">`, what: 'One life, no help. How far?',
+    fact: () => { const h = E.S.hard, b = Math.max(h.ever.boards || 0, h.best || 0); return h.wait ? 'Your run waits' : b ? `Best run: ${some(b, 'board')}` : ''; }, from: Infinity, sooner: () => E.S.lvl > 34 && [1, 2, 3].every(k => E.S.stars[E.S.lvl - k] === 3) /* three perfect boards in a row */, hey: 'So sure? Try me: Hardcore, one life.', known: () => E.S.met.hard > 8, go: () => go('hardcore') },
 ];
 /** The ones this player has. The age may be asked later, so this can change while the page is open. */
 export const ways = () => WAYS.filter(w => !w.on || w.on());
@@ -24,7 +26,7 @@ function rules() {
 }
 
 /* Whoever has opened a mode knows it. */
-const ROOM = { endless: 'endless', rivals: 'duel' };
+const ROOM = { endless: 'endless', rivals: 'duel', hardcore: 'hard' };
 ui.onShow(id => { const k = ROOM[id]; if (k && !(E.S.met[k] > 8)) { E.S.met[k] = 9; E.save(); } });
 
 /** The mode to bring up after this win, or nothing. One a day, each at most twice, the one that was heard of least first. */

@@ -2,7 +2,16 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.18.0 (2026-12-28)
+## 2.20.0 (2026-12-28)
+- Hardcore: a run of boards that get bigger and harder, on one life. No hints, no Find Pepper, no automatic crosses. The first wrong guess ends the run, and every board can be solved by thinking alone.
+- A double tap, a hold and the Pepper tool only pick a square there. "Is she here?" asks once more before it counts, so a slip of the finger never ends a run.
+- The clock runs while a board is open and stands still between two boards. A run can wait there until the week ends.
+- Hardcore is the fourth entry on the leaderboard: the most boards in one run this week, then the shorter time, with everybody's longest run beside it.
+- The server deals every board, keeps the clock and checks each guess. Without an account the same run is played on the device and isn't on the list.
+- It has its own band on the Modes page, with the best run so far. From level 35 on, Pepper brings it up after three perfect boards in a row. Each board pays 2 treats, within the daily limit.
+- For the release: run the last part of schema.sql (table hardcore) on the live database before the new server goes live.
+
+## 2.19.0 (2026-12-28)
 - Every way to play is on one page: Modes, in Rush's place on the home screen. Rush, Endless and 1v1 are a tap each, with your best, your boards, or the name of a friend who is awake. Endless is no longer under More.
 - Pepper brings up a mode when a player is ready for it, with one small button after a win: Rush from level 12, Endless from 18, 1v1 from 25 or with the first friend. One a day at most, each no more than twice, and never one that has been tried.
 - The first Rush opens with what it is, and the clock waits for Start.
