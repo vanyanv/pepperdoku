@@ -18,7 +18,7 @@ const then = (b, l, fn) => { const h = [...l].map(e => e.animate([{ opacity: 0 }
 /** The screen that is on its way, and how much of the height it is still below its place, so that leaving or coming back early goes on from there. */
 let air = null, way = { s: null, at: () => 0 }; /* air: what change() wants to happen once the page is on its way */ const below = (s, or) => way.s === s ? clamp(way.at(), 0, 1) : or, done = an => an.effect.getComputedTiming().progress ?? 1;
 /** The next color rises from below; what stands on it is moved by somebody else. under: behind the screen and not in it, for one whose own things aren't shown yet. */
-function rise(b, ms = 200, under) { const i = document.createElement('div'); i.className = 'inkin'; b.style.background = 'transparent'; if (under) { i.style.cssText = `z-index:5;--ink:${b.style.getPropertyValue('--ink')}`; b.before(i); } else b.prepend(i); const a = i.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: ms, easing: OUT }); way = { s: b, at: () => i.isConnected ? 1 - done(a) : 0 }; return once(a, () => { b.style.background = ''; i.remove(); }); }
+function rise(b, ms = 200, under, all = ms) { const i = document.createElement('div'); i.className = 'inkin'; b.style.background = 'transparent'; if (under) { i.style.cssText = `z-index:5;--ink:${b.style.getPropertyValue('--ink')}`; b.before(i); } else b.prepend(i); const a = i.animate([{ transform: 'translateY(100%)', easing: OUT }, { transform: 'none', offset: ms / all }, { transform: 'none' }], all); way = { s: b, at: () => i.isConnected ? 1 - done(a) * all / ms : 0 }; return once(a, () => { b.style.background = ''; i.remove(); }); }
 /** Which of these are on the screen once the page is in its place, with their boxes. The page itself is still one height below, so everything is measured from its own top. */
 const inView = (l, most = 24, page = ui.cur) => { const top = page.getBoundingClientRect().top, H = page.clientHeight, o = []; for (const e of l) { const r = e.getBoundingClientRect(), y = r.top - top; if (r.bottom > top && y < H) o.push([e, r]); if (o.length >= most || y > H * 1.2) break; } return o; };
 /** What is on a new page comes one after the other, the last piece within a third of a second. Taps work the whole time. */
@@ -40,19 +40,26 @@ function parts(b) {
   // What can be tapped is in its place from the start, only what is in it moves: a tap in the first moment finds the right row.
   const from = `${b.clientWidth * .6}px 0`; inView($$('.line,.wish,.ask,.table li,.pics>*,.fine,.cap,.part-h,.days,.facts dl>div', b), 16).forEach(([e], i) => { const row = e.matches('li') ? e.firstElementChild || e : e; const pic = e.parentNode.matches('.pics'); for (const c of pic || row.matches('button,.line,.ask') ? row.children : [row]) if (!c.querySelector('button')) go(c, [pic ? { scale: '.6' } : { translate: from }, pic ? { scale: '1' } : { translate: '0 0' }], 340, SOFT, 30 + i * 11); });
 }
+/** What a board needs to arrive ends in one moment, and the page that was left is put away after that: each of these costs the page a few frames, and nothing may cost any while the quilt comes together. */
+const ALL = 700, LAST = ALL + 60;
+/** A board that doesn't come from home slides in like any page, and does the same. */
+function onto(b, a, z) {
+  const f = a.animate([{ transform: 'none', easing: OUT }, { transform: 'translateY(-16%) scale(.95)', offset: 240 / LAST }, { transform: 'translateY(-16%) scale(.95)' }], LAST); once(f, () => f.cancel());
+  const an = b.animate([{ transform: `translateY(${z * 100}%)`, easing: OUT }, { transform: 'none', offset: 220 / LAST }, { transform: 'none' }], LAST); way = { s: b, at: () => z * (1 - done(an) * LAST / 220) }; return once(an, () => an.cancel());
+}
 /** From the poster to the board: she stays, everything around her changes. Only the first poster has her and the number of the level; from any other one she comes up behind the board. */
 function carry(b, a) {
   if (ui.wide.matches) ui.refit(a); // on a computer the board is wider than the posters, and the number has just moved with it
   const post = $('.p-level.on'), from = post?.querySelector('.pep'), to = b.querySelector('#watch .pep'), num = post?.querySelector('.fit'), name = $('#name'), p = from && to && box(from), q = p && box(to), f = num && box(num), t = num && box(name); // all reads first
   if (to) rig.mount(to); // it measures too
   if (p) b.classList.add('coming'); // she comes from outside of her corner
-  if (p) { from.style.visibility = 'hidden'; to.style.transformOrigin = '0 0'; const fly = go(to, [{ transform: `translate(${p.x - q.x}px,${p.y - q.y}px) scale(${p.w / q.w})` }, { transform: 'none' }], 430, SOFT); once(fly, () => { from.style.visibility = to.style.transformOrigin = ''; fly.cancel(); }); }
-  else if (to) go(to, [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 60);
-  if (num) { const c = num.cloneNode(true); c.className = 'fit flown'; c.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;right:auto;bottom:auto`; app.append(c); num.style.visibility = 'hidden'; once(c.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .75 }, { transform: `translate(${t.x + 14 - f.x}px,${t.y - f.y}px) scale(${t.h / f.h})`, opacity: 0 }], { duration: 300, easing: OUT, fill: 'forwards' }), () => { c.remove(); num.style.visibility = ''; }); }
-  once(go(name, [{ scale: '1.35 .8', opacity: 0 }, { opacity: 0, offset: .3 }, { scale: '1', opacity: 1 }], 420, BOUNCY, 90), () => b.classList.remove('coming'));
-  go($('#play .bar'), [{ translate: '0 -140%' }, { translate: '0 0' }], 320, SOFT, 40); go($('#play .spot'), [{ translate: '0 105%' }, { translate: '0 0' }], 330, OUT); $$('#mode button').forEach((e, i) => go(e, [{ translate: '0 260%' }, { translate: '0 0' }], 320, SOFT, 40 + i * 24)); go($('#play .talk'), [{ scale: '0' }, { scale: '1' }], 360, SOFT, 200);
-  go($('#play .under'), [{ translate: '0 120%' }, { translate: '0 0' }], 320, SOFT, 50);
-  sew(90);
+  if (p) { from.style.visibility = 'hidden'; to.style.transformOrigin = '0 0'; const fly = go(to, [{ transform: `translate(${p.x - q.x}px,${p.y - q.y}px) scale(${p.w / q.w})` }, { transform: 'none' }], 430, SOFT, 0, { end: ALL }); once(fly, () => { from.style.visibility = to.style.transformOrigin = ''; fly.cancel(); }); }
+  else if (to) go(to, [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 60, { end: ALL });
+  if (num) { const c = num.cloneNode(true); c.className = 'fit flown'; c.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;right:auto;bottom:auto`; app.append(c); num.style.visibility = 'hidden'; once(c.animate([{ transform: 'none', opacity: 1, easing: OUT }, { opacity: 1, offset: 100 / ALL }, { transform: `translate(${t.x + 14 - f.x}px,${t.y - f.y}px) scale(${t.h / f.h})`, opacity: 0, offset: 300 / ALL }, { transform: 'none', opacity: 0 }], ALL), () => { c.remove(); num.style.visibility = ''; }); }
+  once(go(name, [{ scale: '1.35 .8', opacity: 0 }, { scale: '1.35 .8', opacity: 0, offset: 90 / ALL, easing: BOUNCY }, { opacity: 0, offset: 130 / ALL }, { opacity: 1, offset: 190 / ALL }, { scale: '1', opacity: 1, offset: 510 / ALL }, { scale: '1', opacity: 1 }], ALL, 'linear'), () => b.classList.remove('coming'));
+  go($('#play .bar'), [{ translate: '0 -140%' }, { translate: '0 0' }], 320, SOFT, 40, { end: ALL }); go($('#play .spot'), [{ translate: '0 105%' }, { translate: '0 0' }], 330, OUT, 0, { end: ALL }); $$('#mode button').forEach((e, i) => go(e, [{ translate: '0 260%' }, { translate: '0 0' }], 320, SOFT, 40 + i * 24, { end: ALL })); go($('#play .talk'), [{ scale: '0' }, { scale: '1' }], 360, SOFT, 200, { end: ALL });
+  go($('#play .under'), [{ translate: '0 120%' }, { translate: '0 0' }], 320, SOFT, 50, { end: ALL });
+  sew(90, false, ALL);
 }
 let lastNum = ''; /** The number on the level poster now, to see later whether it changed. */
 export const home = () => { lastNum = $('.p-level .fit span').textContent; };
@@ -74,13 +81,13 @@ export function enter(b, a, back) {
   const y = below(a, 0), z = below(b, 1); settle(); fx.clear();
   if (b.id === 'open' || b.id === 'haul') { rig.stop(); return b.animate([{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.7,.1,1)' }); } // an opening moves by itself, and so does what was in it: nothing of ours comes near them
   awake(); const off = () => { if (rig.host && !ui.cur.contains(rig.host)) rig.stop(); };
-  if (b.id === 'play' && a.id === 'home') { then(b, [b], () => carry(b, a)); return once(rise(b, 190, true), off); }
+  if (b.id === 'play' && a.id === 'home') { then(b, [b], () => carry(b, a)); return once(rise(b, 190, true, LAST), off); }
   air = null; const an = change(b, a, y, z, back), more = air; then(b, back ? [] : b.id === 'play' ? b.children : b.querySelector(':scope>.in')?.children || [], () => { more?.(); if (!back) parts(b); const m = mine(); if (m) rig.mount(m); else rig.stop(); });
   return once(an, off); // she doesn't go on breathing on a screen that is away
 }
 /** y and z: how far below their places the screen that leaves and the one that comes are now, 0 to 1. */
 function change(b, a, y, z, back) {
-  if (b.id === 'play') { air = () => { sew(120); go($('#watch .pep'), [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 90); }; return slide(b, a, z); }
+  if (b.id === 'play') { air = () => { sew(120, false, ALL); go($('#watch .pep'), [{ translate: '0 60%' }, { translate: '0 0' }], 420, BOUNCY, 90, { end: ALL }); }; return onto(b, a, z); }
   if (b.id === 'one') { tile = null; if (pressed?.matches('.kard') && pressed.isConnected && pressed.offsetWidth) return turn(b, pressed); }
   if (b.id === 'album' && a.id === 'one' && back) return lay(b, a);
   return b.id === 'home' ? fall(b, a, y) : slide(b, a, z);

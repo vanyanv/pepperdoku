@@ -2,40 +2,41 @@
 import { E } from './engine.js';
 import * as ui from './ui.js';
 import { rig } from './alive.js';
-import { $, $$, BOUNCY, HEART, SOFT, box, burst, fx, go, later, mix, rnd } from './moves.js';
+import { $, $$, BOUNCY, HEART, OK, box, burst, fx, go, later, rnd } from './moves.js';
 const { app, moves } = ui;
 /* ---------- the board ---------- */
 let sewing = null, spot = null; // spot: where the board is, read once a board and never in the middle of a move
-/** The patches as things of their own: exactly what #art and #lines show, without the prints. Read from the drawing, so every board style has its own. */
+/** The patches as things of their own: exactly what #art and #lines show, without the prints. Read from the drawing, so every board style has its own.
+    Each is a small drawing in its place on the board, so that the browser can move it by itself. */
 function pieces(n) {
-  const [thin, over] = $$('#lines>path'), fills = $$('#art>path').slice(0, n), own = new Int8Array(n * n), N = n * 40, soft = !over.getAttribute('stroke'), num = (e, a) => +e.getAttribute(a);
-  const L = fills.map((p, k) => { const d = p.getAttribute('d'); let x = 0, y = 0, s = 0; for (const [, a, b, w] of d.matchAll(/M(\d+) (\d+)h(\d+)/g)) { x += (+a + w / 2) * w; y += (+b + 20) * w; s += +w; for (let i = 0; i < w / 40; i++) own[b / 40 * n + a / 40 + i] = k; } x /= s; y /= s;
-    return { all: new Path2D(d), fill: p.getAttribute('fill'), cloth: soft ? '' : d, in: '', out: '', x, y, at: Math.hypot(x - N / 2, y - N) / N, r: (k % 2 ? 1 : -1) * rnd(.2, .5) }; });
+  const [thin, over] = $$('#lines>path'), fills = $$('#art>path').slice(0, n), own = new Int8Array(n * n), N = n * 40, soft = !over.getAttribute('stroke'), at = (e, ...l) => l.map(k => `${k}="${e.getAttribute(k)}"`).join(' ');
+  const L = fills.map((p, k) => { const d = p.getAttribute('d'); let x = 0, y = 0, s = 0, l = N, t = N, r = 0, b = 0; for (const [, a, c, w] of d.matchAll(/M(\d+) (\d+)h(\d+)/g)) { x += (+a + w / 2) * w; y += (+c + 20) * w; s += +w; l = Math.min(l, a); t = Math.min(t, c); r = Math.max(r, +a + +w); b = Math.max(b, +c + 40); for (let i = 0; i < w / 40; i++) own[c / 40 * n + a / 40 + i] = k; }
+    x /= s; y /= s; return { fill: p.getAttribute('fill'), cloth: soft ? '' : d, in: '', out: '', x, y, l: l - 4, t: t - 4, w: r - l + 8, h: b - t + 8, at: Math.hypot(x - N / 2, y - N) / N, r: (k % 2 ? 1 : -1) * rnd(.2, .5) }; });
   for (let i = 0; i < n * n; i++) { const q = L[own[i]], x = i % n, y = i / n | 0, X = x * 40, Y = y * 40, same = (dx, dy) => x + dx >= 0 && y + dy >= 0 && x + dx < n && y + dy < n && own[i + dx + dy * n] === own[i];
     if (same(1, 0)) q.in += `M${X + 40} ${Y}v40`; else q.out += `M${X + 40} ${Y}v40`; if (same(0, 1)) q.in += `M${X} ${Y + 40}h40`; else q.out += `M${X} ${Y + 40}h40`; if (!same(-1, 0)) q.out += `M${X} ${Y}v40`; if (!same(0, -1)) q.out += `M${X} ${Y}h40`; }
-  if (soft) { const g = document.createElement('canvas').getContext('2d'); for (const d of over.getAttribute('d').split('z').slice(1)) { const m = /M([\d.]+) ([\d.]+)/.exec(d); if (m) { const q = L.find(q => g.isPointInPath(q.all, +m[1], +m[2])); if (q) q.cloth += d + 'z'; } } } // a sewn patch: its own round outline, which starts just inside it
-  for (const q of L) for (const k of ['cloth', 'in', 'out']) q[k] = new Path2D(q[k]);
-  return { L, N, thin: [thin.getAttribute('stroke'), num(thin, 'stroke-opacity'), num(thin, 'stroke-width')], thick: soft ? null : [over.getAttribute('stroke'), num(over, 'stroke-width')] };
+  if (soft) for (const d of over.getAttribute('d').split('z').slice(1)) { const m = /M([\d.]+) ([\d.]+)/.exec(d); if (m) L[own[(m[2] / 40 | 0) * n + (m[1] / 40 | 0)]].cloth += d + 'z'; } // a sewn patch: its own round outline, which starts just inside it
+  const e = document.createElement('div'), pc = v => `${(v / N * 100).toFixed(3)}%`; e.className = 'sew'; e.style.visibility = 'hidden';
+  e.innerHTML = L.map(q => `<svg viewBox="${q.l} ${q.t} ${q.w} ${q.h}" style="left:${pc(q.l)};top:${pc(q.t)};width:${pc(q.w)};height:${pc(q.h)};transform-origin:${((q.x - q.l) / q.w * 100).toFixed(2)}% ${((q.y - q.t) / q.h * 100).toFixed(2)}%"><path d="${q.cloth}" fill="${q.fill}" fill-rule="evenodd"/><path d="${q.in}" ${at(thin, 'stroke', 'stroke-opacity', 'stroke-width')}/>${soft ? '' : `<path d="${q.out}" ${at(over, 'stroke', 'stroke-width')} stroke-linecap="square"/>`}</svg>`).join('');
+  return { L, e };
 }
-let ready = null, spread = null; // the patches of the drawing that is there now, and the canvas for them
-const cut = n => { const of = $('#art').firstElementChild; if (ready?.of !== of || ready.n !== n) ready = { of, n, ...pieces(n) }; return ready; };
-const cloth = W => { const w = Math.round(W * Math.min(fx.chip ? 2 : 1, devicePixelRatio || 1, 1400 / W)); /* see fx.chip */ if (spread?.width !== w) { spread = document.createElement('canvas'); spread.className = 'sew'; spread.width = spread.height = w; } return spread; };
-// play.js draws the next board while home is quiet. Then this is cut too, so the tap on Play finds it ready.
+let ready = null; // the patches of the drawing that is there now, lying on the board unseen
+const cut = n => { const of = $('#art').firstElementChild; if (ready?.of !== of || ready.n !== n) { ready?.e.remove(); ready = { of, n, ...pieces(n) }; $('#art').after(ready.e); } return ready; };
+// play.js draws the next board while home, or the poster after a board, is quiet. Then this is cut too, so the tap on Play finds it ready.
 let cutting = 0; const quiet = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : later(fn, 200));
-const ahead = () => { cutting ||= quiet(() => { cutting = 0; const n = Math.sqrt($$('#cells .c').length); if (!moves.on || ui.cur.id !== 'home' || !n || !$('#lines').firstElementChild) return; try { cut(n); cloth($('#board').clientWidth); } catch { ready = null; } }); };
-new MutationObserver(ahead).observe($('#art'), { childList: true }); ahead();
+const ahead = () => { cutting ||= quiet(() => { cutting = 0; const n = Math.sqrt($$('#cells .c').length); if (!moves.on || !$('#play').hidden || !n || !$('#lines').firstElementChild) return; try { cut(n).e.clientWidth; } catch { ready = null; } }); };
+new MutationObserver(ahead).observe($('#art'), { childList: true }); ahead(); ui.onShow(id => { if (id === 'home') later(ahead, 900); }); // the same board again: nothing is drawn, but the patches were used up
+/** How a patch drops into its place: it swings past it once. */
+const sp = k => 1 - Math.exp(-6.2 * k) * Math.cos(9.5 * k), DROP = OK ? `linear(${Array.from({ length: 33 }, (_, i) => i > 31 ? 1 : +sp(i / 32).toFixed(4)).join()})` : BOUNCY;
 /** The quilt is sewn together: every patch drops into place, under the marks that are already there. A finger on the board ends it at once.
-    quick: between two boards of a rush, where it is done as soon as the wipe is gone. */
-export function sew(wait = 0, quick) {
-  sewing?.(0); if (!moves.on || !E.G || E.G.won || flight) return; /* somebody was quicker */ spot = null; const board = $('#board'), n = E.G.n, W = board.clientWidth, { L, N, thin, thick } = cut(n), c = cloth(W), g = c.getContext('2d'); spread = null; $('#art').after(c);
-  const ground = getComputedStyle(board).backgroundColor, t0 = performance.now() + wait, over = quick ? 80 : 120, ms = quick ? 170 : 260, s = c.width / N, lines = $('#lines').animate([{ opacity: 0 }, { opacity: 0 }], { duration: 3000 }); let raf = 0; // the pieces bring their own lines
-  const done = sewing = (fade = 160) => { sewing = null; cancelAnimationFrame(raf); lines.cancel(); if (!fade) return c.remove(); c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: 'forwards' }); later(() => c.remove(), fade + 20); };
-  const sp = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.exp(-6.2 * k) * Math.cos(9.5 * k);
-  (function draw(now = performance.now()) {
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = ground; g.fillRect(0, 0, c.width, c.height); g.lineCap = 'square'; let all = true;
-    for (const q of L) { const k = (now - t0 - q.at * over) / ms; if (k < 1) all = false; if (k <= 0) continue; const z = sp(k), u = 1 - z; g.setTransform(s, 0, 0, s, q.x * s, q.y * s); g.rotate(q.r * u); g.scale(mix(.25, 1, z), mix(.25, 1, z)); g.translate(-q.x, -q.y - u * 40);
-      g.fillStyle = q.fill; g.fill(q.cloth, 'evenodd'); [g.strokeStyle, g.globalAlpha, g.lineWidth] = thin; g.stroke(q.in); g.globalAlpha = 1; if (thick) { [g.strokeStyle, g.lineWidth] = thick; g.stroke(q.out); } }
-    if (all || ui.cur.id !== 'play') return done(); raf = requestAnimationFrame(draw); })();
+    All of it starts and ends together, and in between the browser does it alone.
+    end: when what moves around it ends. quick: between two boards of a rush, where it is done as soon as the wipe is gone. */
+export function sew(wait = 0, quick, end = 0) {
+  sewing?.(0); if (!moves.on || !E.G || E.G.won || flight) return; /* somebody was quicker */ spot = null; const { L, e } = cut(E.G.n), over = quick ? 80 : 120, ms = quick ? 170 : 260, last = wait + Math.max(...L.map(q => q.at)) * over + ms, all = Math.max(end, last + 160), gone = (last + 160) / all;
+  ready = null; e.style.visibility = ''; const lines = $('#lines').animate([{ opacity: 0 }, { opacity: 0, offset: last / all }, { opacity: 1, offset: last / all }, { opacity: 1 }], all); // the pieces bring their own lines
+  const own = L.map((q, k) => { const a = (wait + q.at * over) / all, from = `rotate(${q.r.toFixed(3)}rad) scale(.25) translateY(${(-4000 / q.h).toFixed(2)}%)`, to = 'rotate(0rad) scale(1) translateY(0%)';
+    return e.children[k].animate([{ transform: from, opacity: 0 }, { transform: from, opacity: 0, offset: a }, { transform: from, opacity: 1, offset: a, easing: DROP }, { transform: to, opacity: 1, offset: a + ms / all }, { transform: to, opacity: 1 }], all); });
+  let fade = e.animate([{ opacity: 1 }, { opacity: 1, offset: last / all }, { opacity: 0, offset: gone }, { opacity: 0 }], { duration: all, fill: 'forwards' }); const off = () => { if (sewing === done) sewing = null; e.remove(); own.forEach(a => a.cancel()); };
+  const done = sewing = (ms = 160) => { sewing = null; lines.cancel(); fade.onfinish = null; if (!ms) return off(); fade.cancel(); fade = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); fade.onfinish = off; }; fade.onfinish = off;
 }
 app.addEventListener('pointerdown', e => { if (e.target.closest('#board')) sewing?.(90); }, true);
 /** The middle of a square. From the layout, so a board that is just shaking doesn't change it. */
@@ -92,7 +93,7 @@ E.on('cells', ({ list, why }) => {
   if (!moves.on || ui.cur.id !== 'play' || !list.length) return; look(list.at(-1)); if (list.length < 2 || why === 'undo') return;
   const l = why === 'fill' ? [] : list.filter(i => E.G.st[i] === 1); if (l.length) threads(l); // around a found Pepper the ripple says it
 });
-E.on('start', () => { spot = null; sweep(); waves.forEach(a => a.cancel()); waves = []; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); sew(0, true); } });
+E.on('start', () => { spot = null; sweep(); waves.forEach(a => a.cancel()); waves = []; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); const g = E.G; ui.after(() => { if (here(g)) sew(0, true); }); } /* the last color still covers the board in that picture */ });
 E.on('quit', () => { sewing?.(0); sweep(); });
 E.on('slip', i => { if (!here(E.G)) return; const g = E.G; again($('#play .spot'), [0, -9, 8, -6, 4, -2, 0].map(x => ({ translate: `${x}px 0` })), 300, 'linear'); rig.squeeze(420); rig.flick(-.2); body([{ rotate: '0deg' }, { rotate: '-3deg', translate: '-2% 4%' }, { rotate: '2.4deg', translate: '2% 4%' }, { rotate: '-1.4deg', translate: '0 3%' }, { rotate: '0deg', translate: '0 0' }], 520, '50% 70%');
   later(() => { const h = here(g) && $$('#lives svg')[Math.max(0, g.treats)]; if (h) torn(box(h), /tomato|ff5a36/.test($('#play').style.getPropertyValue('--ink')) ? '#fff' : '#ff5a36'); }, 20); });
