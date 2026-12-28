@@ -16,8 +16,8 @@ export const oldPoints = (i, { misses, hints, finds }) => { const s = misses + h
 export const RULE = 3; // goes along with every level solved under the new prices
 export const pointsBy = (rule, i, n, r) => rule === RULE ? levelPoints(n, r) : rule === 2 ? strict(n, r) : oldPoints(i, r);
 
-/** The week's score: the best WEEK_BEST levels first solved in it, and every daily. Playing well beats playing a lot. */
-export const WEEK_BEST = 40;
+/** What a daily pays, by its time with everything that was added: from 50 to 100. */
+export const dayPoints = total => 50 + Math.max(0, 50 - Math.floor(total / 6000));
 
 /** What the daily adds to the time, in milliseconds. Help and guesses cost more from DEAR on, so everybody on one day's board pays the same. */
 export const DEAR = '2026-12-26', SLIP = 20000, HINT = 120000, FIND = 240000;
