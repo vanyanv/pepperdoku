@@ -190,7 +190,8 @@ function singleCandidate(board, state, open, peppers) {
     return step('place', `last-in-${name}`, [cell], [...units[u], ...blockers],
       units[u].length === 1
         ? 'This patch is just one square, so Pepper must nap right here.'
-        : `Only one square is still free in this ${name}, so Pepper goes here.`);
+        : unmarked.length ? `Pepper goes here. Every other open square in this ${name} is ruled out by a Pepper you found.`
+          : `Only one square is still free in this ${name}, so Pepper goes here.`);
   }
   return null;
 }

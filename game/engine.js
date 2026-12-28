@@ -5,6 +5,7 @@ import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
+import { DAILY } from './packs.js';
 import { isBig, isHard } from './hard.js';
 
 const VERSION = '2.9.0'; // shown in Settings; CHANGELOG.md says what each one brought
@@ -31,7 +32,7 @@ const fresh = () => ({
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
   set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   duel: { n: 8, tier: 3 }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
-  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [] },
+  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [] },
 });
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => {
@@ -285,7 +286,8 @@ function guess(i, tapped, meant) {
   if (over() || stuck() || step || !(i >= 0 && i < G.st.length)) return ''; moving(); const h = G.hist.at(-1); let ev = [];
   if (tapped && h?.length && h.every(e => e[0] === i)) { ev = G.hist.pop(); } return place(i, ev, meant);
 }
-function place(i, ev = [], sure) {
+/** stays: Find Pepper paid for her, so Undo never takes her away again. */
+function place(i, ev = [], sure, stays) {
   if (over() || G.st[i] === FOUND || G.bad[i]) { if (G) commit(ev); return ''; }
   if (!sure && now() < G.hush) { for (const [j, v, b] of [...ev].reverse()) { G.st[j] = v; G.bad[j] = b; } cells(ev.map(e => e[0]), 'undo'); commit([]); say('That tap came too soon. Tap once more.'); return ''; } // a burst of single taps can't cost more than one life. The same words for a right and a wrong square
   if (R && !timeLeft()) { timeUp(); return ''; }
@@ -301,6 +303,7 @@ function place(i, ev = [], sure) {
     const out = []; for (let j = 0; j < n * n; j++) if (!G.st[j] || G.st[j] === MAYBE) { const Y = j / n | 0, X = j % n; if (all && (Y === y || X === x || G.r[j] === G.r[i]) || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2) { put(j, CROSS, ev); out.push(j); } }
     cells(out, 'fill', i);
   }
+  if (stays) { ev = ev.filter(e => e[0] !== i); G.hist = G.hist.map(h => h.filter(e => e[0] !== i)).filter(h => h.length); }
   emit('found', i); commit(ev); const k = n - G.found; say(k ? `Found her. ${k} still napping.` : 'That’s all of them.'); if (!k) win(); return 'found';
 }
 function undo() {
@@ -343,8 +346,14 @@ function price(k) {
   return null; // nothing is counted here, so help is free
 }
 /** The next thing a player could work out. teach: for the first lesson, which may name the wrong cross itself. */
+/** What a Pepper on the board still rules out. Looked for before anything else, and without the answer: were it only given when no cross is wrong, it would tell for free that none is. */
+function reminder() {
+  const n = G.n, sees = (p, i) => { const y = p / n | 0, x = p % n, Y = i / n | 0, X = i % n; return Y === y || X === x || G.r[i] === G.r[p] || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2; };
+  for (let p = 0; p < G.st.length; p++) if (G.st[p] === FOUND) { const cells = [...G.st.keys()].filter(i => (!G.st[i] || G.st[i] === MAYBE) && sees(p, i)); if (cells.length) return { kind: 'mark', tech: 'seen-by-pepper', cells, why: [p], text: 'Pepper is already napping here, so these squares are ruled out.' }; }
+  return null;
+}
 function nextHint(teach) {
-  const st = nextStep({ n: G.n, r: G.r, s: G.s, state: G.st.map(v => v === MAYBE ? 0 : v) }); if (!st) return null; st.why ||= [];
+  const st = (!teach && !freeHint() && reminder()) || nextStep({ n: G.n, r: G.r, s: G.s, state: G.st.map(v => v === MAYBE ? 0 : v) }); if (!st) return null; st.why ||= [];
   if (st.kind === 'fix') {
     if (teach) { st.cells = st.cells.slice(0, 1); st.text = 'This cross is in the wrong place. Clear it.'; }
     else { const y = st.cells[0] / G.n | 0; st.cells = [...Array(G.n).keys()].map(x => y * G.n + x).filter(i => G.st[i] === CROSS && !G.bad[i]); st.text = 'One of the crosses in this row is wrong. Clear them and look again.'; } // the row only: naming the square would give Pepper away
@@ -357,7 +366,8 @@ const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for t
 /** Shows a hint. Asked again while one is open, it does what the hint says. */
 function hint() {
   if (over() || R || racing() || step) return null; moving(); if (G.hint) { doHint(); return null; } const st = nextHint(); if (!st) return null;
-  if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
+  if (st.tech === 'seen-by-pepper' && !freeHint()) st.text += ' This reminder is free.'; // what a Pepper on the board rules out is the rules, not help
+  else if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
   G.hint = st; emit('hint', st); emit('tools'); soon(); return st;
 }
 function closeHint() { if (G?.hint) { G.hint = null; emit('hint', null); emit('tools'); } }
@@ -370,7 +380,7 @@ function find() {
   if (over() || rolling || R || racing() || step) return false; moving(); if (!left('finds')) { none('finds'); return false; } closeHint(); rolling = true; say('Looking for her…'); const g = G;
   setTimeout(() => {
     if (G !== g) return; rolling = false; if (over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + colOf(G.s, y)] !== FOUND), y = rows[Math.random() * rows.length | 0];
-    S.finds--; G.finds++; G.used.finds++; note('f'); people.changed(); place(y * G.n + colOf(G.s, y), [], true);
+    S.finds--; G.finds++; G.used.finds++; note('f'); people.changed(); place(y * G.n + colOf(G.s, y), [], true, true);
   }, 640); return true;
 }
 
@@ -390,7 +400,7 @@ function win() {
   }
   if (G.mode === 'd' && !S.daily[G.id]) {
     const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak(); // a day already solved from the calendar has no time to hand in
-    if (first && k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); seventh = true; earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
+    if (first && k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
     if (first) treats = pay('daily', stars, G.id); // for the day of the puzzle, which past midnight is no longer today
     if (people.api) { if (G.log && first) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
   }

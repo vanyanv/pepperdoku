@@ -54,6 +54,10 @@ const arrive = async () => { const m = await need('social'); return !!m && !!awa
 /** Pepper says hello to a new player, and brings a returning one a letter when an update has something new. Never over anything else. */
 const newcomer = !S().seen && !S().lvl && !S().naps && !S().acct.on;
 async function greet() {
+  if (newcomer) { // the hello doesn't wait: hardly anybody has an account this browser forgot
+    const back = people.recall().then(ok => { if (!ok) return false; const at = ui.cur.id; if (at === 'hello' || at === 'home') E.emit('adopt'); toast(`Welcome back${S().me.name ? `, ${S().me.name}` : ''}. Everything you’ve done is here.`, 4000); return true; }, () => false);
+    if (people.linked() && await Promise.race([back, new Promise(r => setTimeout(r, 1500))]) && !people.linked()) return; // a friend's link asks whoever is signed in
+  }
   if (people.linked() && await arrive().catch(() => false)) return; // a friend's link comes first
   if (S().seen === E.VERSION || ui.cur.id !== 'home' || !ui.$('#sheet').hidden) return; const m = await lazy('tour').catch(() => null); // offline before it was ever loaded: next time
   if (m && ui.cur.id === 'home' && ui.$('#sheet').hidden && !E.G) m.greet();

@@ -242,7 +242,7 @@ export const secret = c => c.kind === 6 || c.kind === 9;
 { const n = {}; for (const c of LIST) if (!c.outfit && !secret(c)) c.n = n[c.pack] = (n[c.pack] || 0) + 1; }
 /** How a pack looks, in the order of PACKS in packs.js. Prices, seasons and odds are over there. */
 export const LOOKS = [
-  { name: 'Snowed In', file: 'snow', ink: 'cobalt', when: 'January’s pack', does: 'Crack the ice' },
+  { name: 'Snowed In', file: 'snow', ink: 'cobalt', when: 'Snow and hot cocoa', does: 'Crack the ice' },
   { name: 'Christmas', file: 'xmas', ink: 'tomato', when: 'Until January 6', does: 'Untie the bow' },
   { name: 'The Day After', file: 'after', ink: 'pink', when: 'New after Christmas', does: 'Shake it till it pops' },
   { name: 'Classic', file: 'classic', ink: 'leaf', when: 'Always here', does: 'Claw it open' },
