@@ -6,7 +6,7 @@ import { DAY, Refuse, pairId } from './shared.js';
 import { colOf, generate } from '../../game/logic.js';
 import { isRun, runs } from './runs.js';
 
-export const RACE = { ask: 45000, count: 3000, load: 1500, rest: 5000, stuck: 5000, away: 20000, here: 50000, late: 4000, settle: 1200, wins: 2, pepper: 300 }; // milliseconds, but for wins. late: how much later than it says a guess may arrive. settle: so long the other's last guess may still be on its way. pepper: nobody finds one faster than this
+export const RACE = { ask: 45000, count: 3000, load: 1500, rest: 5000, stuck: 5000, away: 20000, here: 50000, just: 3e5, late: 4000, settle: 1200, wins: 2, pepper: 300 }; // milliseconds, but for wins. late: how much later than it says a guess may arrive. settle: so long the other's last guess may still be on its way. pepper: nobody finds one faster than this. here: so long somebody counts as awake after their page last said so. just: so long they can still be asked, because a friend may have the list or Ready? open since then
 export const SIZES = [6, 7, 8, 9, 10], TIERS = [2, 3, 4]; const SAYS = ['meow', 'hiss'], ASKS = 100;
 const other = s => s === 'a' ? 'b' : 'a';
 /** When all of a board's Peppers were found, on the race's clock, and when the server heard of it. Null while some are missing. */
@@ -65,6 +65,8 @@ export function races({ sql, now, limit, favourites, salt }) {
   }
   const mates = pid => sql`select p.pid, p.name, p.here, p.calm > ${stamp()}::timestamptz as calm from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end where f.state = 'yes' and (f.a = ${pid} or f.b = ${pid})`;
   const asks = pid => limit(null, 'race:' + pid, DAY, ASKS, { why: 'That’s a lot of races for one day. Pepper needs a nap.' }), solo = runs({ sql, now, limit, favourites, salt, need, friends, mates, asks });
+  /** Who is awake: the one answer for the list, for Ready? and for the ask itself. An ask lasts longer than the list, so whoever was shown as awake can be asked. */
+  const awake = (p, long = RACE.here) => !p.calm && !!p.here && now() - new Date(p.here) < long;
   const side = (r, pid) => r.a === pid ? 'a' : 'b';
 
   return { doing: {
@@ -76,7 +78,7 @@ export function races({ sql, now, limit, favourites, salt }) {
         where f.state = 'yes' and (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`, look = await favourites(rows);
       const [ask] = await sql`select r.* from races r where r.b = ${pid} and r.state = 'asked' and r.at > ${stamp(t - RACE.ask)}::timestamptz and exists (select 1 from friends f where f.state = 'yes' and (f.a = r.a and f.b = r.b or f.a = r.b and f.b = r.a)) order by r.at desc limit 1`, [{ calm }] = await sql`select calm > ${stamp()}::timestamptz as calm from players where pid = ${pid}`;
       const { by, news, on } = await solo.waiting(pid, calm), nameOf = new Map(rows.map(p => [p.pid, p]));
-      return { ok: true, calm: !!calm, on: await running(pid) || on, news: news.filter(n => nameOf.has(n.pid)).map(({ pid: them, ...n }) => ({ ...n, id: pairId(salt, pid, them), name: nameOf.get(them).name })), ask: ask ? await view(ms(ask), 'b') : null, friends: rows.map(p => ({ id: pairId(salt, pid, p.pid), name: p.name, awake: !p.calm && !!p.here && t - new Date(p.here) < RACE.here, won: p.won, lost: p.lost, ...by.get(p.pid), ...look.get(p.name) })) };
+      return { ok: true, calm: !!calm, on: await running(pid) || on, news: news.filter(n => nameOf.has(n.pid)).map(({ pid: them, ...n }) => ({ ...n, id: pairId(salt, pid, them), name: nameOf.get(them).name })), ask: ask ? await view(ms(ask), 'b') : null, friends: rows.map(p => ({ id: pairId(salt, pid, p.pid), name: p.name, awake: awake(p), won: p.won, lost: p.lost, ...by.get(p.pid), ...look.get(p.name) })) };
     },
     /** "No 1v1s today", and the way back. */
     async calm({ account, on }) { const { pid } = need(account); await sql`update players set calm = ${on === true ? stamp(now() + DAY / 2) : null}::timestamptz where pid = ${pid}`; if (on === true) await sql`update races set state = 'no' where b = ${pid} and state = 'asked'`; return { ok: true, calm: on === true }; },
@@ -84,7 +86,7 @@ export function races({ sql, now, limit, favourites, salt }) {
       const { pid } = need(account); if (!SIZES.includes(n) || !TIERS.includes(tier)) throw new Refuse('bad request');
       const p = (await mates(pid)).find(p => pairId(salt, pid, p.pid) === id); if (!p) throw new Refuse('You can only race your friends.', 404);
       const [back] = await sql`select id from races where a = ${p.pid} and b = ${pid} and state = 'asked' and at > ${stamp(now() - RACE.ask)}::timestamptz order by at desc limit 1`; if (back) return this.raceanswer({ account, race: back.id, yes: true }); // both asked: then both want to
-      if (p.calm || !p.here || now() - new Date(p.here) > RACE.here) throw new Refuse(`${p.name} is asleep right now. Try again when they’re awake.`); if (await running(p.pid)) throw new Refuse(`${p.name} is in a race right now.`);
+      if (!awake(p, RACE.just)) throw new Refuse(`${p.name} is asleep right now. Try again when they’re awake.`); if (await running(p.pid)) throw new Refuse(`${p.name} is in a race right now.`);
       await asks(pid); await sql`update races set state = 'no' where a = ${pid} and state = 'asked'`; await sql`update players set calm = null where pid = ${pid} and calm is not null`;
       const key = randomBytes(12).toString('hex'); await sql`insert into races (id, a, b, n, tier, at, seen_a) values (${key}, ${pid}, ${p.pid}, ${n}, ${tier}, ${stamp()}::timestamptz, ${stamp()}::timestamptz)`;
       if (Math.random() < .02) await sql`delete from races where at < ${stamp(now() - DAY)}::timestamptz and state <> 'done'`; return view(await one(key, pid), 'a');
