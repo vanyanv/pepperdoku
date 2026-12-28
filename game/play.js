@@ -79,7 +79,7 @@ const warm = src => { if (kept.has(src)) return; const i = new Image(); i.decodi
 const winner = () => ui.worn() === 'none' ? ui.poseOf('party') : ui.fitOf();
 
 /* ---------- opening a board ---------- */
-const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => n > 9 ? `${n} by ${n}` : `Endless ${n}×${n}`, v: () => `Round ${G.id}`, h: () => `Board ${kth() + 1}` }[G.mode]?.() || 'PepperDoku';
+const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => n > 9 ? `${n} by ${n}` : `Endless ${n}×${n}`, v: () => duel.title || `Round ${G.id}`, h: () => `Board ${kth() + 1}` }[G.mode]?.() || 'PepperDoku';
 /** On a narrow phone a long number stands alone: "9,000" instead of "Level 9,0…". */
 let nameNow = ''; const named = () => { const t = title(); if (t === nameNow) return; nameNow = t; const m = /^(\D+)([\d,]{5,})$/.exec(t); nameEl.innerHTML = m ? `<span>${m[1]}</span>${m[2]}` : t; nameEl.classList.toggle('far', !!m); };
 const kth = () => +G.id.split('.')[1]; // hardcore: how many boards of the run are cleared
@@ -164,7 +164,7 @@ const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches |
 /* ---------- pointing things out: a hint, a wrong guess, the first lesson ---------- */
 /** What duel.js does on this screen: the words under the two lanes, a meow or a hiss, leaving. */
 export const duel = {
-  word() { }, say() { }, leave() { },
+  title: '', word() { }, say() { }, leave() { },
   /** The board of a round, laid out behind the countdown, so that the first picture of the race comes at once. */
   lay(lv, id, still) { if (!play.hidden || ui.cur === play) return; clearTimeout(aheadT); lay(lv, keyNow(lv), ownInk(), still, 'v', id, null); },
 };

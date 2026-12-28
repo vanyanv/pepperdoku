@@ -21,6 +21,7 @@ export const NEWS = [
     { when: () => people.on() && !people.young(), name: 'A list for the brave', text: 'The most boards on one life this week, among friends and everyone.', go: () => go('table', 'hard') },
   ] },
   { v: '2.19.0', items: [{ name: 'More ways to find me', get text() { return `Rush${people.duels && !people.young() ? ', Endless and 1v1' : ' and Endless'} share one page now. Look for Modes at the bottom.`; }, go: () => play(2) }] },
+  { v: '2.17.0', items: [{ when: () => people.api && !people.young() && people.duels, name: 'Asleep? Race anyway', text: 'You go first. Your friend gets the same board when they’re back.', go: () => go('rivals') }] },
   { v: '2.16.0', items: [
     { name: 'Boards up to 12 by 12', text: 'Endless has bigger boards now, as hard as you like.', go: () => go('endless') },
     { name: 'Less motion', text: 'Rather have me sit still? There’s a switch under Settings.', go: () => go('settings') },

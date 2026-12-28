@@ -192,7 +192,7 @@
 @media (prefers-contrast:more){.talk *{font-weight:850}#tools button+button{border-color:#fff}}
 
 /* ---------- 1v1: two lanes where Pepper sits, one step for every Pepper found. They on top, you in white ---------- */
-#track,#score,#play.duel :is(.nook,#lives,#hint,#find),#play:not(.duel) [data-say]{display:none}
+#track,#score,#play.duel :is(.nook,#lives,#hint,#find),#play:not(.duel) [data-say],#play.duel.solo :is(#score,[data-say]){display:none}
 .duel #track{position:absolute;inset:0;display:flex;flex-direction:column;border-top:var(--line) solid var(--k)}
 .lanes{flex:1;min-height:0;display:flex;flex-direction:column}
 .lane{position:relative;flex:1 1 0;min-height:0;background:var(--c);border-bottom:var(--line) solid var(--k);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) 54px;overflow:hidden;container-type:size;--k1:0}

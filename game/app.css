@@ -190,16 +190,16 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .on.p-daily .cat{animation:breathe 3s steps(1) infinite}
 @keyframes breathe{0%{transform:none}50%{transform:scale(1.012,1.022)}}
 .bands{position:absolute;inset:0 0 var(--slab);display:flex;flex-direction:column;background:var(--k);z-index:2}
-.bd{position:relative;flex:1 1 0;min-height:0;width:100%;overflow:hidden;contain:strict;padding:0 14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;background:var(--c);border-bottom:var(--line) solid var(--k)}
+.bd{position:relative;flex:1 1 0;min-height:0;width:100%;overflow:hidden;contain:strict;padding:0 14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:min(7px,1cqh);background:var(--c);border-bottom:var(--line) solid var(--k)}
 .bd:first-child{padding-top:var(--st);flex-grow:1.06}.bd:last-child{border-bottom:0}
 .bd b{position:relative;z-index:2;font-weight:900;font-size:min(13cqw,7.6cqh);line-height:1;font-stretch:104%;letter-spacing:-.01em;white-space:nowrap;color:var(--paper);-webkit-text-stroke:10px var(--k);paint-order:stroke fill}
-.bd small{position:relative;z-index:2;max-width:100%;padding:5px 9px;background:var(--k);color:var(--paper);font-weight:850;font-size:min(calc(17px*var(--tx)),max(15px,6cqw));font-stretch:80%;line-height:1.15;overflow-wrap:anywhere}
+.bd small{position:relative;z-index:2;max-width:100%;padding:5px 9px;background:var(--k);color:var(--paper);font-weight:850;font-size:min(calc(17px*var(--tx)),max(15px,6cqw),max(15px,3.3cqh));font-stretch:80%;line-height:1.15;overflow-wrap:anywhere}
 .bd.lit small{background:var(--paper);color:var(--k)}.bd:is(:active,.down){background:var(--paper)}
 .bd img{position:absolute;max-width:none;z-index:1;--h:min(60cqw,26cqh)}
 .bd.rush img{width:calc(var(--h)*1.05);right:-7cqw;bottom:-1cqw}
 .bd.endless img{width:calc(var(--h)*.74);right:-2cqw;top:10%}
 .bd.duel .me{width:calc(var(--h)*1.1);right:calc(var(--h)*-.4);top:-5%}.bd.duel .them{width:calc(var(--h)*1.03);right:calc(var(--h)*.08);top:-5%}
-.bd.hard img{width:calc(var(--h)*.86);right:-1cqw;top:6%}
+.bd.hard img{width:calc(var(--h)*.86);right:-5cqw;top:6%}.bd.hard b{font-stretch:82%}
 .bd .r2{opacity:0}.on .bd .r1{animation:flip .26s steps(1) infinite}.on .bd .r2{animation:flip .26s steps(1) infinite -.13s}
 @keyframes flip{0%{opacity:1}50%,100%{opacity:0}} /* opacity: the browser flips it by itself. With visibility the whole page was styled anew in every frame */
 :is(.p-cards,.p-friends) .in{--u:min(1cqw,var(--free)*.0059)}
@@ -316,7 +316,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 #index{left:auto;width:calc(var(--side) + 1px);padding-right:var(--sr)}
 #more,#letterTab{bottom:auto;top:calc(var(--st) - 6px);width:76px;height:70px;right:var(--sr)}#letterTab{right:calc(76px + var(--sr))}
 .poster{height:100%}
-#home .poster.duos .in{bottom:var(--duo)}.poster.duos .in{--slab:0px;--free:100cqh}.twin{right:var(--side);bottom:0;--duo:52px}.bands{inset:0 var(--side) 0 0}.bd{padding-left:calc(14px + var(--sl))}.bd{gap:min(7px,1.4cqh)}.bd b{font-size:min(9cqw,14.5cqh)}.bd small{font-size:min(calc(17px*var(--tx)),max(15px,6cqh))}.bd img{--h:min(34cqw,52cqh)}.poster.duos{--duo:52px}.heads{left:calc(10px + var(--sl));}.heads i:nth-child(n+4){display:none}
+#home .poster.duos .in{bottom:var(--duo)}.poster.duos .in{--slab:0px;--free:100cqh}.twin{right:var(--side);bottom:0;--duo:52px}.bands{inset:0 var(--side) 0 0}.bd{padding-left:calc(14px + var(--sl))}.bd{gap:min(7px,1.4cqh)}.bd b{font-size:min(9cqw,11.5cqh)}.bd small{font-size:min(calc(17px*var(--tx)),max(15px,6cqh))}.bd img{--h:min(34cqw,52cqh)}.poster.duos{--duo:52px}.heads{left:calc(10px + var(--sl));}.heads i:nth-child(n+4){display:none}
 .month{--ch:max(41px,calc((100cqh - 90px - var(--eb))/var(--rows,6) - 3px))}.in .fit.none,.month .in>.fit{display:none}.month .cal{top:0;max-height:none;align-content:safe end}
 .nums .cur span{top:6px}
 }
