@@ -4,7 +4,7 @@
 import{AURA,HER,SHAPES,VS,lamp,light,outfit}from'../world.js';import{pacer}from'../pace.js';
 {
 const $=i=>document.getElementById(i),R=['Regular','Rare','Super rare','Full art','Legendary','Gold','Secret Baby','Outfit','Ultra rare','Mega rare'],MD=[0,0,1,2,0,3,0,4,5,6],LOOK=[0,1,1,0,2,0,3,0,0,0];
-let calm=false;{const q=matchMedia('(prefers-reduced-motion:reduce)'),f=()=>{calm=q.matches};f();q.addEventListener('change',f)}
+let calm=false;{const q=matchMedia('(prefers-reduced-motion:reduce)'),f=()=>{let on=false;try{on=parent.document.documentElement.classList.contains('calm')}catch{}calm=q.matches||on;document.documentElement.classList.toggle('calm',calm)};f();q.addEventListener('change',f);addEventListener('message',f)/* before the listener below: the switch in Settings counts for the next pack */}
 /* cover: ice, paper, glitter, foil */
 const PACKS=[['Snowed In','snow','cobalt',0,1],['Christmas','xmas','tomato',1,1],['The Day After','after','pink',2,2],['Classic','classic','leaf',3,0],['Deluxe','deluxe','marigold',3,2],['World Tour','tour','sky',1,0],['Make Believe','dream','violet',2,2]].map(([name,img,ink,cover,amb],i)=>({name,img:`a/w${img}.webp`,ink:`var(--${ink})`,cover,pat:i,amb,i}));
 const RAY=['#4f7dff','#ffbe14','#ff8cbe','#2fbf6b','#ff5a36'],PAW='<path d="M50 48c-15 0-29 17-29 31 0 9 7 13 15 13 6 0 9-2 14-2s8 2 14 2c8 0 15-4 15-13 0-14-14-31-29-31z"/><ellipse cx="15" cy="43" rx="10" ry="14" transform="rotate(-22 15 43)"/><ellipse cx="37" cy="22" rx="10.500" ry="15" transform="rotate(-7 37 22)"/><ellipse cx="63" cy="22" rx="10.500" ry="15" transform="rotate(7 63 22)"/><ellipse cx="85" cy="43" rx="10" ry="14" transform="rotate(22 85 43)"/>';

@@ -171,7 +171,7 @@ if (!APP) { // the script that helps when others don't come. In the app they are
 }
 html = point(html).replace(/(<script\b[^>]*\bsrc=")(?:\.\/)?([\w-]+\.js)"/g, (_, a, n) => `${a}${built[n]}"`);
 const title = /<title>(.*?)<\/title>/.exec(html)?.[1] || 'PepperDoku';
-const about = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] || 'A cat logic puzzle. Find where Pepper, a fluffy black cat, is napping on every board: more than 15,000 levels that keep getting harder, a new nap every day, and endless boards.';
+const about = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] || 'No ads. Real players only. Levels that never repeat. A free cat logic puzzle: find where Pepper, a fluffy black cat, is napping on every board, more than 15,000 of them.';
 const head = [
   `<link rel="preload" href="${WORDS}" as="font" type="font/woff2" crossorigin>`,
   ...[...preload].map(p => `<link rel="modulepreload" href="${p}">`),
