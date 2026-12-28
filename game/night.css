@@ -8,7 +8,7 @@
 body{color:var(--txt);background-image:var(--sh)}
 
 /* Posters and single screens: the moon stands behind her head. --mx --my where it is, --mr how large */
-:is(.poster,.scr,.nothing,.side>div){background-image:radial-gradient(circle at var(--mx,50%) calc(100% - var(--slab) - var(--my,50cqw)),transparent var(--mr,49cqw),var(--dusk) calc(var(--mr,49cqw) + 1px))}
+:is(.poster,.scr,.nothing,.side>div){background-image:radial-gradient(circle at var(--mx,50%) calc(100% - var(--slab) - var(--lift,0px) - var(--my,50cqw)),transparent var(--mr,49cqw),var(--dusk) calc(var(--mr,49cqw) + 1px))}
 #home,#play,#open,.scr:has(:is(.acchead,.top,.hero,.split,.poster)){background-image:none}
 .scr:has(.table){background-image:var(--sh)}
 #pager .poster,.hello .poster{--mr:min(49cqw,calc((100cqh - var(--slab))*.42));--my:min(50cqw,calc((100cqh - var(--slab))*.4))}
@@ -67,6 +67,13 @@ body{color:var(--txt);background-image:var(--sh)}
 :is(.pf-paws,.pf-key) i{background-color:var(--page);border-color:var(--rule)}:is(.pf-paws,.pf-key) .p{background:var(--marigold);color:var(--k)}:is(.pf-paws,.pf-key) .s{background:repeating-linear-gradient(45deg,var(--paper) 0 6px,var(--sky) 6px 12px);color:var(--k)}:is(.pf-paws,.pf-key) .x{background:rgba(233,225,216,.08)}
 .pf-paws .t{outline-color:var(--txt)}.pf-paws .t:not(.p,.f,.s){background:var(--txt);color:var(--k)}
 .pf-bar{background:none;border-color:var(--soft)}.pf-row>i i,.pf-ten i,.bed>i{border-color:var(--soft)}
+
+/* The leaderboard */
+:is(.table .band,.table .pages,.table .last,.wk){background:var(--page);color:var(--txt);border-color:var(--rule)}.table .between{color:var(--txt)}
+:is(.counts section,.podium>div>div){background-image:var(--sh);border-color:var(--rule)}.scr.lastwk{background-image:var(--sh)}
+.podium .p1{--c:var(--marigold)}.podium .p2{--c:var(--sky)}.podium .p3{--c:var(--pink)}.podium>.me>div{background:var(--paper) none;color:var(--k)}
+:is(.podium,.wk) img{background:radial-gradient(circle at 50% 50%,var(--c,var(--marigold)) 46%,transparent 47%)}
+.table li:not(.me) u,.wk u{border-color:var(--soft);background-color:transparent}.table li:not(.me) .gpaw.no,.wk .gpaw.no{background-color:var(--soft)}
 
 /* The board. In every style a wrong guess is a light square with a dark cross, and what Pepper points at is light too: dark is what all the others are */
 #play{background-color:#17131c}

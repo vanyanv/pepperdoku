@@ -2,13 +2,32 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.16.0 (2026-12-28)
+## 2.17.0 (2026-12-28)
 - Night mode, on every screen. A phone or computer set to dark shows it by itself, from the first moment. Settings has "Off", "On" and "Like my phone", and Pause has a switch. Each device keeps its own choice.
 - The colors of every page go dark, and Pepper sits in front of a round moon in that color, so a black cat still shows at night.
 - All six board styles have night colors. For color-blind eyes, patches side by side are at least as far apart as by day (levels 1 to 200). On the quilt, the square of a found Pepper lights up like a window.
 - Pictures you share stay in day colors.
 - A lost heart stays in its row. Until now its outline jumped to the corner of the screen, black on black.
 - New test, `node tests/night.cjs`: both switches, and whether every word on every screen can be read. New screens need their colors in `game/night.css`; the rule is at its top.
+
+## 2.16.0 (2026-12-28)
+- Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.
+- "Less motion" in Settings: Pepper and the screens hold still, also in the opening of a pack. Until now only the phone's own setting did that. It goes along with the account.
+- A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
+- The name above a 10 by 10 board or bigger is no longer cut off on a phone.
+- "How it counts": the headings have their distance to the edge back.
+- Last week's result opens from the Friends poster also while a friend is awake.
+
+## 2.15.0 (2026-12-28)
+- A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
+- It says in words how far the next player is ahead and how long the week goes on. Friends have a bar to compare, and those with nothing yet are on the list, too.
+- Today shows what was added to a time, and which friends haven't played yet.
+- No long scrolling: a page has as many rows as fit, with the best players and those around you first. Arrows lead to the rest.
+- "How it counts" is a page of its own, with what each board pays.
+- After a board, the poster shows your perfect boards this week and who is next.
+- How last week ended among friends, once a week from the Friends poster and any time from the list.
+- "Who sees what" and the privacy page say that everybody sees the number of perfect boards on the leaderboard.
+- Before the release, run the last part of schema.sql ("Perfect boards decide") on the live database.
 
 ## 2.14.0 (2026-12-28)
 - A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
