@@ -6,7 +6,7 @@ import * as ui from './ui.js';
 import { postcard } from './postcard.js';
 import { fail, met, press, wears, who } from './profile.js';
 import { join, num, typed, frame, wait, oops } from './signin.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some } = ui;
+const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf, onShow } = ui;
 
 const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
 
@@ -19,19 +19,23 @@ export { who };
 
 /* ---------- who asks ---------- */
 let working = false; E.on('people', () => { if (here('asks') && !working) go('asks'); });
+let from = 0, rowsOn = 0; onShow(id => { if (id === 'table' || id === 'home') from = 0; }); const SHY = () => Math.max(64, ui.large(19) * 2.3 + 16), fitting = () => { const H = ui.area(SHY())[1]; return Math.max(2, Math.floor(H / Math.max(74, ui.large(62)))); };
 VIEW.asks = () => {
   if (!signedIn()) { setTimeout(() => join(() => go('asks'), () => go('table'))); return null; } const j = people.known(), n = j?.asks.length || 0, off = people.hiddenNames();
   const act = (b, fn, t) => press(b, async () => { working = true; try { await fn(); } finally { working = false; } if (here('asks')) go('asks'); toast(t); });
-  return { ink: 'paper', cls: 'sign', title: !j ? 'One moment…' : n ? `${num(n)} asking` : 'All answered', note: 'Nobody becomes a friend until you say yes.', back: () => go('table'),
-    body: `<div class="list plain">${n ? j.asks.map((name, i) => `<div class="ask" style="--c:${INK(['marigold', 'cobalt', 'pink', 'leaf'][i % 4])}">${pep(wears({ wear: j.wears.get(name) })).replaceAll('<img ', i > 2 ? '<img loading="lazy" decoding="async" ' : '<img ')}<p><b>${esc(name)}</b> wants to be friends</p><div><button data-y="${esc(name)}" aria-label="Yes to ${esc(name)}">Yes</button><button data-x="${esc(name)}" aria-label="No thanks, ${esc(name)}">No thanks</button></div></div>`).join('') : `<div class="ask" style="--c:${INK('leaf')}">${pep()}<p>${j ? 'No one is waiting' : 'Fetching the list…'}</p></div>`}
-      <button class="line" role="switch" aria-checked="${!!j?.shy}" data-shy ${j ? '' : 'aria-disabled="true"'}><span>Only people with my link can ask</span><span class="sw"></span></button>${(j?.sent || []).map(name => `<div class="line"><span>${esc(name)}</span><small>Waiting for an answer</small></div>`).join('')}${off.length ? `<button class="line" data-off><span>Hidden players</span><small>${num(off.length)}</small></button>` : ''}</div>`,
-    acts: [['Add a friend', invite, 'go']],
+  const all = [...(j?.asks || []).map((name, i) => `<div class="rq${/\S{11}/.test(name) ? ' wide' : ''}" style="--c:${INK(['marigold', 'cobalt', 'pink', 'leaf', 'tomato', 'sky', 'violet'][i % 7])}"><img src="${headOf(wears({ wear: j.wears.get(name) }))}" alt=""><b>${esc(name)}</b><button data-y="${esc(name)}" aria-label="Yes to ${esc(name)}">Yes</button><button data-x="${esc(name)}" aria-label="No thanks, ${esc(name)}">No</button></div>`), ...(j?.sent || []).map(name => `<div class="rq off" style="--c:var(--paper)"><b>${esc(name)}</b><small>You asked. Waiting for an answer</small></div>`), ...(off.length ? [`<button class="rq off" style="--c:var(--paper)" data-off><b>Hidden players</b><small>${num(off.length)}</small></button>`] : [])];
+  const per = rowsOn = fitting(), pages = Math.max(1, Math.ceil(all.length / per)), page = Math.min(pages - 1, from / per | 0), to = p => { from = p * per; go('asks'); };
+  return { ink: 'leaf', cls: 'sign snug', title: !j ? 'One moment…' : n ? `${num(n)} asking` : 'All answered', note: `${n ? 'Say yes, and you’re friends.' : 'Nobody is waiting for you.'}${ui.pageOf(page, pages)}`, back: () => go('table'),
+    body: `<div class="page"><div class="pg rqs" style="--c:var(--leaf);--r:${per}">${n ? '' : `<div class="hero"><span class="fit"><span>${j ? 'All done' : 'Hm…'}</span></span>${pep()}</div>`}${all.slice(page * per, (page + 1) * per).join('')}</div>
+      <button class="line" role="switch" aria-checked="${!!j?.shy}" data-shy ${j ? '' : 'aria-disabled="true"'}><span>Only people with my link can ask</span><span class="sw"></span></button></div>`,
+    acts: ui.arrows(page, pages, to, ['Add a friend', invite, 'go']),
     wire: s => {
-      each(s, '[data-y]', e => act(e, () => people.answer(e.dataset.y, true), `${e.dataset.y} is your friend now.`)); each(s, '[data-x]', e => act(e, () => people.answer(e.dataset.x, false), 'Done. They won’t be told.')); each(s, '[data-off]', () => go('hidden'));
+      each(s, '[data-y]', e => act(e, () => people.answer(e.dataset.y, true), `${e.dataset.y} is your friend now.`)); each(s, '[data-x]', e => act(e, () => people.answer(e.dataset.x, false), 'Done. They won’t be told.')); each(s, '[data-off]', () => go('hidden')); ui.leaf(s, page, pages, to);
       each(s, '[data-shy]', e => press(e, async () => { const v = e.getAttribute('aria-checked') !== 'true'; e.setAttribute('aria-checked', v); working = true; try { await people.setShy(v); } catch (x) { e.setAttribute('aria-checked', !v); throw x; } finally { working = false; } }));
-      if (!j || Date.now() - pulled > 15000) { pulled = Date.now(); people.pals().then(() => { if (!j && here('asks')) go('asks'); }, e => { if (!j && here('asks')) { s.querySelector('.ask p').textContent = people.why(e); s.querySelector('.slab b').textContent = 'Not here yet'; } }); }
+      if (!j || Date.now() - pulled > 15000) { pulled = Date.now(); people.pals().then(() => { if (!j && here('asks')) go('asks'); }, e => { if (!j && here('asks')) { s.querySelector('.slab i').textContent = people.why(e); s.querySelector('.slab b').textContent = 'Not here yet'; } }); }
     } };
 };
+ui.onResize(() => { if (here('asks') && $('#sheet').hidden && fitting() !== rowsOn) go('asks'); });
 let pulled = 0;
 
 /* ---------- adding a friend ---------- */

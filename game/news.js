@@ -14,8 +14,12 @@ export const word = n => WORDS[n] || String(n);
 /* Newest first. For a new version, add an entry on top. go: what a tap opens. when: only shown while this is true. tour: in the letter it starts the tour. In a getter, a text can say what is so right now.
    tease: a screen that shows itself once, to players who have read the last letter. In that letter it is one more line.
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
-const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
+const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.21.0', items: [
+    { name: 'No more long scrolling', text: 'Tabs on top, pages below. Tap an arrow or swipe, and everything fits your screen.', go: () => go('settings', undefined, 0) },
+    { name: 'A shelf for my packs', text: 'My cards has every pack on one screen. Open one to see what you have, or what’s missing.', go: () => go('album', -3) },
+  ] },
   { v: '2.20.0', items: [
     { name: 'Hardcore', text: 'No hints, no help, and one wrong guess ends it. Every board is a bit harder.', go: () => go('hardcore') },
     { when: () => people.on() && !people.young(), name: 'A list for the brave', text: 'The most boards on one life this week, among friends and everyone.', go: () => go('table', 'hard') },
@@ -24,7 +28,7 @@ export const NEWS = [
   { v: '2.17.0', items: [{ when: () => people.api && !people.young() && people.duels, name: 'Asleep? Race anyway', text: 'You go first. Your friend gets the same board when they’re back.', go: () => go('rivals') }] },
   { v: '2.16.0', items: [
     { name: 'Boards up to 12 by 12', text: 'Endless has bigger boards now, as hard as you like.', go: () => go('endless') },
-    { name: 'Less motion', text: 'Rather have me sit still? There’s a switch under Settings.', go: () => go('settings') },
+    { name: 'Less motion', text: 'Rather have me sit still? There’s a switch under Settings.', go: () => go('settings', undefined, 0) },
   ] },
   { v: '2.15.0', items: [
     { when: () => people.api, name: 'A clearer leaderboard', text: 'Most perfect boards wins. Points break a tie, and it says who’s next.', go: () => table(!people.on()) },
@@ -42,8 +46,8 @@ export const NEWS = [
   { v: '2.11.0', items: [{ when: () => people.on(), name: 'Your things are safe', text: 'Cards and outfits are on your account the moment you see them. Your board style comes along to a new phone, too.', go: () => go('album') }] },
   { v: '2.10.0', items: [
     { name: 'Mend a streak', text: 'Missed a day? Find me in the calendar and your days in a row live on. Once a week.', go: () => go('month') },
-    { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings') },
-    { when: () => people.api && !people.young(), name: 'Tell me what’s wrong', text: 'Something broken? Settings has a button for it now.', go: () => go('settings') },
+    { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings', undefined, 0) },
+    { when: () => people.api && !people.young(), name: 'Tell me what’s wrong', text: 'Something broken? Settings has a button for it now.', go: () => go('settings', undefined, 2) },
   ] },
   { v: '2.9.0', items: [
     { name: 'New levels from 201 on', text: 'They come in waves: two hard ones in every ten, and a rest after each.', go: () => go('levels') },
@@ -56,7 +60,7 @@ export const NEWS = [
   { v: '2.7.0', tease: 'duel', items: [{ when: () => people.api && !people.young() && people.duels, name: '1v1 is here', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('rivals') }] },
   { v: '2.6.0', items: [
     { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays extra treats.', go: () => go('levels') },
-    { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings') },
+    { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings', undefined, 0) },
     { name: 'One slip hurts less', text: 'The first wrong guess takes a fifth of a level’s points, not half.', go: () => table(true) }] },
   { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },
   { v: '2.1.0', items: [{ name: 'My quilt is back', text: 'The colorful board, as it always was. Candy is a louder one. Pick yours under Board style.', go: boards }] },
@@ -91,9 +95,12 @@ export const newcomer = () => !E.S.seen && !played();
 export const unread = () => newcomer() ? [] : since(E.S.seen);
 export const read = () => { if (E.S.seen !== E.VERSION) { E.S.seen = E.VERSION; E.saveNow(); } E.emit('news'); };
 
-VIEW.news = () => {
-  const fresh = new Set(unread().flatMap(items)), all = NEWS.flatMap(items);
-  return { ink: 'cobalt', cls: 'sign news', title: 'What’s new', note: 'Read it any time you like.', back: () => home(),
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('cobalt')}"><span class="fit"><span>News</span></span>${topper('mail', 92, -34, 64)}</div>${all.map(i => `<button class="line two2"><span>${i.name}<small>${i.text}</small></span>${fresh.has(i) ? '<em>New</em>' : ''}</button>`).join('')}</div>`,
-    wire: s => { each(s, '.line', (e, i) => all[i].go()); read(); } };
+/** One update on a page, the newest first. The one that was open stays open until home. */
+let at = 0, fresh = new Set(); ui.onShow(id => { if (id === 'home') { at = 0; fresh = new Set(); } });
+VIEW.news = (back = () => home()) => {
+  unread().flatMap(items).forEach(i => fresh.add(i)); const all = NEWS.filter(n => items(n).length); at = Math.min(at, all.length - 1); const n = all[at], l = items(n), to = i => { at = i; go('news', back); };
+  return { ink: 'cobalt', cls: 'sign news snug', title: `New in ${n.v.replace(/\.0$/, '')}`, note: `${at ? 'Update' : 'The newest update.'} ${at + 1} of ${all.length}.`, back,
+    body: `<div class="page pg" style="--c:${INK('cobalt')}"><div class="hero pose"><span class="fit"><span>News</span></span>${topper('mail', 112, -30, 58)}</div>${l.map(i => `<button class="line two2"><span>${i.name}<small>${i.text}</small></span>${fresh.has(i) ? '<em>New</em>' : ''}</button>`).join('')}</div>`,
+    acts: [['Newer', () => at && ui.turnTo(() => to(at - 1), -1), at ? '' : 'off'], ['Older', () => at < all.length - 1 && ui.turnTo(() => to(at + 1), 1), at < all.length - 1 ? 'go' : 'go off']],
+    wire: s => { each(s, '.line', (e, i) => l[i].go()); ui.leaf(s, at, all.length, to); read(); } };
 };

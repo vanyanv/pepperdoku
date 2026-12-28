@@ -231,19 +231,15 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 
 /* Levels */
 .nojs{z-index:9;padding:28px 22px;overflow:auto;--ink:var(--marigold)}.nojs h1{margin:0;font-size:44px;font-weight:900;font-stretch:80%}.nojs p{max-width:34em;font-size:19px;line-height:1.4}
-.nums{display:grid;align-content:start;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:dense;gap:4px;background:var(--k);border-bottom:4px solid var(--k)}
-.nums button{position:relative;height:max(56px,min(19cqw,84px));background:var(--c);font-weight:900;font-size:30px;text-align:center;font-stretch:86%;line-height:1;overflow:hidden}
-.nums button{contain:layout paint}/* not content-visibility: below the edge they counted as out of sight, so all of them were laid out while the screen slid in */.nums .l{font-size:25px;font-stretch:68%}.nums .xl{font-size:23px;font-stretch:56%}
-.nums .done span{display:block;margin-top:-14px}.nums .done:not(:has(i)) span{margin:0}
-.nums i{position:absolute;left:50%;bottom:7px;width:16px;height:14px;margin-left:-8px;background:var(--heart) 0/16px 14px}.nums .h2{width:32px;margin-left:-16px}.nums .h3{width:48px;margin-left:-24px}
-.nums i.gap{position:static;grid-column:1/-1;width:auto;margin:0;background:none}.nums .far{background:var(--k);color:#a29c9d}
-.nums em{position:absolute;left:0;right:0;bottom:4px;font-style:normal;font-size:15px;font-weight:850;font-stretch:72%}.nums .far:has(em) span{display:block;margin-top:-14px}.nums .cur em{z-index:1;left:10px;right:auto;bottom:auto;top:58px;padding:3px 7px;background:var(--k);color:var(--paper)}
-.nums .cur{grid-column:span 2;grid-row:span 2;height:auto;min-height:calc(2*max(56px,min(19cqw,84px)) + 4px);background:var(--paper);font-size:44px;text-align:left}
-.nums .cur span{position:absolute;left:10px;top:10px}.nums .cur.l{font-size:38px}.nums .cur.xl{font-size:32px}
-.nums .cur img{position:absolute;width:112%;left:4%;bottom:-24%;max-width:none}
+/* Levels: a title and a page full of squares */
+.lv-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;height:calc(var(--st) + 48px + 12px*var(--tx));padding:var(--st) 16px 0;background:var(--c);border-bottom:4px solid var(--k);white-space:nowrap}.lv-top b{font-size:min(calc(29px*var(--tx)),8.4cqw);font-weight:900;font-stretch:86%}.lv-top small{font-size:min(calc(17px*var(--tx)),max(15px,5cqw));font-weight:850;font-stretch:78%}
+.nums{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,1fr));gap:4px;background:var(--k)}
+.nums button{position:relative;background:var(--c);font-weight:900;font-size:26px;text-align:center;font-stretch:86%;line-height:1;overflow:hidden;contain:strict;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.nums .l{font-size:23px;font-stretch:74%}.nums .xl{font-size:22px;font-stretch:58%}
+.nums i{width:15px;height:13px;background:var(--heart) 0/15px 13px;flex:none}.nums .h2{width:30px}.nums .h3{width:45px}
+.nums .far{background:var(--k);color:#a29c9d}.nums em{font-style:normal;font-size:15px;line-height:.9;font-weight:850;font-stretch:72%}
+.nums .cur{background:var(--paper);justify-content:flex-start;padding-top:5px}.nums .cur span{position:relative;z-index:1}.nums .cur img{position:absolute;width:52px;left:calc(50% - 26px);top:max(18px,calc(100% - 42px));max-width:none}
 .nums button:is(:active,.down),.nums .here{background:var(--paper);color:var(--k)}
-@container (min-width:580px){.nums{grid-template-columns:repeat(8,minmax(0,1fr))}}
-#levels .set{height:max(calc(var(--st) + 92px),30cqw)}#levels .set .fit{right:12px;top:calc(var(--st) + 8px);bottom:42px;height:auto}
+@container (max-width:560px) and (min-aspect-ratio:1/1){.nums .l{font-size:19px;font-stretch:62%}.nums .xl{font-size:17px;font-stretch:52%}.nums i{width:13px;height:11px;background-size:13px 11px}.nums .h2{width:26px}.nums .h3{width:39px}}
 .ask1 input{width:100%;height:84px;border:0;border-radius:0;background:var(--paper);color:var(--k);font:900 52px Anybody,sans-serif;font-stretch:92%;padding:0 16px;user-select:text;-webkit-user-select:text;appearance:none}
 .tell textarea{display:block;width:100%;border:0;border-top:4px solid var(--k);border-radius:0;background:var(--paper);color:var(--k);font:700 calc(18px*var(--tx))/1.3 Anybody,system-ui,sans-serif;padding:14px 16px;resize:none;user-select:text;-webkit-user-select:text;appearance:none}#panel .tell+p{padding-top:12px}.tell textarea::placeholder{color:#6d6769;opacity:1}
 .ask1 input::placeholder{color:#767173;opacity:1}
@@ -275,15 +271,14 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 /* Endless, pictures, the More menu */
 .cap{font-size:calc(19px*var(--tx));font-weight:850;font-stretch:88%;padding:16px 16px 8px;border-bottom:var(--line) solid var(--k)}
 .seg button small{display:block;font-size:15px;font-weight:750;font-stretch:76%;line-height:1.1}
+/* She makes room for the choices, so they fit without scrolling */
+#endless .list{display:flex;flex-direction:column}#endless .list>*{flex:none}#endless .list>.acchead{flex:0 1 auto;min-height:0}@media (max-height:700px){#endless .cap{padding:9px 16px 6px}#endless .line{min-height:50px}}@media (max-height:600px) and (max-width:479px),(max-height:380px){#endless .list>.acchead{display:none}#endless .cap:first-of-type{padding-top:calc(var(--st) + 12px)}}
 #endless .seg button{min-height:64px}#endless .seg button:has(small){font-size:30px;line-height:1}
 @container (max-width:479px){#endless .seg:has(small){flex-wrap:wrap}#endless .seg button:has(small){flex:1 0 25%;border-left:0;box-shadow:calc(-1*var(--line)) 0 0 var(--k)}#endless .seg button:has(small):nth-child(n+5){border-top:var(--line) solid var(--k)}}
-.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px;background:var(--k);border-bottom:4px solid var(--k)}
-.pics>*{position:relative;display:flex;flex-direction:column;background:var(--marigold);overflow:hidden;padding:8px 8px 0}
-.pics img{width:100%;aspect-ratio:1;object-fit:cover;border:3px solid var(--k);background:var(--k)}
-.pics span{font-weight:850;font-size:min(calc(16px*var(--tx)),24px);font-stretch:80%;line-height:1.1;padding:8px 2px 12px;overflow-wrap:break-word}.huge .pics span{font-stretch:62%}
-.pics div{background:#2a2628;color:#cfc9ca}.pics b{width:100%;aspect-ratio:1;display:grid;place-items:center;font-size:34px;font-weight:900;font-stretch:76%;border:3px dashed #6b6667}
-.pics button:is(:active,.down){background:var(--paper)}
-.pic1{padding:0 16px 14px}.pic1 img{width:100%;max-height:56cqh;object-fit:contain}#pictures .set{height:max(calc(var(--st) + 80px),30cqw)}#pictures .set .fit{right:12px;top:calc(var(--st) + 8px);bottom:16px;height:auto}
+.pics{position:absolute;inset:0 0 var(--slab);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px;background:var(--k)}
+.pics>*{overflow:hidden;contain:strict}.pics img{width:100%;height:100%;object-fit:cover}.pics button:is(:active,.down){outline:6px solid var(--paper);outline-offset:-6px}
+.pics div{background:#2a2628;color:#cfc9ca;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.pics b{font-size:min(23px,5.6cqw);line-height:1;font-weight:900;font-stretch:70%}.pics span{font-size:15px;line-height:1;font-weight:800;font-stretch:74%}
+.pic1{padding:0 16px 14px}.pic1 img{width:100%;max-height:56cqh;object-fit:contain}
 #panel:has(.menu){padding-top:0}.menu .row:first-child{border-top:0}.menu .row,.menu+.row{min-height:58px;font-size:30px}
 
 /* On a computer: the window around the game has the color of the screen (around() in ui.js), and a sheet dims all of it */
@@ -300,13 +295,13 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .scr:not(:has(>.corner))>.slab{padding-right:calc(16px + var(--sr))}.scr:not(:has(>.corner))>.slab>i{margin-right:0}
 .corner{bottom:auto;top:0;right:var(--sr);width:64px;height:64px}
 .scr>.acts{left:auto;width:calc(var(--side) + 1px);height:auto;flex-direction:column;border-top:0;padding-right:var(--sr)}
-.acts button,.acts .go{flex:none;height:calc(var(--act) + 2px);border-top:2px solid #6b6667}.acts button+button{border-left:0}
+.acts button,.acts .go{flex:none;height:calc(var(--act) + 2px);border-top:2px solid #6b6667}.acts button+button{border-left:0}.acts:has(.ar){flex-flow:row wrap}.acts:has(.ar) button{width:100%}.acts:has(.ar) .ar{order:1;flex:0 0 50%;width:50%;max-width:none}.acts .ar~.ar{border-left:2px solid #6b6667}
 .fit.rword{height:calc(18cqh - 12px)}
 .set{height:24cqw}
 #toast{padding-top:12px}
 /* the notch is at the side now: pictures run on under it, words and what you tap don't */
 #app .in .fit{left:calc(10px + var(--sl))}
-.in .list{padding-left:var(--sl)}.in .list :is(.acchead,section,.set,.ask){margin-left:calc(-1*var(--sl))}.in .list section{padding-left:var(--sl)}.in .list button.acchead{width:calc(100% + var(--sl))}.in .set small{left:calc(14px + var(--sl))}
+.in .list{padding-left:var(--sl)}.in .list :is(.acchead,section,.set){margin-left:calc(-1*var(--sl))}.in .list section{padding-left:var(--sl)}.in .list button.acchead{width:calc(100% + var(--sl))}.in .set small{left:calc(14px + var(--sl))}
 .month .in>.cal{padding:0 0 var(--eb) var(--sl)}
 #panel{left:auto;width:min(100%,460px);max-height:100%;padding-top:14px;padding-right:var(--sr)}
 #home{--nav:58px}
@@ -318,7 +313,6 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .poster{height:100%}
 #home .poster.duos .in{bottom:var(--duo)}.poster.duos .in{--slab:0px;--free:100cqh}.twin{right:var(--side);bottom:0;--duo:52px}.bands{inset:0 var(--side) 0 0}.bd{padding-left:calc(14px + var(--sl))}.bd{gap:min(7px,1.4cqh)}.bd b{font-size:min(9cqw,11.5cqh)}.bd small{font-size:min(calc(17px*var(--tx)),max(15px,6cqh))}.bd img{--h:min(34cqw,52cqh)}.poster.duos{--duo:52px}.heads{left:calc(10px + var(--sl));}.heads i:nth-child(n+4){display:none}
 .month{--ch:max(41px,calc((100cqh - 90px - var(--eb))/var(--rows,6) - 3px))}.in .fit.none,.month .in>.fit{display:none}.month .cal{top:0;max-height:none;align-content:safe end}
-.nums .cur span{top:6px}
 }
 @media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){#index span,.large #index span{font-stretch:50%;font-size:15px}#home .slab{padding-top:calc(var(--st) + 58px)}.slab b{font-size:38px}.slab i{font-size:min(calc(16px*var(--tx)),25px);line-height:1.18}.corner{height:54px}#panel{width:min(100%,400px)}}
 @media (prefers-contrast:more){.slab i{font-weight:800}.acts,.acts button+button{border-color:#fff}}
