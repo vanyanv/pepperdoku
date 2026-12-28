@@ -173,7 +173,7 @@ try {
 
   /* ---------- no connection, or a very slow one, at every step ---------- */
   const steps = [
-    ['code', 'sending the code', () => people.sendCode('slow@example.com')], ['enter', 'the code', () => people.enterCode('123456')], ['name', 'the nickname', () => people.setName('Slowpoke')], ['span=best', 'this week', () => people.standings('best')], ['span=day', 'today', () => people.standings('day')], ['span=all&of', 'friends only', () => people.standings('all', true)],
+    ['code', 'sending the code', () => people.sendCode('slow@example.com')], ['enter', 'the code', () => people.enterCode('123456')], ['name', 'the nickname', () => people.setName('Slowpoke')], ['span=best', 'this week', () => people.standings('best')], ['span=day', 'today', () => people.standings('day')], ['span=all.*&of', 'friends only', () => people.standings('all', true)],
     ['book', 'a player’s page', () => people.book('Leo')], ['friends"', 'the friends', () => people.pals()], ['ask', 'asking', () => people.ask('Leo')], ['shy', 'only by link', () => people.setShy(true)], ['answer', 'answering', () => people.answer('Zed', true)], ['unfriend', 'dropping', () => people.drop('Zed')], ['invite', 'a new link', () => people.newLink()], ['inviter', 'whose link', () => { location.hash = '#friend=' + globalThis.friend; return people.invited(); }], ['befriend', 'the link’s question', () => { location.hash = '#friend=' + globalThis.friend; return people.accept(); }],
     ['report', 'a report', () => people.report('Leo', 'other')], ['review', 'the review page', () => people.review()], ['chest|sync|out', 'signing out', () => people.signOut()],
   ], s = await device(); await s.run(code => { globalThis.friend = code; }, new URL(fresh).hash.slice(8)); await old18(s);
