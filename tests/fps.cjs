@@ -3,7 +3,7 @@
 //   ONLY=home,board,packs,cards,outfits,people,levels,rest   some parts      PAGE=album    pages whose name has that in it      VIEW=phone,desk
 //   RUNS=4   how often a page may try: other programs only ever make it slower, so the first run within the budget counts      WHY=1   what the longest jobs did
 //   HZ=120   counts the places of a screen with 120 pictures a second (8.3 ms)
-//   GAME=folder   another copy of the game      LOCK=folder   for several of these at once: they measure one after the other
+//   NIGHT=1   in night mode      GAME=folder   another copy of the game      LOCK=folder   for several of these at once: they measure one after the other
 // About eight minutes for everything, on a computer that does nothing else. One part takes a minute.
 //
 // How it counts: a second has sixty places of 16.7 ms. A picture is lost when the page's own thread was busy in all of its place (less than 0.7 ms free). Chrome writes a task down twice,
@@ -68,19 +68,21 @@ async function scroll(p, d, touch, [x, top, bottom]) {
   const send = (type, y) => d.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x, y }] }); for (let k = 0; k < 5; k++) { const [a, z] = k < 3 ? [bottom, top] : [top, bottom]; await send('touchStart', a); for (let i = 1; i <= 16; i++) { await send('touchMove', a + (z - a) * i / 16); await nap(10); } await send('touchEnd'); } await nap(400);
 }
 
-module.exports = { measure, lock, unlock, server, nap, VIEWS, BUDGET, SAVE, RUNS, HZ }; // for moves-fps.cjs
-if (require.main === module) (async () => {
-  await new Promise(r => server.listen(0, '127.0.0.1', r)); const b = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'], ...(process.env.CHROME && { executablePath: process.env.CHROME }) }), rows = [], seen = new Set, bad = [];
-  for (const view of (process.env.VIEW || 'phone,desk').split(',')) {
-    const V = VIEWS[view], [width, height] = V.size, c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: V.dots, isMobile: V.touch, hasTouch: V.touch }), p = await c.newPage(), d = await c.newCDPSession(p), errs = new Set; p.on('pageerror', e => errs.add(e.message));
-    await c.addInitScript(s => { if (top === window && !localStorage.pepperdoku1) localStorage.pepperdoku1 = s; }, JSON.stringify(SAVE)); // not in the frame of a pack: the page would take it for another tab
-    await p.goto(`http://localhost:${server.address().port}/`); await nap(1000);
-    await p.evaluate(async () => { // every module is here and every card is found
+/** Everything loaded, every card found, and ui, E, LIST, LV and nap in reach of the lines in PARTS. */
+const full = p => p.evaluate(async () => { // every module is here and every card is found
       const [ui, { E }, { LIST }, K, lv] = await Promise.all([import('/ui.js'), import('/engine.js'), import('/data.js'), import('/packs.js'), fetch('/levels.json').then(r => r.json())]); for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour', 'play']) await ui.lazy(m); await E.ready();
       const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = ''; const step = s => { const r = K.step(own, C, s); if (r) log += s; return r; };
       for (let i = 0; i < 900; i++) step('abcdefg'[i % 7]); for (let i = 0; i < 4000 && LIST.some(t => !own.own[t.id]); i++) { for (const t of LIST) if (!own.own[t.id]) step(K.makingStep(LIST, t)) || step(K.starStep(LIST, t)); step('e'); }
       Object.assign(E.S.jar, { on: true, was: 9999999, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 12, log }); E.saveNow(); Object.assign(window, { ui, E, LIST, LV: lv.journey.slice(0, 1).map(l => String(l.s)), nap: ms => new Promise(r => setTimeout(r, ms)) });
-    }); await nap(3000);
+    });
+module.exports = { PARTS, full, measure, lock, unlock, server, nap, VIEWS, BUDGET, SAVE, RUNS, HZ }; // for moves-fps.cjs and night.cjs
+if (require.main === module) (async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); const b = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'], ...(process.env.CHROME && { executablePath: process.env.CHROME }) }), rows = [], seen = new Set, bad = [];
+  for (const view of (process.env.VIEW || 'phone,desk').split(',')) {
+    const V = VIEWS[view], [width, height] = V.size, c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: V.dots, isMobile: V.touch, hasTouch: V.touch, colorScheme: process.env.NIGHT ? 'dark' : 'light' }), p = await c.newPage(), d = await c.newCDPSession(p), errs = new Set; p.on('pageerror', e => errs.add(e.message));
+    await c.addInitScript(s => { if (top === window && !localStorage.pepperdoku1) localStorage.pepperdoku1 = s; }, JSON.stringify(SAVE)); // not in the frame of a pack: the page would take it for another tab
+    await p.goto(`http://localhost:${server.address().port}/`); await nap(1000);
+    await full(p); await nap(3000);
     const home = async () => { await p.evaluate(async () => { ui.closeSheet(); if (ui.cur.id === 'open') { ui.goBack(); await nap(600); } /* a pack that is left another way stays half open */ if (E.G) E.quit(); ui.home(0); }); await nap(1000); };
     const judge = async (name, before, fn) => {
       const [least, most] = OWN[`${view} ${name}`] || BUDGET[view], all = []; let best; for (let i = 0; i < RUNS; i++) { await lock(); try { await before(); await d.send('Emulation.setCPUThrottlingRate', { rate: V.slow }); await nap(150); const r = await measure(b, p, fn, GL.test(name)); all.push(`${r.fps}/${Math.round(r.longest)}`); if (!best || r.fps - r.longest / 10 > best.fps - best.longest / 10) best = r; } finally { await d.send('Emulation.setCPUThrottlingRate', { rate: 1 }); unlock(); } if (best.fps >= least && best.longest <= most) break; }

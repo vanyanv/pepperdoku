@@ -6,6 +6,7 @@ import { native } from './native.js';
 import { center } from './center.js';
 import { LOOKS } from './sight.js';
 import { naps, pet } from './home.js';
+import { setNight } from './night.js';
 import * as install from './install.js';
 import * as ui from './ui.js';
 const { $, VIEW, INK, go, home, sheet, closeSheet, row, each, some, seven, pep, cat, topper, toast, feel, esc, headOf } = ui;
@@ -35,7 +36,7 @@ const legal = (path, t) => !document.querySelector('meta[name="pd-pages"]') ? ''
 VIEW.settings = (back = () => home()) => {
   const set = E.S.set, style = () => LOOKS.find(l => l[0] === set.look)?.[1] || LOOKS[0][1], on = people.on(), hid = people.hiddenNames().length;
   return { ink: 'paper', title: 'Settings', note: 'Free to play. No ads.', back,
-    body: `<div class="list plain">${top('My way', pep(), 'leaf')}${line('style', 'Board style', style())}${SWITCH.map(([k, t, d]) => flip(k, t, set[k], d)).join('')}
+    body: `<div class="list plain">${top('My way', pep(), 'leaf')}<div class="line two2"><span id="nightT">Night mode</span></div><div class="seg" role="radiogroup" aria-labelledby="nightT">${[['off', 'Off'], ['on', 'On'], ['phone', matchMedia('(pointer:coarse)').matches ? 'Like my phone' : 'Like my computer']].map(([v, t]) => `<button role="radio" data-night="${v}" aria-checked="${set.night === v}">${t}</button>`).join('')}</div>${line('style', 'Board style', style())}${SWITCH.map(([k, t, d]) => flip(k, t, set[k], d)).join('')}
       <div class="line two2"><span id="aroundT">Cross off for me<small data-about role="status">${ABOUT[around()]}</small></span></div><div class="seg" role="radiogroup" aria-labelledby="aroundT">${AROUND.map(([v, t]) => `<button role="radio" data-around="${v}" aria-checked="${around() === v}">${t}</button>`).join('')}</div>
       ${native.app ? flip('nap', 'Daily nap reminder', set.nap, 'Once a day, unless you’ve found her already') + `<div class="seg" data-at role="radiogroup" aria-label="When to remind you" ${set.nap ? '' : 'hidden'}>${NAPS.map(([v, t]) => `<button role="radio" data-v="${v}" aria-checked="${set.napAt === v}">${t}</button>`).join('')}</div>` : ''}
       ${line('how', 'How to play')}${native.app ? line('center', center.live ? 'Open Game Center' : 'Sign in to Game Center') : ''}${line('news', 'What’s new')}
@@ -51,6 +52,7 @@ VIEW.settings = (back = () => home()) => {
         },
       };
       each(s, '[data-k]', b => { const k = b.dataset.k; feel('selection', 1); if (DO[k]) return DO[k](b); set[k] = !set[k]; if (k === 'music') set.offered = true; b.setAttribute('aria-checked', set[k]); E.save(); apply(k); });
+      each(s, '[data-night]', b => { set.night = b.dataset.night; E.save(); feel('selection', 1); s.querySelectorAll('[data-night]').forEach(e => e.setAttribute('aria-checked', e === b)); setNight(set.night); });
       each(s, '[data-around]', b => { const v = b.dataset.around; set.near = v !== ''; set.fill = v === 'fill'; set.picked = true; E.save(); people.changed(); feel('selection', 1); s.querySelectorAll('[data-around]').forEach(e => e.setAttribute('aria-checked', e === b)); s.querySelector('[data-about]').textContent = ABOUT[v]; });
       each(s, '[data-v]', b => { set.napAt = +b.dataset.v; E.save(); feel('selection', 1); s.querySelectorAll('[data-v]').forEach(e => e.setAttribute('aria-checked', e === b)); remind(); });
       s.querySelectorAll('a.line').forEach(outside);

@@ -11,6 +11,7 @@ import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
 import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH } from './packs.js';
 import { alive, face, kindOf, look, opens, tight } from './album.js';
+import { night } from './night.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, VIEW, app, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast, topper } = ui;
 
@@ -180,7 +181,7 @@ addEventListener('message', e => {
   else if (m === 'opened') haul();
 });
 const far = {}; ui.onResize(() => { for (const k in far) delete far[k]; }); const px = k => far[k] ??= tall(k), tall = k => { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(${k})`; app.append(e); const h = e.offsetHeight; e.remove(); return h; };
-const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, buzz: E.S.set.buzz !== false }); ui.after(() => { if (ui.cur.id === 'open') frame?.focus(); }); };
+const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, night: night(), buzz: E.S.set.buzz !== false }); ui.after(() => { if (ui.cur.id === 'open') frame?.focus(); }); };
 const DEEP = { sky: '#35c3d8', violet: '#a06bff' }; // these two are deeper in there, see open.css
 let tearing = false; // the pack screen doesn't count again while it is being left
 let deck = null; // the last pack: { p, got, stars, back }

@@ -2,6 +2,14 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.16.0 (2026-12-28)
+- Night mode, on every screen. A phone or computer set to dark shows it by itself, from the first moment. Settings has "Off", "On" and "Like my phone", and Pause has a switch. Each device keeps its own choice.
+- The colors of every page go dark, and Pepper sits in front of a round moon in that color, so a black cat still shows at night.
+- All six board styles have night colors. For color-blind eyes, patches side by side are at least as far apart as by day (levels 1 to 200). On the quilt, the square of a found Pepper lights up like a window.
+- Pictures you share stay in day colors.
+- A lost heart stays in its row. Until now its outline jumped to the corner of the screen, black on black.
+- New test, `node tests/night.cjs`: both switches, and whether every word on every screen can be read. New screens need their colors in `game/night.css`; the rule is at its top.
+
 ## 2.14.0 (2026-12-28)
 - A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
 - A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.

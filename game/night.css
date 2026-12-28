@@ -1,0 +1,87 @@
+/* Night mode. One rule around everything: it asks the phone, and night.js puts the player's own pick in the place of that question.
+   Every ink field goes dark (--sh lies over it). The ink itself is only left as a round moon behind Pepper: her fur has next to no contrast with a dark
+   ground (1.2), and enough with the moon (3.6 and more). White pages turn into --page with --txt on them. --paper is what buttons are made of.
+   A new screen: a ground of ink takes background-image: var(--sh) and light words, a white one var(--page), and a small Pepper a moon of her own. */
+@media (prefers-color-scheme:dark){
+:root{color-scheme:dark;--k:#0d0b10;--paper:#e6ddd2;--tomato:#dc5a3b;--cobalt:#6083e6;--marigold:#d9a01f;--pink:#cf6f9a;--leaf:#2a9d5e;--violet:#9a79e0;--sky:#6d9ccc;--ash:#7d7682;--char:#1c181f;
+--page:#17131a;--rule:#3d3644;--txt:#e9e1d8;--soft:#aaa2ae;--dusk:rgba(16,12,20,.76);--sh:linear-gradient(var(--dusk),var(--dusk))}
+body{color:var(--txt);background-image:var(--sh)}
+
+/* Posters and single screens: the moon stands behind her head. --mx --my where it is, --mr how large */
+:is(.poster,.scr,.nothing,.side>div){background-image:radial-gradient(circle at var(--mx,50%) calc(100% - var(--slab) - var(--my,50cqw)),transparent var(--mr,49cqw),var(--dusk) calc(var(--mr,49cqw) + 1px))}
+#home,#play,#open,.scr:has(:is(.acchead,.top,.hero,.split,.poster)){background-image:none}
+.scr:has(.table){background-image:var(--sh)}
+#pager .poster,.hello .poster{--mr:min(49cqw,calc((100cqh - var(--slab))*.42));--my:min(50cqw,calc((100cqh - var(--slab))*.4))}
+#pager .p-daily{--mr:min(56cqw,calc((100cqh - var(--slab))*.44))}#pager .p-rush{--my:min(30cqw,calc((100cqh - var(--slab))*.3));--mx:62%;--mr:min(40cqw,calc((100cqh - var(--slab))*.4))}
+#pager .p-friends{--my:min(56cqw,calc((100cqh - var(--slab))*.44));--mr:min(60cqw,calc((100cqh - var(--slab))*.5))}#pager .p-cards{--my:min(70cqw,calc((100cqh - var(--slab))*.45))}#pager .p-outfits{--my:min(66cqw,calc((100cqh - var(--slab))*.48))}
+.top{background-color:var(--ink);background-image:radial-gradient(circle at 50% 74%,transparent min(46cqw,40cqh),var(--dusk) calc(min(46cqw,40cqh) + 1px))}
+.hero{background-image:radial-gradient(circle at 50% 66%,transparent min(44cqw,42cqh),var(--dusk) calc(min(44cqw,42cqh) + 1px))}
+.acchead{background-image:radial-gradient(circle at 50% 92%,transparent calc(27*var(--u)),var(--dusk) calc(27*var(--u) + 1px))}
+.split .half{background-image:radial-gradient(circle at 67% 24%,transparent min(34cqw,20cqh),var(--dusk) calc(min(34cqw,20cqh) + 1px))}
+.split .half.b{background-image:radial-gradient(circle at 33% 80%,transparent min(34cqw,20cqh),var(--dusk) calc(min(34cqw,20cqh) + 1px))}
+#sheet .out:has(>img){background-image:radial-gradient(circle at 50% min(24cqh,60cqw),transparent min(44cqw,30cqh),var(--dusk) calc(min(44cqw,30cqh) + 1px))}
+#play:not([hidden])~#sheet .out:not(:has(>img)),#sheet .duo .half{background-image:var(--sh)}
+
+#open{background-image:linear-gradient(rgba(16,12,20,.6),rgba(16,12,20,.6))}
+
+/* Fields of ink with words on them */
+:is(.table li,.table .how,.table .says,.ask,.pickfav,.pics>*,.three,.closet span,.nums button,.cal>button,.set,.pf-s,.pf-only,.pf-shut,.pf-quip){background-image:var(--sh)}
+#album section,#album:not(.gone) .list,#theirs .list{background-image:var(--sh)}
+.pick>button:not(.purse){background-image:linear-gradient(rgba(16,12,20,.6),rgba(16,12,20,.6))}
+:is(.gone .three,.gone .list,.nums .far,.nums .cur,.cal .y,.cal .t){background-image:none}
+#index button{--on:#1b151e;background-image:var(--sh);color:var(--c);border-color:var(--rule)}#index button+button{border-left-color:var(--k)}#index span{color:var(--txt)}
+#index button[aria-current=page]{--on:var(--c);background:var(--c);color:var(--k)}#index button[aria-current=page]::before{border-bottom-color:var(--c)}#index button[aria-current=page] span{color:var(--k)}
+#index button:is(:active,.down){background-image:none}
+.table .seg{background:var(--k)}
+
+/* A small Pepper in a list, on a moon of her own */
+.table li img,.rival .line img,.lane img,.pf-quip img{background:radial-gradient(circle at 50% 50%,var(--moon,var(--ink)) 46%,transparent 47%)}
+.rival .line img,.pf-quip img{--moon:var(--marigold)}.lane img{--moon:var(--c)}.lane.me img{--moon:var(--marigold)}.table li.me{--ink:var(--marigold)}
+.scr .ask{background-image:radial-gradient(circle at min(21cqw,90px) calc(100% - 80px),transparent 66px,var(--dusk) 67px)}
+.nums .cur{background:var(--marigold)}
+.nums .done i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath fill='%23e07a2c' d='M16 25L5 13V7l4-4h4l3 3 3-3h4l4 4v6z'/%3E%3C/svg%3E")}
+
+/* Pages that are white by day */
+:is(.plain,.form,.keep,.facts,.page,.rival .line,.rival .fold,.rival .bot,.case,.case.odd,.case.off,.earn,.pf-facts,.table .how,.ask1 input,.tell textarea,.size){background-color:var(--page);color:var(--txt)}
+.broad .long .page{border-color:var(--rule)}.broad .long,#panel .seg{background-color:var(--page);color:var(--txt)}
+.pf-s[style*="--paper"]{background-color:var(--page);background-image:none}
+:is(.form input,.form select){color:var(--txt)}:is(.form input,.ask1 input,.tell textarea)::placeholder{color:var(--soft)}
+.form .two select{background-image:linear-gradient(45deg,transparent 50%,var(--txt) 0),linear-gradient(-45deg,transparent 50%,var(--txt) 0)}
+.form option{background:var(--page);color:var(--txt)}
+:is(.line,.part-h~.part-h,.seg,.seg button+button,.cap,.facts,.facts dl div,.form,.keep,.keep div+div,.two label+label,.six i+i,.case,.part,.days,.table li,.ask,.earn,.acchead,.hero,.set,.size,.pics,.pf-s,.pf-facts,.pf-facts div+div,.pf-only,.pf-shut,.pf-quip,.pf-switch,.pf-line,.pf-vs div,.pf-list li){border-color:var(--rule)}
+.seg button:is([aria-pressed=true],[aria-checked=true]){background:var(--paper);color:var(--k)}
+:is(.line .sw,.pf-switch .sw,.case button,.seven i,.bowl,.earn u i,.pips i){border-color:currentColor}.case button{background:none}.case button.sure{color:var(--k)}.pips i.on{background:currentColor}
+.rival .up{background-color:#2b2219}.rival .line>.tag{background:var(--paper);color:var(--k)}.rival .off>.tag{background:none;color:var(--txt);border-color:var(--soft)}.rival .turn{border-color:var(--txt)}
+:is(.six .at,.seven i.on,.two2 em,.halves [aria-pressed=true],.halves [aria-selected=true],.nums .cur,.cal .y,.cal .t,.cal .y b,.kard,.table li.me){color:var(--k)}.gone .halves [aria-pressed=true]{color:var(--txt)}
+.table li.me{background:var(--paper) none}.bowl{background:none}.earn u .a{background:var(--soft)}
+.days i{background:#4a4350}.days [aria-pressed=true]{background:#2a2430}
+.cal>.f{background:#1b2030;color:#98a0bf}.pick :is(b,small){color:var(--txt)}
+:is(button.line,a.line,.pics button,.pf-more,.pf-none,.pf-switch,.nums button,.cal>button):is(:active,.down){background-image:none;color:var(--k)}.table li button:is(:active,.down){color:var(--txt)}
+:is(.pick>button,.pickfav):is(:active,.down){background-image:none}
+.heads i{border-color:var(--rule)}.pics div{background:var(--page)}.pics img{border-color:var(--rule)}
+
+/* A player's page */
+:is(.pf-more,.pf-turn button){background:var(--paper);color:var(--k)}.pf-turn [aria-disabled]{background:none;color:var(--soft);border-color:var(--rule)}
+:is(.pf-none,.pf-steps i,.pf-tiles .no,.pf-paws .n){border-color:var(--soft)}.pf-steps .is{color:var(--k)}
+.pf-tiles div:not(.no){background-image:var(--sh);border-color:var(--c)}
+:is(.pf-paws,.pf-key) i{background-color:var(--page);border-color:var(--rule)}:is(.pf-paws,.pf-key) .p{background:var(--marigold);color:var(--k)}:is(.pf-paws,.pf-key) .s{background:repeating-linear-gradient(45deg,var(--paper) 0 6px,var(--sky) 6px 12px);color:var(--k)}:is(.pf-paws,.pf-key) .x{background:rgba(233,225,216,.08)}
+.pf-paws .t{outline-color:var(--txt)}.pf-paws .t:not(.p,.f,.s){background:var(--txt);color:var(--k)}
+.pf-bar{background:none;border-color:var(--soft)}.pf-row>i i,.pf-ten i,.bed>i{border-color:var(--soft)}
+
+/* The board. In every style a wrong guess is a light square with a dark cross, and what Pepper points at is light too: dark is what all the others are */
+#play{background-color:#17131c}
+.talk *{-webkit-text-stroke:0}
+#watch::before{content:"";position:absolute;width:calc(var(--w)*.5);aspect-ratio:1;border-radius:50%;background:var(--ink);left:calc(var(--w)*.01);bottom:calc(var(--w)*-.06)}
+#lives svg{fill:#e07a2c;stroke:#e07a2c}#lives .gone{fill:none}
+#mode,#mode button+button,.lane,.duel #track{border-color:var(--rule)}#mode button[aria-pressed=true]{background:var(--paper);color:var(--k)}#mode em{border-radius:50%;background-color:var(--ink)}
+#found.hard::before{background:var(--paper);color:var(--k)}
+.lane{background-image:var(--sh)}.lane.me{background-color:var(--marigold)}.lane b{-webkit-text-stroke:0}.lane .on,.lane.me .on{background:var(--moon2,rgba(233,225,216,.16))}.lane.me .on{background:rgba(217,160,31,.55)}.lane i{border-color:rgba(233,225,216,.14)}
+#board,.sewn #board{background:var(--k);outline-color:var(--k)}
+.sewn .c.x:not(.no):not(.bad)::before{background:var(--k)}
+.c.c.no,.c.c.bad,#lens .c.no{background:var(--paper)}.c.c.no::after,.c.c.bad::after{background:var(--k)}
+.c.dim:not(.p):not(.x):not(.m):not(.no)::after{background:var(--k);opacity:.72}
+.c.dim.m{background:rgba(13,11,16,.72)}
+.c.c.tgt{background:var(--paper);outline:4px solid var(--marigold);outline-offset:-2px}.c.tgt.tgt.tgt.tgt:not(.gp)::after{background:var(--k)}
+.c.c.at{outline:5px solid var(--marigold)}
+.r>.c:focus-visible{outline-color:var(--paper);box-shadow:inset 0 0 0 7px var(--k)}
+}
