@@ -79,7 +79,7 @@ function stretch(t, W, size, gap, most, least) {
 }
 let extra = 0; /** Browsers on some computers round every letter up to whole pixels, so small text is wider than it should be there. How much, measured once. */
 function whole() { if (extra) return; const e = document.createElement('span'), t = 'Strawberries'; e.textContent = t; e.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:900;font-stretch:50%'; app.append(e); extra = Math.max(1, Math.min(1.25, e.getBoundingClientRect().width / 15 / widths(t)[0])); e.remove(); }
-const NAMES = '#stars .band>span:first-child,.ask b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
+const NAMES = '#stars .band>span:first-child,.rq b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
 /** Names in a narrow place: the longest word condenses until it fits, and only then gets smaller, down to 15 px. First all reads, then all writes. */
 export function names(s = cur, like) { // like: a name in a row of the table that is on the screen already, so that new rows needn't be laid out to be measured
   if (s.querySelector(NAMES)) whole();  const l = [...s.querySelectorAll(NAMES)]; if (!l.length) return; l.forEach(e => { if (e.style.fontSize || e.style.fontStretch) e.style.fontSize = e.style.fontStretch = ''; });

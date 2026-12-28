@@ -290,7 +290,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 #toast{padding-top:12px}
 /* the notch is at the side now: pictures run on under it, words and what you tap don't */
 #app .in .fit{left:calc(10px + var(--sl))}
-.in .list{padding-left:var(--sl)}.in .list :is(.acchead,section,.set,.ask){margin-left:calc(-1*var(--sl))}.in .list section{padding-left:var(--sl)}.in .list button.acchead{width:calc(100% + var(--sl))}.in .set small{left:calc(14px + var(--sl))}
+.in .list{padding-left:var(--sl)}.in .list :is(.acchead,section,.set){margin-left:calc(-1*var(--sl))}.in .list section{padding-left:var(--sl)}.in .list button.acchead{width:calc(100% + var(--sl))}.in .set small{left:calc(14px + var(--sl))}
 .month .in>.cal{padding:0 0 var(--eb) var(--sl)}
 #panel{left:auto;width:min(100%,460px);max-height:100%;padding-top:14px;padding-right:var(--sr)}
 #home{--nav:58px}
