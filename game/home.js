@@ -4,6 +4,7 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { audio } from './audio.js';
 import { item } from './data.js';
+import { KINDS } from './rhythm.js';
 import * as ui from './ui.js';
 const { $, app, INK, go, toast, feel, pep, some, calm, land, pager, poseOf, headOf, onShow, onResize } = ui;
 
@@ -20,6 +21,9 @@ export async function standing(again) {
   try { const { rows } = await people.standings('best', true), i = rows.findIndex(r => r.me); race = i < 0 ? null : { at: i + 1, of: rows.length, gap: i ? rows[i - 1].points - rows[i].points : 0, name: i ? rows[i - 1].name : '', low: !rows[i].points }; posters(); } catch { asked = 0; }
 }
 
+/** Today's board, before it is opened: "Today’s is 8 by 8, tricky, and pays a pack." */
+const today = () => { const t = E.today(); return t?.n ? `Today’s is ${t.n} by ${t.n}${KINDS[t.t] ? `, ${KINDS[t.t]},` : ''} and pays a pack.` : 'Today’s pays a pack.'; };
+
 /* ---------- the posters ---------- */
 const BEST = [0, 1, 2, 3, 4, 5, 6, 0, 8, 9], outfits = () => cards.outfits || { have: 0, all: 0 };
 const kard = (k, r, id, name, n) => `<span class="kard ${k} r${r}" aria-hidden="true"><span class="pic"><img src="t/${id}.webp" alt=""></span><span class="band"><span>${name}</span><span class="paws">${ui.PAW.repeat(n)}</span></span></span>`;
@@ -32,7 +36,7 @@ const POSTERS = [
   { id: 'level', tab: 'Level', get ink() { return inkOf(); }, big: () => num(E.S.lvl + 1), word: () => 'Play', art: '<span data-worn></span>',
     note: () => `Level ${num(E.S.lvl + 1)}${sizeOf(E.S.lvl)}${E.S.cur.j?.id === E.S.lvl ? '. Right where you left it.' : E.isHard(E.S.lvl) ? '. A hard one, for 5 treats.' : E.isBig(E.S.lvl) ? '. A Big quilt, for 12 treats.' : ''}`, go: () => E.play() },
   { id: 'daily', tab: 'Daily', ink: 'cobalt', big: () => E.streak() || 'New', word: () => 'Daily nap', art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
-    note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : 'Today’s pays a pack.'}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
+    note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : today()}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
   { id: 'rush', tab: 'Rush', ink: 'marigold', big: () => E.S.rush.best || '3:00', word: () => 'Rush', art: `<span class="cat"><img class="r1" src="${poseOf('run')}" alt="" loading="lazy"><img class="r2" src="${poseOf('run2')}" alt="" loading="lazy"></span>`,
     note: () => E.S.rush.best ? `Your best is ${some(E.S.rush.best, 'board')} in one run.` : 'As many boards as you can in three minutes.', go: () => E.rush() },
   { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have, word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
@@ -51,7 +55,7 @@ const POSTERS = [
 const ICON = { level: '<path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3z"/><path d="M18 18h11v11H18z" fill="none" stroke="currentColor" stroke-width="4"/>', daily: '<path d="M2 6h28v24H2zM7 1h5v8H7zM20 1h5v8h-5z"/><path d="M8 19l6 6L25 13" fill="none" stroke="var(--on)" stroke-width="4.5"/>', rush: '<path d="M12 0h8v5h-8zM16 5a13 13 0 1 0 .01 0z"/><path d="M16 11v8h6" fill="none" stroke="var(--on)" stroke-width="4"/>', cards: '<path d="M2 8l14-4 7 22-14 4z"/><path d="M15 3h15v23H15z" stroke="var(--on)" stroke-width="2.5"/>', outfits: '<path d="M1 5l12 6h6l12-6v21l-12-6h-6L1 26z"/><path d="M12 11h8v9h-8z" stroke="var(--on)" stroke-width="2.5"/>', friends: '<path d="M9 5l4 5h7l4-5v18l-4 5h-7l-4-5z"/><path d="M14 16h.01M20 16h.01" stroke="var(--on)" stroke-width="4" stroke-linecap="square"/><path d="M1 9l3 3h2v13H3l-2-3zM31 9l-3 3h-1v13h2l2-3z"/>' };
 const index = $('#index');
 pager.innerHTML = POSTERS.map(p => { const all = `<span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span>`, top = `class="poster ${p.duo ? 'duos ' : ''}p-${p.id}" style="--ink:${INK(p.ink)}"`; return p.duo ? `<div ${top}><button class="hit">${all}</button><div class="twin">${p.duo.map(([t, , c = '']) => `<button class="${c}">${t}</button>`).join('')}</div></div>` : `<button ${top}>${all}</button>`; }).join('');
-index.innerHTML = POSTERS.map(p => `<button style="--c:${INK(p.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICON[p.id]}</svg><span>${p.tab}</span></button>`).join('');
+index.innerHTML = POSTERS.map(p => `<button style="--c:${INK(p.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICON[p.id]}</svg><span>${p.tab}</span><i></i></button>`).join('');
 const pEls = [...pager.children], hits = pEls.map(e => e.querySelector('.hit') || e), tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), slab: e.querySelector('.slab') }));
 let at = 0;
 
@@ -66,8 +70,12 @@ const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return tru
 /** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(force) {
   let any = force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; hits[i].setAttribute('aria-label', `${p.id === 'level' ? '' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
-  mineNow(); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+  waits(); mineNow(); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
 }
+/* A dot on a tab: something waits there. For packs only until the player has been to look, because some like to save their treats up. */
+let looked = 0; const packs = () => cards.free + (cards.treats / PACK | 0); onShow(id => { if (id === 'packs') looked = packs(); });
+const DOT = { daily: () => E.S.lvl > 0 && !E.S.daily[E.dayKey()] && 'today’s nap is waiting', cards: () => { const n = packs(); if (n < looked) looked = n; return n > looked && 'a pack is ready'; }, friends: () => people.on() && people.me().asks > 0 && 'somebody wants to be friends' };
+function waits() { POSTERS.forEach((p, i) => { const why = DOT[p.id]?.() || ''; if ((tabs[i].dataset.why || '') === why) return; tabs[i].dataset.why = why; tabs[i].classList.toggle('dot', !!why); if (why) tabs[i].setAttribute('aria-label', `${p.tab}, ${why}`); else tabs[i].removeAttribute('aria-label'); }); }
 /** The cards and the outfits on their posters are the player's own. Written only when they change. */
 let shown = '';
 function mineNow() {

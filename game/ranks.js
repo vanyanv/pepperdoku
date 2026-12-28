@@ -11,6 +11,15 @@ export const TITLES = [
 export const titleOf = perfect => TITLES.filter(t => perfect >= t.at).at(-1);
 export const nextTitle = perfect => TITLES.find(t => perfect < t.at) || null;
 
+/**
+ * The days in a row up to today, where a day that was missed counts too once it was found in the calendar, at most one in seven.
+ * today and the answer's gap are day numbers. mend: how long the streak gets when the missed day `gap` is found, or 0 when that isn't possible.
+ */
+export function running(today, daily, late) {
+  const key = d => new Date(d * 864e5).toISOString().slice(0, 10), walk = as => { let d = daily[key(today)] ? today : today - 1, days = 0, last = Infinity; for (; ; d--, days++) { if (daily[key(d)]) continue; if ((late[key(d)] || d === as) && last - d > 6) { last = d; continue; } return { days, gap: d, free: last - d > 6 }; } };
+  const { days, gap, free } = walk(), more = free && !late[key(gap)] && today - gap < 8 ? walk(gap).days : 0; return { days, gap: key(gap), mend: more > days + 1 && more > 2 ? more : 0 };
+}
+
 /** The most days in a row, from days written as 2026-12-24. */
 export function longest(days) {
   let run = 0, best = 0, last = NaN; for (const d of days.map(k => Date.parse(k) / 864e5).filter(Number.isFinite).sort((a, b) => a - b)) { run = d === last + 1 ? run + 1 : 1; last = d; best = Math.max(best, run); } return best;

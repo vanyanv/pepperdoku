@@ -9,11 +9,13 @@ import { colOf, generate } from '../../game/logic.js';
 import { nextTurn, turned } from '../../game/turn.js';
 import { DEAR, FIND, HINT, RULE, SLIP, WEEK_BEST, levelPoints, penalty, pointsBy } from '../../game/points.js';
 import { longest } from '../../game/ranks.js';
+import { plan } from '../../game/rhythm.js';
 import { chests } from './chests.js';
 import { friends } from './friends.js';
 import { races } from './races.js';
 
 const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, OPEN_GUEST = 60, AHEAD = 300, GUESTS = 120, ALL_GUESTS = 5000, MOVES = 1500, DEALS = 100, DEALS_HERE = 1000, FINISHES = 60, LUCKY = 30, IDLE = 180 * DAY, TOP = 50, ALL = 250; // the leaderboard shows the first 50, and a player's friends all of them
+const TROUBLE = ['load', 'board', 'cards', 'sign', 'look', 'other'];
 const AWAY = 5 * MINUTE, GRACE = 10000, LAG = 5000; // time away from a daily counts, up to AWAY
 export const dayNo = k => { if (typeof k !== 'string') return NaN; const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(k); if (!m) return NaN; const t = Date.UTC(+m[1], m[2] - 1, +m[3]); return new Date(t).toISOString().slice(0, 10) === k ? t / DAY : NaN; };
 const dayKey = n => new Date(n * DAY).toISOString().slice(0, 10);
@@ -40,8 +42,6 @@ export function judge(sol, ms, log, wall, floor = 500, day = '') {
 export function fits(list, now) {
   let sum = 0; for (const { from, ms } of [...list].sort((a, b) => b.from - a.from)) { sum += ms; if (sum > now - from + LAG) return false; } return true;
 }
-/** The week's rhythm: size and kind of clue, with a tiny or a jumbo quilt now and then. */
-const plan = d => { const i = d - FIRST; return i % 28 === 13 ? [10, 2] : i % 28 === 0 ? [6, 1] : [[7, 2], [7, 2], [8, 2], [7, 3], [8, 3], [9, 2], [9, 3]][i % 7]; };
 const isMove = e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && (e.length === 2 && (e[1] === 'h' || e[1] === 'f') || e.length === 3 && e[1] === 'p' && Number.isInteger(e[2]) && e[2] >= 0 && e[2] < 100);
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && (a[2] ?? null) === (b[2] ?? null); // a hint has no square, and the database keeps that as null
 /** Does a run look like a person's? Returns why not, or null. Odd runs are kept, but only their player sees them. `seen`: how many moves came in before the finish. */
@@ -82,7 +82,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   const near = k => { const d = dayNo(k) - Math.floor(now() / DAY); if (!(Math.abs(d) <= 1)) throw new Refuse('not today'); return k; }; // it is "today" somewhere
   /** What others see of a player, see showcase() in chests.js. It is worked out when the game is saved and kept. Only when that is too long ago, the parts of the saved game it needs are read again. */
   async function show(pid) {
-    const [a] = await sql`select p.pid, p.levels, p.luck, p.old, p.steps, p.snow, p.kept, p.jar, a.rev, (select jsonb_object_agg(k, a.save->k) from unnest(array['jar', 'packs', 'picks', 'cards', 'stars', 'daily', 'late', 'won', 'rushed', 'naps', 'rushBest']) k) as save, extract(epoch from a.at)::float8 * 1000 as at, extract(epoch from p.at)::float8 * 1000 as since from players p join accounts a on a.pid = p.pid where p.pid = ${pid}`;
+    const [a] = await sql`select p.pid, p.levels, p.luck, p.old, p.steps, p.snow, p.kept, p.jar, a.rev, a.boss, (select jsonb_object_agg(k, a.save->k) from unnest(array['jar', 'packs', 'picks', 'cards', 'stars', 'daily', 'late', 'won', 'rushed', 'naps', 'rushBest']) k) as save, extract(epoch from a.at)::float8 * 1000 as at, extract(epoch from p.at)::float8 * 1000 as since from players p join accounts a on a.pid = p.pid where p.pid = ${pid}`;
     if (!a) return {}; let s; try { s = box.showcase(a); } catch { s = { ...box.showcase({ ...a, save: {} }) }; } // one damaged save can't take the leaderboard down
     await sql`update accounts set shown = ${JSON.stringify(s)}::jsonb where pid = ${pid} and rev = ${a.rev}`; return s;
   }
@@ -223,6 +223,11 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       const [p] = await sql`select p.pid from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!p) throw new Refuse('Pepper can’t find that player any more.', 404); if (p.pid === pid) throw new Refuse('That’s you!');
       if (!(await sql`select 1 from players where pid = ${pid}`).length) { await guest(req, account); await sql`insert into players (pid) values (${pid}) on conflict do nothing`; }
       await sql`insert into reports (pid, by, what, name, at) values (${p.pid}, ${pid}, ${what}, ${name}, ${stamp()}::timestamptz) on conflict (pid, by) do update set what = excluded.what, name = excluded.name, at = excluded.at, done = false where reports.name <> excluded.name`; return { ok: true }; // the same one again changes nothing, a new nickname can be reported anew
+    },
+    async trouble({ account, what, about, text = '' }, req) { // something is wrong with the game. From a guest only what was picked, without anything that says who it was
+      if (!TROUBLE.includes(what) || typeof about !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4} \d{1,5}x\d{1,5} [A-Z][a-z]{1,9} [A-Za-z]{1,9}$/.test(about) || typeof text !== 'string' || text.length > 400 || text && !account) throw new Refuse('bad request');
+      await limit(req, 'trouble', DAY, 5, { parts: 3 }); await limit(null, 'troubles', DAY, 200); await sql`delete from troubles where at < ${stamp(now() - 180 * DAY)}::timestamptz`;
+      await sql`insert into troubles (id, pid, what, about, text, at) values (${randomBytes(32).toString('hex')}, ${account ? account.pid : null}, ${what}, ${about}, ${text}, ${stamp()}::timestamptz)`; return { ok: true };
     },
     ...circle.doing, ...(open && duels.doing), /* 1v1 */ review: reviews.list, judge: reviews.act,
     async leave({ pid }) { // erased on a device without an account. The last two days stay, unnamed, so erasing is not a second go

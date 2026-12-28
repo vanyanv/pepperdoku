@@ -100,9 +100,10 @@ export function open(g = E.G) {
 /** The first words on a board. */
 const greet = () => { if (mode === 'pepper') say('Pepper is still on. A tap places her.'); else if (E.R?.n || G.found) say(E.R?.n ? 'Next one. Go!' : left()); else recite(); };
 /** The rules, one after the other, until she is found or something else has to be said. The one about touching is easily missed, so every other level starts with it. */
+const CROSSING = () => only() ? 'Tap or slide to cross. Choose Pepper below to place her.' : 'Tap or slide to cross. Double tap to place Pepper.';
 const RULES = ['One Pepper in each row, column and patch.', 'Two Peppers never touch, not even at a corner.'], ONCE = 5000; let reciteT = 0;
 function recite() {
-  const g = G, l = G.mode === 'j' && G.id % 2 ? [RULES[1], RULES[0]] : [...RULES]; if (S().lvl < 3) l.unshift('Tap or slide to cross. Double tap to place Pepper.');
+  const g = G, l = G.mode === 'j' && G.id % 2 ? [RULES[1], RULES[0]] : [...RULES]; if (S().lvl < 3) l.unshift(CROSSING());
   if (tough() || big()) { const what = big() ? 'A Big quilt' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), ONCE); }; next();
 }
@@ -200,13 +201,14 @@ function mark(list, v, what) {
   for (const i of list) (what === MAYBE ? E.maybe : E.cross).call(E, i, v);
 }
 function place(i, tapped, meant) { if (held() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped, meant); }
-const cleared = () => say(mode === 'pepper' ? 'Cross cleared. Tap again to place her.' : 'Cross cleared. Tap twice to place her.');
+const cleared = () => say(mode === 'pepper' ? 'Cross cleared. Tap again to place her.' : only() ? 'Cross cleared. Choose Pepper below to place her.' : 'Cross cleared. Tap twice to place her.');
 /** A guess with the Pepper tool or a key. A square that is crossed off is cleared first, so nobody pays for a square they had already ruled out. The words are the same whether she is there or not. */
 function guess(i, meant) { if (lesson || G.st[i] !== CROSS || G.bad[i]) return place(i, false, meant); if (held()) return; plain(); mark([i], false, CROSS); cleared(); }
 /** What a tap on square i means now: true to set, false to clear, null for nothing. */
 const wish = (i, what) => { const st = G.st[i]; return st === PEPPER || G.bad[i] ? null : st !== what; };
 
 /* ---------- fingers and the mouse ---------- */
+const only = () => S().set.only && !lesson; // the switch: a double tap and a hold place nobody
 const HOLD = 380, TWICE = 340; let hand = null, touchedAt = -1e4, lastTap = { i: -1, t: 0, off: false }; // off: the square was crossed off before that tap
 let owed = null, pinched = false; const down = new Map(); // owed: the first of two fingers, still down. down: where each finger landed
 const at = (x, y) => { const c = Math.floor((x - geo.x) / geo.w * n), r = Math.floor((y - geo.y) / geo.w * n); return c < 0 || r < 0 || c >= n || r >= n ? -1 : r * n + c; };
@@ -233,12 +235,12 @@ board.addEventListener('pointerdown', e => {
   if (hand?.drawn && now() - hand.t < 200) { pinched = true; const more = G.hist.length > hand.h; letGo(); if (more) E.undo(); return; } // the first finger of a pinch was quicker than the second
   if (hand) { if (hand.drawn || hand.held) return; owed = hand; letGo(true); } // two thumbs tapping fast: neither tap is lost. The first one counts when it lifts, for two fingers that move are a pinch
   const again = lastTap.i === i && now() - lastTap.t < TWICE, off = again ? lastTap.off : G.st[i] === CROSS; lastTap = { i: again ? -1 : i, t: now(), off };
-  if (again && (mode === 'cross' || mode === 'pepper' && off)) { try { board.setPointerCapture(e.pointerId); } catch { } return off ? cleared() : place(i, true, true); } // a double tap places her, and takes back what its first tap did. On a square that was crossed off, it only clears it
+  if (again && (mode === 'cross' && !only() || mode === 'pepper' && off)) { try { board.setPointerCapture(e.pointerId); } catch { } return off ? cleared() : place(i, true, true); } // a double tap places her, and takes back what its first tap did. On a square that was crossed off, it only clears it
   if (hinting) E.closeHint(); else if (lit && !lesson) plain();
   try { board.setPointerCapture(e.pointerId); } catch { }
   const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0, t: now(), h: G.hist.length };
   hand.kind = mode === 'pepper' ? 'gp' : v === null ? '' : v ? what === MAYBE ? 'gm' : 'gx' : 'go'; if (v !== null) show(i, hand.kind);
-  if (mode === 'cross' && v) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say('Lift to place her. Slide away to cancel.'); }, HOLD);
+  if (mode === 'cross' && v && !only()) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say('Lift to place her. Slide away to cancel.'); }, HOLD);
   if (n > 8 && hand.touch) hand.peek = wait(() => { const h = hand; if (h && h.at === i && !h.held) zoom(i, h.x, h.y, h.kind); }, 110); // a quick tap needs no magnifier
   const lean = ((col(i) / (n - 1)) - .5) * 2; if (!calm.matches) watch.style.transform = `translateX(${(lean * 7).toFixed(1)}px) rotate(${(lean * 2.2).toFixed(2)}deg)`;
 });
@@ -292,7 +294,7 @@ const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false
 const hint = () => { if (over() || lesson || rushing() || racing()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
 const find = () => { if (over() || lesson || rushing() || racing()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
 const doIt = () => { if (!hinting) return; E.doHint(); };
-modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: 'Tap or slide to cross. Double tap to place Pepper.', maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
+modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
 play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); lift($('#hint'), hint); lift($('#find'), find);
 $('#doit').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; E.closeHint(); });
 
@@ -320,7 +322,7 @@ export function styles(from = closeSheet) {
   all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; S().set.own = true; all.forEach(q => { q.setAttribute('aria-checked', q === b); q.tabIndex = q === b ? 0 : -1; }); $('#panel .about').textContent = LOOKS[i][2]; b.focus({ preventScroll: true }); redraw(); ui.feel('selection', 1); }; /* the six samples stay as they are: making them again took longer than the board */ b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].click(); } }; });
 }
 const mini = (cs, m) => `<div class="mini" aria-hidden="true">${cs.split('').map((c, i) => `<i class="${{ x: 'x', p: 'p', b: 'b' }[m[i]] || ''}" style="background-color:${{ m: 'var(--marigold)', c: 'var(--cobalt)', p: 'var(--pink)', w: 'var(--paper)', l: 'var(--leaf)' }[c]}"></i>`).join('')}</div>`;
-export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. Tap a square twice to place Pepper, hold it, or switch to Pepper below. A wrong guess costs one of your three lives. Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
+export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. ${only() ? 'To place Pepper, switch to Pepper below.' : 'Tap a square twice to place Pepper, hold it, or switch to Pepper below.'} A wrong guess costs one of your three lives. Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
 
 /* ---------- what the engine says ---------- */
 let coached = false; // the first lesson has its own words, and the engine's come right after them
@@ -372,7 +374,8 @@ export function earned(paid, nap) {
 /** Large words on a short phone leave no room for the big number, so the line below says it. */
 const hidden = () => !ui.land.matches && innerHeight - 250 * (parseFloat(app.style.getPropertyValue('--tx')) || 1) < 330;
 /** As many labels as leave Pepper's face free, the ones that matter most first. */
-const few = l => { const side = ui.land.matches, tx = Math.min(1.4, parseFloat(app.style.getPropertyValue('--tx')) || 1); return l.filter(Boolean).slice(0, Math.max(1, Math.floor((innerHeight - (side ? 0 : 210 * tx) - 60) / 2 / (41 * tx)))); };
+const few = l => { const side = ui.land.matches, tx = Math.min(1.4, parseFloat(app.style.getPropertyValue('--tx')) || 1); return l.filter(Boolean).slice(0, 4).slice(0, Math.max(1, Math.floor((innerHeight - (side ? 0 : 210 * tx) - 60) / 2 / (41 * tx)))); };
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 /** Short black labels on the picture: what else this board brought. [words, what it opens] */
 const labels = l => { return l.length ? `<div class="extras">${l.map(([t, fn], i) => fn ? `<button data-x="${i}">${t}</button>` : `<span>${t}</span>`).join('')}</div>` : ''; };
 const wireLabels = (s, l) => { s.querySelectorAll('[data-x]').forEach(b => { b.onclick = e => { e.stopPropagation(); l[+b.dataset.x][1](b); }; }); };
@@ -387,18 +390,24 @@ function won(d) {
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
-  const bits = tight ? [day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : ''].filter(Boolean) : [d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
+  const bits = tight ? [day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : ''].filter(Boolean) : [d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
   const music = mine && lvl > 2 && lvl < 7 && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
+  const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([, v]) => v.ms).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0;
+  const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
   const list = few([
     d.pic != null && [`New picture: ${E.PICS[d.pic][1]}`, () => { E.quit(); go('pictures', d.pic); }],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],
     d.points ? [d.points < d.worth ? `+${d.points} of ${d.worth} points` : `+${some(d.points, 'point')}`] : d.away && ['No points while offline'],
     d.earn && [d.earn.replace(/^.*in a row! /, '')],
-    day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }],
+    day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }, 'rank'],
+    mend && [`Mend your streak: ${mend.days} days`, () => { E.quit(); go('month'); }],
+    k > 1 && !mend && [`${k} days in a row`],
+    usual && [d.ms < usual ? `Faster than your usual ${clock(usual)}` : `Your usual is ${clock(usual)}`],
     d.best && ['New best time'],
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
   ]);
   const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: earned(paid, day && paid) + labels(list), go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => ui.share(result(d))], ['Home', away]] });
+  if (friends) people.standings('day', true).then(({ rows }) => { const i = rows.findIndex(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (i >= 0 && rows.length > 1 && b && ui.cur === s) b.textContent = `${nth(i + 1)} of ${rows.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows

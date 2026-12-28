@@ -7,6 +7,8 @@ import { createCollection } from './holding.js';
 import { KIND, PACKS, odds as shares, openStep, pay as payFor, tidyJar } from './packs.js';
 import { act, freshPurse } from './purse.js';
 
+/** Every outfit, for an account that looks after the game and tries them on. Nothing of it goes into the saved collection. */
+const LENT = [...LIST, ...PRIZES].filter(t => t.outfit).map(t => t.id);
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 let known = null;
 /** The saved game, with the parts of purse.js in it, also when it comes from before there were any or from a damaged save. */
@@ -16,7 +18,7 @@ function save() {
   s.jar.days = tidyJar(s.jar).days; // a damaged day must not stop the game
   if (!s.picks.cardAt && s.cards.fav) Object.assign(s.picks, { card: s.cards.fav.replace('*', ''), cardAt: s.cards.at || 1 }); return known = s; // the favorite from the old card book
 }
-const mine = createCollection({ list: LIST, state: save, today: () => E.dayKey(), saveNow: () => E.saveNow() !== false, changed: () => { setTimeout(() => people.changed?.(), 300); } /* it asks the server for things, which can wait until the tap has been answered */, fill: () => people.packs?.(), server: !!people.api, won: () => cards.won });
+const mine = createCollection({ list: LIST, state: save, today: () => E.dayKey(), saveNow: () => E.saveNow() !== false, changed: () => { setTimeout(() => people.changed?.(), 300); } /* it asks the server for things, which can wait until the tap has been answered */, fill: () => people.packs?.(), server: !!people.api, won: () => people.me?.().lent ? [...cards.won, ...LENT] : cards.won });
 const PACK = p => typeof p === 'number' ? PACKS[p]?.id : p, tell = r => { if (r) E.emit('cards'); return r; }, own = id => id === 'none' ? 1 : mine.own(id);
 const SUITS = LIST.filter(t => t.outfit), CARD = LIST.filter(t => !t.outfit), OPEN = PACKS.map((_, p) => CARD.filter(t => t.pack === p && !secret(t)));
 const count = l => l.reduce((n, t) => n + (own(t.id) ? 1 : 0), 0), done = (r, was) => { if (!r && E.S === was) E.emit('toast', { text: 'Your phone couldn’t save that, so nothing was spent. Check that it has room left.', ms: 5000 }); return tell(r); };
@@ -26,10 +28,10 @@ export const cards = {
   get treats() { return mine.treats; }, get stars() { return mine.stars; }, get free() { return mine.free; }, get today() { return mine.today; }, get day() { return mine.day; }, get dailies() { return mine.dailies; },
   own,
   /** What was found, the newest first, and what the last pack or wish brought that wasn't there before. */
-  get newest() { return [...cards.won, ...mine.order].reverse(); }, fresh: new Set(),
+  get newest() { return [...new Set([...(people.me?.().lent ? LENT : []), ...cards.won, ...mine.order])].reverse(); }, fresh: new Set(),
   /** Cards found, the secret ones too. */
   get found() { return count(CARD); }, get count() { return count(CARD); },
-  get outfits() { return { have: count(SUITS) + count(PRIZES.filter(t => t.outfit)), all: SUITS.length }; },
+  get outfits() { const won = count(PRIZES.filter(t => t.outfit)); return { have: count(SUITS) + won, all: SUITS.length + won }; },
   /** Found and all of one pack, or of all of them: { have, all }. Without the secret ones. */
   set(p) { const l = p == null ? OPEN.flat() : OPEN[p]; return { have: count(l), all: l.length }; },
   /** Things won by playing, by id, and whether they can be won yet. Until then nobody is told about them. */

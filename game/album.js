@@ -1,5 +1,6 @@
 // The album, one card on its own, and what a card looks like at every size.
 import { E } from './engine.js';
+import { audio } from './audio.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, PRIZES, item, secret } from './data.js';
 import { KIND, PACKS } from './packs.js';
@@ -132,7 +133,7 @@ VIEW.one = function (id, back = () => go('album', -1, !cards.own(id))) {
   const r = t.kind, p = t.pack, n = cards.own(id), hid = secret(t), from = p < 0 ? 'Won by playing' : LOOKS[p].name, cost = cards.price(id), wish = cards.wish(id);
   const following = () => { const l = [...CARDS, ...WON].filter(c => cards.own(c.id)), i = l.findIndex(c => c.id === id); return l.length < 2 ? null : l[(i + 1) % l.length].id; }, next = () => { const to = following(); if (!to) return toast('This is your only card so far.'); wipe('var(--k)', () => go('one', to, back)); };
   const shelf = cards.fav().includes(id), put = b => { if (cards.fav().includes(id)) return toast('She’s on your shelf.'); cards.setFav([id, ...cards.fav()].slice(0, 3)); feel('success', 1); toast('On your shelf. Friends see your three best.'); b.textContent = 'On your shelf'; };
-  const make = () => { if (cards.treats < cost) return toast(`You have ${some(cards.treats, 'treat')}. ${cost - cards.treats} to go.`); if (cards.make(id)) { feel('success', 1); go('one', id, back); } };
+  const make = () => { if (cards.treats < cost) return toast(`You have ${some(cards.treats, 'treat')}. ${cost - cards.treats} to go.`); if (cards.make(id)) { feel('success', 1); go('one', id, back); const { have, all } = cards.set(p); if (have === all && !hid) { audio.play('unlock'); toast(`Set complete! All ${all} of ${from} are yours.`, 4000); } } };
   return {
     ink: n ? INKS[r] : 'k', cls: n && hid ? 'sec' : '', back, title: n || !hid ? t.name : 'Nobody knows',
     note: n ? `${t.n ? `No. ${t.n}. ` : ''}${kindOf(t)}, ${from}.${n > 1 ? ` You have ${n}.` : ''}` : p < 0 ? `${t.by}, and she’s yours.` : hid ? `A secret. Find her in a pack, or wish for her with ${wish} stars.` : `Not found yet. ${kindOf(t)}, ${from}.${cards.why(p) === 'closed' && PACKS[p].season ? ` ${opens(p)}.` : ''}`,

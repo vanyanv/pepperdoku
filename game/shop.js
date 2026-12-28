@@ -5,6 +5,7 @@
 // known), so a tap opens it at once. Nothing ever waits for the frame: when it is late, broken or can't draw, the five cards are
 // simply shown, and they were written down before anything moved.
 import { E } from './engine.js';
+import { audio } from './audio.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
@@ -62,7 +63,7 @@ const offer = p => { const w = cards.why(p), n = PACKS[p].price; return w === 'f
 const press = p => { const w = cards.why(p); if (w === 'free' || w === 'yes') tear(p); else if (w === 'empty') go('treats'); else toast(w === 'wait' ? wait() : `${LOOKS[p].name} packs aren’t sold right now.${PACKS[p].season ? ` ${opens(p)}.` : ''} What you found stays yours.`, 4000); };
 /** All packs in the order they stand in, on the grid and when swiping: by price, what is only here for a while first, what isn't sold today last. */
 const shelf = () => { const shut = p => cards.why(p) === 'closed', k = p => PACKS[p].price * 4 + (shut(p) ? 2 : PACKS[p].season ? 0 : 1); return LOOKS.map((_, p) => p).sort((a, b) => k(a) - k(b) || a - b); };
-const found = p => { const { have, all } = cards.set(p); return `${have} of ${all} found`; };
+const found = p => { const { have, all } = cards.set(p); return have === all ? `All ${all} found` : `${have} of ${all} found`; };
 const when = p => cards.why(p) === 'closed' ? opens(p) : LOOKS[p].when;
 let last = 0, zoomed = null; // the pack that is seen up close, or null on the grid
 /** Every pack at once: go('packs'). One of them up close: go('packs', 4). from: what the X does there, for whoever sent the player to that pack. Without it, it leads to the grid. */
@@ -198,14 +199,14 @@ let asks = null; // signin.js, once it is there
 /** One card at a time comes to life, the rarest outfit in the pack, once the cards lie still. */
 const lively = (s, got) => { const i = got.reduce((b, d, i) => item(d.id).world && (b < 0 || d.kind >= got[b].kind) ? i : b, -1); if (i > -1) setTimeout(() => { const k = s.querySelectorAll('.haul .kard')[i]; if (k && ui.cur === s && deck?.got === got) alive(k, item(got[i].id)); }, 600); };
 VIEW.haul = () => {
-  const { p, got, stars, back } = deck, set = cards.set(p), w = cards.why(p), can = w === 'free' || w === 'yes', fresh = got.filter(d => d.fresh), best = fresh.findLast(d => d.kind > 0);
+  const { p, got, stars, back } = deck, set = cards.set(p), w = cards.why(p), can = w === 'free' || w === 'yes', fresh = got.filter(d => d.fresh), best = fresh.findLast(d => d.kind > 0), whole = set.have === set.all && fresh.some(d => { const t = item(d.id); return !t.outfit && !secret(t); });
   const guest = people.api && !people.on() && !people.young?.() && E.S.lvl < 3 && cards.stars <= stars, out = () => home(3); // somebody's very first pack
   lazy('signin').then(m => { asks = m; }).catch(() => { });
   return {
-    ink: LOOKS[p].ink, title: `${set.have} of ${set.all}`, note: `${fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
-    body: `<span class="fit rword"><span>Yours</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard ${look(t)}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
+    ink: LOOKS[p].ink, title: whole ? 'Set complete' : `${set.have} of ${set.all}`, note: `${whole ? `All ${set.all} of ${LOOKS[p].name} are yours.` : fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
+    body: `<span class="fit rword"><span>${whole ? 'All yours' : 'Yours'}</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard ${look(t)}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
     acts: guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['My cards', () => go('album', p)]]
       : [[w === 'free' ? `Next free one, ${cards.free} left` : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['All packs', () => go('packs')], ['My cards', () => go('album', p)]],
-    wire: s => { each(s, '.haul .kard', (e, i) => go('one', got[i].id, () => go('haul'))); tight(s); lively(s, got); },
+    wire: s => { each(s, '.haul .kard', (e, i) => go('one', got[i].id, () => go('haul'))); tight(s); lively(s, got); if (whole && !deck.sung) { deck.sung = true; setTimeout(() => { audio.play('unlock'); feel('success'); }, 500); } },
   };
 };

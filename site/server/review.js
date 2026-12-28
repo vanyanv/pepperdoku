@@ -42,15 +42,17 @@ export function review({ sql, levels, now, depths = [], salt = '' }) {
     // what players reported and nobody has looked at yet. names, others: how many for each reason. was: reported nicknames the player no longer has
     const reports = await sql`select r.pid as id, p.name, p.odd, count(*)::int as total, count(*) filter (where r.what = 'name')::int as names, count(*) filter (where r.what <> 'name')::int as others, coalesce(jsonb_agg(distinct r.name) filter (where r.name is distinct from p.name), '[]') as was, max(r.at) as last
       from reports r join players p on p.pid = r.pid where not r.done group by r.pid, p.name, p.odd order by count(*) filter (where exists (select 1 from accounts a where a.pid = r.by)) desc, total desc, last desc limit 100`;
-    return { ok: true, at, players, times, reports };
+    const troubles = await sql`select t.id, p.name, t.what, t.about, t.text, t.at from troubles t left join players p on p.pid = t.pid order by t.at desc limit 100`;
+    return { ok: true, at, players, times, reports, troubles };
   }
   return {
     check,
     async list({ account }) { only(account); return list(); },
-    /** act: 'ok' lets a score in, 'hide' takes it off, 'name' takes the nickname away for good, 'seen' only settles the reports. With a day it is about that day's time, without one about the player.
+    /** act: 'done' throws away a note about the game. 'ok' lets a score in, 'hide' takes it off, 'name' takes the nickname away for good, 'seen' only settles the reports. With a day it is about that day's time, without one about the player.
      *  seen: when the list on the screen was made. A report that came in later is still to be read. */
     async act({ account, id, act, day, seen, name }) { // name: the nickname on the screen, so a new one is never taken away for the old one
       only(account); if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) throw new Refuse('bad request'); if (seen != null && (typeof seen !== 'string' || !(Date.parse(seen) > 0))) throw new Refuse('bad request');
+      if (act === 'done') { await sql`delete from troubles where id = ${id}`; return list(); }
       if (day != null) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !['ok', 'hide'].includes(act)) throw new Refuse('bad request'); await sql`update scores set odd = ${act === 'ok' ? null : 'hidden'} where pid = ${id} and day::text = ${day}`; await tally(sql, id); }
       else if (act === 'ok') await sql`update players set odd = null, okay = ${stamp(now())}::timestamptz where pid = ${id}`;
       else if (act === 'hide') await sql`update players set odd = 'hidden' where pid = ${id}`;

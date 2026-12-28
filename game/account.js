@@ -37,7 +37,7 @@ function createPeople() {
   let era = 0; const mark = () => `${era} ${on()} ${S().acct.email}`; // changes whenever somebody signs in or out, also in another tab, so an answer that was on its way for the one before is not taken for the next
 
   /* ---------- telling the screens ---------- */
-  const me = () => { const A = S().acct, yes = on(); return { on: yes, name: S().me.name, email: yes ? A.email : '', points: yes ? A.points : 0, levels: yes ? A.levels : 0, rank: yes ? A.rank : 0, days: yes ? A.days : 0, best: yes ? A.best : 0, how: { ...A.how }, asks: yes ? A.asks : 0, pals: yes ? Math.max(0, A.pals) : 0, boss: yes && boss }; };
+  const me = () => { const A = S().acct, yes = on(); return { on: yes, name: S().me.name, email: yes ? A.email : '', points: yes ? A.points : 0, levels: yes ? A.levels : 0, rank: yes ? A.rank : 0, days: yes ? A.days : 0, best: yes ? A.best : 0, how: { ...A.how }, asks: yes ? A.asks : 0, pals: yes ? Math.max(0, A.pals) : 0, boss: yes && boss, suits: yes && A.suits, lent: yes && A.suits && !A.plain }; };
   const facts = () => JSON.stringify([me(), young(), S().age.ok, S().blocked]); let shown = '';
   function show() { const now = facts(); if (now === shown) return; shown = now; E.emit('people'); } // only when there is something new, so a screen may ask again on every 'people'
 
@@ -168,7 +168,7 @@ function createPeople() {
   const changed = (wait = 1200) => { refill(); repack(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   let boss = false; // may this account look after the leaderboard? Asked anew on every visit
-  function take(j) { const A = S().acct; boss = !!j.boss; const left = g.unpark(tagOf(j.email)); if (left) { absorb(left); if (S().packs.log && !S().packs.keys && typeof left.keys === 'string') S().packs.keys = left.keys; } /* what they did here after the account had signed them out */ Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  function take(j) { const A = S().acct; boss = !!j.boss; A.suits = !!j.suits; const left = g.unpark(tagOf(j.email)); if (left) { absorb(left); if (S().packs.log && !S().packs.keys && typeof left.keys === 'string') S().packs.keys = left.keys; } /* what they did here after the account had signed them out */ Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   function befriended(n) { const A = S().acct; if (A.pals >= 0 && n > A.pals) { if (E.G || E.R) return; toast('You have a new friend! See who under Friends.', 4500); } A.pals = n; } // somebody said yes. Never in the middle of a game, so then it waits
   async function refresh() { if (!on()) return; const my = mark(); try { await post(); await count(); if (!on() || my !== mark()) return; const j = await account({ do: 'me', rev: S().acct.rev }); if (!on() || my !== mark()) return; take(j); await sync(); saveNow(); show(); pals.tidy(); } catch { } }
   /** A browser that lost its saved game may still be signed in: only the server knows. Answers true when a player came back, with everything they had. */
@@ -195,6 +195,8 @@ function createPeople() {
 
   /* ---------- a player who shouldn't be up there ---------- */
   const report = twice('report', async (name, what) => { await board({ do: 'report', who: name, what: what === 'name' ? 'name' : 'other' }); }); // to whoever looks after the leaderboard
+  /** Something is wrong with the game. what: one of a few words. text: only from somebody with an account. */
+  const trouble = twice('trouble', async (what, text = '') => { const u = navigator.userAgent, b = /Firefox|FxiOS/.test(u) ? 'Firefox' : /EdgA?\/|EdgiOS/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Other', o = /iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Other'; if (young()) return; await board({ do: 'trouble', what, about: `${E.VERSION} ${innerWidth}x${innerHeight} ${b} ${o}`, ...(on() && text.trim() && { text: text.trim() }) }); });
   function hide(name) { const s = S(); if (!name || name === s.me.name) return; if (!s.blocked.includes(name)) s.blocked = [...s.blocked, name].slice(-500); if (ids.has(name)) { s.shut ??= {}; s.shut[ids.get(name)] = name; const all = Object.keys(s.shut); if (all.length > 500) delete s.shut[all[0]]; } saveNow(); show(); pals.shun(name); } // stays on this device, and works offline
   function unhide(name) { const s = S(); s.blocked = s.blocked.filter(n => n !== name); for (const id in s.shut) if (s.shut[id] === name) delete s.shut[id]; pals.spare(name); saveNow(); show(); }
 
@@ -240,9 +242,11 @@ function createPeople() {
   return {
     api: !!API, duels: !!meta('pd-duel'), /* 1v1 is there: not in builds made with DUEL=0 */ race: (what, body) => board({ do: what, ...body }), on, young, me, why, show: unhide,
     entry, prepare, age, recall, sendCode, wait, enterCode, setName, signOut, signOutOthers, erase,
-    standings, waiting, book, report: (name, what) => report(name, what), hide, hiddenNames: () => [...S().blocked],
+    standings, waiting, book, report: (name, what) => report(name, what), trouble, hide, hiddenNames: () => [...S().blocked],
     pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
     linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
+    /** For an account that may try every outfit: all of them, or only the ones that were found. */
+    lend(yes) { S().acct.plain = !yes; saveNow(); show(); E.emit('cards'); },
     review: looks.review, judge: looks.judge,
     tell, watch, solved, begin, post, scores, dealt, deal, changed, refresh, fill, packs, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }),
     /** Whether there are treats enough for a pack, so its seeds are worth fetching. collection.js knows better than the old chests do. */

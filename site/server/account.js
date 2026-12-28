@@ -64,7 +64,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     const [t] = await sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`;
     const [p] = await sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > p.points) as rank from players p where pid = ${a.pid}`;
     const k = rev === a.rev ? undefined : await whole(a), had = k === null ? Number.isInteger(rev) && rev !== a.rev ? rev : -1 : k ? k.rev : a.rev; // without the saved game, the phone keeps the number it had, or it would save on top of what it hasn't seen
-    return { ok: true, name: a.name, email: a.email, rev: had, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true }), how: await solvedHow(sql, a.pid), ...await pals(sql, a.pid), ...(k ? { save: k.save } : {}) };
+    return { ok: true, name: a.name, email: a.email, rev: had, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true, suits: true }), how: await solvedHow(sql, a.pid), ...await pals(sql, a.pid), ...(k ? { save: k.save } : {}) };
   }
   const doing = {
     async code(req, b) {
@@ -138,7 +138,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
         const save = tidy(b.save, new Date(now() + 2 * DAY).toISOString().slice(0, 10));
         // A copy of the game from before the packs doesn't know these parts, so what the account has of them stays
         const lost = ['jar', 'packs', 'picks'].filter(f => !(f in save) || f === 'packs' && !save.packs.log); /* and nobody un-opens packs, so an empty log is a lost one */ if (lost.length) { const [{ had }] = await sql`select jsonb_build_object('jar', save->'jar', 'packs', save->'packs', 'picks', save->'picks') as had from accounts where uid = ${a.uid}`; for (const f of lost) if (had[f] != null) save[f] = had[f]; }
-        const [p] = await sql`select p.pid, p.levels, p.luck, p.kept, p.old, p.steps, p.snow, p.jar, extract(epoch from a.at)::float8 * 1000 as at, extract(epoch from p.at)::float8 * 1000 as since from players p join accounts a on a.pid = p.pid where p.pid = ${a.pid}`; let shown = null; try { shown = book.showcase({ ...p, save }); } catch (e) { console.error('showcase', e.message); } // a damaged save is kept all the same
+        const [p] = await sql`select p.pid, p.levels, p.luck, p.kept, p.old, p.steps, p.snow, p.jar, extract(epoch from a.at)::float8 * 1000 as at, extract(epoch from p.at)::float8 * 1000 as since from players p join accounts a on a.pid = p.pid where p.pid = ${a.pid}`; let shown = null; try { shown = book.showcase({ ...p, boss: a.boss, save }); } catch (e) { console.error('showcase', e.message); } // a damaged save is kept all the same
         await book.seen(a.pid, save.cards?.log, save.packs?.log, shown?.steps);
         const [r] = await sql`update accounts set save = ${JSON.stringify(save)}::jsonb, shown = ${shown && JSON.stringify(shown)}::jsonb, rev = rev + 1 where uid = ${a.uid} and rev = ${b.rev} returning rev`; if (r) return { ok: true, rev: r.rev };
       }

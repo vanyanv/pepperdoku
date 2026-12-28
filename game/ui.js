@@ -220,6 +220,7 @@ export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs =
 }
 /** Text, and a picture when there is one ({ blob, name }). */
 export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
+  if (!/https?:/.test(t)) t += ` ${D.native?.app ? D.native.home : location.origin}`; // whoever gets it can play right away
   try {
     if (D.native?.app) return await D.native.share({ text: t, blob, name });
     const f = blob && new File([blob], name, { type: blob.type }), files = f && navigator.canShare?.({ files: [f] }) ? { files: [f] } : {};

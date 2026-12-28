@@ -9,6 +9,21 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - The opening of a pack draws less finely where a fast screen would otherwise stutter.
 - The speed test judges each action by itself, no longer together with the page before it.
 
+## 2.10.1 (2026-12-28)
+- An account that looks after the leaderboard can try on every outfit, also the ones that can't be won yet. The switch is on the account page. What it has found, its treats and its stars stay as they are.
+
+## 2.10.0 (2026-12-28)
+- A missed day can join the streak again: find it in the calendar, once in seven days. It brings no treats and no place on a list. The calendar marks the day.
+- After the daily: days in a row, how the time compares with your usual one, and your place among your friends today.
+- The Daily poster says how big today's board is and what kind.
+- Finding the last card of a set gets a moment of its own, and packs with every card found say so.
+- Dots on the buttons below: today's nap, a pack that is ready, a friend request.
+- Everything that is shared carries the link to the game.
+- A switch in Settings: only the Pepper button places her.
+- The game can go on the home screen, from More, and offers it once to players with an account. It asks the browser to keep the saved game.
+- "Something's wrong?" in Settings. It lands on the page that looks after the leaderboard. New table `troubles`, see the end of site/server/schema.sql: run it on the live database before the release.
+- "The table" on a friend's page always opens the friends' side.
+
 ## 2.9.0 (2026-12-27)
 - Levels 201 to 15,200 are new. They come in waves of ten: up to a hard one, a rest, up to a harder one, a rest. The waves rise slowly, from 1.3 times the work of an ordinary 8 by 8 at level 201 to 1.8 at 2,000 and 2 at 5,000, and stay there. Before, they hardly changed up to level 1,700, and the last ones were close to guessing.
 - Small boards are back after level 200, and a gentle 11 by 11 comes along about every twenty levels. Only hard levels and the biggest boards need a "what if" step.
