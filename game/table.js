@@ -34,7 +34,7 @@ function around(j, me) {
 }
 /** Title and note: your place, what is between you and the next one, and until when. */
 function standing(j) {
-  const f = near(), day = span === 'day', w = people.waiting(), side = f || !people.on() && !people.young() && wants() ? 'Friends' : 'Everyone', more = w.levels ? `${some(w.levels, 'level')} still to count.` : '', say = (t, ...n) => [t, n.filter(Boolean).join('\n')];
+  const f = near(), day = span === 'day', w = people.waiting(), side = f || !people.on() && !people.young() && wants() ? 'Friends' : 'Everyone', more = w.levels ? `${some(w.levels, 'level')} still to count.` : '', low = innerHeight < 700, say = (t, ...n) => [t, n.filter(Boolean).slice(0, low ? 1 : 3).join('\n')];
   if (people.young()) return say(side, 'These are other players. Your own page is under More.');
   if (!people.on()) return say(side, !day && w.points ? `${some(w.points, 'point')} waiting for you. Sign up to put them up here.` : 'Sign up to join in and race your friends.');
   if (!j) return say(side, 'Waking Pepper up…'); const me = mine(j);
@@ -43,12 +43,12 @@ function standing(j) {
   if (f && !j.rows.some(r => !r.me)) return say('Bring a friend', 'You see each other’s gold paws, week by week.');
   const top = j.rows.find(r => !r.me && r.rank), late = !day && span === 'best' && left(j.ends);
   if (!me?.rank) return day ? say('Your turn', top ? `${top.name} has ${clock(top.total)} so far. Can you beat that?` : 'Nobody has played yet. Be the first.') : top ? say(f ? 'Your turn' : side, `${top.name} leads with ${top.perfect ? some(top.perfect, 'perfect board') : some(top.points, 'point')}.`, more || 'Solve a level to join in.') : say(span === 'best' ? 'A new week' : side, 'The first perfect board leads.', more || late);
-  const { up, down, even } = around(j, me), title = `You’re ${nth(me.rank)}${day ? ' today' : ''}`;
+  const { up, down, even } = around(j, me), title = `You’re ${nth(me.rank)}${day && innerWidth > 340 ? ' today' : ''}`;
   if (day) return say(title, up ? `${secs(me.total - up.total)} behind ${up.name}.` : down ? `${secs(down.total - me.total)} ahead of ${down.name}.` : even ? `Level with ${even.name}.` : 'Nobody else yet.', 'A new puzzle comes at midnight.');
   let gap = even ? `Level with ${even.name}.` : up ? `${apart(up, me)} behind ${up.name}.` : down ? `${apart(me, down)} ahead of ${down.name}.` : '';
   if (!f && up && !even) { const d = up.perfect - me.perfect, n = me.points + 30 * d > up.points ? Math.max(1, d) : d + 1; gap = `${n === 1 ? '1 more perfect board' : `${num(n)} more perfect boards`} and you pass ${up.name}.`; } // every one of them pays 30 points or more
   if (span === 'all') { const t = nextTitle(me.perfect); return say(title, gap, more || t && `${num(t.at - me.perfect)} more make you ${t.name === 'Chief Nap Inspector' ? '' : 'a '}${t.name}.`); }
-  return say(title, f ? '' : `Of ${num(j.of)} players this week.`, gap, more || f && late);
+  return say(title, f || low ? '' : `Of ${num(j.of)} players this week.`, gap, more || f && late);
 }
 
 /* ---------- the rows ---------- */
@@ -63,7 +63,7 @@ function line(r, best = 0) {
 let page = 0, pages = 1; const LEAST = 5, fits = () => Math.max(LEAST, Math.min(10, Math.floor((innerHeight - (ui.land.matches ? 190 : 430)) / (near() ? 105 : 80)))); // 430: the tabs, what wins, the arrows and the slab. 105 and 80: a row with its line, see social.css
 /** The rows of the page that is open: [top, how many players are between, those around you]. */
 function cut(l, own, close) {
-  const n = fits(), i = l.indexOf(own), far = own?.rank && (i < 0 || i >= n), first = far ? Math.max(2, n - 3) : n, rest = l.filter(r => i >= 0 || r !== own); pages = 1 + Math.ceil(Math.max(0, rest.length - first) / n); page = Math.min(page, pages - 1);
+  let n = fits(); if (l.length < n + 3) n += 2; /* no second page for one or two */ const i = l.indexOf(own), far = own?.rank && (i < 0 || i >= n), first = far ? Math.max(2, n - 3) : n, rest = l.filter(r => i >= 0 || r !== own); pages = 1 + Math.ceil(Math.max(0, rest.length - first) / n); page = Math.min(page, pages - 1);
   if (page) return [rest.slice(first + (page - 1) * n, first + page * n), 0, []]; if (!far) return [l.slice(0, n), 0, i < 0 && own ? [own] : []];
   const by = i < 0 ? [...close.filter(r => r.rank <= own.rank), own, ...close.filter(r => r.rank > own.rank)] : l.slice(i - 1, i + 2), top = l.slice(0, first).filter(r => !by.includes(r)); return [top, by[0].rank - (top.at(-1)?.rank || 0) - 1, by];
 }

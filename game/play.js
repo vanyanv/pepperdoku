@@ -370,7 +370,7 @@ E.on('lose', () => { if (!G) return; letGo(); after(0, lost); });
 E.on('rushend', d => { letGo(); if (G) { if (d.why === 'time') ticks.nodeValue = '0:00'; } after(0, () => rushed(d)); });
 
 /* ---------- posters ---------- */
-const PACK = 15, DAY = 60, { some, end, still, cheer, HIGH, go } = ui;
+const PACK = 15, DAY = 60, { some, end, esc, still, cheer, HIGH, go } = ui;
 const naps = () => { const k = cards.dailies || 0; return k % 7 || (k && S().daily[E.dayKey()] ? 7 : 0); };
 /** Treats earned drop straight into the next pack. After the daily, the row shows the seven naps instead. */
 export function earned(paid, nap) {
@@ -386,7 +386,7 @@ const few = (l, lift = 0) => { const side = ui.land.matches, tx = Math.min(1.4, 
 const outfitOf = id => { const o = item(id); return o?.outfit ? o.id : PLAIN.id; };
 function weekly(d) {
   const day = d.mode === 'd'; if (!(day ? d.dayPoints : d.mode === 'j' && d.points)) return null; const w = people.tally(day ? d.dayPoints : d.points, d.perfect); if (!w || w.held || ui.land.matches || innerHeight < 600 || app.classList.contains('large')) return null;
-  const c = chase(w, w.pals), them = c.even || c.up || c.down, both = them && innerHeight >= 740, part = Math.max(w.perfect, them?.perfect || 0), p = part && w.perfect < part ? Math.round(w.perfect / part * 100) : part ? 110 : 0, how = them && (c.even ? `Level with ${esc(them.name)}` : `${apart(w, them)} ${c.up ? 'behind' : 'ahead of'} ${esc(them.name)}`);
+  const c = chase(w, w.pals), them = c.even || c.up || c.down, both = them && innerHeight >= 740, part = Math.max(w.perfect, them?.perfect || 0), p = part && w.perfect < part ? Math.round(w.perfect / part * 100) : part ? 110 : 0, how = them && (c.even ? `Level with ${esc(them.name)}` : `${w.perfect === them.perfect ? apart(w, them) : Math.abs(w.perfect - them.perfect)} ${c.up ? 'behind' : 'ahead of'} ${esc(them.name)}`);
   return { lift: both ? 134 : 70, html: `<div class="wk"><div><i class="gpaw big ${d.perfect ? '' : 'no'}"></i><span><b>${some(w.perfect, 'perfect board')}</b><small>${them && !both ? how : 'this week'}</small></span>${day ? '' : `<em>+${d.points}<small>${d.points < d.worth ? `of ${d.worth} points` : d.points === 1 ? 'point' : 'points'}</small></em>`}</div>${both ? `<div><img src="${ui.headOf()}" alt=""><span><u${p ? ` style="--p:${p}%"` : ''}></u><small>${how}</small></span><img src="${ui.headOf(outfitOf(them.wear))}" alt=""></div>` : ''}</div>` };
 }
 /** Short black labels on the picture: what else this board brought. [words, what it opens] */
@@ -421,7 +421,7 @@ function won(d) {
   ], wk?.lift);
   const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', card = postcard({ ink, big: clock(d.ms), title: hit ? cheers : `${cheers} in ${clock(d.ms)}`, by: signed(sort(d)) }), text = result(d);
   const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: cheers, note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => card.send(text)], ['Home', away]] }); card.ahead(shareOf(s));
-  if (friends) people.standings('day', true).then(({ rows }) => { const i = rows.findIndex(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (i >= 0 && rows.length > 1 && b && ui.cur === s) b.textContent = `${nth(i + 1)} of ${rows.length} friends today`; }, () => { });
+  if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows

@@ -79,7 +79,10 @@
 @container (min-width:520px){#app:not(.large) .table [data-n]>span{grid-template-columns:52px var(--hw) minmax(0,1fr) auto 40px;gap:0 10px;padding-right:18px}#app:not(.large) .pals .table ol{--hw:88px}#app:not(.large) .table li b{font-size:25px}.table .gpaw:not(.big){width:40px;height:40px}}
 @container (max-width:350px){.table ol,.pals .table ol{--hw:54px}.table [data-n]>span{grid-template-columns:26px var(--hw) minmax(0,1fr) auto 28px;gap:0 4px;padding-right:8px}.table li b{font-size:min(calc(20px*var(--tx)),28px);font-stretch:70%}.table .n{font-size:18px}.table .n.far{font-size:15px;font-stretch:50%}.table u:not([style]){background:var(--paper)}
 .list-on>.slab i{white-space:pre-line}
-.table em{font-size:min(calc(26px*var(--tx)),32px);font-stretch:66%}.table .gpaw:not(.big){width:28px;height:28px}.table .band button{gap:9px;padding:8px 10px}}
+.table em{font-size:min(calc(26px*var(--tx)),32px);font-stretch:66%}.table .gpaw:not(.big){width:28px;height:28px}.table .band button{gap:9px;padding:8px 10px}.band strong{font-stretch:70%}}
+/* a short phone, or one on its side: the list goes first */
+.table .says~.me{position:static}
+@container (max-height:700px){.table .seg button{min-height:44px}.band small{display:none}.table .band button{min-height:50px;padding-block:5px}.band .gpaw.big,.band .watch{width:34px;height:34px}.pals .table ol{--rh:78px;--hw:62px}.table .says{padding-block:12px}.table .says img{width:14cqh}.table .last button{min-height:48px}.podium .p1{--ph:calc((100cqh - var(--slab))*.42)}.podium .p2{--ph:calc((100cqh - var(--slab))*.36)}.podium .p3{--ph:calc((100cqh - var(--slab))*.31)}.podium img{width:12cqh}}
 
 /* How it counts */
 .counts .list{padding-top:var(--st)}.counts section{background:var(--c);border-bottom:var(--line) solid var(--k);padding:16px}.counts section div{display:flex;align-items:center;gap:12px}.counts section h2{font-weight:900;font-size:min(calc(25px*var(--tx)),40px);line-height:1.05;font-stretch:78%;min-width:0}.counts section p{margin-top:10px;font-size:calc(17px*var(--tx));line-height:1.3}
