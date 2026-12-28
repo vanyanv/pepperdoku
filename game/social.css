@@ -185,6 +185,7 @@
 .snug .hero{flex:1 1 0;min-height:0;background:var(--c);border-bottom:var(--line) solid var(--k)}.snug .page>.hero{background:var(--c)}.snug .hero .fit{top:8px;height:min(24cqh,72px)}.snug .page>.hero .fit{top:calc(var(--st) + 6px);height:min(22cqh,110px)}.snug .hero .who{--W:min(calc(var(--w)*1cqh),94cqw);width:var(--W);left:calc(50% - var(--W)/2)}.snug .hero .pep{--w:min(136cqw,150cqh)}
 @container (max-height:110px){.hero.hero .fit{display:none}}
 @container (max-height:60px){.snug .hero>*{visibility:hidden}} /* no room for her: only the color */
+@media (max-height:540px) and (min-aspect-ratio:1/1){.snug .pf-tab>.line.line{min-height:44px;padding-block:0}.snug .pf-tab>.line small{display:inline;margin-left:8px}.snug .pf-tab>.hero:has(~.line:nth-child(6)){display:none}} /* on its side there is more width than height */
 .snug .pf-tab>.line{flex:0 1 auto}.snug .pf-tab.on{background:var(--paper)}.snug .pf-tab>.fine{padding-block:10px}.snug .page>.pg{background:none}.snug .page.page>.rqs{flex:1 1 0;min-height:0;padding:0}
 @container (max-height:740px){.snug :is(.pf-tab,.page)>.line{min-height:52px;padding-block:6px}.snug .line small{line-height:1.15}}
 @container (max-height:600px){.snug :is(.pf-tab,.page)>.line{min-height:46px;padding-block:3px}.snug .pf-tab>.line small:not([data-about]){font-stretch:70%}}

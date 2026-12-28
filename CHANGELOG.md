@@ -6,6 +6,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Pages instead of long scrolling, on every screen that had it. Tabs on top say what a screen is about, what is under them fits the screen, and a longer list has pages: big arrows at the bottom, or a swipe. How many fit depends on the screen, and nothing gets smaller than a finger or than 15 px. The tab and page you were on stay until you go home.
 - My cards: Mine and Missing as before. Newest and Rarest show one page, and Packs is a shelf with every pack, how many you have and how many you still have to find. A pack opens in pages. After an opening, "My cards" shows the new ones first.
 - A friend's cards have the same shelf, and tabs for the cards that are new to you and for their outfits.
+- Endless fits the screen, too: Pepper makes room for the choices.
 - Levels: 50 on a page, fewer on a small phone. The pictures are all on one screen. News shows one update at a time.
 - Settings in three tabs: Board, Sound and Help.
 - Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs for the friends who are awake, those asleep, and practice; without friends it is only practice.
