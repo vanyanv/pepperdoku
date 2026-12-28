@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.23.4 (2026-12-28)
+- What the server asks the database at the same moment now goes there in one request. In 2.23.3 each question opened a connection of its own, and on the live server opening one takes about 6 ms of computing, so after a pause the look at which friends are awake took longer than before (about 59 ms instead of 46).
+- New test, `node site/server/together.test.mjs`. No database step.
+
 ## 2.23.3 (2026-12-28)
 - New boards are made two to eight times faster, and the biggest gain is where it took longest: a 12 by 12 board. They are the same boards as before, square by square.
 - The server asks the database for several things at once instead of one after another, so 1v1, hardcore, the daily, packs, friends and finishing a level answer sooner.
