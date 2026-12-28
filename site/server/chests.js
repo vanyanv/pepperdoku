@@ -62,8 +62,7 @@ export function chests({ sql, now, list = [] }) {
      * account's saved game, and never again. ready: false until that game has arrived. A guest has neither, and keeps count on the phone.
      */
     async deal(pid, log) {
-      await sql`update players set luck = coalesce(luck, ${randomBytes(16).toString('hex')}) where pid = ${pid}`;
-      let [p] = await sql`select p.pid, p.luck, p.kept, p.jar, p.levels, extract(epoch from p.at)::float8 * 1000 as at, a.uid, a.save is not null as has, extract(epoch from a.at)::float8 * 1000 as made from players p left join accounts a on a.pid = p.pid where p.pid = ${pid}`;
+      let [p] = await sql`with p as (update players set luck = coalesce(luck, ${randomBytes(16).toString('hex')}) where pid = ${pid} returning *) select p.pid, p.luck, p.kept, p.jar, p.levels, extract(epoch from p.at)::float8 * 1000 as at, a.uid, a.save is not null as has, extract(epoch from a.at)::float8 * 1000 as made from p left join accounts a on a.pid = p.pid`;
       if (p.uid && p.has && !p.jar) { // a guest who already played by the new rules brings a jar, but never one with more than the game shows
         [{ save: p.save }] = await sql`select jsonb_build_object('stars', save->'stars', 'daily', save->'daily', 'late', save->'late', 'won', save->'won', 'rushed', save->'rushed', 'jar', save->'jar') as save from accounts where pid = ${pid}`;
         const all = earned(p.save), theirs = obj(p.save.jar), jar = { was: theirs.days ? tidyJar(theirs, { was: all }).was : all, from: theirs.days ? dayAt(now() - GUEST * DAY) : dayAt(now() - DAY) };

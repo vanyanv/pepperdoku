@@ -2,6 +2,12 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.23.3 (2026-12-28)
+- New boards are made two to eight times faster, and the biggest gain is where it took longest: a 12 by 12 board. They are the same boards as before, square by square.
+- The server asks the database for several things at once instead of one after another, so 1v1, hardcore, the daily, packs, friends and finishing a level answer sooner.
+- Saving a level no longer gets slower with every level a player has: with 5,000 levels it takes the database about 3 ms instead of 41.
+- Release: run the two functions `points_of` and `add_week` from "New prices" in `site/server/schema.sql` on the live database. They give the same numbers as before, so it doesn't matter whether that or the site goes first, and nothing has to be worked out again.
+
 ## 2.23.2 (2026-12-28)
 - Every mode explains its own rules. "How to play" in Rush spoke of three lives, and a wrong guess that ended a Rush or a Hardcore run recommended a hint, which those modes don't have. Lives, help, prices and these words now come from one table, `game/rules.js`, and the engine plays by the same table.
 - The Daily shows the time that counts. Two minutes for a hint or a wrong guess and four for Find Pepper were only added on the leaderboard. Now they are on the clock the moment they are spent, and on the poster, in the calendar, in the records and in what is shared. Days from before count their hints and finds, too. What help costs is as it was, and playing a day again is free.

@@ -140,20 +140,19 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       return { ok: true, name: s };
     },
     async sync(req, b) { // saves only on top of the version this device last saw, so two phones never overwrite each other
-      const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev) || Math.abs(b.rev) > 2e9) throw new Refuse('bad save'); await limit(null, 'sync:' + a.uid, 60 * MINUTE, 400);
-      if (b.rev === a.rev) {
-        let save = tidy(b.save, new Date(now() + 2 * DAY).toISOString().slice(0, 10)); const p = await own.read(a.pid, JSON.stringify(save));
+      const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev) || Math.abs(b.rev) > 2e9) throw new Refuse('bad save'); const may = limit(null, 'sync:' + a.uid, 60 * MINUTE, 400); may.catch(() => { }); // waited for below, before anything is written
+      if (b.rev !== a.rev) await may; else {
+        let save = tidy(b.save, new Date(now() + 2 * DAY).toISOString().slice(0, 10)); const [p] = await Promise.all([own.read(a.pid, JSON.stringify(save)), may]);
         // A damaged phone, or a copy of the game that doesn't know everything yet, never takes away what was reached: the best of both stays, and the phone gets it back
         if (p.less) { const k = await whole(a); if (!k) throw new Refuse('Later, please.', 429); save = better(k.save, save); }
         const said = b.save.packs?.log, s = own.settle({ ...p, save: { ...p.save, cards: save.cards } }, save.packs); if (s.log != null) save.packs = { ...save.packs, log: s.log, of: packSeed(p, 0) }; else if (save.packs) save.packs.log = save.packs.log.split('=')[0];
         let shown = null; try { shown = book.showcase({ ...p, save }); } catch (e) { console.error('showcase', e.message); } // a damaged save is kept all the same
-        if (save.cards?.log) await book.seen(a.pid, save.cards.log, '');
-        const rev = p.rev === b.rev ? await own.write(p, { save, shown, log: s.log, own: s.changed ? own.things(s.f) : [], gifts: s.gifts, snow: s.log ? own.snowIn(s.log) : 0 }) : null; if (rev !== null) return { ok: true, rev, ...(s.log != null && s.log !== said && { log: s.log }), ...(p.less && { save }) };
+        const [rev] = await Promise.all([p.rev === b.rev ? own.write(p, { save, shown, log: s.log, own: s.changed ? own.things(s.f) : [], gifts: s.gifts, snow: s.log ? own.snowIn(s.log) : 0 }) : null, save.cards?.log && book.seen(a.pid, save.cards.log, '')]); if (rev !== null) return { ok: true, rev, ...(s.log != null && s.log !== said && { log: s.log }), ...(p.less && { save }) };
       }
       const k = await whole(a); if (!k) throw new Refuse('Your game was sent back and forth a lot just now. It stays safe on this phone and is saved again later.', 429); return { ok: false, rev: k.rev, save: k.save };
     },
     /** A pack, a card or a wish. The server opens it and writes it down before anybody sees it. */
-    async open(req, b) { const { pid } = await need(req); await limit(null, 'open:' + pid, 60 * MINUTE, 400); return own.act(pid, b); },
+    async open(req, b) { const { pid } = await need(req), may = limit(null, 'open:' + pid, 60 * MINUTE, 400); may.catch(() => { }); /* act() waits for it, unless the request is no good anyway */ return own.act(pid, b, may); },
     async others(req) { const a = await need(req), gone = await sql`delete from sessions where uid = ${a.uid} and token <> ${token(req)} returning 1 as ok`; return { ok: true, count: gone.length }; }, // signs out every other device
     async out(req) { const t = token(req); if (t) await sql`delete from sessions where token = ${t}`; return { ok: true, cookie: cookie('', 0) }; },
     async delete(req) { // the account, its saved game, times, nickname and email

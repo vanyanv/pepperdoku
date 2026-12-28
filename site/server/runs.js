@@ -10,20 +10,22 @@ const PRE = 'run';
 export const isRun = id => typeof id === 'string' && id.startsWith(PRE);
 
 /** state: run (the first one is racing), left (it waits), turn (the other one is racing), done, no (never answered). a raced first, b is the friend. */
-export function runs({ sql, now, limit, favourites, salt, need, friends, mates, asks }) {
+export function runs({ sql, now, limit, favourites, salt, need, mates, asks }) {
   const stamp = (t = now()) => new Date(t).toISOString(), ms = r => { for (const k of ['at', 'start', 'seen']) r[k] = r[k] == null ? null : +new Date(r[k]); return r; };
-  const one = async (id, pid) => { const [r] = await sql`select * from turns where id = ${id} and (a = ${pid} or b = ${pid})`; if (!r || !await friends(r.a, r.b)) throw new Refuse('That race is over.', 404); return ms(r); };
+  const one = async (id, pid) => { const [r] = await sql`select r.*, exists (select 1 from friends f where f.state = 'yes' and (f.a = r.a and f.b = r.b or f.a = r.b and f.b = r.a)) as pals, p.name as their_name, p.levels as their_levels, a.shown - 'own' - 'shiny' - 'found' as their_shown from turns r join players p on p.pid = case when r.a = ${pid} then r.b else r.a end left join accounts a on a.pid = p.pid where r.id = ${id} and (r.a = ${pid} or r.b = ${pid})`; if (!r?.pals) throw new Refuse('That race is over.', 404); return ms(r); };
+  /** The run as an update has just written it, or as it stands when that came too late. */
+  const after = ([now], r, pid) => now ? { ...r, ...ms(now) } : one(r.id, pid);
   /** Ends a turn, once. It also becomes a race that is over, for the score between the two. */
   const finish = (id, won, done, why = null) => sql`with r as (update turns set state = 'done', won = ${won}, done_b = ${done}, why = ${why}, at = ${stamp()}::timestamptz, board = null, trail_a = '[]', trail_b = '[]' where id = ${id} and state = 'turn' returning *)
     insert into races (id, a, b, n, tier, state, at, won, why) select id, a, b, n, tier, 'done', at, won, why from r on conflict (id) do nothing`;
   /** Moves a run on as far as the clock says. Nobody has to stay for that: a turn is lost once the first one's time is over. */
   async function settle(r) {
-    if (r.state === 'run') { const d = doneAt(r.trail_a, r.n); if (d) { await sql`update turns set state = 'left', done_a = ${d.t}, at = ${stamp()}::timestamptz where id = ${r.id} and state = 'run'`; return ms((await sql`select * from turns where id = ${r.id}`)[0]); } }
-    if (r.state === 'turn') { const d = doneAt(r.trail_b, r.n), late = now() - r.start > r.done_a + RACE.settle; if (d || late) { await finish(r.id, d && d.t <= r.done_a ? 'b' : 'a', d?.t ?? null); return ms((await sql`select * from turns where id = ${r.id}`)[0]); } }
+    if (r.state === 'run') { const d = doneAt(r.trail_a, r.n); if (d) return after(await sql`update turns set state = 'left', done_a = ${d.t}, at = ${stamp()}::timestamptz where id = ${r.id} and state = 'run' returning *`, r, r.a); }
+    if (r.state === 'turn') { const d = doneAt(r.trail_b, r.n), late = now() - r.start > r.done_a + RACE.settle; if (d || late) { await finish(r.id, d && d.t <= r.done_a ? 'b' : 'a', d?.t ?? null); return after(await sql`select * from turns where id = ${r.id}`, r, r.b); } }
     return r;
   }
   async function view(r, pid) {
-    const me = r.a === pid ? 'a' : 'b', you = me === 'a' ? r.b : r.a, [p] = await sql`select name from players where pid = ${you}`, name = p?.name || 'Somebody', look = (await favourites([{ name }])).get(name), t = now(), on = me === 'a' ? r.state === 'run' : r.state === 'turn', won = r.won && (r.won === me ? 'me' : 'them');
+    const me = r.a === pid ? 'a' : 'b', you = me === 'a' ? r.b : r.a, name = r.their_name || 'Somebody', look = r.their_name && (await favourites([{ pid: you, name, levels: r.their_levels, shown: r.their_shown }])).get(name), t = now(), on = me === 'a' ? r.state === 'run' : r.state === 'turn', won = r.won && (r.won === me ? 'me' : 'them');
     const mine = r['trail_' + me], theirs = me === 'b' && on ? r.trail_a.filter(m => m[3] <= t - r.start) : [], slip = theirs.at(-1), ends = me === 'a' ? !on : r.state === 'done';
     return { ok: true, race: r.id, solo: me === 'a' ? 'run' : 'turn', state: on ? 'on' : ends ? 'done' : 'no', why: r.why || '', mine: me === 'a', them: { id: pairId(salt, pid, you), name, ...look }, n: r.n, tier: r.tier, round: 1, wins: [+(won === 'me'), +(won === 'them')], won: won || null,
       log: ends ? [{ me: r['done_' + me], them: r.state === 'done' ? r['done_' + (me === 'a' ? 'b' : 'a')] : null, won: won || null }] : [],
@@ -32,9 +34,9 @@ export function runs({ sql, now, limit, favourites, salt, need, friends, mates, 
   const begin = () => stamp(now() + RACE.count + RACE.load);
 
   return {
-    /** What waits between this player and each friend, what has ended since they last looked, and the run they are in. calm: then nobody's run is shown. */
-    async waiting(pid, calm) {
-      const t = now(), rows = (await sql`select id, a, b, n, tier, state, at, start, seen, done_a, done_b, won, told from turns where (a = ${pid} or b = ${pid}) and (state in ('run', 'left', 'turn') or state = 'done' and a = ${pid} and not told)`).map(ms), by = new Map(), news = []; let on = null;
+    /** What waits between this player and each friend, what has ended since they last looked, and the run they are in. soon: whether they want no 1v1s today, as a promise. Then nobody's run is shown. */
+    async waiting(pid, soon) {
+      const t = now(), [got, calm] = await Promise.all([sql`select id, a, b, n, tier, state, at, start, seen, done_a, done_b, won, told from turns where (a = ${pid} or b = ${pid}) and (state in ('run', 'left', 'turn') or state = 'done' and a = ${pid} and not told)`, soon]), rows = got.map(ms), by = new Map(), news = []; let on = null;
       const of = p => by.get(p) || by.set(p, {}).get(p);
       for (let r of rows) {
         if (r.state === 'turn' && t - r.start > r.done_a + RACE.late + RACE.settle) { await finish(r.id, 'a', null); if (r.a === pid) news.push({ ...r, won: 'a', done_b: null }); continue; } // whoever left in the middle
@@ -57,15 +59,14 @@ export function runs({ sql, now, limit, favourites, salt, need, friends, mates, 
     /** The friend's turn. The board opens only once, so nobody can look at it first and race it later. */
     async take({ account, race }) {
       const { pid } = need(account), r = await one(isRun(race) ? race : '', pid); if (r.b !== pid || r.state !== 'turn' && (r.state !== 'left' || now() - r.at > RUN.wait)) throw new Refuse('That race is over.', 404);
-      await sql`update turns set state = 'turn', start = ${begin()}::timestamptz, seen = ${stamp()}::timestamptz where id = ${r.id} and state = 'left'`; return view(await settle(await one(r.id, pid)), pid);
+      return view(await settle(await after(await sql`update turns set state = 'turn', start = ${begin()}::timestamptz, seen = ${stamp()}::timestamptz where id = ${r.id} and state = 'left' returning *`, r, pid)), pid);
     },
     /** How it stands, with new guesses. */
     async race({ account, race, from, moves }) {
       const { pid } = need(account); let r = await one(race, pid); const me = r.a === pid ? 'a' : 'b'; if (r.state !== (me === 'a' ? 'run' : 'turn')) return view(r, pid);
       const had = r['trail_' + me], t = now(); if (me === 'a' && t - r.start > RUN.long) { await sql`delete from turns where id = ${r.id} and state = 'run'`; throw new Refuse('That race is over.', 404); }
       const add = Array.isArray(moves) && moves.length ? checked(had, from, moves, r.n, r.board.s, r.start, t) : [], j = JSON.stringify(add), len = had.length;
-      await (me === 'a' ? sql`update turns set seen = ${stamp()}::timestamptz, trail_a = trail_a || ${j}::jsonb where id = ${r.id} and state = 'run' and jsonb_array_length(trail_a) = ${len}` : sql`update turns set seen = ${stamp()}::timestamptz, trail_b = trail_b || ${j}::jsonb where id = ${r.id} and state = 'turn' and jsonb_array_length(trail_b) = ${len}`);
-      return view(await settle(await one(r.id, pid)), pid);
+      return view(await settle(await after(await (me === 'a' ? sql`update turns set seen = ${stamp()}::timestamptz, trail_a = trail_a || ${j}::jsonb where id = ${r.id} and state = 'run' and jsonb_array_length(trail_a) = ${len} returning *` : sql`update turns set seen = ${stamp()}::timestamptz, trail_b = trail_b || ${j}::jsonb where id = ${r.id} and state = 'turn' and jsonb_array_length(trail_b) = ${len} returning *`), r, pid)), pid);
     },
     /** Breaking off: the first one's run is forgotten, the second one has lost. */
     async quit({ account, race }) { const { pid } = need(account); await sql`delete from turns where id = ${race} and a = ${pid} and state = 'run'`; const [r] = await sql`select id from turns where id = ${race} and b = ${pid} and state = 'turn'`; if (r) await finish(r.id, 'a', null, 'left'); return { ok: true }; },

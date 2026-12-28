@@ -101,7 +101,7 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
       return { of: c.of + (me && !seen(me) ? 1 : 0), near, rows: rows.filter((r, i) => i < top || r === me) };
     },
     /** What somebody has done in all, and the place that gives. */
-    async ever(pid) { const [r] = await tally([pid], EVER); return r ? { perfect: r.perfect, points: r.points, rank: r.points ? await ahead(EVER, r) + 1 : 1 + (await leaders(EVER)).of } : { perfect: 0, points: 0, rank: 0 }; },
+    async ever(pid) { const [[r]] = await Promise.all([tally([pid], EVER), leaders(EVER)]); return r ? { perfect: r.perfect, points: r.points, rank: r.points ? await ahead(EVER, r) + 1 : 1 + (await leaders(EVER)).of } : { perfect: 0, points: 0, rank: 0 }; },
     /** One day among friends, by time. Who hasn't played comes last, without a time and a rank. */
     async friends({ pid, day, ring }) {
       const rows = (await sql`select p.pid, p.name, s.total, s.misses, s.hints, s.finds, extract(epoch from coalesce(s.at, p.at))::float8 as at, s.odd is not null or p.odd is not distinct from 'hidden' as held, p.odd is not distinct from 'hidden' as gone from jsonb_array_elements_text(${JSON.stringify([...new Set([...JSON.parse(ring), pid])])}::jsonb) x join players p on p.pid = x.value left join scores s on s.pid = p.pid and s.day = ${day}::date`)
