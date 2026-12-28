@@ -17,6 +17,10 @@ export const word = n => WORDS[n] || String(n);
 const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
   { v: '2.16.0', items: [{ when: () => people.api && !people.young() && people.duels, name: 'Asleep? Race anyway', text: 'You go first. Your friend gets the same board when they’re back.', go: () => go('rivals') }] },
+  { v: '2.15.0', items: [
+    { when: () => people.api, name: 'A clearer leaderboard', text: 'Most perfect boards wins. Points break a tie, and it says who’s next.', go: () => table(!people.on()) },
+    { when: () => people.on() && !people.young(), name: 'Today, among friends', text: 'See everybody’s time, what was added to it, and who hasn’t played.', go: () => go('table', 'day', 'friends') },
+  ] },
   { v: '2.14.0', items: [
     { name: 'Your own page', text: 'Your days in paws, your records, and how far the next title is.', go: () => go('who') },
     { when: () => people.on() && !!E.S.me.name, name: 'Who sees what', text: 'Strangers see less of you now, and you can keep your page for friends.', go: () => go('sees') },

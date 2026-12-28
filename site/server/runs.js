@@ -38,7 +38,7 @@ export function runs({ sql, now, limit, favourites, salt, need, friends, mates, 
       const of = p => by.get(p) || by.set(p, {}).get(p);
       for (let r of rows) {
         if (r.state === 'turn' && t - r.start > r.done_a + RACE.late + RACE.settle) { await finish(r.id, 'a', null); if (r.a === pid) news.push({ ...r, won: 'a', done_b: null }); continue; } // whoever left in the middle
-        if (r.state === 'done') news.push(r); else if (r.state === 'left' && t - r.at > RUN.wait) await sql`update turns set state = 'no', board = null where id = ${r.id} and state = 'left'`;
+        if (r.state === 'done') news.push(r); else if (r.state === 'left' && t - r.at > RUN.wait) await sql`update turns set state = 'no', board = null, trail_a = '[]' where id = ${r.id} and state = 'left'`;
         else if (r.state === 'left') { if (r.a === pid) of(r.b).mine = r.at + RUN.wait - t; else if (!calm) of(r.a).theirs = { race: r.id, n: r.n, tier: r.tier, left: r.at + RUN.wait - t }; }
         else if (r.state === 'turn' && r.a === pid) of(r.b).mine = RUN.wait; else if ((r.state === 'run') === (r.a === pid) && t - r.seen < RACE.away) on = r.id;
       }
@@ -50,7 +50,7 @@ export function runs({ sql, now, limit, favourites, salt, need, friends, mates, 
       if ((await sql`select 1 from turns where a = ${pid} and b = ${p.pid} and (state = 'turn' or state = 'left' and at > ${stamp(now() - RUN.wait)}::timestamptz)`).length) throw new Refuse(`${p.name} hasn’t raced your last run yet.`);
       await asks(pid); await limit(null, `run:${pid}:${p.pid}`, DAY, RUN.each, { why: `That’s a lot of runs for ${p.name}. Try again tomorrow.` });
       await sql`delete from turns where a = ${pid} and state = 'run' or at < ${stamp(now() - RUN.keep)}::timestamptz`; // a run that was broken off is gone
-      const key = PRE + randomBytes(12).toString('hex'), [board] = deal(n, tier, 1), t = stamp(); await sql`insert into turns (id, a, b, n, tier, board, at, start, seen) values (${key}, ${pid}, ${p.pid}, ${n}, ${tier}, ${JSON.stringify(board)}::jsonb, ${t}::timestamptz, ${begin()}::timestamptz, ${t}::timestamptz)`;
+      const key = PRE + randomBytes(12).toString('hex'), [board] = deal(n, tier, 1), t = stamp(); const [open] = await sql`insert into turns (id, a, b, n, tier, board, at, start, seen) values (${key}, ${pid}, ${p.pid}, ${n}, ${tier}, ${JSON.stringify(board)}::jsonb, ${t}::timestamptz, ${begin()}::timestamptz, ${t}::timestamptz) on conflict do nothing returning id`; if (!open) throw new Refuse('You’re already on a run.', 409); // several asked for at once: one board, not a choice of them
       return view(await one(key, pid), pid);
     },
     /** The friend's turn. The board opens only once, so nobody can look at it first and race it later. */

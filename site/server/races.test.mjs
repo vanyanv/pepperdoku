@@ -60,6 +60,7 @@ await as('p2', { do: 'calm', on: true }); await as('p2', { do: 'rivals' }); ok('
   v = await leave(); await all('p1', v, 7000); T += 3 * 864e5 + 1; ok('three days, then it is gone', (await take(v.race)).s === 404 && !(await of('p2', 'Mia')).theirs && !(await of('p1', 'Zoe')).mine && !(await as('p1', { do: 'rivals' })).news.length); v = await leave(); ok('and the next one can go', v.state === 'on', v);
   await all('p1', v, 7000); await sql`update friends set state = 'no' where a = 'p1' and b = 'p2'`; ok('no friends: no run', (await take(v.race)).s === 404); await sql`update friends set state = 'yes' where a = 'p1' and b = 'p2'`; const twice = await Promise.all([take(v.race), take(v.race)]); ok('taken twice at once: one turn', twice.every(x => x.state === 'on'), twice); await as('p2', { do: 'raceleave', race: v.race });
   { const q = await as('p2', { do: 'runleave', id: mia, n: 7, tier: 3 }); ok('the friend may leave one as well', q.state === 'on' && q.n === 7, q); await as('p2', { do: 'raceleave', race: q.race }); }
+  { const many = await Promise.all(Array.from({ length: 4 }, () => leave())), on = await sql`select 1 from turns where a = 'p1' and state = 'run'`; ok('asked for at once: one board, not a choice', on.length === 1 && many.some(x => x.state === 'on') && many.every(x => x.s === 200 || x.s === 409), many.map(x => x.s)); }
   let n = 0; while (n < 20 && (await leave()).s === 200) n++; r = await leave(); ok('no trying until a board suits', r.s === 429 && n < 10 && /Zoe/.test(r.error), [n, r]);
 }
 { // who sees what of a page

@@ -23,13 +23,13 @@ export async function press(b, fn) { if (b.getAttribute('aria-disabled') === 'tr
 /* ---------- the numbers ---------- */
 /** Your own. With an account, the server's count of first solves; without one, the stars kept on this device. */
 function own() {
-  const s = E.S, on = people.on(), m = people.me(), here = [3, 2, 1].map(k => Object.values(s.stars).filter(v => v === k).length), sent = [m.how.perfect || 0, m.how.one || 0, m.how.more || 0], how = on && sent.some(Boolean) ? sent : here, now = E.streak();
-  return { me: true, near: true, on, name: s.me.name || 'You', how, title: TITLES.indexOf(titleOf(how[0])), levels: s.lvl, now, streak: Math.max(longest(Object.keys(s.daily)), now), naps: s.naps, rush: s.rush.best, cards: owned(), wear: cards.wear, favs: cards.fav() }; // levels played offline, or before the account, may not be counted
+  const s = E.S, on = people.on(), m = people.me(), here = [3, 2, 1].map(k => Object.values(s.stars).filter(v => v === k).length), sent = [m.how.perfect || 0, m.how.one || 0, m.how.more || 0], how = on && sent.some(Boolean) ? sent : here, now = E.streak(), perfect = Math.max(how[0], on ? m.perfect : 0); // perfect: levels and dailies, how: levels only
+  return { me: true, near: true, on, name: s.me.name || 'You', how, perfect, title: TITLES.indexOf(titleOf(perfect)), levels: s.lvl, now, streak: Math.max(longest(Object.keys(s.daily)), now), naps: s.naps, rush: s.rush.best, cards: owned(), wear: cards.wear, favs: cards.fav() }; // levels played offline, or before the account, may not be counted
 }
 /** Somebody else's, as the server tells it. near: false for a stranger, who gets less. closed: only friends get in. */
 export function theirs(j) {
-  const has = j.found || { ...j.own, ...j.shiny }, ids = Object.keys(has), how = [j.how?.perfect || 0, j.how?.one || 0, j.how?.more || 0];
-  return { on: true, there: true, near: j.near !== false, closed: !!j.closed, name: String(j.name), how, title: Number.isInteger(j.title) && TITLES[j.title] ? j.title : TITLES.indexOf(titleOf(how[0])), levels: Math.max(j.levels || 0, how.reduce((a, b) => a + b)), streak: j.streak || 0, rush: j.rush || 0, cards: ids.filter(CARD).length, suits: ids.filter(SUIT).length, wear: wears(j), favs: (j.card || j.fav || '').split(' ').filter(Boolean), has, duel: j.duel };
+  const has = j.found || { ...j.own, ...j.shiny }, ids = Object.keys(has), how = [j.how?.perfect || 0, j.how?.one || 0, j.how?.more || 0], perfect = Math.max(j.perfect || 0, how[0]);
+  return { on: true, there: true, near: j.near !== false, closed: !!j.closed, name: String(j.name), how, perfect, title: Number.isInteger(j.title) && TITLES[j.title] ? j.title : TITLES.indexOf(titleOf(perfect)), levels: Math.max(j.levels || 0, how.reduce((a, b) => a + b)), streak: j.streak || 0, rush: j.rush || 0, cards: ids.filter(CARD).length, suits: ids.filter(SUIT).length, wear: wears(j), favs: (j.card || j.fav || '').split(' ').filter(Boolean), has, duel: j.duel };
 }
 const SIZES = '5556666666777777777777777777777788878888788887888'; // the boards of levels 1 to 49: their best times are older than the list of quickest times
 /** The quickest find of every size: { 8: ms }. */
@@ -75,8 +75,8 @@ const paws = (days, today) => `<div class="pf-paws">${[...'MTWTFSS'].map(d => `<
 
 /* ---------- your own page ---------- */
 function title(p) {
-  const at = p.title, up = nextTitle(p.how[0]);
-  return part('paper', up ? `Next: ${up.name}` : 'The top title', `${ladder(at)}${up ? `<p class="pf-big">${some(up.at - p.how[0], 'more perfect board')} to go</p>${bar(p.how[0], up.at, 'leaf')}` : '<p class="pf-big">Pepper is saving you the warm spot.</p>'}<p class="pf-p roomy">Perfect means no mistake, no hint and no Find Pepper.</p>`, `${at + 1} of ${TITLES.length}`);
+  const at = p.title, up = nextTitle(p.perfect);
+  return part('paper', up ? `Next: ${up.name}` : 'The top title', `${ladder(at)}${up ? `<p class="pf-big">${some(up.at - p.perfect, 'more perfect board')} to go</p>${bar(p.perfect, up.at, 'leaf')}` : '<p class="pf-big">Pepper is saving you the warm spot.</p>'}<p class="pf-p roomy">Perfect means no mistake, no hint and no Find Pepper.</p>`, `${at + 1} of ${TITLES.length}`);
 }
 function fortnight(p) {
   const today = E.dayKey(), T = Date.parse(today), mon = T - ((new Date(T).getUTCDay() + 6) % 7 + 21) * DAY, done = E.S.daily[today];
@@ -121,7 +121,7 @@ function mine(back) {
     acts: [['Play level 1', () => E.play(0), 'go'], ['Outfits', () => go('wardrobe')], ...(!p.on && people.api && !people.young() ? [['Sign up', TO.join]] : [])], wire: s => { TO.play = () => E.play(0); wire(s); } };
   return { ink: o.ink, cls: `player long${long(p.title)}`, title: TITLES[p.title].name, back, note: done ? 'Today’s nap is found. On to the next level.' : 'Today’s puzzle is waiting for you.',
     body: tabs('me', [
-      ['You', o.ink, `${hero(n, o.id)}${facts([[num(p.levels), 'levels solved'], [num(p.how[0]), 'perfect boards'], [num(p.cards), p.cards === 1 ? 'card' : 'cards']])}${title(p)}${quip(remark(p.how), 'wide')}`],
+      ['You', o.ink, `${hero(n, o.id)}${facts([[num(p.levels), 'levels solved'], [num(p.perfect), 'perfect boards'], [num(p.cards), p.cards === 1 ? 'card' : 'cards']])}${title(p)}${quip(remark(p.how), 'wide')}`],
       ['Days', '#8fb0ff', `${fortnight(p)}${p.naps ? quip(asleep(p.naps)) : ''}`], ['Records', 'pink', best()], ['Cards', 'paper', shelf(p)],
       ['Friends', '#ff9a80', races() || rows ? `${races()}${rows ? part('#ff9a80', 'Your page', rows, '', 'rows') : ''}` : '']]),
     acts: [done ? [`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go'] : ['Play today’s', () => E.playDaily(), 'go'], ['Outfit', () => go('wardrobe')], ['Share', () => go('poster', again)]],
@@ -139,7 +139,7 @@ function together(p) {
   return part('#ff9a80', 'You two', `<div class="pf-score" role="img" aria-label="You won ${won}, ${n} won ${lost}">${side(me, 'You')}<b>${num(won)} : ${num(lost)}</b>${side(p.wear, n)}</div><h3>${last.length > 1 ? `Who won the last ${last.length === 5 ? 'five' : ['', '', 'two', 'three', 'four'][last.length]}, newest first` : 'Who won it'}</h3><ol class="pf-last">${last.map(w => `<li>${face(w ? me : p.wear)}<span>${w ? 'You' : esc(p.name.split(' ')[0])}</span></li>`).join('')}</ol>`, `${LOCK}Only you two`);
 }
 function beside(p) {
-  const m = own(), out = cards.outfits.have, l = [['perfect boards', m.how[0], p.how[0]], ['best days in a row', m.streak, p.streak], ['boards in one Rush', m.rush, p.rush], ['cards', m.cards, p.cards], ['outfits', out, p.suits]];
+  const m = own(), out = cards.outfits.have, l = [['perfect boards', m.perfect, p.perfect], ['best days in a row', m.streak, p.streak], ['boards in one Rush', m.rush, p.rush], ['cards', m.cards, p.cards], ['outfits', out, p.suits]];
   return part('paper', p.as ? 'Your numbers' : 'Side by side', `<dl class="pf-vs ${p.as ? 'one' : ''}">${l.map(([t, a, b]) => `<div><dt>${t}</dt>${p.as ? '' : `<dd><span class="vh">You: </span>${num(a)}</dd>`}<dd><span class="vh">${esc(p.name)}: </span>${num(b)}</dd></div>`).join('')}</dl>`, p.as ? '' : `You, then ${short(p.name)}`);
 }
 function other(p, back) {
@@ -149,7 +149,7 @@ function other(p, back) {
   const news = full ? Object.keys(p.has).filter(id => CARD(id) && !cards.own(id)).length : 0, book = ['Their cards', () => go('theirs', p, again)], first = [k === 'sent' ? 'Asked' : k === 'asks' ? 'Yes, friends' : 'Ask to be friends', ask, k === 'sent' ? 'go off' : 'go'];
   const body = !there ? hero(n, o.id) : !full ? `${hero(n, o.id)}${closed ? `<p class="pf-shut">${LOCK}<span>${n} keeps this page for friends.</span></p>` : `<div class="pf-only"><b>${num(p.levels)}</b><span>${p.levels === 1 ? 'level' : 'levels'} solved</span></div>${f.length ? `<div class="pf-favs"><h2>Favorite cards</h2>${fan(f)}</div>` : ''}`}`
     : tabs(`they ${n}`, [
-      ['Page', o.ink, `${hero(n, o.id)}${facts([[num(p.levels), 'levels solved'], [num(p.how[0]), 'perfect boards'], [num(p.cards), p.cards === 1 ? 'card' : 'cards']])}${f.length ? part('paper', 'Favorite cards', fan(f), '', 'favs') : ''}`],
+      ['Page', o.ink, `${hero(n, o.id)}${facts([[num(p.levels), 'levels solved'], [num(p.perfect), 'perfect boards'], [num(p.cards), p.cards === 1 ? 'card' : 'cards']])}${f.length ? part('paper', 'Favorite cards', fan(f), '', 'favs') : ''}`],
       ['You two', '#ff9a80', as ? '' : together(p)], [as ? 'Numbers' : 'Compare', 'paper', `${beside(p)}${as || !news ? '' : part('pink', 'Their cards', onward('book', `${some(news, 'card')} you don’t have`))}`]]);
   return { ink: there ? o.ink : 'tomato', cls: `player${full ? ' long' : ''}${there && !closed ? long(p.title) : ''}`, title: !there ? 'One moment…' : closed ? 'For friends' : TITLES[p.title].name, back,
     note: !there ? 'Pepper is fetching their page.' : as ? as === 'friend' ? 'This is what a friend sees.' : 'This is what anybody sees.' : k === 'friend' ? short(p.name) === n ? `${n} is your friend.` : 'You two are friends.' : k === 'sent' ? `${n} has to say yes first.` : k === 'asks' ? `${n} wants to be friends.` : 'Friends see more of each other.',
@@ -187,7 +187,7 @@ function remark([a, b, c], n) { const all = a + b + c; return !all ? 'We haven�
 VIEW.stats = (p = null, back = () => go('who')) => {
   const { how } = p = own(), all = how.reduce((a, b) => a + b), most = Math.max(...how, 1), last = Array.from({ length: Math.min(10, E.S.lvl) }, (_, i) => E.S.stars[E.S.lvl - Math.min(10, E.S.lvl) + i] >= 3), good = last.filter(Boolean).length;
   return { ink: 'leaf', cls: 'pf', title: `${some(all, 'level')}`, back, note: p.on && E.S.lvl > all ? 'The ones your account has counted. Only you see this page.' : 'Only you see this page.',
-    body: `<div class="page">${part('paper', 'How you find her', `${[['Perfect', 'leaf'], ['One mistake or hint', 'marigold'], ['More help', 'pink']].map(([t, c], i) => `<div class="pf-row"><span>${t}</span><i aria-hidden="true"><i style="width:${how[i] ? Math.max(7, how[i] / most * 100) : 0}%;background:${INK(c)}"></i></i><b>${num(how[i])}</b></div>`).join('')}${last.length ? `<h3>${good} of your last ${last.length} ${good === 1 ? 'was' : 'were'} perfect</h3><div class="pf-ten" role="img" aria-label="Your last ${last.length} levels, the newest on the right: ${good} perfect">${last.map(w => `<i class="${w ? 'p' : ''}">${PAW}</i>`).join('')}</div>` : ''}<p class="pf-p roomy">Perfect means no mistake, no hint and no Find Pepper.</p>`)}${quip(remark(how))}</div>`,
+    body: `<div class="page">${part('paper', 'How you find her', `${[['Perfect', 'leaf'], ['One mistake or hint', 'marigold'], ['More help', 'pink']].map(([t, c], i) => `<div class="pf-row"><span>${t}</span><i aria-hidden="true"><i style="width:${how[i] ? Math.max(7, how[i] / most * 100) : 0}%;background:${INK(c)}"></i></i><b>${num(how[i])}</b></div>`).join('')}${last.length ? `<h3>${good} of your last ${last.length} ${good === 1 ? 'was' : 'were'} perfect</h3><div class="pf-ten" role="img" aria-label="Your last ${last.length} levels, the newest on the right: ${good} perfect">${last.map(w => `<i class="${w ? 'p' : ''}">${PAW}</i>`).join('')}</div>` : ''}<p class="pf-p roomy">Perfect means no mistake, no hint and no Find Pepper.${p.perfect > how[0] ? ` With your dailies that’s ${some(p.perfect, 'perfect board')}.` : ''}</p>`)}${quip(remark(how))}</div>`,
     acts: [[`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go']] };
 };
 
@@ -196,8 +196,8 @@ VIEW.sees = (back = () => go('who')) => {
   if (!signedIn()) { setTimeout(() => join(() => go('sees'), () => go('who'))); return null; } const k = people.known(), says = (c, t, l, more = '') => part(c, t, `<ul class="pf-list">${l.map(x => `<li>${PAW}<span>${x}</span></li>`).join('')}</ul>${more}`), look = (as, t) => `<button class="pf-more" data-as="${as}"><span>${t}</span>${NEXT}</button>`;
   return { ink: 'sky', cls: 'pf', title: 'Who sees what', back, note: 'You can change this any time.',
     body: tabs('sees', [
-      ['Everyone', 'sky', `${says('sky', 'Everyone sees', ['Nickname, outfit and title', 'Three favorite cards', 'Levels solved', 'On the leaderboards also your points, place and Daily time'], look('anybody', 'See it as anybody'))}<button class="pf-switch" role="switch" aria-checked="${!!k?.closed}" ${k ? '' : 'aria-disabled="true"'} data-closed><span><b>Only friends can open my page</b>Others only see you on the leaderboards.</span><em>${k?.closed ? 'On' : 'Off'}</em><span class="sw"></span></button>`],
-      ['Friends', 'marigold', says('marigold', 'Friends also see', ['Perfect boards', 'Best days in a row, best Rush', 'All your cards and outfits', 'When you’re awake', 'Your 1v1s with them'], look('friend', 'See it as a friend'))],
+      ['Everyone', 'sky', `${says('sky', 'Everyone sees', ['Nickname, outfit and title', 'Three favorite cards', 'Levels solved', 'On the leaderboards also perfect boards, points, place and Daily time'], look('anybody', 'See it as anybody'))}<button class="pf-switch" role="switch" aria-checked="${!!k?.closed}" ${k ? '' : 'aria-disabled="true"'} data-closed><span><b>Only friends can open my page</b>Others only see you on the leaderboards.</span><em>${k?.closed ? 'On' : 'Off'}</em><span class="sw"></span></button>`],
+      ['Friends', 'marigold', says('marigold', 'Friends also see', ['Best days in a row, best Rush', 'All your cards and outfits', 'When you’re awake', 'Your 1v1s with them'], look('friend', 'See it as a friend'))],
       ['Only you', 'paper', says('paper', 'Only you see', ['Mistakes and hints on levels', 'Your calendar', 'Your days in a row right now', 'Best times by size', 'Your email'])]]),
     acts: [['Done', back, 'go']],
     wire: s => {
@@ -210,7 +210,7 @@ VIEW.sees = (back = () => go('who')) => {
 /* ---------- a picture to share ---------- */
 let held = ''; const drop = () => { if (held) URL.revokeObjectURL(held); held = ''; }; onShow((id, was) => { if (was === 'poster') drop(); });
 VIEW.poster = (back = () => go('who')) => {
-  const p = own(), named = !!E.S.me.name; let on = named, card, turn = 0; const make = () => postcard({ ink: outfit(p.wear).ink, big: on ? E.S.me.name : 'Pepper', title: TITLES[p.title].name, by: `${some(p.levels, 'level')}, ${num(p.how[0])} perfect, ${some(p.cards, 'card')}` });
+  const p = own(), named = !!E.S.me.name; let on = named, card, turn = 0; const make = () => postcard({ ink: outfit(p.wear).ink, big: on ? E.S.me.name : 'Pepper', title: TITLES[p.title].name, by: `${some(p.levels, 'level')}, ${num(p.perfect)} perfect, ${some(p.cards, 'card')}` });
   return { ink: 'k', cls: 'pf', title: 'Show her off', back, note: 'You choose who gets it.',
     body: `<div class="pf-pic"><img alt="Pepper in what she wears, with your title and three numbers">${named ? '<button class="pf-switch" role="switch" aria-checked="true"><span><b>Show my nickname</b></span><em>On</em><span class="sw"></span></button>' : ''}</div>`,
     acts: [['Share the picture', () => card.send('Look how I’m doing in PepperDoku.'), 'go'], ...(native.app ? [] : [['Save it', () => { if (held) Object.assign(document.createElement('a'), { href: held, download: 'pepperdoku.jpg' }).click(); }]])],
