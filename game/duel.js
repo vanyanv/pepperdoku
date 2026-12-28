@@ -29,7 +29,7 @@ const every = () => here('play') ? E.G && !E.R && /^[je]$/.test(E.G.mode) && !E.
 const hoping = () => people.me().pals > 0 || !!people.known()?.sent.length;
 /** Asks who is awake, and with that says "I'm awake". Not where a race can't start, and not for a game that lies open unused. */
 async function look(soon) {
-  clearTimeout(called); if (!X && online() && !document.hidden && every() && now() - lastTouch < 3e5 && (soon || hoping())) try {
+  clearTimeout(called); if (!X && online() && !document.hidden && every() && now() - lastTouch < 3e5 && (soon || here('rivals') || hoping())) try {
     const l = await people.race('rivals'); if (X) return; list = l; people.races = { of: E.S.acct.email, list: l.friends }; E.emit('races'); heard = now(); const up = l.friends.find(f => f.awake), was = people.awake; people.awake = up?.name || ''; if (waiting() | was !== people.awake) ui.posters();
     if (l.on) return void begin(net, await net.race({ race: l.on })); if (here('rivals')) fill(); if (here('versus') && front?.run === 'run' && $('#sheet').hidden && !sending) { const f = l.friends.find(f => f.id === front.them.id); if (f?.awake) { toast(`${f.name} just woke up.`, 3500); ready(f); } } met(l); ask(l.ask); if (!l.ask) invite(l);
   } catch (e) { if (here('rivals') && !list) { note(e.told ? esc(e.message) : 'Your friends need a connection. Pepper is here for practice.'); } }
