@@ -8,7 +8,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - A saved game that has lost levels, best times, dailies or treats never replaces the one on the account. The phone gets back what it lost. An older copy stays for each of the last seven days somebody played.
 - Cards stay even if the treats that paid for them went missing.
 - The account keeps the board style, the settings of the board, bigger text, the sizes picked for endless and 1v1, and the hidden players. Sound, music and vibration stay with the phone.
-- A saved game can be five times as big, enough for more levels than there are.
+- A saved game can be twice as big, enough for about 27,000 levels.
 - Signing in and coming back ask the database everything at once instead of one after another.
 - New tables `books`, `owned`, `gifts` and `copies`, see the end of site/server/schema.sql: run it on the live database, with its grants, before the release.
 
