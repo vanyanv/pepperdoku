@@ -10,6 +10,8 @@ import { nextTurn, turned } from '../../game/turn.js';
 import { DEAR, FIND, HINT, RULE, SLIP, WEEK_BEST, levelPoints, penalty, pointsBy } from '../../game/points.js';
 import { TITLES, longest, titleOf } from '../../game/ranks.js';
 import { plan } from '../../game/rhythm.js';
+import { packsIn } from '../../game/packs.js';
+import { books } from './books.js';
 import { chests } from './chests.js';
 import { friends } from './friends.js';
 import { races } from './races.js';
@@ -58,7 +60,7 @@ export function oddity({ sol, ms, log, total, seen, others = [] }) {
 const slips = r => !!r && ['misses', 'hints', 'finds'].every(k => Number.isInteger(r[k]) && r[k] >= 0);
 export function board({ sql, days, levels = async () => [], before = new Map(), salt = '', now = () => Date.now(), session = async () => null, since = '9999-12-31', watched = '9999-12-31', depths = [], list = [], keep = 0, min, duels: open }) { // keep: how long, in milliseconds, a leaderboard may be shown again to players without an account before it's made anew
   const limit = limiter({ sql, salt, now }), stamp = (t = now()) => new Date(t).toISOString(), live = day => day >= since;
-  const reviews = review({ sql, levels, now, depths, salt }), box = chests({ sql, now, list }), single = (what, fn) => alone({ sql, salt, now }, what, fn);
+  const reviews = review({ sql, levels, now, depths, salt }), box = chests({ sql, now, list }), own = books({ sql, now, list, box }), single = (what, fn) => alone({ sql, salt, now }, what, fn);
   async function puzzle(day) { // made when somebody first asks for it, so nobody can read it ahead of time
     const have = async () => (await sql`select n, r, s, t from dailies where day = ${day}::date`)[0]; let p = await have(); if (p) return p;
     const [n, tier] = plan(dayNo(day)); for (let i = 0; i < 40 && p?.t !== tier; i++) p = generate({ n, tier, seed: randomBytes(16).toString('hex') });
@@ -221,7 +223,8 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       await lucky(pid, req, account); return box.hand(pid, seed, log, own === true, !account);
     },
     async packs({ pid, log, account }, req) { // seeds for the next five-card packs, free packs, and the treats brought along
-      await lucky(pid, req, account); return box.deal(pid, log);
+      await lucky(pid, req, account); let d = await box.deal(pid, log); if (!account) return d;
+      const l = await own.look(pid); if (packsIn(l.log) > packsIn(log)) d = await box.deal(pid, l.log); return { ...d, ...l }; // an account's packs are written down here, so the phone gets the log, too
     },
     async report({ pid, account, who: name, what }, req) { // a player is known to others by nickname, so that is what comes in. Nothing happens by itself: somebody looks at it
       if (typeof name !== 'string' || !name || name.length > 40 || !['name', 'other'].includes(what)) throw new Refuse('bad request'); await limit(req, 'report', DAY, 10, { parts: 3 }); await limit(null, 'report:' + pid, DAY, 10);
@@ -247,14 +250,14 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), what = span(q.get('span')), day = q.get('day'), book = q.has('book'), friends = q.get('of') === 'friends';
       // Without an account nobody is on the week's list or the one of all time, so everybody without one gets the same answer
       const same = keep && !book && what !== 'week' && !friends && (what !== 'day' || !key) && !/(?:^|;\s*)pd=/.test(req.headers.get('cookie') || '') && !req.headers.get('authorization') && `${what} ${what === 'all' ? '' : day}`, mine = key ? who(key) : '', had = same && kept.get(same);
-      if (had && had.at > now() - keep) return seenBy(had.j, mine); await limit(req, 'read', MINUTE, 90);
+      if (had && had.at > now() - keep) return seenBy(had.j, mine); const [a] = await Promise.all([same || book ? null : session(req), limit(req, 'read', MINUTE, 90)]);
       if (same) { const j = await ranking(day, what, ''); if (kept.size > 50) kept.clear(); kept.set(same, { at: now(), j }); return seenBy(j, mine); }
-      if (book) { await limit(req, 'book', 60 * MINUTE, 300); const a = await session(req); return cardbook(q.get('book'), a?.pid, q.get('as')); }
-      const a = await session(req); if (friends) { if (!a) throw new Refuse('signed out', 401); return table(day, what, a.pid, await circle.ring(a.pid)); } return table(day, what, a ? a.pid : mine);
+      if (book) { await limit(req, 'book', 60 * MINUTE, 300); const me = await session(req); return cardbook(q.get('book'), me?.pid, q.get('as')); }
+      if (friends) { if (!a) throw new Refuse('signed out', 401); return table(day, what, a.pid, await circle.ring(a.pid)); } return table(day, what, a ? a.pid : mine);
     }, min),
     POST: handler(async req => {
-      const b = await readBody(req, MAX_BODY); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); await (b.do === 'move' ? limit(req, 'move', MINUTE, 200) : b.do === 'race' || b.do === 'rivals' ? limit(req, 'race', MINUTE, 400) : limit(req, 'write', MINUTE, 40)); // a guess is a request of its own
-      const a = b.do === 'leave' ? null : await session(req); return doing[b.do]({ ...b, account: a, pid: a ? a.pid : who(b.key) }, req); // leaving only ever touches the device's own key, never an account
+      const b = await readBody(req, MAX_BODY); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); const first = b.do === 'move' ? limit(req, 'move', MINUTE, 200) : b.do === 'race' || b.do === 'rivals' ? limit(req, 'race', MINUTE, 400) : limit(req, 'write', MINUTE, 40); // a guess is a request of its own
+      const [a] = await Promise.all([b.do === 'leave' ? null : session(req), first]); return doing[b.do]({ ...b, account: a, pid: a ? a.pid : who(b.key) }, req); // leaving only ever touches the device's own key, never an account
     }, min),
     OPTIONS: options,
   };

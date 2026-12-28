@@ -11,11 +11,12 @@ export const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascr
 /** api(request, response, path) may answer by itself and return true. */
 export async function serve({ dir, conf, port = 0, api }) {
   const s = { dir, stall: 0, missing: [], asked: [], bytes: 0 }, sockets = new Set(), zipped = new Map(); let rules = [], routes = [], server;
-  s.use = (d, c) => { s.dir = d; const v = c ? JSON.parse(readFileSync(c, 'utf8')) : { headers: [] }; routes = v.rewrites || []; rules = v.headers.map(h => [new RegExp(`^${h.source}$`), h.headers]); };
+  s.use = (d, c) => { s.dir = d; const v = c ? JSON.parse(readFileSync(c, 'utf8')) : { headers: [] }; routes = (v.rewrites || []).map(w => [new RegExp(`^${w.source}$`), w.destination]); rules = v.headers.map(h => [new RegExp(`^${h.source}$`), h.headers]); };
   s.use(dir, conf);
   s.start = () => new Promise(done => {
     server = createServer(async (q, r) => {
-      const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), file = join(s.dir, normalize(path.endsWith('/') ? path + 'index.html' : routes.find(w => w.source === path)?.destination || path));
+      const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), at = p => join(s.dir, normalize(p)), to = routes.find(([re]) => re.test(path));
+      let file = at(path.endsWith('/') ? path + 'index.html' : path); if (to && !existsSync(file)) file = at(path.replace(...to)); // a file comes before a rewrite, as on Vercel
       s.asked.push(path);
       for (const [re, hs] of rules) if (re.test(path)) for (const { key, value } of hs) r.setHeader(key, value);
       if (path === '/' && s.stall) await new Promise(f => setTimeout(f, s.stall));

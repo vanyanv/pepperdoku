@@ -4,7 +4,7 @@ import { E } from './engine.js';
 import { people } from './account.js';
 import { LIST, PRIZES, item, secret } from './data.js';
 import { createCollection } from './holding.js';
-import { KIND, PACKS, odds as shares, openStep, pay as payFor, tidyJar } from './packs.js';
+import { KIND, PACKS, makingStep, odds as shares, openStep, pay as payFor, starStep, tidyJar } from './packs.js';
 import { act, freshPurse } from './purse.js';
 
 /** Every outfit, for an account that looks after the game and tries them on. Nothing of it goes into the saved collection. */
@@ -18,10 +18,15 @@ function save() {
   s.jar.days = tidyJar(s.jar).days; // a damaged day must not stop the game
   if (!s.picks.cardAt && s.cards.fav) Object.assign(s.picks, { card: s.cards.fav.replace('*', ''), cardAt: s.cards.at || 1 }); return known = s; // the favorite from the old card book
 }
-const mine = createCollection({ list: LIST, state: save, today: () => E.dayKey(), saveNow: () => E.saveNow() !== false, changed: () => { if (people.me?.().on) E.S.acct.dirty = true; setTimeout(() => people.changed?.(), 300); } /* it asks the server for things, which can wait until the tap has been answered. That there is something to send is noted at once, in case the game is closed before that */, fill: () => people.packs?.(), server: !!people.api, won: () => people.me?.().lent ? [...cards.won, ...LENT] : cards.won });
+/** With an account the server opens the packs and keeps what was found, so that needs a connection. */
+const there = () => !!people.api && !!people.on?.(), off = () => navigator.onLine === false;
+const mine = createCollection({ list: LIST, state: save, today: () => E.dayKey(), saveNow: () => E.saveNow() !== false, changed: () => { people.changed?.(); }, fill: () => people.packs?.(), server: !!people.api, won: () => people.me?.().lent ? [...cards.won, ...LENT] : cards.won });
 const PACK = p => typeof p === 'number' ? PACKS[p]?.id : p, tell = r => { if (r) E.emit('cards'); return r; }, own = id => id === 'none' ? 1 : mine.own(id);
 const SUITS = LIST.filter(t => t.outfit), CARD = LIST.filter(t => !t.outfit), OPEN = PACKS.map((_, p) => CARD.filter(t => t.pack === p && !secret(t)));
 const count = l => l.reduce((n, t) => n + (own(t.id) ? 1 : 0), 0), done = (r, was) => { if (!r && E.S === was) E.emit('toast', { text: 'Your phone couldn’t save that, so nothing was spent. Check that it has room left.', ms: 5000 }); return tell(r); };
+const as = ([id, fresh, back]) => { const t = item(id); return { id, kind: t.kind, outfit: t.kind > 9, fresh, back }; };
+/** Asks the server for one step. what: gives the step, or '' when it can't be done any more, for another device may have been quicker. */
+async function ask(what) { for (let i = 0; i < 3; i++) { const s = what(); if (!s) return null; const got = await people.step(s); if (got) return got.map(as); } return null; }
 const one = r => { if (r) cards.fresh = new Set([r.id]); return r; };
 
 export const cards = {
@@ -38,13 +43,18 @@ export const cards = {
   won: [], prizes: false,
 
   /** Like the calls above, for a pack by its place in PACKS. can: 'free', 'yes' or ''. why: also 'empty', 'wait' and 'closed'. */
-  why: p => mine.can(PACK(p)), can(p) { const w = mine.can(PACK(p)); return w === 'free' || w === 'yes' ? w : ''; },
-  open(p) { if (!cards.can(p)) return null; const s = E.S, r = done(mine.open(PACK(p)), s); if (r) cards.fresh = new Set(r.got.filter(g => g.fresh).map(g => g.id)); return r; },
+  why(p) { const w = mine.can(PACK(p)); return (w === 'free' || w === 'yes') && there() && off() ? 'wait' : w; }, can(p) { const w = cards.why(p); return w === 'free' || w === 'yes' ? w : ''; },
+  /** Opens a pack: { got, stars, back }, or null. With an account that comes from the server, so then the answer is a promise. */
+  open(p) {
+    const w = cards.can(p), news = r => { if (r) cards.fresh = new Set(r.got.filter(g => g.fresh).map(g => g.id)); return r; }; if (!w) return null; if (!there()) { const s = E.S; return news(done(mine.open(PACK(p)), s)); }
+    return ask(() => { const w = cards.can(p); return w && openStep(PACK(p), w === 'free'); }).then(got => tell(news(got && { got, stars: PACKS[p].stars, back: got.reduce((n, g) => n + g.back, 0) })));
+  },
   /** What the next pack holds, only so that its pictures are there in time. */
   peek(p) { const w = cards.can(p); if (!w) return null; const s = save(), r = act({ ...s, packs: { ...s.packs } }, LIST, openStep(PACK(p), w === 'free')); return r ? r.got.map(g => ({ id: g.item.id, outfit: g.item.outfit })) : null; },
   price: id => mine.price(id), wish: id => mine.wish(id),
-  make(id) { if (own(id) || !mine.price(id) || mine.treats < mine.price(id)) return null; const s = E.S; return one(done(mine.make(id), s)); },
-  buy(id) { if (own(id) || !mine.wish(id) || mine.stars < mine.wish(id)) return null; const s = E.S; return one(done(mine.buy(id), s)); },
+  /** Makes a card for treats, or takes something for stars. With an account the answer is a promise, too. */
+  make(id) { const no = () => own(id) || !mine.price(id) || mine.treats < mine.price(id); if (no()) return null; if (there()) return ask(() => no() ? '' : makingStep(LIST, item(id))).then(r => tell(one(r && r[0]))); const s = E.S; return one(done(mine.make(id), s)); },
+  buy(id) { const no = () => own(id) || !mine.wish(id) || mine.stars < mine.wish(id); if (no()) return null; if (there()) return ask(() => no() ? '' : starStep(LIST, item(id))).then(r => tell(one(r && r[0]))); const s = E.S; return one(done(mine.buy(id), s)); },
   /** The odds of a pack: { kinds, outfits: [{ kind, name, chance, each }], any, by }. chance: of one or more in a pack. each: how many in a pack, on average. any: chance of an outfit. */
   odds(p) {
     const o = shares(LIST, p), P = PACKS[p], none = f => o.reduce((n, slot) => n * (1 - f(slot)), 1), dull = P.low ? 0 : o.reduce((n, slot) => n * slot[0], 1); // a pack of five regulars gets a rare in place of the last one
@@ -58,4 +68,5 @@ export const cards = {
   /** Pays for a board that was just finished for the first time, which the engine knows. day: the day it counts for. The engine saves. */
   pay(what, left, day = E.dayKey()) { const s = save(); if (!s.jar.on) return 0; const n = payFor(s.jar, day, what, left); if (n) setTimeout(tell, 0, true); return n; },
 };
+E.on('given', l => { const all = l.map(i => LIST[i]).filter(Boolean); if (!all.length) return; E.emit('toast', { text: all.length > 1 ? `${all.length} presents for you. They’re in your collection.` : `A present for you: ${all[0].name}. ${all[0].outfit ? 'It hangs in your wardrobe.' : 'She’s in your album.'}`, ms: 5000 }); tell(true); }); // what somebody gave, or what was bought
 { const start = () => { cards.treats; }; start(); E.on('adopt', start); E.on('start', start); } // what an old save brings along is counted before anything new is paid

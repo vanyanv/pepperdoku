@@ -47,7 +47,7 @@ VIEW.stars = () => {
     acts: [['Open a pack', () => go('packs'), 'go'], ['Treats', () => go('treats')]],
     wire: s => each(s, '[data-w]', e => {
       const t = item(e.dataset.w), n = cards.wish(t.id), have = cards.stars; if (have < n) return toast(`You have ${some(have, 'star')}. ${n - have} to go.`);
-      sheet(`<h2 class="ask2">${called(t)}?</h2><p>That takes ${n} of your ${have} stars.</p>${row('n', 'Not yet')}${row('y', t.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); if (!cards.buy(t.id)) return; feel('success', 1); if (t.outfit) go('wardrobe', t.id, 'now'); else go('one', t.id, () => go('stars')); } });
+      sheet(`<h2 class="ask2">${called(t)}?</h2><p>That takes ${n} of your ${have} stars.</p>${row('n', 'Not yet')}${row('y', t.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`, { n: closeSheet, y: async () => { closeSheet(); let r; try { r = await cards.buy(t.id); } catch (e) { return toast(people.why(e), 4000); } if (!r) return ui.cur.id === 'stars' && go('stars'); feel('success', 1); if (t.outfit) go('wardrobe', t.id, 'now'); else go('one', t.id, () => go('stars')); } });
     }),
   };
 };
@@ -57,7 +57,7 @@ const purse = () => { const t = cards.treats, s = cards.stars, f = cards.free; r
 
 /* ---------- packs ---------- */
 /** The next packs come from the server, 20 or more at a time. */
-const off = () => navigator.onLine === false, wait = () => off() ? 'You’ve opened every pack on this phone. Go online for a moment and Pepper fetches the next ones. Your treats are safe.' : 'Pepper is fetching your next packs. Give her a few seconds, then tap again.';
+const off = () => navigator.onLine === false, wait = () => off() ? people.on() ? 'Opening a pack needs a connection, so what’s inside is safe on your account. Your treats are waiting.' : 'You’ve opened every pack on this phone. Go online for a moment and Pepper fetches the next ones. Your treats are safe.' : 'Pepper is fetching your next packs. Give her a few seconds, then tap again.';
 /** What the big button says for a pack: [text, look]. */
 const offer = p => { const w = cards.why(p), n = PACKS[p].price; return w === 'free' ? ['Open one free', 'go'] : w === 'yes' ? [`Open, ${n} treats`, 'go'] : w === 'wait' ? [off() ? 'Go online for more' : 'Fetching packs…', 'off'] : w === 'closed' ? [PACKS[p].season ? opens(p) : 'Not yet', 'off'] : [`${some(n - cards.treats, 'treat')} to go`, 'off']; };
 const press = p => { const w = cards.why(p); if (w === 'free' || w === 'yes') tear(p); else if (w === 'empty') go('treats'); else toast(w === 'wait' ? wait() : `${LOOKS[p].name} packs aren’t sold right now.${PACKS[p].season ? ` ${opens(p)}.` : ''} What you found stays yours.`, 4000); };
@@ -174,7 +174,7 @@ for (const e of ['scroll', 'touchmove', 'pointermove', 'pointerdown']) document.
 function warm(p) { if (navigator.connection?.saveData) return; const l = cards.peek(p); if (!l) return; const k = p + l.map(c => c.id).join(); if (k === readyFor) return; readyFor = k; post({ do: 'warm', p, cards: l.map(told), w: app.clientWidth, h: app.clientHeight, st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1 }); }
 addEventListener('message', e => {
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return; const m = e.data?.pack;
-  if (m === 'ready') { state = 'ready'; if (opening) begin(); else soon(last, 0); }
+  if (m === 'ready') { state = 'ready'; if (opening?.wait) return; if (opening) begin(); else soon(last, 0); }
   else if (m === 'plain') { state = 'plain'; const f = frame; frame = null; f.remove(); if (opening) haul(); }
   else if (m === 'playing') clearTimeout(late);
   else if (m === 'opened') haul();
@@ -186,11 +186,19 @@ let tearing = false; // the pack screen doesn't count again while it is being le
 let deck = null; // the last pack: { p, got, stars, back }
 /** Opens a pack. It is paid and written down first. */
 function tear(p) {
-  if (opening) return; tearing = true; let r; try { r = cards.open(p); } finally { tearing = false; } if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
+  if (opening) return; tearing = true; let r; try { r = cards.open(p); } finally { tearing = false; } if (r?.then) return ask(p, r); if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
   if (state === 'plain') return haul(); opening = deck; boot(); $('#open').style.setProperty('--ink', DEEP[LOOKS[p].ink] || INK(LOOKS[p].ink)); setBack('open', haul); show('open'); if (state === 'ready') begin(); else late = setTimeout(haul, 1200); // not there yet: the cards themselves don't wait
 }
+/** With an account the server opens the pack. The screen changes at once, and the cards come with the answer. */
+async function ask(p, r) {
+  last = p; readyFor = ''; clearTimeout(due); feel('light', 1); const mine = opening = { p, wait: true }, slow = setTimeout(() => toast('One moment…', 0), 1200);
+  if (state !== 'plain') { boot(); $('#open').style.setProperty('--ink', DEEP[LOOKS[p].ink] || INK(LOOKS[p].ink)); setBack('open', haul); show('open'); }
+  let no = ''; try { r = await r; } catch (e) { r = null; no = people.why(e); } clearTimeout(slow); if (ui.$('#toast')?.textContent === 'One moment…') toast(''); if (opening !== mine) return;
+  opening = null; if (!r) { go('packs', p); if (no) toast(no, 4000); return; } deck = { p, ...r }; if (state === 'plain' || mine.skip) return haul();
+  opening = deck; if (state === 'ready') begin(); else late = setTimeout(haul, 1200);
+}
 /** The five cards. Also where every opening ends that couldn't be shown, or that somebody skipped. */
-function haul() { if (!deck) return; clearTimeout(late); const was = opening; opening = null; if (was) post({ do: 'stop' }); go('haul'); }
+function haul() { if (opening?.wait) { opening.skip = true; return; } if (!deck) return; clearTimeout(late); const was = opening; opening = null; if (was) post({ do: 'stop' }); go('haul'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && !opening) drop(); else if (!document.hidden && NEAR.has(ui.cur.id)) { if (ui.cur.id === 'packs' && zoomed == null) $('#packs').again?.(); /* it may be another day */ soon(last); } });
 onShow(id => { hold(); if (!NEAR.has(id)) { if (!opening) drop(); } else if (id !== 'open') soon(last, id === 'packs' ? 350 : 700); });
 
