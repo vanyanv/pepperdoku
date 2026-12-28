@@ -157,7 +157,8 @@ begin;
 lock table solves, scores in share row exclusive mode;
 alter table weeks add column if not exists score int not null default 0;
 create index if not exists weeks_score on weeks (monday, score desc);
-create or replace function public.add_week(who text, first date) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+-- force_custom_plan: after five saves on one connection Postgres would otherwise settle on a plan that fits any dates, and that one reads everybody's levels.
+create or replace function public.add_week(who text, first date) returns void language plpgsql security definer set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
 declare p int; n int; f int; g int; p2 int; f2 int; g2 int; a timestamptz := case when first = '1970-01-01' then '-infinity' else first::timestamp at time zone 'UTC' end; b timestamptz := case when first = '1970-01-01' then 'infinity' else (first + 7)::timestamp at time zone 'UTC' end;
 begin
   perform 1 from players where pid = who for no key update; if not found then return; end if; -- one at a time for each player, and nothing for somebody who is just being deleted
