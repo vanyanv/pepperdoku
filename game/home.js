@@ -5,7 +5,7 @@ import { cards } from './collection.js';
 import { audio } from './audio.js';
 import { item } from './data.js';
 import { KINDS } from './rhythm.js';
-import { ways } from './modes.js';
+import { WAYS } from './modes.js';
 import * as ui from './ui.js';
 const { $, app, INK, go, toast, feel, pep, some, calm, land, pager, poseOf, headOf, onShow, onResize } = ui;
 
@@ -38,7 +38,7 @@ const POSTERS = [
     note: () => `Level ${num(E.S.lvl + 1)}${sizeOf(E.S.lvl)}${E.S.cur.j?.id === E.S.lvl ? '. Right where you left it.' : E.isHard(E.S.lvl) ? '. A hard one, for 5 treats.' : E.isBig(E.S.lvl) ? '. A Big quilt, for 12 treats.' : ''}`, go: () => E.play() },
   { id: 'daily', tab: 'Daily', ink: 'cobalt', big: () => E.streak() || 'New', word: () => 'Daily nap', art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
     note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : today()}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
-  { id: 'modes', tab: 'Modes', ink: 'marigold', ways: ways(), big: () => '', word: () => 'Modes', art: '', note: () => 'More ways to find her.' },
+  { id: 'modes', tab: 'Modes', ink: 'marigold', ways: WAYS, big: () => '', word: () => 'Modes', art: '', note: () => 'More ways to find her.' },
   { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have, word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
     duo: [['My cards', () => go('album'), 'go'], ['Open a pack', () => go('packs')]],
     note: () => { const f = cards.free, n = cards.treats / PACK | 0, { have, all } = cards.set(); return `${have} of ${all} are yours. ` + (f > 1 ? `${f} free packs are waiting.` : f ? 'A free pack is waiting.' : n > 1 ? `${num(n)} packs are ready.` : n ? 'A pack is ready.' : `${some(PACK - cards.treats, 'more treat', 'more treats')} for a pack.`); }, go: () => go('packs') },
@@ -60,7 +60,7 @@ const TWIN = '.twin button,.bd', pEls = [...pager.children], hits = pEls.map(e =
 let at = 0;
 const MODES = POSTERS.findIndex(p => p.ways), bands = [...pEls[MODES].querySelectorAll('.bd')];
 /** Each band says what the mode is, or how the player is doing there. */
-function bandsNow() { POSTERS[MODES].ways.forEach((w, i) => { const e = bands[i], t = w.fact() || w.what; if (set(e.lastChild, t)) e.setAttribute('aria-label', `${w.name}. ${t}`); e.classList.toggle('lit', !!w.lit?.()); }); }
+function bandsNow() { POSTERS[MODES].ways.forEach((w, i) => { const e = bands[i], t = w.fact() || w.what; if (set(e.lastChild, t)) e.setAttribute('aria-label', `${w.name}. ${t}`); e.classList.toggle('lit', !!w.lit?.()); e.hidden = !!w.on && !w.on(); }); }
 
 const CROWD = [['frostqueen', 74, 90, 104], ['pirate', 20, 92, 112], ['bee', 82, 40, 118], ['', 38, 30, 170]]; // outfit, eyes across, eyes above the slab, width. You are in front.
 /** What she wears: on the first poster, in the crowd, on the board, and the first poster's ink. */
