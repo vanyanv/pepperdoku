@@ -268,6 +268,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .cap{font-size:calc(19px*var(--tx));font-weight:850;font-stretch:88%;padding:16px 16px 8px;border-bottom:var(--line) solid var(--k)}
 .seg button small{display:block;font-size:15px;font-weight:750;font-stretch:76%;line-height:1.1}
 #endless .seg button{min-height:64px}#endless .seg button:has(small){font-size:30px;line-height:1}
+@container (max-width:479px){#endless .seg:has(small){flex-wrap:wrap}#endless .seg button:has(small){flex:1 0 25%;border-left:0;box-shadow:calc(-1*var(--line)) 0 0 var(--k)}#endless .seg button:has(small):nth-child(n+5){border-top:var(--line) solid var(--k)}}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px;background:var(--k);border-bottom:4px solid var(--k)}
 .pics>*{position:relative;display:flex;flex-direction:column;background:var(--marigold);overflow:hidden;padding:8px 8px 0}
 .pics img{width:100%;aspect-ratio:1;object-fit:cover;border:3px solid var(--k);background:var(--k)}
@@ -314,3 +315,4 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 @media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){#index span,.large #index span{font-stretch:50%;font-size:15px}#home .slab{padding-top:calc(var(--st) + 58px)}.slab b{font-size:38px}.slab i{font-size:min(calc(16px*var(--tx)),25px);line-height:1.18}.corner{height:54px}#panel{width:min(100%,400px)}}
 @media (prefers-contrast:more){.slab i{font-weight:800}.acts,.acts button+button{border-color:#fff}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+.calm *,.calm *::before,.calm *::after{animation:none!important}

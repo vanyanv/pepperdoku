@@ -208,6 +208,7 @@
 .stuck #cells .c:not(.bad){opacity:.42}
 @container (max-height:92px){.lane b{top:3px;font-size:15px}#word{min-height:26px}}
 @media (prefers-reduced-motion:reduce){.lane img{transition:none}}
+.calm .lane img{transition:none}
 
 /* ---------- hardcore: black and lime, one life, and one question before every guess ---------- */
 #sure{grid-row:5/7;grid-column:1;contain:layout size;background:var(--lime);border-top:var(--line) solid var(--k);display:flex;flex-direction:column;z-index:2}#sure[hidden]{display:none}

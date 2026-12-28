@@ -11,6 +11,14 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - The way in is the second button on the Rush poster. Each board pays 2 treats, within the daily limit.
 - For the release: run the last part of schema.sql (table hardcore) on the live database before the new server goes live.
 
+## 2.16.0 (2026-12-28)
+- Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.
+- "Less motion" in Settings: Pepper and the screens hold still, also in the opening of a pack. Until now only the phone's own setting did that. It goes along with the account.
+- A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
+- The name above a 10 by 10 board or bigger is no longer cut off on a phone.
+- "How it counts": the headings have their distance to the edge back.
+- Last week's result opens from the Friends poster also while a friend is awake.
+
 ## 2.15.0 (2026-12-28)
 - A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
 - It says in words how far the next player is ahead and how long the week goes on. Friends have a bar to compare, and those with nothing yet are on the list, too.

@@ -20,6 +20,10 @@ export const NEWS = [
     { name: 'Hardcore', text: 'No hints, no help, and one wrong guess ends it. Every board is a bit harder.', go: () => go('hardcore') },
     { when: () => people.on() && !people.young(), name: 'A list for the brave', text: 'The most boards on one life this week, among friends and everyone.', go: () => go('table', 'hard') },
   ] },
+  { v: '2.16.0', items: [
+    { name: 'Boards up to 12 by 12', text: 'Endless has bigger boards now, as hard as you like.', go: () => go('endless') },
+    { name: 'Less motion', text: 'Rather have me sit still? There’s a switch under Settings.', go: () => go('settings') },
+  ] },
   { v: '2.15.0', items: [
     { when: () => people.api, name: 'A clearer leaderboard', text: 'Most perfect boards wins. Points break a tie, and it says who’s next.', go: () => table(!people.on()) },
     { when: () => people.on() && !people.young(), name: 'Today, among friends', text: 'See everybody’s time, what was added to it, and who hasn’t played.', go: () => go('table', 'day', 'friends') },

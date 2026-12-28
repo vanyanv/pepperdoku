@@ -10,7 +10,7 @@ const { $, VIEW, INK, go, home, toast, feel, head, pep, cat, pager, each, worn }
 const low = n => word(n).toLowerCase();
 
 /* ---------- the first visit ---------- */
-VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'One cat. Many naps. Find them all.', back: null,
+VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'No ads. Real players only. Levels that never repeat.', back: null,
   body: `<button class="poster" aria-label="Find her first nap"><span class="fit"><span>Hello</span></span>${pep('none')}</button>`,
   acts: [['Find her first nap', start, 'go'], ...(people.api && !people.young() && !people.on() ? [['Sign in', () => join(() => home(0), () => go('hello'))]] : [])],
   wire: s => each(s, '.poster', start) });

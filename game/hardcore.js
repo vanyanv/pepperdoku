@@ -86,9 +86,10 @@ function words() {
 }
 const anew = () => { const r = known()?.run; if (!r?.boards) return begin(true); sheet(`<h2 class="ask2">Start over?</h2><p>This run ends with ${some(r.boards, 'board')}. ${listed() ? 'It stays on the list.' : 'Your best stays.'}</p>${row('y', 'Start a new run')}${row('n', 'Keep this one', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); begin(true); } }); };
 const acts = () => { const r = known()?.run, b = people.api && !people.young() ? [['The list', list]] : []; return lost ? [['Try again', () => load(), 'go'], ...b] : r ? [['Carry on', () => begin(), 'go'], ['New run', anew], ...b] : [['Start', () => begin(), 'go'], ...b]; };
-VIEW.hardcore = () => { out(); lost = ''; const [title, note] = words(); return { ink: 'lime', cls: 'sign hcp', title, note: esc(note), back: () => home(RUSH), acts: acts(),
+VIEW.hardcore = () => { out(); lost = ''; const [title, note] = words(); return { ink: 'lime', cls: 'sign hcp', title, note: esc(note), back: () => home(RUSH), acts: (shown = acts().map(b => b[0]).join(), acts()),
   body: `<div class="list"><div class="acchead" style="--c:var(--k)"><span class="fit"><span>One life</span></span>${cat('sit', 104, -20)}</div>${RULES.map(([i, a, b]) => `<div class="rule">${i}<span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div>`, wire: () => load() }; };
-function dressed() { const s = ui.$('#hardcore'), [t, n] = words(); if (!here('hardcore')) return; s.querySelector('.slab b').textContent = t; s.querySelector('.slab i').textContent = n; ui.head(s.querySelector('.slab b')); ui.swap(s, acts()); ui.roomy(s); }
+let shown = ''; // the buttons that are on the page
+function dressed() { const s = ui.$('#hardcore'), [t, n] = words(); if (!here('hardcore')) return; s.querySelector('.slab b').textContent = t; s.querySelector('.slab i').textContent = n; ui.head(s.querySelector('.slab b')); const l = acts(), is = l.map(b => b[0]).join(); if (is !== shown) { shown = is; ui.swap(s, l); } ui.roomy(s); }
 async function load() { try { await flush(); take(await dealer().look()); lost = ''; } catch (e) { if (known() && !e.no) lost = ''; else lost = e.told ? e.message : 'Hardcore needs a connection, because I deal every board myself.'; } dressed(); }
 E.on('people', () => { if (here('hardcore') && whose !== E.S.acct.email) load(); });
 
