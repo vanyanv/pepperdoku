@@ -110,3 +110,28 @@ insert into weeks (monday, pid, points, levels) select first, pid, sum(points), 
 create index if not exists players_listed on players (points desc) where name is not null and odd is null;
 commit;
 -- board_app may do anything with a new table until it is taken away: revoke all on weeks from board_app; grant select on weeks to board_app;
+-- Perfect boards decide the lists: levels and dailies without a wrong guess, a hint or a find. The week counts every level now. The row of the day 1970-01-01 is not a week but everything a player ever did.
+begin;
+alter table weeks add column if not exists perfect int not null default 0;
+create index if not exists weeks_perfect on weeks (monday, perfect desc, points desc);
+create or replace function public.add_week(who text, first date) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare p int; n int; f int; p2 int; f2 int; a timestamptz := case when first = '1970-01-01' then '-infinity' else first::timestamp at time zone 'UTC' end; b timestamptz := case when first = '1970-01-01' then 'infinity' else (first + 7)::timestamp at time zone 'UTC' end;
+begin
+  perform 1 from players where pid = who for no key update; if not found then return; end if; -- one at a time for each player, and nothing for somebody who is just being deleted
+  select coalesce(sum(points), 0), count(*), count(*) filter (where coalesce(misses + hints + finds, case when points >= 30 + lvl / 50 then 0 else 1 end) = 0) into p, n, f from solves where pid = who and at >= a and at < b;
+  select coalesce(sum(50 + greatest(0, 50 - total / 6000)), 0), count(*) filter (where misses + hints + finds = 0) into p2, f2 from scores where pid = who and (first = '1970-01-01' or day >= first and day < first + 7) and odd is null;
+  if p + p2 > 0 then insert into weeks (monday, pid, points, levels, perfect) values (first, who, p + p2, n, f + f2) on conflict (monday, pid) do update set points = excluded.points, levels = excluded.levels, perfect = excluded.perfect; else delete from weeks where monday = first and pid = who; end if;
+end $$;
+create or replace function public.week_solves() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare r record;
+begin for r in select pid, date_trunc('week', at at time zone 'UTC')::date as first from changed union select pid, '1970-01-01' from changed order by 1, 2 loop perform add_week(r.pid, r.first); end loop; return null; end $$;
+create or replace function public.week_scores() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare r record;
+begin for r in select pid, date_trunc('week', day::timestamp)::date as first from changed union select pid, '1970-01-01' from changed order by 1, 2 loop perform add_week(r.pid, r.first); end loop; return null; end $$;
+lock table solves, scores in share row exclusive mode; -- nothing new until the first filling is done
+with x as (
+  select date_trunc('week', at at time zone 'UTC')::date as first, pid, points, 1 as n, (coalesce(misses + hints + finds, case when points >= 30 + lvl / 50 then 0 else 1 end) = 0)::int as f from solves
+  union all select date_trunc('week', day::timestamp)::date, pid, 50 + greatest(0, 50 - total / 6000), 0, (misses + hints + finds = 0)::int from scores where odd is null)
+insert into weeks (monday, pid, points, levels, perfect) select coalesce(first, '1970-01-01'), pid, sum(points), sum(n), sum(f) from x group by grouping sets ((first, pid), (pid)) having sum(points) > 0
+  on conflict (monday, pid) do update set points = excluded.points, levels = excluded.levels, perfect = excluded.perfect;
+commit;

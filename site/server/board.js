@@ -14,7 +14,7 @@ import { packsIn } from '../../game/packs.js';
 import { books } from './books.js';
 import { chests } from './chests.js';
 import { friends } from './friends.js';
-import { lists } from './lists.js';
+import { EVER, lists } from './lists.js';
 import { races } from './races.js';
 
 const MAX_BODY = 90000, BATCH = 40, A_DAY = 120, OPEN = 400, OPEN_GUEST = 60, AHEAD = 300, GUESTS = 120, ALL_GUESTS = 5000, MOVES = 1500, DEALS = 100, DEALS_HERE = 1000, FINISHES = 60, LUCKY = 30, IDLE = 180 * DAY, ALL = 250;
@@ -93,8 +93,8 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
     const [a] = await sql`select p.pid, p.name, case when p.odd is null then p.points else 0 end as points, p.levels, a.shown from players p join accounts a on a.pid = p.pid where p.name = ${name}`; if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
     const { own, shiny, fav, naps, rush, found, wear, card } = box.stale(a.shown, a.levels) ? await show(a.pid) : a.shown;
-    const [rank, days, how] = await Promise.all([a.points ? tops.place(a.points) : 0, sql`select day::text as day from scores where pid = ${a.pid} and odd is null`, solvedHow(sql, a.pid)]);
-    return { how, rank, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: a.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }) };
+    const [ever, days, how] = await Promise.all([a.points ? tops.ever(a.pid) : { perfect: 0, rank: 0 }, sql`select day::text as day from scores where pid = ${a.pid} and odd is null`, solvedHow(sql, a.pid)]);
+    return { how, rank: ever.rank, perfect: ever.perfect, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: a.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }) };
   }
   async function favourites(rows) { // the card next to each name, and what Pepper wears
     const all = await sql`select p.pid, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb))`;
@@ -103,13 +103,23 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   const circle = friends({ sql, now, limit, favourites, salt, single }); const duels = races({ sql, now, limit, favourites, salt });
   const listed = async ({ rows, of }) => { const me = rows.find(r => r.me), named = rows.filter(r => r.name), fav = await favourites(named); return { rows: named.map(({ rank, pid, name, points, levels, me }) => ({ rank, pid, name, points, levels, me, ...fav.get(name) })), me: me ? { rank: me.rank, points: me.points, levels: me.levels, named: !!me.name, ...(me.held && { held: true }) } : null, of }; };
   /** A list as one player gets it: without anybody's real id, but with the one this player knows them by. */
-  const seenBy = (j, pid) => ({ ...j, rows: j.rows.map(({ pid: them, ...r }) => ({ ...r, ...(pid && them !== pid && { id: pairId(salt, pid, them) }) })) });
-  const table = async (day, span, pid, ring) => seenBy(await ranking(day, span, pid, ring), pid);
+  const known = (rows, pid) => rows.map(({ pid: them, ...r }) => ({ ...r, ...(pid && them !== pid && { id: pairId(salt, pid, them) }) })), seenBy = (j, pid) => ({ ...j, rows: known(j.rows, pid), ...(j.near && { near: known(j.near, pid) }) });
+  const table = async (day, span, pid, ring, v2) => seenBy(await (v2 ? boards : ranking)(day, span, pid, ring), pid);
+  const thisWeek = d => { const today = Math.floor(now() / DAY); return tops.monday(Math.abs(d - today) <= 1 ? today : d); }; // weeks start on Monday at midnight UTC. Whoever asks for today means the week that is on now, also where it is still Sunday or already Monday
+  /** The lists as the game shows them now: most perfect boards first, then points. 'last' is how last week ended among friends: the first three and the player who looks. */
+  async function boards(day, span, pid, ring = null) {
+    const d = dayNo(day); if (span !== 'all' && !(Math.abs(d - now() / DAY) <= 4000)) throw new Refuse('bad day');
+    const tell = async ({ rows, near = [], of }, more) => { const me = rows.find(r => r.me), fav = await favourites([...rows, ...near].filter(r => r.name)), row = ({ rank, pid, name, me, held, at, gone, slips, misses, hints, finds, ...r }) => ({ rank, pid, name, me, ...r, ...fav.get(name) }), own = me && row(me); if (own) { delete own.pid; delete own.name; delete own.me; delete own.fav; delete own.wear; }
+      return { rows: rows.filter(r => r.name).map(row), near: near.map(row), me: me ? { ...own, named: !!me.name, ...(me.held && { held: true }) } : null, of, ...more }; };
+    if (span === 'day') { const l = await (ring ? tops.friends({ pid, day, ring }) : tops.day({ pid, day })); return tell({ of: l.of, rows: l.rows.map(r => ({ ...r, ...(r.total != null && { extra: r.slips, perfect: !r.slips, points: 50 + Math.max(0, 50 - Math.floor(r.total / 6000)) }) })) }); }
+    if (span === 'all') return tell(await tops.perfect({ pid, monday: EVER, ring })); const monday = thisWeek(d), ends = (dayNo(monday) + 7) * DAY; if (span === 'best') return tell(await tops.perfect({ pid, monday, ring }), { ends });
+    if (!ring) throw new Refuse('bad request'); const back = n => dayKey(dayNo(monday) - n * 7), [l, was] = await Promise.all([1, 2].map(n => tops.perfect({ pid, monday: back(n), ring }))), j = await tell({ of: l.of, rows: l.rows.filter((r, i) => i < 3 && r.points > 0 || r.me) }, { ends: ends - 7 * DAY });
+    return { ...j, me: { ...j.me, before: was.rows.find(r => r.me)?.perfect || 0 } };
+  }
   async function ranking(day, span, pid, ring = null) {
     if (span === 'all') return listed(await tops.best({ pid, ring }));
     const d = dayNo(day); if (!Number.isFinite(d) || Math.abs(d - now() / DAY) > 4000) throw new Refuse('bad day');
-    if (span === 'best') { // weeks start on Monday at midnight UTC. Whoever asks for today means the week that is on now, also where it is still Sunday or already Monday
-      const today = Math.floor(now() / DAY), monday = tops.monday(Math.abs(d - today) <= 1 ? today : d); return { ...await listed(await tops.best({ pid, monday, ring })), ends: (dayNo(monday) + 7) * DAY }; }
+    if (span === 'best') { const monday = thisWeek(d); return { ...await listed(await tops.best({ pid, monday, ring })), ends: (dayNo(monday) + 7) * DAY }; }
     const tell = (rows, of) => { const me = rows.find(r => r.me); return { rows: rows.filter(r => r.name).map(({ rank, pid, name, days, total, helps, me }) => ({ rank, pid, name, days, total, helps, me })), me: me ? { rank: me.rank, total: me.total, named: !!me.name, ...(me.held && { held: true }) } : null, of }; };
     if (span === 'day' && !ring) { const l = await tops.day({ pid, day }); return tell(l.rows.map(({ slips, ...r }) => ({ ...r, days: 1, helps: Math.round(slips / 20000) })), l.of); }
     const from = span !== 'day' ? tops.monday(d) : day, to = span !== 'day' ? dayKey(dayNo(from) + 6) : day, rows = await sql`
@@ -227,16 +237,16 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
       await sql`delete from players p where pid = ${pid} and not exists (select 1 from accounts a where a.pid = p.pid) and not exists (select 1 from runs r where r.pid = p.pid)`; return { ok: true };
     },
   };
-  const kept = new Map(), span = q => ['best', 'week', 'all'].includes(q) ? q : 'day';
+  const kept = new Map(), span = q => ['best', 'week', 'all', 'last'].includes(q) ? q : 'day';
   return {
     GET: handler(async req => {
-      const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), what = span(q.get('span')), day = q.get('day'), book = q.has('book'), friends = q.get('of') === 'friends';
+      const q = new URL(req.url).searchParams, key = req.headers.get('x-pepper-key'), v2 = q.get('v') === '2', what = span(q.get('span')) === 'last' && !v2 ? 'day' : span(q.get('span')), day = q.get('day'), book = q.has('book'), friends = q.get('of') === 'friends';
       // Without an account nobody is on the week's list or the one of all time, so everybody without one gets the same answer
-      const same = keep && !book && what !== 'week' && !friends && (what !== 'day' || !key) && !/(?:^|;\s*)pd=/.test(req.headers.get('cookie') || '') && !req.headers.get('authorization') && `${what} ${what === 'all' ? '' : day}`, mine = key ? who(key) : '', had = same && kept.get(same);
+      const same = keep && !book && what !== 'week' && !friends && (what !== 'day' || !key) && !/(?:^|;\s*)pd=/.test(req.headers.get('cookie') || '') && !req.headers.get('authorization') && `${v2 ? 2 : 1} ${what} ${what === 'all' ? '' : day}`, mine = key ? who(key) : '', had = same && kept.get(same);
       if (had && had.at > now() - keep) return seenBy(had.j, mine); const [a] = await Promise.all([same || book ? null : session(req), limit(req, 'read', MINUTE, 90)]);
-      if (same) { const j = await ranking(day, what, ''); if (kept.size > 50) kept.clear(); kept.set(same, { at: now(), j }); return seenBy(j, mine); }
+      if (same) { const j = await (v2 ? boards : ranking)(day, what, ''); if (kept.size > 50) kept.clear(); kept.set(same, { at: now(), j }); return seenBy(j, mine); }
       if (book) { await limit(req, 'book', 60 * MINUTE, 300); return cardbook(q.get('book')); }
-      if (friends) { if (!a) throw new Refuse('signed out', 401); return table(day, what, a.pid, await circle.ring(a.pid)); } return table(day, what, a ? a.pid : mine);
+      if (friends) { if (!a) throw new Refuse('signed out', 401); return table(day, what, a.pid, await circle.ring(a.pid), v2); } return table(day, what, a ? a.pid : mine, null, v2);
     }, min),
     POST: handler(async req => {
       const b = await readBody(req, MAX_BODY); if (typeof b.do !== 'string' || !Object.hasOwn(doing, b.do)) throw new Refuse('bad request'); const first = b.do === 'move' ? limit(req, 'move', MINUTE, 200) : b.do === 'race' || b.do === 'rivals' ? limit(req, 'race', MINUTE, 400) : limit(req, 'write', MINUTE, 40); // a guess is a request of its own
