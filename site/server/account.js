@@ -9,7 +9,7 @@ import { JARS, books, better } from './books.js';
 import { chests, keeps, packSeed } from './chests.js';
 import { pals } from './friends.js';
 
-const YEAR = 365 * DAY, COOKIE = 'pd', PASS = 'pg', PASS_FOR = 20 * MINUTE, MAX_SAVE = 1_500_000, SMALL = 16_000, REVIEWER = 'app-review'; // the account App Review signs in to. It has no record at Neon Auth
+const YEAR = 365 * DAY, COOKIE = 'pd', PASS = 'pg', PASS_FOR = 20 * MINUTE, MAX_SAVE = 600_000, SMALL = 16_000, REVIEWER = 'app-review'; // the account App Review signs in to. It has no record at Neon Auth
 const RELOAD = 'Signing up has changed a little. Please load the page again, then try once more.'; // a page from before the age question. It says so itself, since only it can't ask
 const cookie = (v, age, name = COOKIE) => `${name}=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
 const KNOWN = new Set('lvl stars best daily late won naps hints finds rushed rushBest fast cards jar packs picks prefs hide tag'.split(' '));
@@ -142,8 +142,8 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       if (b.rev === a.rev) {
         let save = tidy(b.save, new Date(now() + 2 * DAY).toISOString().slice(0, 10)); const p = await own.read(a.pid, JSON.stringify(save));
         // A damaged phone, or a copy of the game that doesn't know everything yet, never takes away what was reached: the best of both stays, and the phone gets it back
-        if (p.less) save = better((await sql`select save from accounts where uid = ${a.uid}`)[0]?.save, save);
-        const said = b.save.packs?.log, s = own.settle({ ...p, save: { ...p.save, cards: save.cards } }, save.packs); if (s.log != null) save.packs = { ...save.packs, log: s.log, of: packSeed(p, 0) };
+        if (p.less) { const k = await whole(a); if (!k) throw new Refuse('Later, please.', 429); save = better(k.save, save); }
+        const said = b.save.packs?.log, s = own.settle({ ...p, save: { ...p.save, cards: save.cards } }, save.packs); if (s.log != null) save.packs = { ...save.packs, log: s.log, of: packSeed(p, 0) }; else if (save.packs) save.packs.log = save.packs.log.split('=')[0];
         let shown = null; try { shown = book.showcase({ ...p, save }); } catch (e) { console.error('showcase', e.message); } // a damaged save is kept all the same
         if (save.cards?.log) await book.seen(a.pid, save.cards.log, '');
         const rev = p.rev === b.rev ? await own.write(p, { save, shown, log: s.log, own: s.changed ? own.things(s.f) : [], gifts: s.gifts, snow: s.log ? own.snowIn(s.log) : 0 }) : null; if (rev !== null) return { ok: true, rev, ...(s.log != null && s.log !== said && { log: s.log }), ...(p.less && { save }) };
@@ -151,7 +151,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       const k = await whole(a); if (!k) throw new Refuse('Your game was sent back and forth a lot just now. It stays safe on this phone and is saved again later.', 429); return { ok: false, rev: k.rev, save: k.save };
     },
     /** A pack, a card or a wish. The server opens it and writes it down before anybody sees it. */
-    async open(req, b) { return own.act((await need(req)).pid, b); },
+    async open(req, b) { const { pid } = await need(req); await limit(null, 'open:' + pid, 60 * MINUTE, 400); return own.act(pid, b); },
     async others(req) { const a = await need(req), gone = await sql`delete from sessions where uid = ${a.uid} and token <> ${token(req)} returning 1 as ok`; return { ok: true, count: gone.length }; }, // signs out every other device
     async out(req) { const t = token(req); if (t) await sql`delete from sessions where token = ${t}`; return { ok: true, cookie: cookie('', 0) }; },
     async delete(req) { // the account, its saved game, times, nickname and email

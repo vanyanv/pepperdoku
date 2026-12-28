@@ -55,8 +55,8 @@ export function books({ sql, now, list, box }) {
   /** What the book has to say now: with the packs of a phone from before the server opened them, and with what was given. said: { log, of } from the phone. */
   function settle(p, said) {
     if (!has || !p.luck) return { log: p.log ?? null, changed: false };
-    const mine = text(obj(p.save.packs).log), theirs = said && (!said.of || p.luck && said.of === packSeed(p, 0)) ? text(said.log) : ''; let log = p.log ?? mine;
-    if (theirs.startsWith(log)) log = theirs; else if (p.log == null && packSteps(theirs).length > packSteps(log).length) log = theirs;
+    const plain = l => l.split('=')[0], mine = plain(text(obj(p.save.packs).log)), theirs = said && (!said.of || p.luck && said.of === packSeed(p, 0)) ? text(said.log) : ''; let log = p.log ?? mine;
+    if (theirs.startsWith(log)) log += plain(theirs.slice(log.length)); else if (p.log == null && packSteps(plain(theirs)).length > packSteps(log).length) log = plain(theirs);
     const gifts = p.gifts || []; if (log === (p.log ?? '') && !gifts.length) return { log, changed: false };
     for (const g of gifts) if (byId.has(g.item)) log += giftStep(list, byId.get(g.item));
     const f = follow(p, log); return { log: f.log, f, gifts: gifts.filter(g => byId.has(g.item)).map(g => g.id), changed: f.log !== (p.log ?? '') };
