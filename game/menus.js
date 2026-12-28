@@ -27,8 +27,8 @@ export function menu() {
 /* ---------- Settings ---------- */
 const NAPS = [[9, '9 am'], [13, '1 pm'], [19, '7 pm']], remind = () => native.remind(E.S.set.nap ? E.S.set.napAt : null, !!E.S.daily[E.dayKey()]);
 /** After any switch: saved, heard and seen at once. */
-export function apply(k) { audio.setSound(E.S.set.sound); audio.setMusic(E.S.set.music); if (k === 'large') { ui.text(); ui.refit(); ui.roomy(ui.cur); } if (k) E.emit('set', k); }
-const SWITCH = [['large', 'Bigger text', 'Your phone’s own text size counts too'], ['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', native.app ? '' : 'On phones that support it'], ['clock', 'Show the timer'], ['only', 'Only the Pepper button places her', 'A double tap or a hold never guesses']];
+export function apply(k) { audio.setSound(E.S.set.sound); audio.setMusic(E.S.set.music); if (k === 'large') { ui.text(); ui.refit(); ui.roomy(ui.cur); } if (k === 'calm') ui.calmer(); if (k) E.emit('set', k); }
+const SWITCH = [['large', 'Bigger text', 'Your phone’s own text size counts too'], ['calm', 'Less motion', 'Pepper and the screens hold still'], ['sound', 'Sounds'], ['music', 'Music'], ['buzz', 'Vibration', native.app ? '' : 'On phones that support it'], ['clock', 'Show the timer'], ['only', 'Only the Pepper button places her', 'A double tap or a hold never guesses']];
 /** What is crossed off by itself when she is found. */
 const AROUND = [['', 'Nothing'], ['near', 'Around her'], ['fill', 'All']], ABOUT = { '': 'You cross off every square yourself.', near: 'When you find Pepper, the squares touching her are crossed off.', fill: 'When you find Pepper, her row, column and patch are crossed off, too. Easier.' }, around = () => E.S.set.fill ? 'fill' : E.S.set.near ? 'near' : '';
 const legal = (path, t) => !document.querySelector('meta[name="pd-pages"]') ? '' : `<a class="line" href="${path}" target="_blank" rel="noopener"><span>${t}</span></a>`;
@@ -126,9 +126,9 @@ const TIERS = [[2, 'Gentle'], [3, 'Tricky'], [4, 'Fiendish']];
 VIEW.endless = () => {
   const e = E.S.endless, c = E.S.cur.e?.lv, seg = (k, list, name) => `<div class="seg" role="radiogroup" aria-label="${name}">${list.map(([v, t, l]) => `<button role="radio" data-e="${k}" data-v="${v}" aria-checked="${e[k] === v}" ${l ? `aria-label="${l}"` : ''}>${t}</button>`).join('')}</div>`, best = () => E.S.fast[e.n] ? `Your quickest ${e.n} by ${e.n} took ${clock(E.S.fast[e.n])}.` : `A new ${e.n} by ${e.n}, just for you.`;
   return { ink: 'pink', title: 'Endless', note: best(), back: () => home(),
-    body: `<div class="list plain">${top('No end in sight', topper('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${seg('n', [6, 7, 8, 9, 10].map(n => [n, `${n}<small>by ${n}</small>`, `${n} by ${n}`]), 'How big')}<h3 class="cap">How hard</h3>${seg('tier', TIERS, 'How hard')}<div class="line"><span>Boards done</span><b>${num(e.won)}</b></div></div>`,
+    body: `<div class="list plain">${top('No end in sight', topper('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${seg('n', E.SIZES.map(n => [n, `${n}<small>by ${n}</small>`, `${n} by ${n}`]), 'How big')}<h3 class="cap">How hard</h3>${seg('tier', TIERS, 'How hard')}<div class="line"><span>Boards done</span><b>${num(e.won)}</b></div></div>`,
     acts: c ? [[`Carry on, ${c.n} by ${c.n}`, () => E.playEndless(), 'go'], ['New board', () => E.playEndless(true)]] : [['Make a board', () => E.playEndless(true), 'go']],
-    wire: s => each(s, '[data-e]', b => { e[b.dataset.e] = +b.dataset.v; E.save(); feel('selection', 1); s.querySelectorAll(`[data-e=${b.dataset.e}]`).forEach(q => q.setAttribute('aria-checked', q === b)); s.querySelector('.slab i').textContent = best(); }) };
+    wire: s => { let t = setTimeout(E.bakeEndless, 400); const soon = () => { clearTimeout(t); t = setTimeout(() => ui.cur === s && E.bakeEndless(), 400); }; each(s, '[data-e]', b => { e[b.dataset.e] = +b.dataset.v; E.save(); feel('selection', 1); s.querySelectorAll(`[data-e=${b.dataset.e}]`).forEach(q => q.setAttribute('aria-checked', q === b)); s.querySelector('.slab i').textContent = best(); soon(); }); } };
 };
 
 /* ---------- the picture album: one for every milestone ---------- */
