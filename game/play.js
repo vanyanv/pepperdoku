@@ -11,6 +11,8 @@ import { native } from './native.js';
 import { colOf } from './logic.js';
 import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
+import { ANYWHERE, RULES, RUSH } from './rules.js';
+import { dayTime } from './points.js';
 import { PLAIN, item } from './data.js';
 import { apart, chase, nth } from './ranks.js';
 import { flipped, night, onNight, setNight } from './night.js';
@@ -19,7 +21,7 @@ import * as ui from './ui.js';
 import { LOOKS, choosePrints, dim, patchesOf, printed, sample, sewn, tints } from './sight.js';
 
 const { $, app, INK, calm } = ui, now = () => performance.now(), wait = (fn, ms) => setTimeout(fn, ms);
-const EMPTY = 0, CROSS = 1, PEPPER = 2, MAYBE = 4, RUSH = 180000;
+const EMPTY = 0, CROSS = 1, PEPPER = 2, MAYBE = 4;
 const clock = ms => { const s = Math.floor(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
 const S = () => E.S, look = () => LOOKS.some(l => l[0] === S().set.look) ? S().set.look : 'q', prints = () => S().plain !== true; // the switch is new in 2.0: prints are on for everybody until they are switched off;
 
@@ -110,9 +112,9 @@ export function open(g = E.G) {
 const greet = () => { if (mode === 'pepper') say(brave() ? 'Pepper is still on. A tap picks her square.' : 'Pepper is still on. A tap places her.'); else if (E.R?.n || G.found) say(E.R?.n ? 'Next one. Go!' : left()); else recite(); };
 /** The rules, one after the other, until she is found or something else has to be said. The one about touching is easily missed, so every other level starts with it. */
 const CROSSING = () => brave() ? 'Tap or slide to cross. Double tap where she naps.' : only() ? 'Tap or slide to cross. Choose Pepper below to place her.' : 'Tap or slide to cross. Double tap to place Pepper.';
-const RULES = ['One Pepper in each row, column and patch.', 'Two Peppers never touch, not even at a corner.'], ONCE = 5000; let reciteT = 0;
+const BASICS = ['One Pepper in each row, column and patch.', 'Two Peppers never touch, not even at a corner.'], ONCE = 5000; let reciteT = 0;
 function recite() {
-  const g = G, l = G.mode === 'j' && G.id % 2 ? [RULES[1], RULES[0]] : [...RULES]; if (S().lvl < 3 || brave() && !kth()) l.unshift(CROSSING());
+  const g = G, l = G.mode === 'j' && G.id % 2 ? [BASICS[1], BASICS[0]] : [...BASICS]; if (S().lvl < 3 || brave() && !kth()) l.unshift(CROSSING());
   if (tough() || big()) { const what = big() ? 'A Big quilt' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.worth(G.id), 'point')}.`);
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), ONCE); }; next();
@@ -127,8 +129,8 @@ export function ahead() {
 /** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
 function lay(lv, key, ink, still, mode, id, c) {
   const was = G; made = ''; play.classList.toggle('duel', mode === 'v'); n = lv.n; patch = patchesOf(lv.r); squares(); paper();
-  const st = c && !c.turn && c.st?.length === n * n ? [...c.st] : []; G = { mode, slot: mode === 'j' && id < S().lvl ? 'r' + id : mode, id, st: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3' ? CROSS : +st[i] || 0), bad: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3'), found: st.filter(v => +v === PEPPER).length, treats: c?.treats ?? 3 }; early = mode;
-  for (let i = 0; i < n * n; i++) paint(i); named(); lives(); if (!helpers[0].was || helpers[0].b.hidden !== rushing()) tools(); /* what help costs is only known once it is open, and mostly the same as last time */ setMode(modes.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross'); if (mode !== 'v') greet(); foundEl.textContent = `${G.found} of ${n}`; foundEl.classList.toggle('hard', tough()); timeEl.hidden = S().set.clock === false && !rushing(); clockAt(clock(mode === 'x' ? RUSH : c?.ms || 0)); G = was; early = '';
+  const st = c && !c.turn && c.st?.length === n * n ? [...c.st] : []; G = { mode, slot: mode === 'j' && id < S().lvl ? 'r' + id : mode, id, st: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3' ? CROSS : +st[i] || 0), bad: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3'), found: st.filter(v => +v === PEPPER).length, treats: c?.treats ?? (RULES[mode].lives || 3) }; early = mode;
+  for (let i = 0; i < n * n; i++) paint(i); named(); lives(); if (!helpers[0].was || helpers[0].b.hidden !== rushing()) tools(); /* what help costs is only known once it is open, and mostly the same as last time */ setMode(modes.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross'); if (mode !== 'v') greet(); foundEl.textContent = `${G.found} of ${n}`; foundEl.classList.toggle('hard', tough()); timeEl.hidden = S().set.clock === false && !rushing(); clockAt(clock(mode === 'x' ? RUSH : (c?.ms || 0) + (mode === 'd' && c ? E.added(c) : 0))); G = was; early = '';
  dressed(); play.style.setProperty('--ink', INK(ink)); aheadT = wait(() => { if (still()) { measure(); made = key; } }, 30); // the dear part, in a task of its own
 }
 function dressed() { const w = ui.worn(); if (wearing === w && watch.firstChild) return; wearing = w; ui.dress(); watch.innerHTML = ui.pep(); play.classList.toggle('wide', TALL.has(w)); }
@@ -147,7 +149,7 @@ const left = () => { const k = n - G.found; return !k ? 'That’s all of them.' 
 const found = () => { const t = `${G.found} of ${n}`; if (foundEl.textContent !== t) foundEl.textContent = t; foundEl.classList.toggle('clean', !rushing() && G.found > 0 && !E.slipped()); audio.setParts?.(rushing() ? 1 : G.found / n); };
 let livesNow = '';
 function lives(hit) {
-  if (racing()) return;  const all = rushing() || brave() ? 1 : 3, k = Math.max(0, G.treats), key = `${all}${k}`; if (key === livesNow && !hit) return; livesNow = key;
+  if (racing()) return;  const all = RULES[G.mode].lives, k = Math.max(0, G.treats), key = `${all}${k}`; if (key === livesNow && !hit) return; livesNow = key;
   livesEl.innerHTML = Array.from({ length: all }, (_, i) => ui.HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`)).join(''); livesEl.setAttribute('aria-label', `${k} ${k === 1 ? 'life' : 'lives'} left`);
 }
 const setMode = m => { mode = m; for (const b of modes) { const on = String(b.dataset.m === m); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); } };
@@ -156,13 +158,17 @@ const keepMode = () => { if (G && G === E.G) { G.tool = mode; E.save(); } };
 const undoB = $('#undo'), helpers = [['hints', $('#hint'), 'Hint'], ['finds', $('#find'), 'Find Pepper']].map(([k, b, t]) => ({ k, b, t, c: b.querySelector('b'), s: b.querySelector('small'), was: '' }));
 function tools() {
   if (!G) return; undoB.setAttribute('aria-disabled', !E.canUndo);
-  for (const h of helpers) { const gone = rushing() || racing() || brave(), c = gone ? 0 : E.left(h.k), p = c ? E.price(h.k) : null, key = `${gone}${c}${p?.short}`; if (key === h.was) continue; h.was = key; h.b.hidden = gone; h.c.textContent = c; h.s.textContent = p?.short || ''; h.s.hidden = !p; h.b.setAttribute('aria-disabled', !c); h.b.setAttribute('aria-label', `${h.t}, ${c} left${p ? `, ${p.long}` : ''}`); }
+  for (const h of helpers) { const gone = !RULES[G.mode].help, c = gone ? 0 : E.left(h.k), p = c ? E.price(h.k) : null, key = `${gone}${c}${p?.short}`; if (key === h.was) continue; h.was = key; h.b.hidden = gone; h.c.textContent = c; h.s.textContent = p?.short || ''; h.s.hidden = !p; h.b.setAttribute('aria-disabled', !c); h.b.setAttribute('aria-label', `${h.t}, ${c} left${p ? `, ${p.long}` : ''}`); }
 }
 let timeNow = ''; const ticks = timeEl.appendChild(document.createTextNode('')), clockAt = t => { if (t.length !== timeNow.length) timeEl.style.setProperty('--long', t.length); timeNow = t; if (ticks.nodeValue !== t) ticks.nodeValue = t; };
 function time(force) {
-  if (!G) return; const s = rushing() ? Math.ceil(E.timeLeft() / 1000) : 0, t = clock(rushing() ? s * 1000 : E.elapsed() + (brave() ? risk.sum : 0)); if (t === timeNow && !force) return; clockAt(t);
+  if (!G) return; const s = rushing() ? Math.ceil(E.timeLeft() / 1000) : 0, t = clock(rushing() ? s * 1000 : E.elapsed() + (brave() ? risk.sum : E.added())); if (t === timeNow && !force) return; clockAt(t);
   if (!rushing() || over()) return; timeEl.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { audio.play('tap', { step: 20 - s }); if (!calm.matches) timeEl.animate([{ transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
 }
+/** Help and wrong guesses cost time here: on today's daily, the first time. */
+const timed = () => G.mode === 'd' && people.api && !S().daily[G.id];
+/** What they cost goes on the clock at once, where everybody can see it. */
+const jump = () => { if (!timed() || clock(E.elapsed() + E.added()) === timeNow) return; time(true); if (!calm.matches) timeEl.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); };
 const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches || !e?.animate) return; const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0']; e.animate(y.map(v => ({ transform: `translateY(${v})` })), { duration: k === 'duck' ? 900 : 300, easing: k === 'duck' ? 'steps(6)' : 'steps(4)' }); };
 
 /* ---------- pointing things out: a hint, a wrong guess, the first lesson ---------- */
@@ -198,14 +204,14 @@ let asideT = 0; const aside = t => { clearTimeout(asideT); asideT = wait(() => {
 function onHint(h) {
   if (!G) return; if (!h) { if (!hinting) return; hinting = false; plain(); const had = bars[0].contains(document.activeElement); hintbar(false); if (had) wait(() => { if (!hinting && ui.cur === play && !play.inert && (document.activeElement === document.body || bars[0].contains(document.activeElement))) $('#hint').focus({ preventScroll: true }); }, 60); /* not inside the tap: moving the focus makes the browser work out the whole board at once */ if (!over()) saySoon(left()); return; }
   hinting = true; const t = new Set(h.cells), w = new Set(h.why); wait(() => { if (hinting && G.hint === h) light(i => t.has(i) ? ` tgt${h.kind === 'place' ? ' gp' : h.kind === 'mark' ? ' gx' : ''}` : w.has(i) ? '' : ' dim'); }, 16); // the words first, the squares one frame later: both at once are too much for one
-  say(h.text, true); aside(where(h.cells)); hintbar(true); wait(() => { if (hinting) $('#doit').focus({ preventScroll: true }); }, 60); audio.play('hint'); ui.feel('light');
+  jump(); say(h.text, true); aside(where(h.cells)); hintbar(true); wait(() => { if (hinting) $('#doit').focus({ preventScroll: true }); }, 60); audio.play('hint'); ui.feel('light');
 }
 function onSlip(i) {
-  if (!G) return; slipped = true; letGo(); const { rule, at, text } = E.clash(i);
+  if (!G) return; slipped = true; letGo(); const { rule, at } = E.clash(i);
   const line = k => rule === 'row' ? row(k) === row(i) : rule === 'col' ? col(k) === col(i) : rule === 'patch' ? patch[k] === patch[i] : rule === 'touch' ? Math.abs(row(k) - row(at)) < 2 && Math.abs(col(k) - col(at)) < 2 : true;
   light(k => k === i ? ' bad' : k === at ? ' at' : line(k) ? '' : ' dim'); cells[i].setAttribute('aria-label', nameOf(i)); badT = wait(plain, 2600);
   if (racing()) { clearTimeout(badT); stick(); act('duck'); ui.feel('error'); audio.play('wrong'); return; }
-  lives(true); tools(); found(); act('duck'); say(text, true); aside(rushing() ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
+  lives(true); tools(); found(); act('duck'); say(G.said, true); jump(); aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
   if (G.treats <= 1) warm(ui.poseOf('yarn'));
 }
 const home = i => colOf(G.s, row(i)) === col(i);
@@ -309,18 +315,19 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- buttons: they answer when the finger lands, except the ones that cost something ---------- */
-let toolAt = -1e4;
-const tap = (b, fn) => { let last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; last = toolAt = now(); fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
+let tool = { t: -1e4, x: 0, y: 0 }; /* the last tap on a tool */ const held2 = e => { tool = { t: now(), x: e.clientX, y: e.clientY }; };
+const tap = (b, fn) => { let last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; last = now(); held2(e); fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
 /** Help costs something, so it waits until the finger lifts, and sliding off the button calls it off. */
 const lift = (b, fn) => { let id = null, last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; try { b.setPointerCapture(id); } catch { } }); b.addEventListener('pointercancel', () => { id = null; });
-  b.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; last = toolAt = now(); const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
+  b.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; last = now(); held2(e); const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
 const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false; return say('A wrong guess can’t be undone.'); } if (!E.canUndo) return say('Nothing to undo.'); E.undo(); ui.feel('light'); audio.play('untap'); if (!lesson) say('Undone.'); };
-const hint = () => { if (over() || lesson || rushing() || racing() || brave()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
-const find = () => { if (over() || lesson || rushing() || racing() || brave()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
+const hint = () => { if (over() || lesson || !RULES[G.mode].help) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
+const find = () => { if (over() || lesson || !RULES[G.mode].help) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
 const doIt = () => { if (!hinting) return; E.doHint(); };
-modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: brave() ? 'Tap a square to pick it. I ask once more before it counts.' : 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
+modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: brave() ? 'Tap a square to pick it. I ask once more before it counts.' : `Tap a square to place her. A wrong one costs ${RULES[G.mode].cost(timed())}.` }[mode]); }));
 play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); lift($('#hint'), hint); lift($('#find'), find);
-$('#doit').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; E.closeHint(); });
+// They come up where Hint was, so the second tap of a double tap there doesn't count. Any other tap does, however fast.
+$('#doit').addEventListener('click', e => { if (e.detail && ui.twin(e, tool)) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && ui.twin(e, tool)) return; E.closeHint(); });
 
 /* ---------- the pause sheet ---------- */
 const { row: line, sheet, closeSheet } = ui, styleName = () => LOOKS.find(l => l[0] === look())[1];
@@ -346,7 +353,7 @@ export function styles(from = closeSheet) {
   all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; S().set.own = true; all.forEach(q => { q.setAttribute('aria-checked', q === b); q.tabIndex = q === b ? 0 : -1; }); $('#panel .about').textContent = LOOKS[i][2]; b.focus({ preventScroll: true }); redraw(); ui.feel('selection', 1); }; /* the six samples stay as they are: making them again took longer than the board */ b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].click(); } }; });
 }
 const mini = (cs, m) => `<div class="mini" aria-hidden="true">${cs.split('').map((c, i) => `<i class="${{ x: 'x', p: 'p', b: 'b' }[m[i]] || ''}" style="background-color:${{ m: 'var(--marigold)', c: 'var(--cobalt)', p: 'var(--pink)', w: 'var(--paper)', l: 'var(--leaf)' }[c]}"></i>`).join('')}</div>`;
-export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. ${only() ? 'To place Pepper, switch to Pepper below.' : 'Tap a square twice to place Pepper, hold it, or switch to Pepper below.'} ${brave() ? 'I ask once more before it counts, and one wrong guess ends the run.' : 'A wrong guess costs one of your three lives.'} Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
+export const how = (from = closeSheet) => { const g = G && G === E.G ? RULES[G.mode] : null; return sheet(`<h2>${g?.name ? `How ${g.name} works` : 'How to play'}</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. ${only() ? 'To place Pepper, switch to Pepper below.' : 'Tap a square twice to place Pepper, hold it, or switch to Pepper below.'} ${g ? g.how(timed()) : ANYWHERE} Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from }); };
 
 /* ---------- what the engine says ---------- */
 let coached = false; // the first lesson has its own words, and the engine's come right after them
@@ -376,7 +383,7 @@ let endT = 0, skip = null;
 const stopEnd = () => { clearTimeout(endT); endT = 0; stamp.hidden = true; if (skip) { removeEventListener('pointerdown', skip, true); skip = null; } };
 function hop() { if (calm.matches) return; if (ui.moves.on) return ui.moves.hop(cells); let k = 0; for (let i = 0; i < n * n; i++) if (G.st[i] === PEPPER) cells[i].animate([{ transform: 'none' }, { transform: 'translateY(-34%) scale(1.12)' }, { transform: 'scale(1.06,.94)' }, { transform: 'none' }], { duration: 340, delay: k++ * 45, easing: 'steps(5)' }); }
 /** Shows `fn` after a moment on the board, or at the first tap. */
-function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G === g && E.G === g && ui.cur === play) fn(); }; endT = wait(run, calm.matches ? Math.min(ms, 500) : ms); wait(() => { if (endT && G === g) addEventListener('pointerdown', skip = run, true); }, 380); }
+function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G === g && E.G === g && ui.cur === play) fn(); }; endT = wait(run, calm.matches ? Math.min(ms, 500) : ms); wait(() => { if (endT && G === g) addEventListener('pointerdown', skip = e => { if (ui.cur === play) ui.meant(e); run(); }, true); }, 380); }
 E.on('win', d => {
   if (!G) return; letGo(); plain(); found(); hop(); time(true); say(d.perfect ? 'Perfect paws! No slips, no hints.' : 'That’s all of them.', true); ui.feel('success'); wait(() => d.perfect ? audio.finish() : audio.play('win'), 140);
   after(d.perfect ? 1250 : 850, () => won(d));
@@ -420,13 +427,14 @@ const packReady = () => !!cards.free || cards.treats >= PACK, shop = () => { E.q
 function won(d) {
   const mine = d.mode === 'j' && d.first, lvl = S().lvl, first = mine && d.id === 0 && cards.free > 0, day = d.mode === 'd', paid = d.treats || 0, ask = mine && canJoin() && !S().join.lvl && lvl >= 3 && S().join.day !== E.dayKey();
   const ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold', hit = mine && lvl % 50 === 0 && d.id === lvl - 1;
+  const took = clock(d.time), extra = d.added ? `${clock(d.ms)} played, ${clock(d.added)} added.` : ''; // the time that counts, and how it came about
   wide(false); if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
-  const bits = tight ? [day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : ''].filter(Boolean) : [d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
+  const bits = tight ? [extra || (day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : '')].filter(Boolean) : [extra, d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
   const music = mine && lvl > 2 && lvl < 7 && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
-  const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([, v]) => v.ms).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0;
+  const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([id, v]) => dayTime(id, v)).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0;
   const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
   const way = mine && !ask && !music && d.pic == null && !(canJoin() && lvl % 10 === 0) && meet(); // one more way to play, on a day with room for it
   const wk = weekly(d), list = few([
@@ -438,12 +446,12 @@ function won(d) {
     day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }, 'rank'],
     mend && [`Mend your streak: ${mend.days} days`, () => { E.quit(); go('month'); }],
     k > 1 && !mend && [`${k} days in a row`],
-    usual && [d.ms < usual ? `Faster than your usual ${clock(usual)}` : `Your usual is ${clock(usual)}`],
+    usual && [d.time < usual ? `Faster than your usual ${clock(usual)}` : `Your usual is ${clock(usual)}`],
     d.best && ['New best time'],
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
   ], wk?.lift);
-  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', card = postcard({ ink, big: clock(d.ms), title: hit ? cheers : `${cheers} in ${clock(d.ms)}`, by: signed(sort(d)) }), text = result(d);
-  const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: cheers, note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => card.send(text)], ['Home', away]] }); card.ahead(shareOf(s));
+  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', card = postcard({ ink, big: took, title: hit ? cheers : `${cheers} in ${took}`, by: signed(sort(d)) }), text = result(d);
+  const s = end({ ink, art: cheer(), numb: HIGH, big: took, word: cheers, note: `${hidden() ? `${took}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => card.send(text)], ['Home', away]] }); card.ahead(shareOf(s));
   if (way) heard(way);
   if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
@@ -458,7 +466,7 @@ const shareOf = s => s.querySelector('.acts button:nth-last-child(2)');
 /** The words that are shared: never where she was. */
 function result(d) {
   const r = d.mode === 'd' && S().daily[d.id], h = r ? r.hints : G?.hints || 0, f = r ? r.finds : G?.finds || 0;
-  return `PepperDoku ${sort(d)}: ${clock(r ? r.ms : d.ms)}${d.perfect ? ', perfect paws' : `, ${h ? some(h, 'hint') : 'no hints'}${f ? `, ${some(f, 'find')}` : ''}`}`;
+  return `PepperDoku ${sort(d)}: ${clock(r ? dayTime(d.id, r) : d.ms)}${d.perfect ? ', perfect paws' : `, ${h ? some(h, 'hint') : 'no hints'}${f ? `, ${some(f, 'find')}` : ''}`}`;
 }
 function lost() {
   const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0; audio.play('lose'); wide(false);

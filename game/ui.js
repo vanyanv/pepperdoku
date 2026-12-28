@@ -122,15 +122,21 @@ export let cur = $('#home');
 // the second tap of a double tap, and a tap in the first moment of a screen that came by itself, which was meant for the one before.
 let quiet = 0, changed = -1e9, surprise = 0, tapped = { t: -1e9, x: 0, y: 0 }, finger = null, waiting = 0;
 /** Something else is in front from now on, and it takes `ms` to arrive. */
-export const hush = (ms = 0) => { changed = performance.now(); quiet = Math.max(quiet, changed + ms); if (changed - tapped.t > 900) surprise = changed + 320; };
-const TWICE = 260, stop = e => { e.stopPropagation(); e.preventDefault(); };
+export const hush = (ms = 0) => { changed = performance.now(); quiet = Math.max(quiet, changed + ms); if (changed - tapped.t > 900) surprise = changed + SURPRISE; };
+/** A tap that itself brings up the next screen, before the click of it: that screen is no surprise. */
+export const meant = e => { tapped = { t: performance.now(), x: e.clientX, y: e.clientY }; };
+/** The screen or the sheet in front is still on its way: what is under a finger now isn't what will be there. */
+const sliding = () => [cur, $('#panel')].some(e => e.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity));
+/** Two taps so close in time and place that they are one double tap. */
+export const twin = (e, was) => performance.now() - was.t < TWICE && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 30;
+const TWICE = 260, SURPRISE = 200 /* nobody has aimed at something sooner than that */, stop = e => { e.stopPropagation(); e.preventDefault(); };
 app.addEventListener('pointerdown', e => {
   if (!e.isTrusted || e.button || !e.isPrimary) return; const t = performance.now(), on = e.target.closest('#board'), twice = changed >= tapped.t && t - tapped.t < TWICE && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30;
   finger = twice || !on && t < surprise ? 'no' : !on && t < quiet ? 'later' : ''; if (finger) stop(e); if (finger !== 'no') press(e.target.closest('button,a'));
 }, true);
 app.addEventListener('click', e => {
   if (!e.isTrusted || !e.detail) return; const was = finger, now = performance.now(), { clientX: x, clientY: y } = e; finger = ''; if (was) stop(e); if (was === 'no') return; tapped = { t: now, x, y };
-  if (was) { clearTimeout(waiting); waiting = setTimeout(() => document.elementFromPoint(x, y)?.closest('button,a')?.click(), Math.max(0, quiet - now)); }
+  if (was) { clearTimeout(waiting); const s = cur, press = () => { if (cur !== s) return; const late = performance.now() > quiet + 400; if (!late && sliding()) { waiting = setTimeout(press, 16); return; } const b = document.elementFromPoint(x, y)?.closest('button,a'); if (b) b.click(); else if (!late) waiting = setTimeout(press, 16); }; waiting = setTimeout(press, Math.max(0, quiet - now)); }
 }, true);
 // The look of a pressed button, in the very frame the finger lands: :active comes up to a tenth of a second later on a touch screen, or not at all
 // after a quick tap. In a list that scrolls it waits a moment, so that a swipe doesn't light up what it starts on.
@@ -153,7 +159,7 @@ const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* t
 /** A long page takes the whole window of a computer, see "On a computer" in social.css. */
 const broad = s => app.classList.toggle('broad', s.classList.contains('long'));
 export function show(id, back, slab) {
-  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 140); /* by then it is as good as there */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
+  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 220); /* until it lies still: at 140 it can be 40 px short, and a tap on a button at the bottom hit what is above it */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
   document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); if (id !== 'home') refit(b, slab); /* home keeps its layout, and home.js has fitted what is new on it */
   const an = moves.on ? moves.enter(b, a, back) : lead(b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' }));
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
@@ -297,7 +303,7 @@ export const onSheet = fn => { opened.push(fn); };
 /** Rows from the bottom edge. wire maps each data-a to what it does; it gets the button. */
 export function sheet(html, wire = {}, { ink, shut: leave } = {}) {
   const s = $('#sheet'), p = $('#panel'), was = s.hidden; if (was) { from = document.activeElement; if (cur.id === 'play') { held = true; D.E?.pause(); } }
-  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 100 : 0);
+  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 160 : 0);
   const hd = p.querySelector('h2') || p.querySelector('.row'); hd.id = 'sheetT'; if (hd.tagName === 'H2') hd.tabIndex = -1; s.hidden = false; if (!was) p.scrollTop = 0;
   p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); after(() => { if (!was) under(); if (hd.isConnected && !s.hidden && !p.contains(document.activeElement)) hd.focus({ preventScroll: true }); });
   if (was) lead(p.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' }));

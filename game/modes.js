@@ -2,6 +2,7 @@
 // A new mode is one more entry in WAYS.
 import { E } from './engine.js';
 import { people } from './account.js';
+import { RULES } from './rules.js';
 import * as ui from './ui.js';
 const { go, home, poseOf, some, still } = ui;
 
@@ -22,7 +23,7 @@ export const ways = () => WAYS.filter(w => !w.on || w.on());
 
 /** Before somebody's very first Rush: what it is. The clock waits for Start. */
 function rules() {
-  ui.end({ ink: 'marigold', big: '3:00', art: still(poseOf('run'), '1000/520', 'min(150cqw,90cqh)', 'calc(50cqw - var(--w)*.627)', 'calc(var(--slab) - var(--w)*.02)'), numb: 'calc(var(--slab) + min(150cqw,90cqh)*.387)', word: 'Rush', note: 'As many boards as you can in 3 minutes. One wrong guess ends the run.', main: 'Start', go: () => E.rush(), back: () => home(2), tabs: [['Not now', () => home(2)]] });
+  ui.end({ ink: 'marigold', big: '3:00', art: still(poseOf('run'), '1000/520', 'min(150cqw,90cqh)', 'calc(50cqw - var(--w)*.627)', 'calc(var(--slab) - var(--w)*.02)'), numb: 'calc(var(--slab) + min(150cqw,90cqh)*.387)', word: 'Rush', note: RULES.x.how(), main: 'Start', go: () => E.rush(), back: () => home(2), tabs: [['Not now', () => home(2)]] });
 }
 
 /* Whoever has opened a mode knows it. */

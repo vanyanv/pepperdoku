@@ -14,3 +14,5 @@ export const levelPoints = (i, r) => left(worth(i), r), dayPoints = r => left(DA
 /** What the daily adds to the time, in milliseconds. Help and guesses cost more from DEAR on, so everybody on one day's board pays the same. */
 export const DEAR = '2026-12-26', SLIP = 20000, HINT = 120000, FIND = 240000;
 export const penalty = (day, { misses, hints, finds }) => day >= DEAR ? HINT * (misses + hints) + FIND * finds : SLIP * (misses + hints + finds);
+/** The time of a finished daily as it is shown: with what was added. A day from before 2.23.2 doesn't know about its wrong guesses, only about its help. */
+export const dayTime = (day, d) => d.ms + (d.added ?? penalty(day, { misses: 0, hints: d.hints || 0, finds: d.finds || 0 }));

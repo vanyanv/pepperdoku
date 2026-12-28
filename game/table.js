@@ -3,7 +3,7 @@
 import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
-import { DAILY, FIND, HINT, STEPS } from './points.js';
+import { DAILY, FIND, HINT, STEPS, dayTime } from './points.js';
 import { LADDER, byRun } from './ladder.js';
 import { apart, byPoints, nextTitle, nth } from './ranks.js';
 import * as ui from './ui.js';
@@ -113,7 +113,7 @@ function acts(j) {
 }
 /** Today's time as a picture, with your place when others have played. It names nobody else. */
 function send(j) {
-  const d = E.S.daily[E.dayKey()], me = mine(j), t = clock(me?.total ?? d.ms), n = near() ? j.rows.filter(r => r.rank).length : j?.of || 0, at = me?.rank && !me.held && n > 1 ? `${nth(me.rank)} of ${near() ? some(n - 1, 'friend') + ' and me' : num(n)}` : '';
+  const d = E.S.daily[E.dayKey()], me = mine(j), t = clock(me?.total ?? dayTime(E.dayKey(), d)), n = near() ? j.rows.filter(r => r.rank).length : j?.of || 0, at = me?.rank && !me.held && n > 1 ? `${nth(me.rank)} of ${near() ? some(n - 1, 'friend') + ' and me' : num(n)}` : '';
   return postcard({ ink: 'sky', big: t, title: at || 'Today’s puzzle', by: `${E.S.me.name ? `${E.S.me.name}, ` : ''}daily nap` }).send(`PepperDoku daily nap: ${t}${at ? `. ${at} today` : ''}. Can you beat it?`);
 }
 /** when: 'best', 'day', 'hard' or 'all', for a button that promises one of them. */

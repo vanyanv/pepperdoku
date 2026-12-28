@@ -9,6 +9,7 @@ import { join, num, owned, sure } from './signin.js';
 import { marks } from './album.js';
 import { native } from './native.js';
 import { postcard } from './postcard.js';
+import { dayTime } from './points.js';
 import * as ui from './ui.js';
 const { $, VIEW, INK, PAW, go, home, onShow, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf, tabs, tabbed } = ui;
 
@@ -37,7 +38,7 @@ function quickest() { const F = {}, add = (n, ms) => { if (n >= 5 && n <= 12 && 
 /** The most levels in a row without a mistake or help, and which ones they were. */
 function flawless() { let n = 0, best = { n: 0 }; for (let i = 0; i < E.S.lvl; i++) { n = E.S.stars[i] >= 3 ? n + 1 : 0; if (n > best.n) best = { n, from: i - n + 2, to: i + 1 }; } return best; }
 /** The quickest daily, from any day or from one month. */
-const swiftest = (l = Object.entries(E.S.daily)) => l.filter(([, d]) => Number.isFinite(d?.ms) && d.ms > 0).reduce((a, b) => !a || b[1].ms < a[1].ms ? b : a, null);
+const swiftest = (l = Object.entries(E.S.daily)) => l.filter(([, d]) => Number.isFinite(d?.ms) && d.ms > 0).map(([k, d]) => [k, { ...d, ms: dayTime(k, d) }]).reduce((a, b) => !a || b[1].ms < a[1].ms ? b : a, null);
 const DAY = 864e5, keyOf = t => new Date(t).toISOString().slice(0, 10), dates = {}, date = (k, o = { month: 'long', day: 'numeric' }) => (dates[o.month + o.day] ??= new Intl.DateTimeFormat('en-US', { ...o, timeZone: 'UTC' })).format(new Date(k + 'T12:00Z'));
 const range = r => r.n > 1 ? `Levels ${num(r.from)} to ${num(r.to)}` : `Level ${num(r.to)}`;
 
@@ -153,7 +154,7 @@ const hide = name => { people.hide(name); E.emit('hid'); go('table'); toast(`${n
 /* ---------- the month in paws ---------- */
 VIEW.paws = (m = null, back = () => go('who')) => {
   const today = E.dayKey(), M = m || today.slice(0, 7), [y, mo] = M.split('-').map(Number), len = new Date(Date.UTC(y, mo, 0)).getUTCDate(), lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7, days = Array.from({ length: len }, (_, i) => `${M}-${String(i + 1).padStart(2, '0')}`), k = E.streak();
-  const first = [...Object.keys(E.S.daily), ...Object.keys(E.S.late), today].sort()[0].slice(0, 7), at = d => keyOf(Date.UTC(y, mo - 1 + d, 1)).slice(0, 7), name = q => date(q + '-01', { month: 'long' }), got = days.filter(q => E.S.daily[q]), late = days.filter(q => !E.S.daily[q] && E.S.late[q]).length, times = got.map(q => E.S.daily[q].ms).filter(Number.isFinite).sort((a, b) => a - b), swift = swiftest(got.map(q => [q, E.S.daily[q]])), top = Math.max(longest(Object.keys(E.S.daily)), k), perfect = got.filter(q => E.S.daily[q].stars > 2).length;
+  const first = [...Object.keys(E.S.daily), ...Object.keys(E.S.late), today].sort()[0].slice(0, 7), at = d => keyOf(Date.UTC(y, mo - 1 + d, 1)).slice(0, 7), name = q => date(q + '-01', { month: 'long' }), got = days.filter(q => E.S.daily[q]), late = days.filter(q => !E.S.daily[q] && E.S.late[q]).length, times = got.map(q => dayTime(q, E.S.daily[q])).filter(Number.isFinite).sort((a, b) => a - b), swift = swiftest(got.map(q => [q, E.S.daily[q]])), top = Math.max(longest(Object.keys(E.S.daily)), k), perfect = got.filter(q => E.S.daily[q].stars > 2).length;
   const turn = (d, t, off) => `<button data-m="${at(d)}" ${off ? 'aria-disabled="true"' : ''}>${d < 0 ? NEXT : ''}<span>${t}</span>${d > 0 ? NEXT : ''}</button>`;
   return { ink: '#8fb0ff', cls: 'pf', title: k ? `${some(k, 'day')} in a row` : `${name(M)}`, back, note: `${top > 1 ? `Your best is ${num(top)}. ` : ''}You can save one missed day a week.`,
     body: tabs('month', [['Calendar', '#8fb0ff', `<section class="pf-s cal" style="--c:#8fb0ff"><header><h2>${name(M)}${y === +today.slice(0, 4) ? '' : ` ${y}`}</h2></header>${paws([...Array(lead).fill(''), ...days], today)}<div class="pf-turn">${turn(-1, name(at(-1)), M <= first)}${turn(1, name(at(1)), M >= today.slice(0, 7))}</div></section>`], ['Numbers', 'sky', `<section class="pf-s" style="--c:var(--sky)"><header><h2>${name(M)}</h2></header>${line('Naps found', num(got.length + late), got.length ? `${num(perfect)} of them perfect` : '')}${swift ? line('Fastest', clock(swift[1].ms), date(swift[0])) + line('Your usual time', clock(times[times.length >> 1]), 'The middle one of all your times') : ''}</section>`]]),

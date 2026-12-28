@@ -13,7 +13,8 @@ import * as ui from './ui.js';
 const { VIEW, HIGH, INK, cat, cheer, closeSheet, end, esc, go, headOf, home, row, sheet, some, toast } = ui;
 
 const now = () => performance.now(), here = id => ui.cur.id === id, H = () => E.S.hard, MODES = 2; // MODES: the poster it lives on
-export const span = ms => { const s = Math.round(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+/** Whole seconds that have passed, like the clock on the board: rounded, a run was a second longer between two boards than on them. */
+export const span = ms => { const s = Math.floor(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
 const listed = () => people.on() && !people.young() && !!E.S.me.name;
 const until = ends => { const d = new Date(ends - 1); return `${d.toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date(ends).getHours() || new Date(ends).getMinutes() ? new Date(ends).toLocaleTimeString('en-US', { hour: 'numeric' }) : 'midnight'}`; };
 
@@ -100,7 +101,8 @@ E.on('people', () => { if (here('hardcore') && whose !== E.S.acct.email) load();
 const DOWN = ['', 'One down', 'Two down', 'Three down', 'Four down', 'Five down', 'Six down', 'Seven down', 'Eight down', 'Nine down', 'Ten down'];
 risk.safe = () => {
   if (!X) return out(); const k = X.k + 1, sum = X.sum + E.elapsed(), was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore');
-  end({ ink: 'lime', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span>${span(sum)} so far</span></div>` });
+  end({ ink: 'lime', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span data-sum>${span(sum)} so far</span></div>` });
+  flush().then(() => { const r = known()?.run, e = here('end') && ui.$('#end [data-sum]'); if (e && r?.boards === k) e.textContent = `${span(r.ms)} so far`; }, () => { }); // the server's clock counts, and it may have heard of the last guess a little later
 };
 
 /* ---------- the end of a run ---------- */
@@ -110,8 +112,8 @@ function picture({ n, r, found, guess, home }) {
   return `<div class="was" role="img" aria-label="Your guess: ${name(guess)}. She was in ${name(home)}." style="--n:${n}"><svg viewBox="${a.box}" aria-hidden="true">${a.art.replace(/(id="|url\(#)t/g, '$1wt')}${a.lines}</svg>${found.filter(i => i !== home).map(i => `<i ${at(i)}><img src="${headOf()}" alt=""></i>`).join('')}<i class="home" ${at(home)}><img src="${headOf()}" alt=""></i><i class="guess" ${at(guess)}></i></div>`;
 }
 risk.fallen = () => {
-  const g = E.G; if (!X || !g) return out(); const { n, r, s } = g, guess = [...g.bad].findIndex(Boolean), { rule, at, text } = E.clash(guess), all = [...Array(n).keys()].map(y => y * n + colOf(s, y)), home = at >= 0 ? at : all.find(i => r[i] === r[guess]), found = all.filter(i => g.st[i] === 2);
-  const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: rule === 'none' ? 'She was in the same patch, on the lime square.' : text }; out(); go('fallen', d);
+  const g = E.G; if (!X || !g) return out(); const { n, r, s } = g, guess = [...g.bad].findIndex(Boolean), { at, text } = E.clash(guess), all = [...Array(n).keys()].map(y => y * n + colOf(s, y)), home = at >= 0 ? at : all.find(i => r[i] === r[guess]), found = all.filter(i => g.st[i] === 2);
+  const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: !text ? 'She was in the same patch, on the lime square.' : text }; out(); go('fallen', d);
 };
 const result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next one starts just as small.' : !w || byRun(d, { ...w }) <= 0 ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
 VIEW.fallen = d => {
