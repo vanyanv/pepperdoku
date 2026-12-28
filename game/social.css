@@ -84,6 +84,10 @@
 .table .says~.me{position:static}
 @container (max-height:700px){.table .seg button{min-height:44px}.band small{display:none}.table .band button{min-height:50px;padding-block:5px}.band .gpaw.big,.band .watch{width:34px;height:34px}.pals .table ol{--rh:78px;--hw:62px}.table .says{padding-block:12px}.table .says img{width:14cqh}.table .last button{min-height:48px}.podium .p1{--ph:calc((100cqh - var(--slab))*.42)}.podium .p2{--ph:calc((100cqh - var(--slab))*.36)}.podium .p3{--ph:calc((100cqh - var(--slab))*.31)}.podium img{width:12cqh}}
 
+/* four words in one row: each as wide as it needs, so they stay large enough on the smallest phone */
+.seg.four button{flex:1 1 auto;padding-inline:4px}@container (max-width:380px){.seg.four button{padding-inline:2px;font-size:max(15px,min(calc(17px*var(--tx)),4.9cqw));font-stretch:70%}}@container (max-width:330px){.seg.four button{font-stretch:58%}}.table .unit{grid-column:4/6;font-style:normal;font-size:var(--sm);font-weight:750;font-stretch:80%;text-align:right}
+.table [data-n]>span:has(.unit){grid-template-rows:1fr auto}.table [data-n]>span:has(.unit)>:is(.n,img,.mid){grid-row:1/3}.table span:has(>.unit) em{grid-column:4/6;align-self:end;width:auto}.table .unit{align-self:start;padding-bottom:12px}
+
 /* How it counts */
 .counts .list{padding-top:var(--st)}.counts section{background:var(--c);border-bottom:var(--line) solid var(--k);padding:16px}.counts section div{display:flex;align-items:center;gap:12px}.counts section h2{font-weight:900;font-size:min(calc(25px*var(--tx)),40px);line-height:1.05;font-stretch:78%;min-width:0}.counts section p{margin-top:10px;font-size:calc(17px*var(--tx));line-height:1.3}
 .plus{flex:none;width:44px;height:44px;background:var(--k);color:var(--paper);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:18px;font-stretch:70%}

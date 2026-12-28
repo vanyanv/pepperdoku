@@ -20,8 +20,8 @@ const join = () => ui.need('signin').then(m => m?.join(() => home(), () => home(
 /* ---------- More ---------- */
 export function menu() {
   const on = people.on(), to = id => () => { closeSheet(); go(id); };
-  sheet(`<div class="menu">${row('levels', 'Levels', `${num(E.S.lvl)} solved`) + row('month', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every nap so far') + row('endless', 'Endless', 'Any size you like') + row('who', 'You', 'Your page') + row('pictures', 'Pictures', `${E.PICS.filter(p => E.S.lvl >= p[0]).length} of ${E.PICS.length}`) + (on ? row('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? row('join', 'Sign up', 'or log in') : '') + (install.way() ? row('put', 'Home screen', 'Keep Pepper there') : '') + row('settings', 'Settings') + row('pet', 'Pet Pepper')}</div>${row('close', 'Close', '', 'go')}`,
-    { levels: to('levels'), month: to('month'), endless: to('endless'), pictures: to('pictures'), settings: to('settings'), account: to('account'), who: to('who'), join: () => { closeSheet(); join(); }, put: install.open, pet: () => { closeSheet(); home(0); pet.pat(); }, close: closeSheet });
+  sheet(`<div class="menu">${row('levels', 'Levels', `${num(E.S.lvl)} solved`) + row('month', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every nap so far') + row('who', 'You', 'Your page') + row('pictures', 'Pictures', `${E.PICS.filter(p => E.S.lvl >= p[0]).length} of ${E.PICS.length}`) + (on ? row('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? row('join', 'Sign up', 'or log in') : '') + (install.way() ? row('put', 'Home screen', 'Keep Pepper there') : '') + row('settings', 'Settings') + row('pet', 'Pet Pepper')}</div>${row('close', 'Close', '', 'go')}`,
+    { levels: to('levels'), month: to('month'), pictures: to('pictures'), settings: to('settings'), account: to('account'), who: to('who'), join: () => { closeSheet(); join(); }, put: install.open, pet: () => { closeSheet(); home(0); pet.pat(); }, close: closeSheet });
 }
 
 /* ---------- Settings ---------- */

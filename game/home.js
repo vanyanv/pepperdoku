@@ -6,6 +6,7 @@ import { audio } from './audio.js';
 import { item } from './data.js';
 import { apart, chase, nth } from './ranks.js';
 import { KINDS } from './rhythm.js';
+import { WAYS } from './modes.js';
 import * as ui from './ui.js';
 const { $, app, INK, go, toast, feel, pep, some, calm, land, pager, poseOf, headOf, onShow, onResize } = ui;
 
@@ -44,8 +45,7 @@ const POSTERS = [
     note: () => `Level ${num(E.S.lvl + 1)}${sizeOf(E.S.lvl)}${E.S.cur.j?.id === E.S.lvl ? '. Right where you left it.' : E.isHard(E.S.lvl) ? '. A hard one, for 5 treats.' : E.isBig(E.S.lvl) ? '. A Big quilt, for 12 treats.' : ''}`, go: () => E.play() },
   { id: 'daily', tab: 'Daily', ink: 'cobalt', big: () => E.streak() || 'New', word: () => 'Daily nap', art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
     note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}${naps()} of 7 naps. Next one tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : today()}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
-  { id: 'rush', tab: 'Rush', ink: 'marigold', big: () => E.S.rush.best || '3:00', word: () => 'Rush', art: `<span class="cat"><img class="r1" src="${poseOf('run')}" alt="" loading="lazy"><img class="r2" src="${poseOf('run2')}" alt="" loading="lazy"></span>`,
-    note: () => E.S.rush.best ? `Your best is ${some(E.S.rush.best, 'board')} in one run.` : 'As many boards as you can in three minutes.', go: () => E.rush() },
+  { id: 'modes', tab: 'Modes', ink: 'marigold', ways: WAYS, big: () => '', word: () => 'Modes', art: '', note: () => 'More ways to find her.' },
   { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have, word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
     duo: [['My cards', () => go('album'), 'go'], ['Open a pack', () => go('packs')]],
     note: () => { const f = cards.free, n = cards.treats / PACK | 0, { have, all } = cards.set(); return `${have} of ${all} are yours. ` + (f > 1 ? `${f} free packs are waiting.` : f ? 'A free pack is waiting.' : n > 1 ? `${num(n)} packs are ready.` : n ? 'A pack is ready.' : `${some(PACK - cards.treats, 'more treat', 'more treats')} for a pack.`); }, go: () => go('packs') },
@@ -59,25 +59,29 @@ const POSTERS = [
       return !race ? 'A new race every week.' : !race.at ? race.up ? `${race.up.name} is ahead. Solve a level to join in.` : 'A new week. The first perfect board leads.' : race.even ? `Level with ${race.even.name} this week.` : race.up ? `${apart(race.up, race.me)} behind ${race.up.name} this week.` : 'You lead this week.'; },
     go: () => told() ? go('over', over) : /* once a week, so it comes before a friend who is awake */ people.duels && (!people.api || (people.run || people.awake) && people.on()) ? go('rivals') : people.on() ? go('table') : people.young() ? toast('Friends come later. Everything else is yours.') : !people.api ? toast('That needs a connection.') : ui.need('signin').then(m => m?.join(() => go('table'), () => ui.home(5))) },
 ];
-const ICON = { level: '<path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3z"/><path d="M18 18h11v11H18z" fill="none" stroke="currentColor" stroke-width="4"/>', daily: '<path d="M2 6h28v24H2zM7 1h5v8H7zM20 1h5v8h-5z"/><path d="M8 19l6 6L25 13" fill="none" stroke="var(--on)" stroke-width="4.5"/>', rush: '<path d="M12 0h8v5h-8zM16 5a13 13 0 1 0 .01 0z"/><path d="M16 11v8h6" fill="none" stroke="var(--on)" stroke-width="4"/>', cards: '<path d="M2 8l14-4 7 22-14 4z"/><path d="M15 3h15v23H15z" stroke="var(--on)" stroke-width="2.5"/>', outfits: '<path d="M1 5l12 6h6l12-6v21l-12-6h-6L1 26z"/><path d="M12 11h8v9h-8z" stroke="var(--on)" stroke-width="2.5"/>', friends: '<path d="M9 5l4 5h7l4-5v18l-4 5h-7l-4-5z"/><path d="M14 16h.01M20 16h.01" stroke="var(--on)" stroke-width="4" stroke-linecap="square"/><path d="M1 9l3 3h2v13H3l-2-3zM31 9l-3 3h-1v13h2l2-3z"/>' };
+const ICON = { level: '<path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3z"/><path d="M18 18h11v11H18z" fill="none" stroke="currentColor" stroke-width="4"/>', daily: '<path d="M2 6h28v24H2zM7 1h5v8H7zM20 1h5v8h-5z"/><path d="M8 19l6 6L25 13" fill="none" stroke="var(--on)" stroke-width="4.5"/>', modes: '<path d="M1 2h30v8H1zM1 12h30v8H1zM1 22h30v8H1z"/>', cards: '<path d="M2 8l14-4 7 22-14 4z"/><path d="M15 3h15v23H15z" stroke="var(--on)" stroke-width="2.5"/>', outfits: '<path d="M1 5l12 6h6l12-6v21l-12-6h-6L1 26z"/><path d="M12 11h8v9h-8z" stroke="var(--on)" stroke-width="2.5"/>', friends: '<path d="M9 5l4 5h7l4-5v18l-4 5h-7l-4-5z"/><path d="M14 16h.01M20 16h.01" stroke="var(--on)" stroke-width="4" stroke-linecap="square"/><path d="M1 9l3 3h2v13H3l-2-3zM31 9l-3 3h-1v13h2l2-3z"/>' };
 const index = $('#index');
-pager.innerHTML = POSTERS.map(p => { const all = `<span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span>`, top = `class="poster ${p.duo ? 'duos ' : ''}p-${p.id}" style="--ink:${INK(p.ink)}"`; return p.duo ? `<div ${top}><button class="hit">${all}</button><div class="twin">${p.duo.map(([t, , c = '']) => `<button class="${c}">${t}</button>`).join('')}</div></div>` : `<button ${top}>${all}</button>`; }).join('');
+pager.innerHTML = POSTERS.map(p => { const all = `<span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span>`, top = `class="poster ${p.duo ? 'duos ' : ''}p-${p.id}" style="--ink:${INK(p.ink)}"`; return p.ways ? `<div ${top}><div class="hit">${all}</div><div class="bands">${p.ways.map(w => `<button class="bd ${w.id}" style="--c:${INK(w.ink)}">${w.art}<b>${w.name}</b><small></small></button>`).join('')}</div></div>` : p.duo ? `<div ${top}><button class="hit">${all}</button><div class="twin">${p.duo.map(([t, , c = '']) => `<button class="${c}">${t}</button>`).join('')}</div></div>` : `<button ${top}>${all}</button>`; }).join('');
 index.innerHTML = POSTERS.map(p => `<button style="--c:${INK(p.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICON[p.id]}</svg><span>${p.tab}</span><i></i></button>`).join('');
-const pEls = [...pager.children], hits = pEls.map(e => e.querySelector('.hit') || e), tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), slab: e.querySelector('.slab') }));
+const TWIN = '.twin button,.bd', pEls = [...pager.children], hits = pEls.map(e => e.querySelector('.hit') || e), tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), slab: e.querySelector('.slab') }));
 let at = 0;
+const MODES = POSTERS.findIndex(p => p.ways), bands = [...pEls[MODES].querySelectorAll('.bd')];
+/** Each band says what the mode is, or how the player is doing there. */
+function bandsNow() { POSTERS[MODES].ways.forEach((w, i) => { const e = bands[i], t = w.fact() || w.what; if (set(e.lastChild, t)) e.setAttribute('aria-label', `${w.name}. ${t}`); e.classList.toggle('lit', !!w.lit?.()); e.hidden = !!w.on && !w.on(); }); }
 
 const CROWD = [['frostqueen', 74, 90, 104], ['pirate', 20, 92, 112], ['bee', 82, 40, 118], ['', 38, 30, 170]]; // outfit, eyes across, eyes above the slab, width. You are in front.
 /** What she wears: on the first poster, in the crowd, on the board, and the first poster's ink. */
 function dress() {
   const w = ui.worn(), e = $('[data-worn]'); if (e.dataset.worn === w) return; e.dataset.worn = w; e.innerHTML = pep(w);
   $('.crowd').innerHTML = CROWD.map(([o, x, y, s]) => `<img src="fit/${o || w}.webp" alt="" loading="lazy" style="--x:${x};--y:${y};--s:${s}">`).join('');
+  { const me = $('.bd.duel .me'), them = $('.bd.duel .them'); if (me) { me.src = `fit/${w}.webp`; them.src = `fit/${w === 'pirate' ? 'bee' : 'pirate'}.webp`; } }
   for (const el of [pEls[0], tabs[0]]) el.style.setProperty(el === pEls[0] ? '--ink' : '--c', INK(inkOf()));
 }
 const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return true; } return false; };
 /** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(force) {
-  let any = force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; hits[i].setAttribute('aria-label', `${p.id === 'level' ? '' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
-  waits(); mineNow(); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+  let any = force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; if (!p.ways) hits[i].setAttribute('aria-label', `${p.id === 'level' ? '' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
+  waits(); mineNow(); bandsNow(); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
 }
 /* A dot on a tab: something waits there. For packs only until the player has been to look, because some like to save their treats up. */
 let looked = 0; const packs = () => cards.free + (cards.treats / PACK | 0); onShow(id => { if (id === 'packs') looked = packs(); });
@@ -95,15 +99,16 @@ function room() { // the slab is as high as the longest note needs, so it never 
 }
 // What a poster or a button opens is asked for once the poster lies still in front, or while the finger is still down, in case it isn't here yet:
 // on a slow line that is all a player waits for.
-const NEEDS = { daily: 'menus', cards: 'shop', outfits: 'wardrobe', friends: 'social' }, ask = m => { ui.lazy(m).catch(() => { }); }, early = (e, m) => m && e.addEventListener('pointerdown', () => ask(m), { passive: true });
-function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); hits[k].tabIndex = k === i ? 0 : -1; pEls[k].querySelectorAll('.twin button').forEach(b => { b.tabIndex = k === i ? 0 : -1; }); }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === 2) E.stockRush(); clearTimeout(spot.t); spot.t = NEEDS[POSTERS[i].id] && setTimeout(() => ask(NEEDS[POSTERS[i].id]), 250); }
+const NEEDS = { daily: 'menus', modes: 'menus', cards: 'shop', outfits: 'wardrobe', friends: 'social' }, ask = m => { ui.lazy(m).catch(() => { }); }, early = (e, m) => m && e.addEventListener('pointerdown', () => ask(m), { passive: true });
+function spot(i) { if (at === i && pEls[i].classList.contains('on')) return; at = i; tabs.forEach((t, k) => { t.setAttribute('aria-current', k === i ? 'page' : 'false'); pEls[k].classList.toggle('on', k === i); if (k !== MODES) hits[k].tabIndex = k === i ? 0 : -1; pEls[k].querySelectorAll(TWIN).forEach(b => { b.tabIndex = k === i ? 0 : -1; }); }); if (ui.cur.id === 'home') ui.around(POSTERS[i].ink); E.emit('poster', i); if (i === MODES) E.stockRush(); clearTimeout(spot.t); spot.t = NEEDS[POSTERS[i].id] && setTimeout(() => ask(NEEDS[POSTERS[i].id]), 250); }
 { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && spot(pEls.indexOf(e.target))), { root: pager, threshold: .55 }), look = on => pEls.forEach(e => on ? io.observe(e) : io.unobserve(e)); look(true); onShow((id, was) => { if (id === 'home' || was === 'home') look(id === 'home'); }); } // not while a board is up: it costs a little in every frame
 const slide = (i, smooth) => pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
 
 pEls.forEach((e, i) => early(e, NEEDS[POSTERS[i].id])); tabs.forEach((e, i) => early(e, NEEDS[POSTERS[i].id]));
 let busy = -1; // two quick taps open one board
 pEls.forEach((e, i) => e.querySelectorAll('.twin button').forEach((b, k) => { b.onclick = () => { feel('light', 1); POSTERS[i].duo[k][1](); }; }));
-hits.forEach((e, i) => { e.onclick = async () => { if (busy === i || pet.busy()) return; busy = i; feel('light', 1); try { await POSTERS[i].go(); } finally { if (busy === i) busy = -1; } }; });
+bands.forEach((b, k) => { const w = POSTERS[MODES].ways[k]; if (w.id === 'duel') early(b, 'duel'); if (w.id === 'hard') early(b, 'hardcore'); let on = false; b.onclick = async () => { if (on) return; on = true; feel('light', 1); try { await w.go(); } finally { on = false; } }; });
+hits.forEach((e, i) => { if (i !== MODES) e.onclick = async () => { if (busy === i || pet.busy()) return; busy = i; feel('light', 1); try { await POSTERS[i].go(); } finally { if (busy === i) busy = -1; } }; });
 tabs.forEach((t, i) => { t.onclick = () => { feel('selection', 1); if (Math.abs(i - at) > 1 && !calm.matches) { ui.wipe(INK(POSTERS[at].ink), () => slide(i)); spot(i); } else slide(i, true); }; });
 index.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = tabs.indexOf(document.activeElement); if (d && tabs[i + d]) { e.preventDefault(); tabs[i + d].focus(); tabs[i + d].click(); } });
 
@@ -142,7 +147,7 @@ function home(i) {
   if (E.G) E.quit(); dress(); $('#home').hidden = false; posters(); ui.show('home', true); ui.around(POSTERS[i ?? at].ink); if (i != null) { spot(i); slide(i); } else ui.after(() => { if (ui.cur.id === 'home' && Math.abs(pager.scrollLeft - at * pager.clientWidth) > 1) slide(at); }); /* it is where it was: asking for that now would lay the page out inside the tap */ standing();
 }
 ui.plug({ home, posters, dress });
-onShow((id, was) => { if (was === 'home') pet.stop(); if (id !== 'home' && was !== 'home') return; const out = id !== 'home'; [hits[at], ...pEls[at].querySelectorAll('.twin button')].forEach(b => { b.tabIndex = out ? -1 : 0; }); if (out) pager.setAttribute('aria-hidden', 'true'); else pager.removeAttribute('aria-hidden'); }); // the posters are never invisible, only out of sight: see app.css
+onShow((id, was) => { if (was === 'home') pet.stop(); if (id !== 'home' && was !== 'home') return; const out = id !== 'home'; [...(at === MODES ? [] : [hits[at]]), ...pEls[at].querySelectorAll(TWIN)].forEach(b => { b.tabIndex = out ? -1 : 0; }); if (out) pager.setAttribute('aria-hidden', 'true'); else pager.removeAttribute('aria-hidden'); }); // the posters are never invisible, only out of sight: see app.css
 onResize(() => { if (ui.cur.id === 'home') { ui.around(POSTERS[at].ink); room(); slide(at); } else stale = true; });
 const later = () => { clearTimeout(later.t); later.t = setTimeout(() => { if (ui.cur.id === 'home') { dress(); posters(); } else stale = true; }, 60); };
 for (const k of ['saved', 'people', 'adopt', 'cards', 'set']) E.on(k, later); E.on('news', dot); E.on('people', () => { if (!people.on()) race = null; });

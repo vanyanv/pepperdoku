@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.18.0 (2026-12-28)
+## 2.21.0 (2026-12-28)
 - Pages instead of long scrolling, on every screen that had it. Tabs on top say what a screen is about, what is under them fits the screen, and a longer list has pages: big arrows at the bottom, or a swipe. How many fit depends on the screen, and nothing gets smaller than a finger or than 15 px. The tab and page you were on stay until you go home.
 - My cards: Mine and Missing as before. Newest and Rarest show one page, and Packs is a shelf with every pack, how many you have and how many you still have to find. A pack opens in pages. After an opening, "My cards" shows the new ones first.
 - A friend's cards have the same shelf, and tabs for the cards that are new to you and for their outfits.
@@ -12,6 +12,21 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs, too; without friends it is only practice.
 - Not in this update: treats, stars and what is under Account.
 - 1v1's list has the friends who can race right now on its first tab: those awake, those who left you a race, and how your own runs ended. The next tab has everybody asleep, to race first.
+
+## 2.20.0 (2026-12-28)
+- Hardcore: a run of boards that get bigger and harder, on one life. No hints, no Find Pepper, no automatic crosses. The first wrong guess ends the run, and every board can be solved by thinking alone.
+- A double tap, a hold and the Pepper tool only pick a square there. "Is she here?" asks once more before it counts, so a slip of the finger never ends a run.
+- The clock runs while a board is open and stands still between two boards. A run can wait there until the week ends.
+- Hardcore is the fourth entry on the leaderboard: the most boards in one run this week, then the shorter time, with everybody's longest run beside it.
+- The server deals every board, keeps the clock and checks each guess. Without an account the same run is played on the device and isn't on the list.
+- It has its own band on the Modes page, with the best run so far. From level 35 on, Pepper brings it up after three perfect boards in a row. Each board pays 2 treats, within the daily limit.
+- For the release: run the last part of schema.sql (table hardcore) on the live database before the new server goes live.
+
+## 2.19.0 (2026-12-28)
+- Every way to play is on one page: Modes, in Rush's place on the home screen. Rush, Endless and 1v1 are a tap each, with your best, your boards, or the name of a friend who is awake. Endless is no longer under More.
+- Pepper brings up a mode when a player is ready for it, with one small button after a win: Rush from level 12, Endless from 18, 1v1 from 25 or with the first friend. One a day at most, each no more than twice, and never one that has been tried.
+- The first Rush opens with what it is, and the clock waits for Start.
+- Leaving an Endless board leads back to Modes, and so does the way back from a 1v1 opened there.
 
 ## 2.17.0 (2026-12-28)
 - 1v1 with a friend who is asleep. You race first, alone, on one board. When they're back they get the same board and race your run, which comes back guess by guess. The faster one wins, it counts in "You lead 3 to 1", and a win pays 5 treats inside the 60 a day.
