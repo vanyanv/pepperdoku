@@ -1,0 +1,60 @@
+// The leaderboards. What is the same for everybody, the first names and how the points are spread, is asked for once and kept for a
+// few seconds. What is about the player who looks is always read fresh, so a level that was just finished counts at once.
+import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
+
+const FIRST = Date.UTC(2026, 0, 5) / 864e5; // a Monday
+
+/** keep: for how many milliseconds the shared part may be shown again. top: how many names a list for everybody has, all: one of friends. */
+export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 250 }) {
+  const kept = new Map();
+  /** One answer for everybody who asks at the same time, and for a while after. */
+  function shared(key, make) {
+    const had = kept.get(key), t = now(); if (had && (had.at === null || t - had.at < keep)) return had.j;
+    if (kept.size > 20) kept.clear(); const one = { at: keep ? null : -Infinity, j: null }; if (keep) kept.set(key, one);
+    one.j = make().then(j => { one.at = now(); return j; }, e => { if (kept.get(key) === one) kept.delete(key); throw e; }); return one.j;
+  }
+  const by = { // the order of a list, and whether even points share a place
+    all: { sort: (a, b) => b.points - a.points || b.levels - a.levels || a.at - b.at, share: false },
+    week: { sort: (a, b) => b.points - a.points || a.levels - b.levels || a.at - b.at, share: true },
+  };
+  const crowd = monday => shared(monday || 'all', async () => (await (monday ? sql`
+    with v as materialized (select w.pid, p.name, w.points, w.levels, extract(epoch from p.at)::float8 as at from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid))
+    select (select coalesce(jsonb_agg(x), '[]') from (select * from v order by points desc, levels, at limit ${top + 1}::int) x) as top, (select coalesce(jsonb_agg(jsonb_build_array(points, n) order by points desc), '[]') from (select points, count(*)::int as n from v group by points) y) as spread` : sql`
+    with v as materialized (select p.pid, p.name, p.points, p.levels, extract(epoch from p.at)::float8 as at from players p where p.points > 0 and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = p.pid))
+    select (select coalesce(jsonb_agg(x), '[]') from (select * from v order by points desc, levels desc, at limit ${top + 1}::int) x) as top, (select coalesce(jsonb_agg(jsonb_build_array(points, n) order by points desc), '[]') from (select points, count(*)::int as n from v group by points) y) as spread`))[0]).then(({ top, spread }) => {
+    let of = 0; const steps = spread.map(([points, n]) => { const s = [points, of]; of += n; return s; }); return { top, steps, of }; }); // steps: for each number of points, how many have more
+  /** How many have more points than this. */
+  const above = ({ steps, of }, points) => { let a = 0, b = steps.length; while (a < b) { const m = (a + b) >> 1; if (steps[m][0] > points) a = m + 1; else b = m; } return a < steps.length ? steps[a][1] : of; };
+  const ranked = (rows, { sort, share }) => { rows.sort(sort); rows.forEach((r, i) => { r.rank = share && i && rows[i - 1].points === r.points ? rows[i - 1].rank : i + 1; }); return rows; };
+  /** Rows of these players only, however few points they have. */
+  const some = (pids, monday) => { const l = JSON.stringify(pids); return monday ? sql`
+    select p.pid, p.name, coalesce(w.points, 0) as points, coalesce(w.levels, 0) as levels, extract(epoch from p.at)::float8 as at, p.odd is not null as held from jsonb_array_elements_text(${l}::jsonb) x join players p on p.pid = x.value join accounts a on a.pid = p.pid left join weeks w on w.pid = p.pid and w.monday = ${monday}::date` : sql`
+    select p.pid, p.name, p.points, p.levels, extract(epoch from p.at)::float8 as at, p.odd is not null as held from jsonb_array_elements_text(${l}::jsonb) x join players p on p.pid = x.value join accounts a on a.pid = p.pid`; };
+  const seen = r => r.name && !r.held;
+  return {
+    /** The Monday of a day's week. n: the day as a number. */
+    monday: n => new Date((n - (((n - FIRST) % 7) + 7) % 7) * 864e5).toISOString().slice(0, 10),
+    /** The place of somebody with this many points among everybody. */
+    async place(points) { return above(await crowd(), points) + 1; },
+    /** monday: of the week, or nothing for all time. ring: only these players, and places are counted among them. Rows: { rank, pid, name, points, levels, me, held }. */
+    async best({ pid, monday, ring }) {
+      const order = by[monday ? 'week' : 'all'];
+      if (ring) { const l = typeof ring === 'string' ? JSON.parse(ring) : ring, rows = ranked((await some([...new Set([...l, pid])], monday)).filter(r => r.points > 0 && (seen(r) || r.pid === pid)), order); return { of: rows.length, rows: rows.map(r => ({ ...r, me: r.pid === pid })).filter(r => r.rank <= all || r.me) }; }
+      const [c, mine] = await Promise.all([crowd(monday), pid ? some([pid], monday) : []]), me = mine[0]?.points > 0 ? { ...mine[0], me: true } : null;
+      const rows = ranked([...c.top.filter(r => r.pid !== pid).map(r => ({ ...r, me: false, held: false })), ...(me ? [me] : [])], order), at = rows.indexOf(me);
+      if (me && at >= top) me.rank = Math.max(rows[at].rank, above(c, me.points) + 1); // the list ends before this place, so it is counted instead
+      return { of: c.of + (me && !seen(me) ? 1 : 0), rows: rows.filter((r, i) => i < top || r === me) };
+    },
+    /** One day's list, by time. */
+    async day({ pid, day }) {
+      const slip = day >= DEAR ? HINT : SLIP, find = day >= DEAR ? FIND : SLIP;
+      const get = only => sql`select s.pid, p.name, s.total, extract(epoch from s.at)::float8 as at, ${slip}::int * (s.misses + s.hints) + ${find}::int * s.finds as slips, s.odd is not null or p.odd is not distinct from 'hidden' as held from scores s join players p on p.pid = s.pid where s.day = ${day}::date and s.pid = ${only}`;
+      const c = await shared('day ' + day, async () => (await sql`select
+        (select coalesce(jsonb_agg(x), '[]') from (select s.pid, p.name, s.total, extract(epoch from s.at)::float8 as at, ${slip}::int * (s.misses + s.hints) + ${find}::int * s.finds as slips from scores s join players p on p.pid = s.pid where s.day = ${day}::date and s.odd is null and p.name is not null and p.odd is distinct from 'hidden' order by s.total, s.at limit ${top + 1}::int) x) as top,
+        (select count(*)::int from scores s join players p on p.pid = s.pid where s.day = ${day}::date and s.odd is null and p.name is not null and p.odd is distinct from 'hidden') as of`)[0]), [mine] = pid ? await get(pid) : [];
+      const me = mine && { ...mine, me: true }, rows = [...c.top.filter(r => r.pid !== pid).map(r => ({ ...r, me: false, held: false })), ...(me ? [me] : [])].sort((a, b) => a.total - b.total || a.at - b.at); rows.forEach((r, i) => { r.rank = i + 1; });
+      if (me && rows.indexOf(me) >= top) me.rank = Math.max(me.rank, (await sql`select count(*)::int + 1 as rank from scores s join players p on p.pid = s.pid where s.day = ${day}::date and (s.total, s.at) < (${me.total}::int, (select at from scores where pid = ${pid} and day = ${day}::date)) and s.pid <> ${pid} and s.odd is null and p.name is not null and p.odd is distinct from 'hidden'`)[0].rank);
+      return { of: Math.max(c.of, 0) + (me && !seen(me) ? 1 : 0), rows: rows.filter((r, i) => i < top || r === me) };
+    },
+  };
+}

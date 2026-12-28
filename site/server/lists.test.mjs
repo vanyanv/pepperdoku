@@ -1,0 +1,42 @@
+// The leaderboards against a slow and plain way to work them out, on made-up players. Run it from site/: node server/lists.test.mjs
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { WEEK_BEST } from '../../game/points.js';
+import { lists } from './lists.js';
+const text = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'), db = new PGlite(); await db.exec('create schema neon_auth; create table neon_auth."user" (id uuid primary key)'); await db.exec(text);
+let asked = 0; const sql = async (s, ...v) => { asked++; return (await db.query(s.reduce((a, t, i) => a + '$' + i + t), v)).rows; };
+let bad = 0; const J = JSON.stringify, ok = (what, good, note = '') => { if (!good) bad++; console.log(good ? 'ok  ' : 'FAIL', what, good ? '' : J(note).slice(0, 600)); };
+let seed = 7; const dice = n => (seed = seed * 48271 % 2147483647) % n, MON = Date.parse('2027-03-01'), DAY = 864e5, iso = t => new Date(t).toISOString(), day = k => iso(MON + k * DAY).slice(0, 10), T = MON + 3 * DAY;
+for (let i = 0; i < 60; i++) {
+  const pid = 'p' + i, odd = [0, 7, 14].includes(i) ? 'hidden' : i === 9 ? 'fast' : null; await sql`insert into players (pid, name, at, odd) values (${pid}, ${i % 11 === 5 ? null : 'N' + i}, ${iso(MON - (99 - i) * DAY)}::timestamptz, ${odd})`; if (i % 13 !== 6) await sql`insert into accounts (uid, pid, email) values (${pid}, ${pid}, ${pid})`;
+  await sql`insert into solves (pid, lvl, points, ms, at) select ${pid}, (x->>0)::int, (x->>1)::int, 9000, (x->>2)::timestamptz from jsonb_array_elements(${J(Array.from({ length: dice(70) }, (_, k) => [k, 10 * (1 + dice(4)), iso(MON - 7 * DAY + dice(14 * 86400) * 1000)]))}::jsonb) x`;
+  for (let k = -7; k < 7; k++) if (dice(3)) await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at, odd) values (${pid}, ${day(k)}::date, 9000, ${dice(3)}, ${dice(2)}, 0, ${60000 + 1000 * dice(200)}, ${iso(MON + k * DAY + dice(80000) * 1000)}::timestamptz, ${dice(12) ? null : 'fast'})`;
+}
+const { tally } = await import('./shared.js'); for (let i = 0; i < 60; i++) await tally(sql, 'p' + i);
+/** What each player's week is worth, added up here. */
+async function plain(k) {
+  const S = await sql`select pid, points, extract(epoch from at)::float8 * 1000 as at from solves`, D = await sql`select pid, day::text as day, total, odd from scores`, P = await sql`select p.pid, p.name, p.odd, p.points, p.levels, extract(epoch from p.at)::float8 as at, a.pid is not null as acc from players p left join accounts a on a.pid = p.pid`, from = MON + k * DAY;
+  return P.map(p => { const l = S.filter(s => s.pid === p.pid && s.at >= from && s.at < from + 7 * DAY).map(s => s.points).sort((a, b) => b - a).slice(0, WEEK_BEST), d = D.filter(s => s.pid === p.pid && !s.odd && Date.parse(s.day) >= from && Date.parse(s.day) < from + 7 * DAY); return { ...p, week: l.reduce((a, b) => a + b, 0) + d.reduce((a, s) => a + 50 + Math.max(0, 50 - Math.floor(s.total / 6000)), 0), n: l.length }; });
+}
+const kept = async k => Object.fromEntries((await sql`select pid, points, levels from weeks where monday = ${day(k)}::date`).map(w => [w.pid, [w.points, w.levels]])), want = async k => Object.fromEntries((await plain(k)).filter(p => p.week).map(p => [p.pid, [p.week, p.n]])), equal = (a, b) => J(Object.entries(a).sort()) === J(Object.entries(b).sort());
+const both = async what => { for (const k of [-7, 0]) { const a = await kept(k), b = await want(k); ok(`${what}, ${k ? 'last week' : 'this week'}`, equal(a, b), [a, b]); } };
+await both('the weeks add up by themselves');
+await sql`update scores set odd = null where pid < 'p3'`; await sql`update solves set points = points + 1 where pid = 'p20'`; await sql`update solves set at = at + interval '7 days' where pid = 'p21' and at < ${iso(MON)}::timestamptz`; await sql`delete from solves where pid = 'p22' and lvl < 9`; await sql`delete from scores where pid = 'p23'`; await both('also after changes');
+await sql`with o as (delete from scores where pid = 'p24' returning *) insert into scores select 'p25', day, ms, misses, hints, finds, total, at, odd, way from o on conflict do nothing`; await sql`delete from accounts where pid = 'p26'`; await sql`delete from players where pid = 'p26'`; await both('also when somebody moves or leaves');
+await sql`update weeks set points = 1 where pid = 'p30'`; await sql`delete from weeks where pid = 'p31'`; await db.exec(text); await both('running the tables’ file again puts everything right');
+for (let i = 0; i < 60; i++) await tally(sql, 'p' + i);
+const L = lists({ sql, now: () => T, top: 8, all: 12 }), P = [...await plain(0)], seen = p => p.name && !p.odd, short = r => r.rows.map(x => [x.rank, x.pid, x.points]);
+for (const [what, monday, of, rule] of [['all time', null, p => p.points, (a, b) => b.levels - a.levels], ['the week', day(0), p => p.week, (a, b) => a.n - b.n]]) for (const ring of [null, ['p1', 'p2', 'p7', 'p9', 'p20', 'p40', 'p41', 'p5']]) {
+  let off = null; for (const me of [...P, { pid: '' }]) {
+    const l = P.filter(p => p.acc && of(p) > 0 && (!ring || ring.includes(p.pid) || p.pid === me.pid) && (seen(p) || p.pid === me.pid)).sort((a, b) => of(b) - of(a) || rule(a, b) || a.at - b.at), rank = i => monday ? l.findIndex(x => of(x) === of(l[i])) + 1 : i + 1, top = ring ? 12 : 8;
+    const right = l.map((p, i) => [rank(i), p.pid, of(p)]).filter((r, i) => i < top || r[1] === me.pid), got = await L.best({ pid: me.pid, monday, ring }), g = short(got); if (!monday && !ring && g.length > top && Math.abs(g[top][0] - right[top][0]) <= l.filter(x => of(x) === g[top][2]).length) g[top][0] = right[top][0]; // far down, even points share a place
+    if (J(g) !== J(right) || got.of !== l.length) off ??= [me.pid, g, right, got.of, l.length];
+  } ok(`${what}${ring ? ' among friends' : ''} is right for everybody`, !off, off);
+}
+{ let off = null; const D = await sql`select s.pid, s.total, extract(epoch from s.at)::float8 as at, p.name, s.odd is not null or p.odd is not distinct from 'hidden' as held from scores s join players p on p.pid = s.pid where s.day = ${day(2)}::date`;
+  for (const me of [...P, { pid: '' }]) { const l = D.filter(s => s.name && !s.held || s.pid === me.pid).sort((a, b) => a.total - b.total || a.at - b.at), right = l.map((p, i) => [i + 1, p.pid]).filter((r, i) => i < 8 || r[1] === me.pid), got = await L.day({ pid: me.pid, day: day(2) }); if (J(got.rows.map(r => [r.rank, r.pid])) !== J(right) || got.of !== l.length) off ??= [me.pid, got, right, l.length]; } ok('the day is right for everybody', !off, off); }
+{ let t = T; const K = lists({ sql, now: () => t, keep: 10000, top: 8 }), me = 'p40'; await K.best({ pid: me }); asked = 0; const l = await Promise.all(Array.from({ length: 9 }, () => K.best({ pid: '' }))); ok('the shared part is asked for once', asked === 0 && l.every(x => x.rows.length === 8), asked);
+  await sql`update players set points = 99999 where pid = ${me}`; let r = await K.best({ pid: me }); ok('own points count at once', r.rows[0].pid === me && r.rows[0].me && r.rows.length === 8 && r.rows[1].rank === 2, short(r)); ok('others see them a moment later', (await K.best({ pid: '' })).rows[0].pid !== me); t += 10001; ok('ten seconds later everybody does', (await K.best({ pid: '' })).rows[0].pid === me);
+  t += 10001; const cold = lists({ sql: async (...a) => { asked++; return sql(...a); }, now: () => t, keep: 10000 }); asked = 0; await Promise.all(Array.from({ length: 20 }, () => cold.place(5))); ok('many at once ask the database once', asked === 2, asked);
+  let down = true; const shaky = lists({ sql: async (...a) => { if (down) throw new Error('down'); return sql(...a); }, now: () => t, keep: 10000 }); await shaky.place(1).catch(() => { }); down = false; ok('a failure is not kept', await shaky.place(1) > 1); }
+console.log(bad ? `lists: ${bad} FAILED` : 'lists: all passed'); process.exit(bad ? 1 : 0);
