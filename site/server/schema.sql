@@ -74,4 +74,39 @@ create table if not exists gifts (id text primary key, pid text not null referen
 create index if not exists gifts_pid on gifts (pid) where taken is null;
 -- Older saved games, one a day, the last seven that somebody played.
 create table if not exists copies (pid text not null references players on delete cascade, day date not null, save jsonb not null, primary key (pid, day));
--- board_app also needs: grant select, insert, update on books, owned to board_app; grant select, update on gifts to board_app; grant select, insert, delete on copies to board_app;
+-- board_app may do anything with a new table until it is taken away: revoke all on books, owned, gifts, copies from board_app; grant select, insert, update on books, owned to board_app; grant select, update on gifts to board_app; grant select, insert, delete on copies to board_app;
+-- In one transaction, so that a level solved while the weeks are first filled waits for it and isn't missed.
+begin;
+-- The week's list, always added up: what each player's best 40 levels first solved in a week (WEEK_BEST in game/points.js) and its dailies are worth. monday: the week's first day. The database keeps it by itself, whoever changes a solve or a time.
+create table if not exists weeks (monday date not null, pid text not null references players on delete cascade, points int not null, levels int not null, primary key (monday, pid));
+create index if not exists weeks_best on weeks (monday, points desc);
+create index if not exists weeks_pid on weeks (pid);
+create or replace function public.add_week(who text, first date) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare p int; n int;
+begin
+  perform 1 from players where pid = who for no key update; if not found then return; end if; -- one at a time for each player, and nothing for somebody who is just being deleted
+  select coalesce(sum(points), 0), count(*) into p, n from (select points from solves where pid = who and at >= first::timestamp at time zone 'UTC' and at < (first + 7)::timestamp at time zone 'UTC' order by points desc, at limit 40) x;
+  p := p + coalesce((select sum(50 + greatest(0, 50 - total / 6000)) from scores where pid = who and day >= first and day < first + 7 and odd is null), 0);
+  if p > 0 then insert into weeks (monday, pid, points, levels) values (first, who, p, n) on conflict (monday, pid) do update set points = excluded.points, levels = excluded.levels; else delete from weeks where monday = first and pid = who; end if;
+end $$;
+revoke all on function public.add_week(text, date) from public;
+create or replace function public.week_solves() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare r record;
+begin for r in select distinct pid, date_trunc('week', at at time zone 'UTC')::date as first from changed order by 1, 2 loop perform add_week(r.pid, r.first); end loop; return null; end $$;
+create or replace function public.week_scores() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare r record;
+begin for r in select distinct pid, date_trunc('week', day::timestamp)::date as first from changed order by 1, 2 loop perform add_week(r.pid, r.first); end loop; return null; end $$;
+create or replace trigger week_in after insert on solves referencing new table as changed for each statement execute function week_solves();
+create or replace trigger week_new after update on solves referencing new table as changed for each statement execute function week_solves();
+create or replace trigger week_old after update on solves referencing old table as changed for each statement execute function week_solves();
+create or replace trigger week_out after delete on solves referencing old table as changed for each statement execute function week_solves();
+create or replace trigger week_in after insert on scores referencing new table as changed for each statement execute function week_scores();
+create or replace trigger week_new after update on scores referencing new table as changed for each statement execute function week_scores();
+create or replace trigger week_out after delete on scores referencing old table as changed for each statement execute function week_scores();
+insert into weeks (monday, pid, points, levels) select first, pid, sum(points), sum(n) from (
+  select first, pid, sum(points) as points, count(*) as n from (select date_trunc('week', at at time zone 'UTC')::date as first, pid, points, row_number() over (partition by pid, date_trunc('week', at at time zone 'UTC') order by points desc, at) as k from solves) s where k <= 40 group by first, pid
+  union all select date_trunc('week', day::timestamp)::date, pid, sum(50 + greatest(0, 50 - total / 6000)), 0 from scores where odd is null group by 1, 2) x group by first, pid having sum(points) > 0
+  on conflict (monday, pid) do update set points = excluded.points, levels = excluded.levels;
+create index if not exists players_listed on players (points desc) where name is not null and odd is null;
+commit;
+-- board_app may do anything with a new table until it is taken away: revoke all on weeks from board_app; grant select on weeks to board_app;

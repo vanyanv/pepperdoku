@@ -8,6 +8,7 @@ import { troubleKey } from './mail.js';
 import { JARS, books, better } from './books.js';
 import { chests, keeps, packSeed } from './chests.js';
 import { pals } from './friends.js';
+import { lists } from './lists.js';
 
 const YEAR = 365 * DAY, COOKIE = 'pd', PASS = 'pg', PASS_FOR = 20 * MINUTE, MAX_SAVE = 600_000, SMALL = 16_000, REVIEWER = 'app-review'; // the account App Review signs in to. It has no record at Neon Auth
 const RELOAD = 'Signing up has changed a little. Please load the page again, then try once more.'; // a page from before the age question. It says so itself, since only it can't ask
@@ -28,7 +29,7 @@ export function tidy(save, to = '9999') {
   if ('cards' in s && JSON.stringify(s.cards ?? null).length > 61000) s.cards = {}; return s;
 }
 
-export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = MAILS.web, person = async () => true, unsure = MAILS.unsure, min, review, list = [] }) {
+export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = MAILS.web, person = async () => true, unsure = MAILS.unsure, min, review, list = [], tops = lists({ sql, now }) }) {
   const limit = limiter({ sql, salt, now }), book = chests({ sql, now, list }), own = books({ sql, now, list, box: book });
   /** The session's token: the website keeps it in a cookie, the app sends it along. A cookie never counts for the app. */
   const token = req => { const m = !isApp(req) && /(?:^|;\s*)pd=([0-9a-f]{64})(?:;|$)/.exec(req.headers.get('cookie') || '') || /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('authorization') || ''); return m ? hash('session:' + m[1]) : ''; };
@@ -66,7 +67,7 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
   }
   async function profile(a, rev) { // all at once: nothing in here waits for anything else
     const [[t], [p], k, how, circle] = await Promise.all([sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`,
-      sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > p.points) as rank from players p where pid = ${a.pid}`,
+      sql`select points, levels from players where pid = ${a.pid}`.then(async l => [{ ...l[0], rank: await tops.place(l[0].points) }]),
       rev === a.rev ? undefined : whole(a), solvedHow(sql, a.pid), pals(sql, a.pid)]);
     const had = k === null ? Number.isInteger(rev) && rev !== a.rev ? rev : -1 : k ? k.rev : a.rev; // without the saved game, the phone keeps the number it had, or it would save on top of what it hasn't seen
     return { ok: true, name: a.name, email: a.email, rev: had, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true, suits: true }), how, ...circle, ...(k ? { save: k.save } : {}) };
