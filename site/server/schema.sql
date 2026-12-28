@@ -137,3 +137,8 @@ with x as (
 insert into weeks (monday, pid, points, levels, perfect) select coalesce(first, '1970-01-01'), pid, sum(points), sum(n), sum(f) from x group by grouping sets ((first, pid), (pid)) having sum(points) > 0
   on conflict (monday, pid) do update set points = excluded.points, levels = excluded.levels, perfect = excluded.perfect;
 commit;
+-- 1v1 against a friend who is asleep, see runs.js. a raced first, b races that run later. at: when it came into this state. done_a, done_b: their times in ms. told: a has heard how it ended.
+create table if not exists turns (id text primary key, a text not null references players on delete cascade, b text not null references players on delete cascade, n int not null, tier int not null, state text not null default 'run' check (state in ('run', 'left', 'turn', 'done', 'no')), board jsonb, at timestamptz not null, start timestamptz not null, seen timestamptz not null,
+  trail_a jsonb not null default '[]', trail_b jsonb not null default '[]', done_a int, done_b int, won text, why text, told boolean not null default false, check (a <> b));
+create index if not exists turns_a on turns (a, state); create index if not exists turns_b on turns (b, state); create unique index if not exists turns_one on turns (a) where state = 'run'; -- one board at a time
+-- board_app: revoke all on turns from board_app; grant select, insert, update, delete on turns to board_app;
