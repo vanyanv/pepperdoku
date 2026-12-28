@@ -88,7 +88,7 @@ const small = (t, n = cards.own(t.id), tag = cards.fresh.has(t.id) ? '<strong>Ne
 const place = t => { const s = secret(t), n = cards.price(t.id); return `<button class="place r${t.kind}" data-id="${t.id}" aria-label="${s ? 'Secret card' : t.name}, ${kindOf(t)}, not found yet"><b>${s ? '?' : t.n || '?'}</b><span>${s ? 'Secret' : t.name}</span>${n ? `<small>${FISH}${n}</small>` : ''}</button>`; };
 /** How many cards a page takes, and how tall they may get: the pair of columns and rows that comes closest to a card of 125 by 185 px and leaves the least empty. */
 function fits([W, H]) {
-  let best = null; for (let n = 3; n < 8; n++) for (let r = 1; r < 6; r++) { const w = (W - 20 - 8 * (n - 1)) / n, h = (H - 20 - 8 * (r - 1)) / r, k = h / w; if (w < 82 || k < 1.12) continue; const bad = Math.abs(Math.log(k / 1.5)) + .6 * Math.abs(Math.log(w / 125)) - .12 * Math.log(n * r); if (!best || bad < best.bad) best = { bad, n, r, h: Math.round(Math.min(h, w * 1.75)) }; }
+  let best = null; for (let n = 3; n < 8; n++) for (let r = 1; r < 6; r++) { const w = (W - 20 - 8 * (n - 1)) / n, h = (H - 20 - 8 * (r - 1)) / r, k = h / w; if (w < 78 || k < 1.12) continue; const bad = Math.abs(Math.log(k / 1.5)) + .6 * Math.abs(Math.log(w / 125)) - .12 * Math.log(n * r); if (!best || bad < best.bad) best = { bad, n, r, h: Math.round(Math.min(h, w * 1.75)) }; }
   best ??= { n: 3, r: 1, h: 150 }; return { ...best, per: best.n * best.r };
 }
 const grid = (f, l) => `<div class="pg-grid${f.h < 150 ? ' bare' : f.h < 178 ? ' low' : ''}" style="--n:${f.n};--r:${f.r};--h:${f.h}px">${l.join('')}</div>`;
