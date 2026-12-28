@@ -37,7 +37,7 @@ class Phone {
   async tab(i) { await this.js(`document.querySelectorAll('#index button')[ARG[0]].click()`, i); await nap(500); }
   async more(words) { await this.tap('#more'); await this.until(`!$('#sheet').hidden`); await this.press(words); }
   /** Solves the open board as a person would: Pepper chosen below, then square after square. */
-  async solve({ n, s }, gap = 640) { await this.tap('#mode [data-m=pepper]'); for (const i of spots({ n, s })) { if (await this.js(`return !!document.querySelectorAll('#cells .c')[ARG[0]].classList.contains('p')`, i)) continue; await this.touch(i, n); await nap(gap * (.75 + Math.random() * .7)); } await this.until('end', 6000); }
+  async solve({ n, s }, gap = 640) { await this.tap('#mode [data-m=pepper]'); let k = 0; for (const i of spots({ n, s })) { if (await this.js(`return !!document.querySelectorAll('#cells .c')[ARG[0]].classList.contains('p')`, i)) continue; await this.touch(i, n); await nap(gap * (k++ % 2 ? 1.5 : .7)); /* never even: a steady hand is held back as a script's */ } await this.until('end', 6000); }
   async level(i, gap) { return this.solve(level(i), gap); }
   async signIn(email, name, { age = true } = {}) {
     if (await this.cur() === 'age') { await this.pick('#age [data-m]', '4'); await this.pick('#age [data-y]', '1990'); await this.press('Next'); await this.look('agesure'); await this.press('That’s right'); } else if (age) ok('the age is asked first', false, await this.cur());
