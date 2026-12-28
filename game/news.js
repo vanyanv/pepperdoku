@@ -3,7 +3,7 @@ import { E } from './engine.js';
 import { cards } from './collection.js';
 import { people } from './account.js';
 import * as ui from './ui.js';
-const { VIEW, INK, go, home, each, cat } = ui;
+const { VIEW, INK, go, home, each, topper } = ui;
 
 /** The end of January 1 in California: an account made before this gets 10 free packs. The server decides, see freePacks in packs.js. */
 export const GIFT_UNTIL = Date.UTC(2027, 0, 2, 8);
@@ -16,6 +16,10 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.11.0', items: [
+    { name: 'Show off my outfit', text: 'Share a win and your friends get a picture of me, in what I’m wearing.', go: () => go('wardrobe') },
+    { when: () => people.on() && !people.young(), name: 'Look who’s asking', text: 'Friend requests and friend links show how their Pepper is dressed.', go: () => table(false) },
+  ] },
   { v: '2.10.0', items: [
     { name: 'Mend a streak', text: 'Missed a day? Find me in the calendar and your days in a row live on. Once a week.', go: () => go('month') },
     { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings') },
@@ -70,6 +74,6 @@ export const read = () => { if (E.S.seen !== E.VERSION) { E.S.seen = E.VERSION; 
 VIEW.news = () => {
   const fresh = new Set(unread().flatMap(items)), all = NEWS.flatMap(items);
   return { ink: 'cobalt', cls: 'sign news', title: 'What’s new', note: 'Read it any time you like.', back: () => home(),
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('cobalt')}"><span class="fit"><span>News</span></span>${cat('mail', 92, -34, 64)}</div>${all.map(i => `<button class="line two2"><span>${i.name}<small>${i.text}</small></span>${fresh.has(i) ? '<em>New</em>' : ''}</button>`).join('')}</div>`,
+    body: `<div class="list plain"><div class="acchead" style="--c:${INK('cobalt')}"><span class="fit"><span>News</span></span>${topper('mail', 92, -34, 64)}</div>${all.map(i => `<button class="line two2"><span>${i.name}<small>${i.text}</small></span>${fresh.has(i) ? '<em>New</em>' : ''}</button>`).join('')}</div>`,
     wire: s => { each(s, '.line', (e, i) => all[i].go()); read(); } };
 };

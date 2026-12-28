@@ -8,7 +8,7 @@ import { LOOKS } from './sight.js';
 import { naps, pet } from './home.js';
 import * as install from './install.js';
 import * as ui from './ui.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, each, some, seven, pep, cat, toast, feel, esc, headOf } = ui;
+const { $, VIEW, INK, go, home, sheet, closeSheet, row, each, some, seven, pep, cat, topper, toast, feel, esc, headOf } = ui;
 
 const num = n => n.toLocaleString('en-US'), clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 const top = (word, art, ink) => `<div class="acchead" style="--c:${INK(ink)}"><span class="fit"><span>${word}</span></span>${art}</div>`;
@@ -124,7 +124,7 @@ const TIERS = [[2, 'Gentle'], [3, 'Tricky'], [4, 'Fiendish']];
 VIEW.endless = () => {
   const e = E.S.endless, c = E.S.cur.e?.lv, seg = (k, list, name) => `<div class="seg" role="radiogroup" aria-label="${name}">${list.map(([v, t, l]) => `<button role="radio" data-e="${k}" data-v="${v}" aria-checked="${e[k] === v}" ${l ? `aria-label="${l}"` : ''}>${t}</button>`).join('')}</div>`, best = () => E.S.fast[e.n] ? `Your quickest ${e.n} by ${e.n} took ${clock(E.S.fast[e.n])}.` : `A new ${e.n} by ${e.n}, just for you.`;
   return { ink: 'pink', title: 'Endless', note: best(), back: () => home(),
-    body: `<div class="list plain">${top('No end in sight', cat('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${seg('n', [6, 7, 8, 9, 10].map(n => [n, `${n}<small>by ${n}</small>`, `${n} by ${n}`]), 'How big')}<h3 class="cap">How hard</h3>${seg('tier', TIERS, 'How hard')}<div class="line"><span>Boards done</span><b>${num(e.won)}</b></div></div>`,
+    body: `<div class="list plain">${top('No end in sight', topper('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${seg('n', [6, 7, 8, 9, 10].map(n => [n, `${n}<small>by ${n}</small>`, `${n} by ${n}`]), 'How big')}<h3 class="cap">How hard</h3>${seg('tier', TIERS, 'How hard')}<div class="line"><span>Boards done</span><b>${num(e.won)}</b></div></div>`,
     acts: c ? [[`Carry on, ${c.n} by ${c.n}`, () => E.playEndless(), 'go'], ['New board', () => E.playEndless(true)]] : [['Make a board', () => E.playEndless(true), 'go']],
     wire: s => each(s, '[data-e]', b => { e[b.dataset.e] = +b.dataset.v; E.save(); feel('selection', 1); s.querySelectorAll(`[data-e=${b.dataset.e}]`).forEach(q => q.setAttribute('aria-checked', q === b)); s.querySelector('.slab i').textContent = best(); }) };
 };

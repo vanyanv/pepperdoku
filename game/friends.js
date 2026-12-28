@@ -9,12 +9,12 @@ export function createFriends({ E, native, board, on, young, show, refuse, twice
   const fresh = () => { if (who !== S().acct.email) { who = S().acct.email; list = null; link = ''; linking = null; listed.clear(); } };
   const need = () => { fresh(); if (!on()) throw refuse('Sign up or log in to add friends.', { out: true }); if (!S().me.name) throw refuse('Pick a nickname first, so your friends know who you are.', { name: true }); };
   const same = mine => { if (!on() || mine !== S().acct.email) throw refuse('You are signed out on this device. Your progress is still here.'); };
-  /** What is known without asking: { friends: [{ name, levels, points, fav }], asks: [name], sent: [name], link, shy }, or null. */
-  const known = () => { fresh(); return on() && list ? { friends: list.friends.filter(f => !S().blocked.includes(f.name)), asks: [...list.asks], sent: [...list.sent], link, shy: list.shy } : null; };
+  /** What is known without asking: { friends: [{ name, levels, points, fav }], asks: [name], wears: a map from a name that asks to the outfit, sent: [name], link, shy }, or null. */
+  const known = () => { fresh(); return on() && list ? { friends: list.friends.filter(f => !S().blocked.includes(f.name)), asks: [...list.asks], wears: new Map(list.wears), sent: [...list.sent], link, shy: list.shy } : null; };
   const one = (name, from = listed) => { const id = from.get(name) || ids.get(name); return { name, ...(id && { id }) }; }; // so an answer is never for somebody else who took the nickname meanwhile
   function take(j) {
     const words = Object.entries(j.ids || {}); listed.clear(); for (const [name, id] of words) listed.set(name, id); know(words);
-    const off = S().blocked, asks = j.asks.filter(n => !off.includes(n)), next = { shy: !!j.shy, friends: j.friends, asks, sent: j.sent }, news = JSON.stringify(next) !== JSON.stringify(list), A = S().acct, was = `${A.asks} ${A.pals}`;
+    const off = S().blocked, asks = j.asks.filter(n => !off.includes(n)), next = { shy: !!j.shy, friends: j.friends, asks, wears: Object.entries(j.wears || {}), sent: j.sent }, news = JSON.stringify(next) !== JSON.stringify(list), A = S().acct, was = `${A.asks} ${A.pals}`;
     for (const name of j.asks) if (off.includes(name)) board({ do: 'answer', ...one(name), yes: false }).catch(() => { });
     list = next; Object.assign(A, { asks: asks.length, pals: j.friends.length }); if (was !== `${A.asks} ${A.pals}`) E.save(); if (news) E.emit('people'); show();
   }
@@ -47,11 +47,11 @@ export function createFriends({ E, native, board, on, young, show, refuse, twice
   /* ---------- somebody opened a friend's link ---------- */
   // The link stays in the address until it is answered, because phones may reload the page while the player looks for the sign-in code.
   const code = () => LINK.exec(location.hash)?.[1], used = () => { seen = ''; try { history.replaceState(history.state, '', location.pathname + location.search); } catch { } };
-  /** Whose link was opened? Null when there is none, or { name, fav, me, friends }. me: it is the player's own; friends: they are friends already. Both need no answer. Otherwise accept() or decline(). */
+  /** Whose link was opened? Null when there is none, or { name, fav, wear, me, friends }. me: it is the player's own; friends: they are friends already. Both need no answer. Otherwise accept() or decline(). */
   async function invited() {
     const c = code(); if (!c) return null; if (young()) { used(); return null; } seen = c; let j;
     try { j = await board({ do: 'inviter', code: c }); } catch (e) { if (code() === c) { if (e.no) used(); else seen = ''; } throw e; }
-    if (code() !== c) return null; if (j.me || j.friends) used(); return { name: j.name, fav: j.fav || '', me: !!j.me, friends: !!j.friends };
+    if (code() !== c) return null; if (j.me || j.friends) used(); return { name: j.name, fav: j.fav || '', wear: j.wear || '', me: !!j.me, friends: !!j.friends };
   }
   /** Asks the link's owner. Needs an account with a nickname: without one the link waits, also through a reload. */
   const accept = twice('accept', async () => { const c = code(); if (!c) throw refuse('This link doesn’t work any more. Ask your friend for a new one.'); try { const j = await act({ do: 'befriend', code: c }); if (code() === c) used(); return j; } catch (e) { if (e.status === 404 && code() === c) used(); throw e; } });

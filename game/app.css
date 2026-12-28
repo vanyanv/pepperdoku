@@ -105,6 +105,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .acchead{position:relative;height:calc(var(--st) + min(60cqw,40cqh));background:var(--c);border-bottom:var(--line) solid var(--k);overflow:hidden;--u:min(1cqw,.667cqh)}
 .acchead .fit{left:12px;right:12px;top:calc(var(--st) + 8px);height:calc(17*var(--u));z-index:1}
 .acchead .pep{--w:calc(112*var(--u));--b:calc(14*var(--u) - var(--w)*.774)}
+.acchead .pep.hat{z-index:2;--w:calc(118*var(--u));--b:calc(11*var(--u) - var(--w)*.774)}
 .acchead .who{width:calc(var(--w)*var(--u));left:calc(var(--x) - var(--w)*.5*var(--u));bottom:calc(var(--y)*var(--u))}
 .line{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:64px;padding:8px 16px;font-weight:850;font-size:min(calc(19px*var(--tx)),max(19px,10.5cqw));line-height:1.15;font-stretch:88%;border-bottom:3px solid var(--k)}
 .line>span:first-child{min-width:min-content;overflow-wrap:break-word}

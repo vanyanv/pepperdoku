@@ -207,6 +207,8 @@ export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleSt
 export const pep = (id = worn(), now = '') => `<span class="pep ${now}" data-pep><img src="${fitOf(id)}" alt="">${id === 'none' ? '<img class="shut" src="fit/none2.webp" alt="">' : ''}</span>`;
 export const still = (img, a, w, l, b) => `<span class="cat" style="--w:${w};--a:${a};--l:${l};--b:${b}"><img src="${img}" alt=""></span>`;
 export const cat = (n, w, y, x = 50) => `<img class="who" src="${poseOf(n)}" alt="" style="--w:${w};--y:${y};--x:${x}%">`;
+/** The picture at the top of a page: her in what she wears, or in a pose of her own while she wears nothing. */
+export const topper = (...pose) => worn() === 'none' ? cat(...pose) : `<span class="pep hat" data-pep><img src="${fitOf()}" alt=""></span>`;
 export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '1000/1093', 'min(132cqw,66cqh)', 'calc(50cqw - var(--w)*.447)', 'calc(var(--slab) - var(--w)*.09)') : `<span class="cat" style="--w:100%;--a:auto;--l:0;--b:0;height:100%"><span class="pep" style="--w:min(205cqw,104cqh);--b:calc(var(--slab) + ${up}px - min(205cqw,104cqh)*.5)"><img src="${fitOf()}" alt=""></span></span>`;
 export const HIGH = 'calc(var(--slab) + min(118cqw,60cqh))';
 
