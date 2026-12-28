@@ -76,7 +76,7 @@ class Webkit extends Phone { // one window at a time. The clicks are made in the
   }
   url(u) { return Webkit.call('POST', `/session/${S}/url`, { url: u }); } raw(code, arg) { return Webkit.call('POST', `/session/${S}/execute/sync`, { script: code, args: [arg] }); }
   async pic(n) { fs.writeFileSync(`${D}/wk-${n}.png`, Buffer.from(await Webkit.call('GET', `/session/${S}/screenshot`), 'base64')); }
-  async tap(s) { await this.js(`const e=$(ARG[0]);e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));e.click()`, s); }
+  async tap(s) { await this.js(`const o=$(ARG[0]),r=o.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),e=o.matches('button,a,input,[role]')||!h||!o.contains(h)?o:h;e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));e.click()`, s); }
   async hand(i, n, k) { await this.js(SPOT.replace('return{', 'const o={').replace(/$/, `;b.dispatchEvent(new PointerEvent(ARG[2],{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',clientX:o.x,clientY:o.y}))`), i, n, k); }
   async touch(i, n) { await this.hand(i, n, 'pointerdown'); await this.hand(i, n, 'pointerup'); } async hold(i, n, ms = 520) { await this.hand(i, n, 'pointerdown'); await nap(ms); await this.hand(i, n, 'pointerup'); }
   async fill(s, v) { await this.js(`const e=$(ARG[0]);e.value=ARG[1];e.dispatchEvent(new Event('input',{bubbles:true}))`, s, v); } type(s, v) { return this.fill(s, v); } async pick(s, v) { await this.js(`const e=$(ARG[0]);e.value=ARG[1];e.dispatchEvent(new Event('change',{bubbles:true}))`, s, v); }
