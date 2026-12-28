@@ -10,6 +10,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - The account keeps the board style, the settings of the board, bigger text, the sizes picked for endless and 1v1, and the hidden players. Sound, music and vibration stay with the phone.
 - A saved game can be five times as big, enough for more levels than there are.
 - Signing in and coming back ask the database everything at once instead of one after another.
+- After an update, a game that was still open finds its pictures again: an old picture address gives the picture of today.
 - New tables `books`, `owned`, `gifts` and `copies`, see the end of site/server/schema.sql: run it on the live database, with its grants, before the release.
 
 ## 2.10.1 (2026-12-28)

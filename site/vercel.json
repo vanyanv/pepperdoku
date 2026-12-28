@@ -6,7 +6,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/support", "destination": "/support.html" }
+    { "source": "/support", "destination": "/support.html" },
+    { "source": "/a/b-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/b-f8eb289b15/$2" },
+    { "source": "/a/album-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/album-40fa705e83/$2" },
+    { "source": "/a/fit-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/fit-312caa91d2/$2" },
+    { "source": "/a/l-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/l-c69d703164/$2" },
+    { "source": "/a/m-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/m-c42bb1a92c/$2" },
+    { "source": "/a/t-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/t-5ddf91f507/$2" },
+    { "source": "/a/open-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/open-d3d5f663b7/$2" }
   ],
   "headers": [
     {
