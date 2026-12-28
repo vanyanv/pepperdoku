@@ -117,9 +117,9 @@ export function ahead() {
 }
 /** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
 function lay(lv, key, ink, still, mode, id, c) {
-  const was = G; made = ''; n = lv.n; patch = patchesOf(lv.r); squares(); paper();
+  const was = G; made = ''; play.classList.toggle('duel', mode === 'v'); n = lv.n; patch = patchesOf(lv.r); squares(); paper();
   const st = c && !c.turn && c.st?.length === n * n ? [...c.st] : []; G = { mode, slot: mode === 'j' && id < S().lvl ? 'r' + id : mode, id, st: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3' ? CROSS : +st[i] || 0), bad: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3'), found: st.filter(v => +v === PEPPER).length, treats: c?.treats ?? 3 }; early = mode;
-  for (let i = 0; i < n * n; i++) paint(i); named(); lives(); if (!helpers[0].was || helpers[0].b.hidden !== rushing()) tools(); /* what help costs is only known once it is open, and mostly the same as last time */ setMode(modes.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross'); greet(); foundEl.textContent = `${G.found} of ${n}`; foundEl.classList.toggle('hard', tough()); timeEl.hidden = S().set.clock === false && !rushing(); clockAt(clock(mode === 'x' ? RUSH : c?.ms || 0)); G = was; early = '';
+  for (let i = 0; i < n * n; i++) paint(i); named(); lives(); if (!helpers[0].was || helpers[0].b.hidden !== rushing()) tools(); /* what help costs is only known once it is open, and mostly the same as last time */ setMode(modes.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross'); if (mode !== 'v') greet(); foundEl.textContent = `${G.found} of ${n}`; foundEl.classList.toggle('hard', tough()); timeEl.hidden = S().set.clock === false && !rushing(); clockAt(clock(mode === 'x' ? RUSH : c?.ms || 0)); G = was; early = '';
  dressed(); play.style.setProperty('--ink', INK(ink)); aheadT = wait(() => { if (still()) { measure(); made = key; } }, 30); // the dear part, in a task of its own
 }
 function dressed() { const w = ui.worn(); if (wearing === w && watch.firstChild) return; wearing = w; ui.dress(); watch.innerHTML = ui.pep(); play.classList.toggle('wide', TALL.has(w)); }
@@ -158,7 +158,11 @@ const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches |
 
 /* ---------- pointing things out: a hint, a wrong guess, the first lesson ---------- */
 /** What duel.js does on this screen: the words under the two lanes, a meow or a hiss, leaving. */
-export const duel = { word() { }, say() { }, leave() { } };
+export const duel = {
+  word() { }, say() { }, leave() { },
+  /** The board of a round, laid out behind the countdown, so that the first picture of the race comes at once. */
+  lay(lv, id, still) { if (!play.hidden || ui.cur === play) return; clearTimeout(aheadT); lay(lv, keyNow(lv), ownInk(), still, 'v', id, null); },
+};
 let stuckT = 0; const unstick = () => { clearTimeout(stuckT); if (!play.classList.contains('stuck')) return; play.classList.remove('stuck'); stamp.hidden = true; plain(); };
 /** After a wrong guess in a race: how long she still sits in the yarn. */
 function stick() { const s = Math.ceil(E.stuck() / 1000); if (!s || over()) { unstick(); if (!over()) duel.word(); return; } play.classList.add('stuck'); stamp.textContent = `Stuck: ${s}`; stamp.hidden = false; stuckT = wait(stick, E.stuck() % 1000 + 5); }
