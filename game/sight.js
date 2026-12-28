@@ -4,10 +4,10 @@
  * round patches, plum seams and white crosses. Candy is sewn the same way in louder colors. Clear has deeper inks of its own. Neighbouring patches get the pair of inks that stays furthest apart
  * with red, green, blue or no color vision, and every patch also has a print of its own, so color is never the only clue.
  */
-const CLEAR = { marigold: '#ffc21a', cobalt: '#2f56e0', pink: '#ff8cc4', leaf: '#1c9a55', tomato: '#e8431f', sky: '#8fd0ff', lilac: '#a873f5', mint: '#cdf7a6', peach: '#ffc9a3', teal: '#0b6f78', clay: '#8a5230' };
-const HEX = { clay: '#c08a5c', sky: '#a8d3ff', lilac: '#b78bff', mint: '#b9efb0', peach: '#ffc49b', teal: '#12b3a8', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b', tomato: '#ff5a36', cobalt: '#4f7dff' };
-const QUILT = { marigold: '#f2ab2c', cobalt: '#6282d7', pink: '#fac4c2', leaf: '#54b6a9', tomato: '#ff737e', sky: '#83d4fe', lilac: '#a2a6ff', mint: '#bff24b', peach: '#fef0b8', teal: '#c84f94', clay: '#b78b48' };
-const CANDY = { marigold: '#ffbc00', cobalt: '#496eee', pink: '#de7ec9', leaf: '#17cc8a', tomato: '#fa3534', sky: '#5de9ff', lilac: '#a27dff', mint: '#cbff40', peach: '#fee0af', teal: '#cf2b90', clay: '#ff881c' };
+const CLEAR = { marigold: '#ffc21a', cobalt: '#2f56e0', pink: '#ff8cc4', leaf: '#1c9a55', tomato: '#e8431f', sky: '#8fd0ff', lilac: '#a873f5', mint: '#cdf7a6', peach: '#ffc9a3', teal: '#0b6f78', clay: '#8a5230', olive: '#33bb77' };
+const HEX = { clay: '#c08a5c', sky: '#a8d3ff', lilac: '#b78bff', mint: '#b9efb0', peach: '#ffc49b', teal: '#12b3a8', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b', tomato: '#ff5a36', cobalt: '#4f7dff', olive: '#775500' };
+const QUILT = { marigold: '#f2ab2c', cobalt: '#6282d7', pink: '#fac4c2', leaf: '#54b6a9', tomato: '#ff737e', sky: '#83d4fe', lilac: '#a2a6ff', mint: '#bff24b', peach: '#fef0b8', teal: '#c84f94', clay: '#b78b48', olive: '#6939ef' };
+const CANDY = { marigold: '#ffbc00', cobalt: '#496eee', pink: '#de7ec9', leaf: '#17cc8a', tomato: '#fa3534', sky: '#5de9ff', lilac: '#a27dff', mint: '#cbff40', peach: '#fee0af', teal: '#cf2b90', clay: '#ff881c', olive: '#ac20b6' };
 const PLUM = '#2a1524';
 export const BLACK = '#0f0d0e';
 export const LOOKS = [
@@ -22,7 +22,7 @@ export const inks = look => ({ q: QUILT, e: CANDY, d: CLEAR })[look] || HEX;
 /** Patches with round corners and a seam between them, and crosses that lie on the fabric. */
 export const sewn = look => look === 'q' || look === 'e';
 // Eleven prints: an ink, and a texture that no other patch on the sheet has.
-export const PRINT = [['marigold', 'dots'], ['cobalt', 'up'], ['pink', 'check'], ['leaf', 'across'], ['tomato', 'spots'], ['sky', 'down'], ['lilac', 'grid'], ['mint', 'ring'], ['peach', 'tall'], ['teal', 'plus'], ['clay', 'none']];
+export const PRINT = [['marigold', 'dots'], ['cobalt', 'up'], ['pink', 'check'], ['leaf', 'across'], ['tomato', 'spots'], ['sky', 'down'], ['lilac', 'grid'], ['mint', 'ring'], ['peach', 'tall'], ['teal', 'plus'], ['clay', 'none'], ['olive', 'dots']];
 const TEX = { // one 20 unit tile, half a square
   dots: '<circle cx="5" cy="5" r="2"/><circle cx="15" cy="15" r="2"/>', up: '<path d="M-2 12L12-2M-2 22L22-2M8 22L22 8" stroke-width="2.4"/>', check: '<path d="M0 0h10v10H0zM10 10h10v10H10z"/>', across: '<path d="M0 5h20M0 15h20" stroke-width="3"/>',
   spots: '<circle cx="10" cy="10" r="5.5"/>', down: '<path d="M-2 8L12 22M-2-2L22 22M8-2L22 12" stroke-width="2.4"/>', grid: '<path d="M0 10h20M10 0v20" stroke-width="2.2"/>', ring: '<circle cx="10" cy="10" r="5.5" fill="none" stroke-width="2.6"/>', tall: '<path d="M5 0v20M15 0v20" stroke-width="3"/>', plus: '<path d="M10 5v10M5 10h10" stroke-width="2.8"/>',
@@ -53,12 +53,13 @@ export const patchesOf = r => { const ids = [...new Set(r)].sort(), at = Object.
 export function choosePrints(n, patch, look) {
   const pair = new Set(), W = costOf(look);
   for (let i = 0; i < n * n; i++) { const a = patch[i], r = i % n < n - 1 ? patch[i + 1] : a, d = i < n * n - n ? patch[i + n] : a; if (r !== a) pair.add(Math.min(a, r) * 16 + Math.max(a, r)); if (d !== a) pair.add(Math.min(a, d) * 16 + Math.max(a, d)); }
-  const near = Array.from({ length: 11 }, () => []); for (const p of pair) { near[p >> 4].push(p & 15); near[p & 15].push(p >> 4); }
+  const near = Array.from({ length: PRINT.length }, () => []); for (const p of pair) { near[p >> 4].push(p & 15); near[p & 15].push(p >> 4); }
   const part = (q, a, b) => { let c = 0; for (const k of near[a]) c += W[q[a]][q[k]]; for (const k of near[b]) if (k !== a) c += W[q[b]][q[k]]; return c; }; // only what a swap of a and b can change
   let best = null, low = Infinity;
-  for (const [k, o] of [[1, 0], [3, 1], [7, 2]]) {
-    const q = PRINT.map((_, i) => (i * k + o) % 11);
-    for (let go = true, turns = 0; go && turns < 12; turns++) { go = false; for (let a = 0; a < n; a++) for (let b = a + 1; b < 11; b++) { const was = part(q, a, b); [q[a], q[b]] = [q[b], q[a]]; if (part(q, a, b) < was - 1e-9) go = true; else [q[a], q[b]] = [q[b], q[a]]; } }
+  const M = Math.max(11, n); // the twelfth print is only for a Big quilt
+  for (const [k, o] of n > 11 ? [[1, 0], [5, 1], [11, 2]] : [[1, 0], [3, 1], [7, 2]]) {
+    const q = Array.from({ length: M }, (_, i) => (i * k + o) % M);
+    for (let go = true, turns = 0; go && turns < 12; turns++) { go = false; for (let a = 0; a < n; a++) for (let b = a + 1; b < M; b++) { const was = part(q, a, b); [q[a], q[b]] = [q[b], q[a]]; if (part(q, a, b) < was - 1e-9) go = true; else [q[a], q[b]] = [q[b], q[a]]; } }
     let c = 0; for (const p of pair) c += W[q[p >> 4]][q[p & 15]]; if (c < low) { low = c; best = q.slice(0, n); }
   }
   return best.map(k => PRINT[k]);

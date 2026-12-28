@@ -146,11 +146,11 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   async function counted({ pid, account, list }) { // finished levels: [{ i, ms, log }]
     if (!Array.isArray(list) || !list.length || list.length > BATCH) throw new Refuse('bad run'); const at = now(); // one moment for the whole request, also around midnight
     const answers = await levels(), run = (sol, v) => judge(sol, v.ms, v.log, Infinity), good = new Map(), later = [], quota = by => limit(null, 'solves:' + inbox(account.email), DAY, Infinity, { by, at }), [{ c }] = await sql`select count(*)::int as c from solves where pid = ${pid}`;
-    const one = (sol, v) => ({ ...run(sol, v), way: wayOf(sol, v.log, colOf) }), either = v => { try { return one(answers[v.i], v); } catch (e) { if (!(e instanceof Refuse) || !before.has(v.i)) throw e; return one(before.get(v.i), v); } }; // 1.9.0 gave levels 50 to 200 new boards. A solve of the old one still counts: it may have waited for a connection, or come from an older copy of the game
+    const one = (sol, v) => ({ ...run(sol, v), way: wayOf(sol, v.log, colOf) }), either = v => { try { return one(answers[v.i], v); } catch (e) { if (!(e instanceof Refuse) || !before.has(v.i)) throw e; return one(before.get(v.i), v); } }; // 1.9.0 gave levels 50 to 200 new boards, and 2.9.0 the ones from 201 on. A solve of the old one still counts: it may have waited for a connection, or come from an older copy of the game
     for (const v of [...list].sort((a, b) => a?.i - b?.i)) try { // one bad entry doesn't hold up the others
       if (!Number.isInteger(v?.i) || !answers[v.i] || good.has(v.i)) continue; if (v.i >= c + good.size + AHEAD) { later.push(v.i); continue; } // levels open one after another, so the far ones can't come first
       const r = either(v), pay = rule => Math.min(pointsBy(rule, v.i, r.n, r), slips(v.prior) ? levelPoints(r.n, v.prior) : Infinity), points = pay(v.rule); // prior: how it went the first time, when that was offline and brought nothing
-      good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: answers[v.i].length, pay, misses: r.misses, hints: r.hints, finds: r.finds, way: r.way });
+      good.set(v.i, { lvl: v.i, points, ms: Math.min(v.ms, 2e9), n: r.n, pay, misses: r.misses, hints: r.hints, finds: r.finds, way: r.way });
     } catch (e) { if (!(e instanceof Refuse)) throw e; }
     if (good.size) for (const { lvl } of await sql`select lvl from solves where pid = ${pid} and lvl in (select value::int from jsonb_array_elements_text(${JSON.stringify([...good.keys()])}::jsonb))`) good.delete(lvl); // already counted: costs nothing
     const missed = []; if (good.size) { // the server's clock: opened here, and time enough for all of them

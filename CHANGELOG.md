@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.9.0 (not released yet)
+- Levels 201 to 15,200 are new. They come in waves of ten: up to a hard one, a rest, up to a harder one, a rest. The waves rise slowly, from 1.3 times the work of an ordinary 8 by 8 at level 201 to 1.8 at 2,000 and 2 at 5,000, and stay there. Before, they hardly changed up to level 1,700, and the last ones were close to guessing.
+- Small boards are back after level 200, and a gentle 11 by 11 comes along about every twenty levels. Only hard levels and the biggest boards need a "what if" step.
+- Big quilts: 12 by 12, every fifty levels from level 500 on.
+- Treats follow the difficulty. A hard level pays 5 and a Big quilt 12, however it goes and all day long. Other levels pay 1, or 2 without a slip or hint; after ten levels a day they pay 1, and only without a slip or hint. The daily, the 60 a day and everything already earned stay as they are.
+- A level solved on the old boards still counts, also when it is sent in later.
+
 ## 2.8.0 (2026-12-27)
 - What you own is plain to see. On the home screen, Cards shows your own number and your own cards, and Outfits what she has. Each has a button to look at them and one to find more.
 - My cards (the album) has two tabs: Mine, in full color, sorted by newest, rarest or pack, and Missing, with an empty numbered place for every card, what it costs to make and which pack it hides in.

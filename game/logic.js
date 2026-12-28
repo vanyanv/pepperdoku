@@ -554,7 +554,7 @@ function patchLetters(patch) {
  * the closest one found is returned (check .t).
  */
 export function generate({ n, seed = 1, tier, tries = 1500 }) {
-  if (!(n >= 5 && n <= 11)) throw new RangeError('n must be 5..11');
+  if (!(n >= 5 && n <= 12)) throw new RangeError('n must be 5..12');
   const want = tier && Math.max(tier, n >= 7 ? 2 : 1);
   const rand = rng(`${n}/${want || 0}/${seed}`);
   const nextTo = Array.from({ length: n * n }, (_, i) => neighbours(n, i));

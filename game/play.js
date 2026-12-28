@@ -9,7 +9,7 @@ import { people } from './account.js';
 import { audio } from './audio.js';
 import { native } from './native.js';
 import { colOf } from './logic.js';
-import { HARD } from './packs.js';
+import { BIG, HARD } from './packs.js';
 import * as ui from './ui.js';
 import { LOOKS, choosePrints, patchesOf, printed, sample, sewn, tints } from './sight.js';
 
@@ -86,7 +86,7 @@ export function open(g = E.G) {
   if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
   wide(true); ui.closeSheet(); play.style.setProperty('--ink', INK(ground())); squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0;
   dressed(); warm(ui.headOf()); wait(() => warm(winner()), 900);
-  board.setAttribute('aria-label', `Board, ${n} by ${n}${tough() ? ', hard' : ''}`); foundEl.classList.toggle('hard', tough()); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing(); timeEl.classList.remove('hurry');
+  board.setAttribute('aria-label', `Board, ${n} by ${n}${tough() ? ', hard' : ''}`); foundEl.classList.toggle('hard', tough() || big()); foundEl.classList.toggle('big', big()); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing(); timeEl.classList.remove('hurry');
   hintbar(false); setMode(modes.some(b => b.dataset.m === G.tool) ? G.tool : 'cross'); clearTimeout(asideT); spoken.textContent = ''; lives(); found(); tools(); time(true); ui.setBack('play', pause);
   if (again) { if (rushing()) ui.wipe(inkWas || INK('marigold'), () => { }); } else ui.show('play');
   if (ready && !app.classList.contains('field')) ui.after(() => { if (G === g) measure(); }); else measure(); // laid out ahead of time: where it is was read then, and is only read again once the first picture is there
@@ -99,10 +99,10 @@ export function open(g = E.G) {
 const RULES = ['One Pepper in each row, column and patch.', 'Two Peppers never touch, not even at a corner.'], ONCE = 5000; let reciteT = 0;
 function recite() {
   const g = G, l = G.mode === 'j' && G.id % 2 ? [RULES[1], RULES[0]] : [...RULES]; if (S().lvl < 3) l.unshift('Tap or slide to cross. Double tap to place Pepper.');
-  if (tough()) l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `A hard one. It pays ${HARD} extra treats.` : 'A hard one. Take your time.');
+  if (tough() || big()) { const what = big() ? 'A Big quilt' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), ONCE); }; next();
 }
-const tough = () => G.mode === 'j' && E.isHard(G.id);
+const tough = () => G.mode === 'j' && E.isHard(G.id), big = () => G.mode === 'j' && E.isBig(G.id);
 /** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
 let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(), ui.worn(), innerWidth, innerHeight].join();
@@ -364,7 +364,7 @@ function won(d) {
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
-  const bits = tight ? [day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : ''].filter(Boolean) : [d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for you${d.hard ? ', with extra for a hard one' : ''}.` : ''].filter(Boolean);
+  const bits = tight ? [day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : ''].filter(Boolean) : [d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
   const music = mine && lvl > 2 && lvl < 7 && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
   const list = few([
     d.pic != null && [`New picture: ${E.PICS[d.pic][1]}`, () => { E.quit(); go('pictures', d.pic); }],

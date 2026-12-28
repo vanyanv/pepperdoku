@@ -120,7 +120,7 @@ const hide = name => { people.hide(name); kept.clear(); go('table'); toast(`${na
 
 /* ---------- everything Pepper has counted ---------- */
 const SIZES = '5556666666777777777777777777777788878888788887888'; // the boards of levels 1 to 49: their best times are older than the list of quickest times
-function quickest() { const F = {}, add = (n, ms) => { if (n >= 5 && n <= 11 && Number.isFinite(ms) && ms > 0) F[n] = Math.min(ms, F[n] ?? 1e12); }; for (const n in E.S.fast) add(+n, E.S.fast[n]); [...SIZES].forEach((n, i) => add(+n, E.S.best[i])); return Object.entries(F); }
+function quickest() { const F = {}, add = (n, ms) => { if (n >= 5 && n <= 12 && Number.isFinite(ms) && ms > 0) F[n] = Math.min(ms, F[n] ?? 1e12); }; for (const n in E.S.fast) add(+n, E.S.fast[n]); [...SIZES].forEach((n, i) => add(+n, E.S.best[i])); return Object.entries(F); }
 function remarks(p, quick) {
   const [a, b, c] = p.how, all = a + b + c, times = n => n === 1 ? 'once' : `${num(n)} times`, n = esc(p.name); if (!p.me) return [`${n} has found me ${times(p.naps)}.`, a ? `${some(a, 'level')} without any help. Not bad at all.` : 'We’re still getting to know each other.'];
   return [!all ? 'We haven’t played yet. I’ll go and hide.' : a / all >= .9 && a > 9 ? 'You hardly ever need help. I should hide better.' : a / all >= .6 ? `You found me without help ${times(a)}. I’m impressed.` : 'You’re getting warmer. I’ll be napping right here.',
