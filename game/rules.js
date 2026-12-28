@@ -17,7 +17,7 @@ export const RULES = {
   j: LIVES, // a level
   l: LIVES, // a missed day
   e: LIVES, // endless
-  d: { ...LIVES, name: 'the Daily', cost: timed => timed ? `a life and ${inWords(HINT)}` : 'a life', how: timed => `A wrong guess costs one of your three lives.${timed ? ` It also adds ${inWords(HINT)} to your time. So does a hint, as soon as you see it, and Find Pepper adds ${inWords(FIND)}.` : ''}` },
+  d: { ...LIVES, name: 'the Daily', cost: timed => timed ? `a life and ${inWords(HINT)}` : 'a life', how: timed => timed ? `A wrong guess costs one of your three lives and ${inWords(HINT)}. A hint costs ${inWords(HINT)}, too, and Find Pepper ${FIND / 60000}.` : LIVES.how() },
   x: { name: 'Rush', lives: 1, help: false, crosses: true, cost: () => 'the run', over: 'That ends the run.', how: () => `Clear as many boards as you can in ${inWords(RUSH)}. Each one adds ${inWords(BONUS)}. One wrong guess ends the run, and there are no hints.` },
   h: { name: 'Hardcore', lives: 1, help: false, crosses: false, cost: () => 'the run', over: 'That ends the run.', how: () => 'I ask once more before it counts, and one wrong guess ends the run. There are no hints and no automatic crosses.' },
   v: { name: '1v1', lives: 0, help: false, crosses: false, cost: () => 'five seconds', over: '', how: () => 'A wrong guess leaves you stuck for five seconds. There are no hints and no lives.' },
