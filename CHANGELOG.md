@@ -2,7 +2,18 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.13.0 (2026-12-28)
+- A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
+- Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
+- "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
+- The Friends poster leads straight there while a friend is awake.
+
 ## 2.12.1 (2026-12-28)
+- Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
+- From a card back to the album, the card shrinks into its own place.
+- The five cards of a pack glide into their places. The time at the end of a board rolls up digit by digit, and petting Pepper, slips, hints and the arrow of the tour glide, too.
+- The opening of a pack draws less finely where a fast screen would otherwise stutter.
+- The speed test judges each action by itself, no longer together with the page before it.
 - Leaderboards that come at once, however many players there are. The database adds up each player's week by itself, in the new table `weeks`. What is the same for everybody is asked for once in ten seconds; the player who looks always sees their own newest points.
 - Signing in and other players' pages no longer count through all players to find a place.
 - The week's list is the week that is on now, everywhere. Until now, a level finished on Sunday evening in America was missing from it until Monday.

@@ -24,7 +24,7 @@ const hint = e => { const t = people.why(e); return t + (NEXT.find(([r]) => r.te
 /** Pepper is puzzled and says what to do next. */
 export function oops(s, t, el) {
   const e = s.querySelector('.err'), w = s.querySelector('.who'); e.textContent = t; e.hidden = false; if (w && !w.dataset.was) w.dataset.was = w.getAttribute('src'); if (w) w.src = poseOf('puzzled');
-  feel('error', 1); refit(s); if (!calm.matches) s.querySelector('.form').animate([{ transform: 'none' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(9px)' }, { transform: 'none' }], { duration: 220, easing: 'steps(4)' }); el?.focus({ preventScroll: true });
+  feel('error', 1); refit(s); if (!calm.matches) s.querySelector('.form').animate([{ transform: 'none' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(9px)' }, { transform: 'none' }], { duration: 220, easing: 'ease-in-out' }); el?.focus({ preventScroll: true });
 }
 export function better(s) { const e = s.querySelector('.err'), w = s.querySelector('.who'); if (e.hidden) return; e.hidden = true; if (w?.dataset.was) { w.src = w.dataset.was; delete w.dataset.was; } refit(s); }
 /** The field answers Enter and forgets the last mistake as soon as somebody types. The keyboard comes up where phones allow it. */
@@ -56,7 +56,7 @@ VIEW.age = () => {
   };
   return { ink: 'pink', cls: 'sign', title: 'Born when?', note: 'Month and year. I only remember if you’re old enough.', back: leave,
     body: frame('I’m not looking', cat('shy', 96, -30), `<div class="two"><label><span class="vh">Month</span><select data-m autocomplete="off"><option value="">Month</option>${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select></label><label><span class="vh">Year</span><select data-y autocomplete="off"><option value="">Year</option>${Array.from({ length: 110 }, (_, i) => `<option>${year - i}</option>`).join('')}</select></label></div>`),
-    acts: [['Next', next, 'go']], wire: s => { const f = s.querySelector('form'); f.onsubmit = e => { e.preventDefault(); next(); }; f.onchange = () => better(s); s.querySelector('.slab b').focus({ preventScroll: true }); } };
+    acts: [['Next', next, 'go']], wire: s => { const f = s.querySelector('form'); f.onsubmit = e => { e.preventDefault(); next(); }; f.onchange = () => better(s); ui.after(() => { if (here('age') && $('#sheet').hidden) s.querySelector('.slab b').focus({ preventScroll: true }); }); } };
 };
 VIEW.young = () => ({ ink: 'leaf', cls: 'sign', title: 'Just play', note: 'No account yet, and that’s okay. It all stays on this device.', back: null, body: frame('No name needed', cat('party', 112, -34)), acts: [['Let’s play', leave, 'go']], wire: () => ui.setBack('young', leave) });
 

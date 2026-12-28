@@ -37,23 +37,24 @@ const large = t => {
 
 /** Tilting a card moves Pepper more than the room behind her. */
 function lean(k) {
-  if (calm.matches) return; const f = k.querySelector('.cat'), far = f?.matches('.near') ? 1.6 : 4; let from = null, x = 0, y = 0, due = 0;
+  if (calm.matches) return; const f = k.querySelector('.cat'), far = f?.matches('.near') ? 1.6 : 4; let from = null, x = 0, y = 0, due = 0; const born = performance.now();
   const draw = () => { due = 0; k.style.transform = x || y ? `rotateY(${(x * 13).toFixed(2)}deg) rotateX(${(-y * 10).toFixed(2)}deg)` : ''; if (f) { f.style.setProperty('--mx', `${(x * far).toFixed(2)}%`); f.style.setProperty('--my', `${(y * far * .75).toFixed(2)}%`); } k.moves?.tilt(x, y); }, one = v => Math.max(-1, Math.min(1, v / 130));
-  k.onpointerdown = e => { from = [e.clientX, e.clientY]; try { k.setPointerCapture(e.pointerId); } catch { } k.classList.add('held'); };
+  k.onpointerdown = e => { from = [e.clientX, e.clientY]; try { k.setPointerCapture(e.pointerId); } catch { } k.classList.add('held'); if (performance.now() - born > 600) k.classList.add('came'); /* the way in is over: while it is still in the list, the page would have to do the way back from a tilt */ };
   k.onpointermove = e => { if (!from) return; x = one(e.clientX - from[0]); y = one(e.clientY - from[1]); due ||= requestAnimationFrame(draw); };
   k.onpointerup = k.onpointercancel = () => { from = null; x = y = 0; k.classList.remove('held'); due ||= requestAnimationFrame(draw); };
 }
+const LIES = 560; /* ms until a card that comes in lies still: nothing is built before that */
 /** Some cards move. The film comes from memory, because the page's rules allow no other kind. It is fetched while the card slides in, and starts once that lies still. */
 async function film(k, t) {
   if (t.art !== 'v' || calm.matches || navigator.connection?.saveData) return;
-  const still = new Promise(r => setTimeout(r, 200)); try {
+  const still = new Promise(r => setTimeout(r, LIES)); try {
     const r = await fetch(`l/${t.id}.mp4`); if (!r.ok) return; const b = await r.blob(); await still; if (!k.isConnected) return; const u = URL.createObjectURL(b), v = document.createElement('video'), off = () => { v.remove(); URL.revokeObjectURL(u); }; if (!k.isConnected) return off();
     Object.assign(v, { muted: true, loop: true, playsInline: true, className: 'film', src: u, onerror: off }); v.setAttribute('aria-hidden', 'true'); k.querySelector('.pic').append(v); await v.play(); if (!k.isConnected) return off(); k.classList.add('live');
     const seen = new IntersectionObserver(([e]) => { if (!k.isConnected) { seen.disconnect(); off(); } else if (e.isIntersecting) v.play().catch(() => { }); else v.pause(); }); seen.observe(k);
   } catch { }
 }
 /** The finest outfits are alive: their place, their light and their clothes move. */
-export async function alive(k, t) { if (!t.world || calm.matches) return; try { const { live } = await import('./world.js'); if (k.isConnected) k.moves = live(k.querySelector('.pic'), t, { card: true }); } catch { } }
+export async function alive(k, t) { if (!t.world || calm.matches) return; try { const lies = new Promise(r => setTimeout(r, LIES)), { live, over } = await import('./world.js'); over(); await lies; if (k.isConnected && k.closest('.scr') === ui.cur) k.moves = live(k.querySelector('.pic'), t, { card: true }); } catch { } }
 /** The room and Pepper come together: until both are here the small picture stands. Else a slow phone shows a room without her, or an empty card. */
 function together(k, t) {
   const l = [...k.querySelectorAll('.pic img')]; let s; if (l.length < 2 && !t.outfit) return; if (t.outfit && !t.world) { s = new Image(); s.src = `t/o_${t.id}.webp`; s.alt = ''; k.querySelector('.pic').prepend(s); }
@@ -64,7 +65,7 @@ function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.conn
 /** The one behind "Next", once this one is there. */
 const then = (k, id) => id && Promise.allSettled([...k.querySelectorAll('img')].map(i => i.decode())).then(() => setTimeout(() => k.isConnected && ahead(id), 300));
 /** A large card that tilts, and moves if it can: an element for a .deal box. */
-export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); together(k, t); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
+export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); k.of = id; const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); together(k, t); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); const s = k.closest('#one'); s ? tight(s) : shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
 
 /** A title that is too long even at its narrowest gets smaller, and so does the name on a card. */
 const shrink = e => { for (let i = 0; e && i < 4; i++) { const W = e.clientWidth, w = e.scrollWidth; if (!W || w <= W + 1) return; e.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(e).fontSize) * W / w * 9.8) / 10}px`; } };
@@ -82,15 +83,18 @@ const place = t => { const s = secret(t), n = cards.price(t.id); return `<button
 const rows = (l, put, make = small) => { let h = ''; for (let i = 0; i < l.length; i += 15) { const part = l.slice(i, i + 15), n = part.length; put.push(part.map(t => make(t))); h += `<div class="three batch ${make === place ? 'gaps' : ''}" style="--r3:${Math.ceil(n / 3)};--r5:${Math.ceil(n / 5)}"></div>`; } return h; };
 /** What is in sight at once; the rest a second later, one box at a time, so opening and filling never fall together, or ahead of a finger that is quicker. Resolves when all is there. */
 async function fill(s, l, put) {
-  const b = [...l.querySelectorAll('.batch')], done = b.map(() => 0), wide = l.clientWidth >= 560 ? 5 : 3; let go_;
+  if (!put.some(Boolean)) return;
+  const b = [...l.querySelectorAll('.batch')], done = b.map(e => e.childElementCount), wide = l.clientWidth >= 560 ? 5 : 3; let go_;
   const more = (i, n) => { const h = put[i]; if (!h || n < 1) return; b[i].insertAdjacentHTML('beforeend', h.slice(done[i], done[i] + n).join('')); done[i] += n; if (done[i] >= h.length) put[i] = null; };
   const near = n => { const y = l.scrollTop, h = l.clientHeight; b.map((e, i) => put[i] && e.offsetTop < y + h * n && e.offsetTop + e.offsetHeight > y - h * (n - 1) ? [i, Math.ceil((y + h * n - e.offsetTop) / (e.offsetHeight / Math.ceil(put[i].length / wide))) * wide - done[i]] : 0).forEach(x => x && more(...x)); };
   near(1); l.onscroll = () => { near(1.6); go_?.(); }; const nap = ms => new Promise(r => { go_ = r; setTimeout(r, ms); }); await Promise.all(s.getAnimations().map(a => a.finished.catch(() => { })));
-  for (let i = 0; i < b.length; i++) if (put[i]) { await nap(i ? 120 : 900); await tick(); if (!l.isConnected) return; more(i, 15); } l.onscroll = null;
+  for (let i = 0; i < b.length; i++) if (put[i]) { await nap(i ? 120 : 900); await tick(); if (!l.isConnected || ui.cur !== s) return; /* a card was tapped: it goes on when that is closed */ more(i, 15); } l.onscroll = null;
 }
 const two = (l, on) => `<div class="halves" role="group" aria-label="Which cards">${l.map(([t, n], i) => `<button data-t="${i}" aria-pressed="${i === on}">${t}<b>${n}</b></button>`).join('')}</div>`;
 const part = (p, small, body) => `<section style="--c:${INK(LOOKS[p].ink)}"><div class="set"><h2 class="fit"><span>${LOOKS[p].name}</span></h2><small>${small}</small><img loading="lazy" decoding="async" src="t/w${LOOKS[p].file}.webp" alt=""></div>${body}</section>`;
 const SORTS = [['new', 'Newest'], ['rare', 'Rarest'], ['pack', 'By pack']], WORTH = [0, 1, 2, 3, 4, 5, 6, 0, 8, 9];
+/** The first cards of the album come ahead while somebody looks at the packs, so that it isn't empty when it opens. */
+let warm = null; ui.onShow(id => { if (id === 'packs' && !warm && !navigator.connection?.saveData) setTimeout(() => { warm ||= cards.newest.map(item).filter(t => t && !t.outfit).slice(0, 15).map(t => Object.assign(new Image(), { fetchPriority: 'low', src: `t/${t.id}.webp` })); }, 1500); });
 let touch = 0, sort = 'new';
 /** at: the pack to show, or -1. gaps: what is missing instead of what is there. */
 VIEW.album = (at = -1, gaps = false) => {
@@ -106,9 +110,9 @@ VIEW.album = (at = -1, gaps = false) => {
     body: `${two([['Mine', all.have], ['Missing', left]], gaps ? 1 : 0)}<div class="list">${body}</div>`,
     acts: [['Open a pack', () => at >= 0 ? go('packs', at, () => again(gaps, at)) : go('packs'), 'go'], ['Stars', () => go('stars')]],
     wire: s => {
-      const l = s.querySelector('.list'); ui.each(s, '[data-t]', (e, i) => { feel('selection', 1); if (!!i !== gaps) again(!!i); }); ui.each(s, '[data-k]', e => { feel('selection', 1); sort = e.dataset.k; again(false); });
+      s.ariaHidden = null; s.style.transform = ''; /* see aside() in arrive.js */ const l = s.querySelector('.list'); ui.each(s, '[data-t]', (e, i) => { feel('selection', 1); if (!!i !== gaps) again(!!i); }); ui.each(s, '[data-k]', e => { feel('selection', 1); sort = e.dataset.k; again(false); });
       l.onpointerdown = e => { const b = e.target.closest('.kard'); clearTimeout(touch); if (b) touch = setTimeout(ahead, 50, b.dataset.id); }; l.onpointercancel = () => clearTimeout(touch); /* the finger is still down: a head start for the large picture, unless it scrolls */
-      l.onclick = e => { const b = e.target.closest('[data-id]'); if (b) go('one', b.dataset.id, () => { const now = item(b.dataset.id); if (b.isConnected && b.matches('.place') === !cards.own(now.id)) { show('album', true); b.focus({ preventScroll: true }); } else go('album', -1, false); }); };
+      l.onclick = e => { const b = e.target.closest('[data-id]'); if (b) go('one', b.dataset.id, () => { const now = item(b.dataset.id); if (b.isConnected && b.matches('.place') === !cards.own(now.id)) { show('album', true); fill(s, l, put); setTimeout(() => { if (ui.cur === s) b.focus({ preventScroll: true }); }, ui.calm.matches ? 0 : 280); /* once it lies in its place */ } else go('album', -1, false); }); };
       if (at > 0) l.scrollTop = l.querySelectorAll('section')[at]?.offsetTop || 0; fill(s, l, put);
     },
   };
@@ -137,7 +141,7 @@ VIEW.one = function (id, back = () => go('album', -1, !cards.own(id))) {
     body: `<span class="fit rword"><span>${n ? 'Yours' : 'Missing'}</span></span><div class="deal">${n ? '' : `<div class="place big r${r}" role="img" aria-label="An empty place"><b>${hid ? '?' : t.n || '?'}</b><span>Empty place</span>${marks(r)}</div>`}</div>`,
     acts: n ? [['Next', next, 'go'], [shelf ? 'On your shelf' : 'Put on shelf', put], ['Share', () => share(`${t.name}, ${kindOf(t)}. My PepperDoku card.`)]]
       : p < 0 ? [['Go play', () => home(0), 'go']] : hid ? [['Open a pack', () => go('packs', p, () => go('one', id, back)), 'go'], [`${wish} stars`, () => go('stars')]] : [[`Make her, ${cost} treats`, make, cards.treats >= cost ? 'go' : 'off'], ['Find in packs', () => go('packs', p, () => go('one', id, back))]],
-    wire: s => { tight(s); if (n) { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); then(k, following()); } },
+    wire: s => { if (!n) tight(s); else { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); then(k, following()); } },
   };
 };
 /** An outfit as a card. */
@@ -150,7 +154,7 @@ function suit(t, back = () => go('wardrobe', t.id)) { // an outfit that isn't he
     body: `<span class="fit rword"><span>${n ? 'Hers' : 'Missing'}</span></span><div class="deal"></div>`,
     acts: n ? [on ? ['Her wardrobe', try_, 'go'] : ['Wear it', () => ui.need('wardrobe').then(m => m?.wear(id)), 'go'], ['Next', next], ['Share', () => share(`${t.name}, ${kindOf(t)}. Pepper’s wearing it in PepperDoku.`)]]
       : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= wish ? [`${wish} stars`, () => go('stars'), 'go'] : ['Find in packs', () => go('packs', t.pack, () => go('one', id, back)), 'go'], ['Try it on', try_]],
-    wire: s => { tight(s); const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); if (n) then(k, following()); },
+    wire: s => { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); if (n) then(k, following()); },
   };
 }
 E.on('adopt', () => { for (const i of ['album', 'one']) if (ui.cur.id !== i) $('#' + i)?.replaceChildren(); }); // another player's album doesn't linger
