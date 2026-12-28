@@ -98,7 +98,7 @@ function fall(b, a, y) {
   const end = () => { if (!undo.delete(end)) return; an.cancel(); if (ui.cur !== a) a.style.zIndex = 0; }; undo.add(end); an.addEventListener('finish', () => ui.after(() => ui.after(end))); // it stays down until ui.js has put it away, however long that takes
   go($('#pager'), [{ scale: '.93' }, { scale: '1' }], 360, SOFT); const n = $('.p-level .fit span'), was = lastNum; lastNum = n.textContent;
   air = () => { // home.js says which poster only after this
-    const on = $('.poster.on'), ink = on?.style.getPropertyValue('--ink'); if (!on) return; if (b.style.getPropertyValue('--ink') !== ink) b.style.setProperty('--ink', ink); // what shows around a poster that is a step away
+    const on = $('.poster.on'), ink = on?.style.getPropertyValue('--ink'); if (!on) return; if (b.style.backgroundColor !== ink) b.style.backgroundColor = ink; // what shows around a poster that is a step away. Not --ink, which everything on home would inherit
     if (!was || n.textContent === was || on !== n.closest('.poster')) return; const f = n.parentNode, c = f.cloneNode(true); c.firstElementChild.textContent = was; f.after(c);
     once(go(c, [{ transform: 'none' }, { transform: 'translateY(-22%) rotate(-3deg)', offset: .25 }, { transform: 'translateY(170%) rotate(16deg)' }], 560, 'cubic-bezier(.4,0,.8,.6)', 260, { fill: 'both' }), () => c.remove()); const next = once(go(f, [{ translate: '0 -140%', scale: '.9 1.2' }, { translate: '0 0', scale: '1 1' }], 620, BOUNCY, 480), () => next.cancel()); later(() => { if (ui.cur === b) { rig.flick(.2); rig.squeeze(260); } }, 640);
   };

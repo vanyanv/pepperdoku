@@ -87,7 +87,7 @@ precision mediump float;
   }
 
   /* ---------- drawing ---------- */
-  const covered = () => document.hidden || page?.inert, wake = () => { if (host && !raf && !nap && !covered()) { tick = last = 0; raf = requestAnimationFrame(draw); awake(); } else if (covered()) rouse(); };
+  const covered = () => document.hidden || page?.inert || !$('#sheet').hidden, wake = () => { if (host && !raf && !nap && !covered()) { tick = last = 0; raf = requestAnimationFrame(draw); awake(); } else if (covered()) rouse(); };
   const cover = new MutationObserver(wake), size = new ResizeObserver(() => { if (host && (host.offsetWidth !== W || host.offsetHeight !== H)) { frame(); paint(performance.now()); } }); document.addEventListener('visibilitychange', wake);
   function draw(now) {
     raf = 0; if (!host) return; if (!moves.on || page.hidden) return stop(); if (!host.isConnected) { stop(); return mount(mine()); } if (covered()) return;
@@ -123,7 +123,7 @@ precision mediump float;
     const live = host?.classList.contains('rigged') && s === src && amp; if (!tex.has(s)) { stop(); fetched(h, img, s); return; }
     stop(); host = h; page = h.closest('.scr'); src = s; her = EYES[s.replace(/^.*\/|\..*$/g, '')] || MID; const v = tex.get(s); tex.delete(s); tex.set(s, v); if (!frame()) return stop();
     amp = live || 0; lit = 0; if (!live) st.lid = 0; st.sleepy = 0; spot = null; shown = tick = last = 0; [...h.querySelectorAll('img')].pop().after(cv); paint(performance.now()); if (!host) return;
-    cover.observe(page, { attributes: true, attributeFilter: ['inert', 'hidden'] }); size.observe(h); wake();
+    cover.observe(page, { attributes: true, attributeFilter: ['inert', 'hidden'] }); cover.observe($('#sheet'), { attributes: true, attributeFilter: ['hidden'] }); /* the page gets inert only when the sheet lies still */ size.observe(h); wake();
   }
   /** Where she looks: at a point of the app, or of the window. */
   function look(x, y, ms = 1400, inApp = true) { if (!host) return; eyeing = [x, y, inApp]; st.held = performance.now() + ms; }
