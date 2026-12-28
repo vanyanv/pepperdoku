@@ -144,7 +144,7 @@ export const after = fn => { let done = false; const go = () => { if (!done) { d
 /** Only the screen under a sheet is inert; one that is away is hidden, which is enough. Changing it styles every element in it anew, so that is never done while a finger waits. */
 const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
-const away = s => { if (s.hidden) return; if (/^(home|play)$/.test(s.id)) s.classList.add('away'); /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
+const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* the album under one of its cards: aside() in arrive.js */ if (/^(home|play)$/.test(s.id)) s.classList.add('away'); /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
 export function show(id, back, slab) {
   const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 140); /* by then it is as good as there */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
   document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); if (id !== 'home') refit(b, slab); /* home keeps its layout, and home.js has fitted what is new on it */
