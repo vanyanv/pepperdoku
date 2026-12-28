@@ -65,3 +65,13 @@ alter table players add column if not exists here timestamptz, add column if not
 create table if not exists troubles (id text primary key, pid text references players on delete cascade, what text not null, about text not null, text text not null default '', at timestamptz not null default now());
 create index if not exists troubles_at on troubles (at); create index if not exists troubles_pid on troubles (pid);
 -- board_app also needs: grant select, insert, delete on troubles to board_app;
+-- What a player with an account owns, see books.js. books.log: every pack, card and wish in order, it only gets longer. last: the last tap and what it brought, so a lost answer never opens a second pack.
+create table if not exists books (pid text primary key references players on delete cascade, log text not null, last jsonb, at timestamptz not null default now());
+-- One row for each card and outfit. how: chest, pack, made, stars or gift. Rows are never taken away, except with the whole account.
+create table if not exists owned (pid text not null references players on delete cascade, item text not null, n int not null, how text not null, at timestamptz not null default now(), primary key (pid, item));
+-- Things to give to a player: a purchase or a present. id: the order's number, so nothing counts twice. taken: when it arrived in the book.
+create table if not exists gifts (id text primary key, pid text not null references players on delete cascade, item text not null, why text not null default '', at timestamptz not null default now(), taken timestamptz);
+create index if not exists gifts_pid on gifts (pid) where taken is null;
+-- Older saved games, one a day, the last seven that somebody played.
+create table if not exists copies (pid text not null references players on delete cascade, day date not null, save jsonb not null, primary key (pid, day));
+-- board_app also needs: grant select, insert, update on books, owned to board_app; grant select, update on gifts to board_app; grant select, insert, delete on copies to board_app;

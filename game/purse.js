@@ -2,12 +2,13 @@
 // No page in here. Until begin() is called, the saved game stays as it was and nothing of this is sent anywhere.
 //
 //   s.jar    { on, was, days }          see newJar in packs.js. on: the new rules have started on this device
-//   s.packs  { seed, keys, free, log }  seed: only for a game without a server. keys: the server's seeds, with a space between them
+//   s.packs  { seed, keys, free, log, more }  seed: only for a game without a server. keys: the server's seeds, with a space between them.
+//            more: things the server has written down for this player that the log doesn't show. For an account the log is only a copy: the server writes it
 //   s.picks  { wear, wearAt, card, cardAt }  the outfit Pepper wears and the favorite cards, with a space between them, with the moment each was picked
 import { BATCH, bookOf, earned, newSeed } from './cards.js';
 import { FREE, MOST, collection, dailies, earnedIn, joinJars, openStep, packSteps, packsIn, pay, step, tidyJar } from './packs.js';
 
-export const freshPurse = () => ({ jar: { on: false, was: 0, days: {} }, packs: { seed: '', keys: '', free: 0, log: '' }, picks: { wear: '', wearAt: 0, card: '', cardAt: 0 } });
+export const freshPurse = () => ({ jar: { on: false, was: 0, days: {} }, packs: { seed: '', keys: '', free: 0, log: '', more: '' }, picks: { wear: '', wearAt: 0, card: '', cardAt: 0 } });
 const oldTreats = s => earned({ stars: s.stars, daily: s.daily, late: s.late, won: s.endless.won, rushed: s.rushed });
 /** Starts the new rules, once: every treat earned so far goes into the jar. Call it when the game starts. */
 export function begin(s) { if (s.jar.on) return false; Object.assign(s.jar, { on: true, was: oldTreats(s), days: {} }); return true; }
@@ -19,8 +20,8 @@ export function finished(s, what, id, left, today) {
 const memo = { key: null };
 /** Everything the player has: { own, stars, free, packs, treats }. free: free packs left. own holds the cards from old chests, too. */
 export function purse(s, list) {
-  const C = s.packs, key = [C.seed, C.keys, C.free, C.log, s.cards.seed, s.cards.from, s.cards.keys, s.cards.log, earnedIn(s.jar)].join('|'); if (memo.key === key && memo.list === list) return memo.is;
-  const b = rebuild(s, list), old = bookOf(s.cards), is = { own: b.own, stars: b.stars, free: Math.max(0, C.free - b.free), packs: b.packs, treats: Math.max(0, earnedIn(s.jar) - old.spent + old.back - b.spent + b.back) };
+  const C = s.packs, key = [C.seed, C.keys, C.free, C.log, C.more, s.cards.seed, s.cards.from, s.cards.keys, s.cards.log, earnedIn(s.jar)].join('|'); if (memo.key === key && memo.list === list) return memo.is;
+  const b = rebuild(s, list), old = bookOf(s.cards); for (const id of C.more ? C.more.split(' ') : []) b.own[id] ||= 1; const is = { own: b.own, stars: b.stars, free: Math.max(0, C.free - b.free), packs: b.packs, treats: Math.max(0, earnedIn(s.jar) - old.spent + old.back - b.spent + b.back) };
   Object.assign(memo, { key, list, is }); return is;
 }
 /** Today's bowl: { treats, most, boards, daily, dailies, toGo }. toGo: dailies until the next Deluxe pack. */
@@ -30,7 +31,8 @@ export function pick(s, list, what, id, at, won = []) {
   if (id && !id.split(what === 'wear' ? '|' : ' ').every(id => won.includes(id) || purse(s, list).own[id] && (what === 'wear') === (list.find(t => t.id === id)?.kind > 9))) return false; Object.assign(s.picks, { [what]: id, [what + 'At']: at }); return true;
 }
 const terms = (s, list) => { const old = bookOf(s.cards), C = s.packs; return { list, had: [...Object.keys(old.own), ...Object.keys(old.shiny)], seed: C.seed, from: C.seed ? -1 : 0, keys: C.keys, free: C.free, most: earnedIn(s.jar) - old.spent + old.back }; };
-const rebuild = (s, list) => collection({ ...terms(s, list), log: s.packs.log });
+/** What was opened stays, whatever the jar says: treats that went missing never take a card with them. Only the next pack has to be paid for. */
+const rebuild = (s, list) => collection({ ...terms(s, list), most: Infinity, free: Infinity, log: s.packs.log });
 /**
  * Opens a pack, makes a card or takes something for stars, and writes it into the save. Save the game before showing anything.
  * Answers what came of it: { got: [{ item, fresh, back }] } or { made: item }. null: it can't be, for example without the treats.
@@ -49,6 +51,14 @@ export function dealt(s, j) {
   if (!Array.isArray(j?.keys) || !j.keys.length || !j.keys.every(k => typeof k === 'string' && /^[0-9a-f]{16}$/.test(k))) return false;
   const keys = j.keys.join(' '), had = s.packs.keys; const anew = !!had && !!s.packs.log && first(had) !== first(keys); if (anew) s.packs.log = ''; // a guest's packs, and an account with packs of its own
   s.packs.seed = ''; s.packs.keys = had.startsWith(keys) ? had : keys; /* seeds that packs were opened with never go away */ s.packs.free = Number.isInteger(j.free) ? Math.max(0, Math.min(FREE, j.free)) : 0; if (Number.isFinite(j.was) && j.was >= 0) s.jar.was = Math.floor(j.was); return anew ? 'anew' : true;
+}
+
+/** The server's own word for an account: its log takes the place of the copy here. Answers the places in the list of what was given since, and whether packs that only this device knew are gone. */
+/* sure: the answer to what was just sent. Otherwise packs that were opened here before, and that the server hasn't heard of yet, stay until it has. */
+export function settled(s, j, sure = false) {
+  if (typeof j?.log !== 'string') return { given: [], lost: false }; const was = s.packs.log; if (!sure && was.length > j.log.length && was.startsWith(j.log)) return { given: [], lost: false }; const news = j.log.startsWith(was) ? packSteps(j.log.slice(was.length)) : [];
+  s.packs.log = j.log; if (Array.isArray(j.more)) s.packs.more = j.more.filter(id => typeof id === 'string').join(' ');
+  return { given: news.filter(t => t[0] === '=').map(t => parseInt(t.slice(1), 36)), lost: !j.log.startsWith(was) };
 }
 
 /* ---------- the account ---------- */

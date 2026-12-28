@@ -20,6 +20,7 @@ export const NEWS = [
     { name: 'Show off my outfit', text: 'Share a win and your friends get a picture of me, in what I’m wearing.', go: () => go('wardrobe') },
     { when: () => people.on() && !people.young(), name: 'Look who’s asking', text: 'Friend requests and friend links show how their Pepper is dressed.', go: () => table(false) },
   ] },
+  { v: '2.11.0', items: [{ when: () => people.on(), name: 'Your things are safe', text: 'Cards and outfits are on your account the moment you see them. Your board style comes along to a new phone, too.', go: () => go('album') }] },
   { v: '2.10.0', items: [
     { name: 'Mend a streak', text: 'Missed a day? Find me in the calendar and your days in a row live on. Once a week.', go: () => go('month') },
     { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings') },

@@ -10,7 +10,8 @@ import { native } from './native.js';
 import { createReview } from './review.js';
 import { createFriends } from './friends.js';
 import { BATCH, PRICE, SEED, bookOf, earned, favourite, hasSeeds } from './cards.js';
-import { packsIn } from './packs.js';
+import { choose, chosen, noted } from './choices.js';
+import { packSteps, packsIn } from './packs.js';
 import * as purse from './purse.js';
 import { RULE, levelPoints, pointsBy } from './points.js';
 
@@ -120,7 +121,7 @@ function createPeople() {
   })().catch(() => { }).finally(() => { counting = null; show(); });
 
   /* ---------- progress ---------- */
-  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, rushBest: s.rush.best, fast: s.fast, cards: s.cards, near: s.set.near, ...purse.packed(s) });
+  const packed = s => ({ lvl: s.lvl, stars: s.stars, best: s.best, daily: s.daily, late: s.late, won: s.endless.won, naps: s.naps, hints: s.hints, finds: s.finds, rushed: s.rushed, rushBest: s.rush.best, rushRuns: s.rush.runs, fast: s.fast, cards: s.cards, near: s.set.near, ...chosen(s), ...purse.packed(s) });
   const join = (a, b, pick) => { const o = { ...a }; for (const k in b) o[k] = k in o ? pick(o[k], b[k]) : b[k]; return o; };
   const whole = (v, d) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   function books(mine, theirs) { // two card books: the fuller one stays, the account's when they are alike. Treats spent on the other come back by themselves
@@ -135,7 +136,7 @@ function createPeople() {
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); if (!s.set.picked && whole(k.lvl, 0) > s.lvl) s.set.near = k.near === true; /* a new phone does what the player is used to */ s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
     s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
-    s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.rush.best = Math.max(s.rush.best, whole(k.rushBest, 0)); s.fast = join(s.fast, obj(k.fast), (a, b) => Math.min(whole(a, 1e12), whole(b, 1e12))); s.cards = books(s.cards, obj(k.cards));
+    s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.rush.best = Math.max(s.rush.best, whole(k.rushBest, 0)); s.rush.runs = Math.max(s.rush.runs, whole(k.rushRuns, 0)); if (choose(s, k)) E.emit('chosen'); s.fast = join(s.fast, obj(k.fast), (a, b) => Math.min(whole(a, 1e12), whole(b, 1e12))); s.cards = books(s.cards, obj(k.cards));
     if (purse.absorb(s, k)) toast(TWICE, 6000);
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
     for (const [f, b] of [['hints', 'had'], ['finds', 'hadF']]) { s[f] = Math.max(0, Math.min(99, whole(k[f], s[f]) + (A[b] >= 0 ? s[f] - A[b] : 0))); A[b] = whole(k[f], s[f]); } // the account's supply counts, plus what this phone earned or spent since it last agreed
@@ -149,20 +150,38 @@ function createPeople() {
   })().catch(() => { }).finally(() => { filling = null; });
   const refill = () => { const C = S().cards; if (API && navigator.onLine && filledFor !== S().acct.email + C.log.length && (C.log || !hasSeeds(C) && g.full())) fill(); }; // only for players who have a chest, or treats enough for one
   // Five-card packs: seeds for the next ones, the free packs, and the treats brought along. Asked again until the account's saved game is there.
+  /** The server's word on what this account owns. sure: see purse.settled. */
+  function heed(j, sure) { const r = purse.settled(S(), j, sure); if (r.lost) toast(TWICE, 6000); if (r.given.length) E.emit('given', r.given); }
   let dealing = null, dealtFor = '';
   const packs = () => dealing ??= (async () => {
     if (!API || !S().jar?.on) return; if (on() && S().acct.dirty && !S().packs.keys) { await sync(); if (S().acct.dirty) return; } // the first time, the server writes down the treats so far from the account's saved game, so that has to be up to date
-    const s = S(), who = s.acct.email, log = s.packs.log, j = await board({ do: 'packs', log }); if (S() !== s || s.acct.email !== who) return; const was = JSON.stringify([s.packs, s.jar.was]), done = purse.dealt(s, j); if (!done) return;
-    if (done === 'anew') toast(TWICE, 6000);
+    const s = S(), who = s.acct.email, log = s.packs.log, j = await board({ do: 'packs', log: log.slice(0, 60000) }); if (S() !== s || s.acct.email !== who) return; const was = JSON.stringify([s.packs, s.jar.was]), done = purse.dealt(s, j); if (!done) return;
+    if (done === 'anew') toast(TWICE, 6000); if (on()) heed(j, s.packs.log === log && !s.acct.dirty);
     if (j.ready) dealtFor = who + '|' + Math.floor(packsIn(log) / BATCH); if (JSON.stringify([s.packs, s.jar.was]) === was) return; saveNow(); g.labels(); if (on()) changed(); // only something new is worth saving, or asking and saving would go round and round
   })().catch(() => { }).finally(() => { dealing = null; });
+    /**
+   * Opens a pack, makes a card or takes something for stars, for an account. The server does it and writes it down before anybody sees it,
+   * so it is safe the moment it is on the screen. Answers [[id, new?, treats back]], or null when another device was quicker and the
+   * question has to be asked anew. A lost answer is asked for again: the same tap never opens two packs.
+   */
+  let stepping = null;
+  const step = what => stepping ??= (async () => {
+    const my = mark(), id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+    for (let synced = false, lost = 0; ;) {
+      const s = S(), rev = s.acct.rev, days = Object.fromEntries(Object.entries(s.jar.days).sort().slice(-10)); let j;
+      try { j = await account({ do: 'open', id, at: packSteps(s.packs.log).length, step: what, rev, jar: { was: 0, days } }); } catch (e) { if (e.no || lost++) throw e; await new Promise(r => setTimeout(r, 300)); if (my !== mark()) throw e; continue; }
+      if (my !== mark()) throw refuse(GONE); heed(j, true); if (j.ok) { const A = S().acct; if (j.near && A.rev === rev) A.rev = j.rev; saveNow(); repack(); return j.got; } saveNow();
+      if (j.why === 'moved') return null; if ((j.why === 'save' || j.why === 'short') && !synced) { synced = true; S().acct.dirty = true; if (syncing) await syncing; await sync(); if (my !== mark()) throw refuse(GONE); continue; } // the server hasn't seen the latest treats yet
+      throw refuse(j.why === 'closed' ? 'That pack isn’t sold today.' : j.why === 'wait' ? 'That’s a lot of packs. Pepper needs a nap, so try again a bit later.' : 'Pepper counted your treats again, and there aren’t enough. Nothing was spent.');
+    }
+  })().finally(() => { stepping = null; });
   const repack = () => { const s = S(); if (API && s.jar?.on && navigator.onLine && (!purse.filled(s) || dealtFor !== s.acct.email + '|' + Math.floor(packsIn(s.packs.log) / BATCH))) packs(); };
   let syncing = null, soon = 0;
   const sync = () => syncing ??= (async () => {
     for (let tries = 0; tries < 4 && on() && S().acct.dirty; tries++) {
       const A = S().acct, sent = { ...packed(S()), tag: 't' + Math.random().toString(36).slice(2) }; A.dirty = false; const T = Object.keys(A.sent); if (T.length > 20) delete A.sent[T[0]]; A.sent[sent.tag] = [sent.hints, sent.finds]; saveNow(); let j; // every try is remembered until one is answered, since any of them may have arrived
       try { j = await account({ do: 'sync', rev: A.rev, save: sent }); } catch (e) { A.dirty = true; throw e; }
-      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; A.sent = {}; repack(); } saveNow();
+      A.rev = j.rev; if (!j.ok) { absorb(j.save); A.dirty = true; } else { A.had = sent.hints; A.hadF = sent.finds; A.sent = {}; if (j.save) absorb(j.save); /* this device had lost something, and the account hadn't */ if (S().packs.log === sent.packs?.log) heed(j, true); repack(); } saveNow();
     }
   })().catch(() => { }).finally(() => { syncing = null; });
   const changed = (wait = 1200) => { refill(); repack(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
@@ -197,7 +216,7 @@ function createPeople() {
   const report = twice('report', async (name, what) => { await board({ do: 'report', who: name, what: what === 'name' ? 'name' : 'other' }); }); // to whoever looks after the leaderboard
   /** Something is wrong with the game. what: one of a few words. text: only from somebody with an account. */
   const trouble = twice('trouble', async (what, text = '') => { const u = navigator.userAgent, b = /Firefox|FxiOS/.test(u) ? 'Firefox' : /EdgA?\/|EdgiOS/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Other', o = /iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Other'; if (young()) return; await board({ do: 'trouble', what, about: `${E.VERSION} ${innerWidth}x${innerHeight} ${b} ${o}`, ...(on() && text.trim() && { text: text.trim() }) }); });
-  function hide(name) { const s = S(); if (!name || name === s.me.name) return; if (!s.blocked.includes(name)) s.blocked = [...s.blocked, name].slice(-500); if (ids.has(name)) { s.shut ??= {}; s.shut[ids.get(name)] = name; const all = Object.keys(s.shut); if (all.length > 500) delete s.shut[all[0]]; } saveNow(); show(); pals.shun(name); } // stays on this device, and works offline
+  function hide(name) { const s = S(); if (!name || name === s.me.name) return; if (!s.blocked.includes(name)) s.blocked = [...s.blocked, name].slice(-500); if (ids.has(name)) { s.shut ??= {}; s.shut[ids.get(name)] = name; const all = Object.keys(s.shut); if (all.length > 500) delete s.shut[all[0]]; } saveNow(); show(); pals.shun(name); } // works offline, and the account hears of it
   function unhide(name) { const s = S(); s.blocked = s.blocked.filter(n => n !== name); for (const id in s.shut) if (s.shut[id] === name) delete s.shut[id]; pals.spare(name); saveNow(); show(); }
 
   const pals = createFriends({ E, native, board, on, young, show, refuse, twice, know, ids });
@@ -236,7 +255,7 @@ function createPeople() {
   function leave(gone) { era++; ids.clear(); boss = false; clearTimeout(soon); seen.clear(); mailed = { email: '', at: 0 }; const { email } = S().acct; S().acct.on = false; if (native.app) native.keep(null); E.reset(gone ? '' : tagOf(email)); show(); }
 
   if (API) {
-    addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); E.on('adopt', show); shown = facts();
+    addEventListener('online', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); else refresh(); }); E.on('adopt', show); E.on('saved', () => { if (on() && noted(S())) changed(); }); shown = facts();
     if (native.app && !on() && !asked()) setTimeout(() => on() || asked() || askPhone(true), 300); setTimeout(refresh, 1500); setTimeout(() => { refill(); repack(); }, 2500);
   }
   return {
@@ -248,7 +267,7 @@ function createPeople() {
     /** For an account that may try every outfit: all of them, or only the ones that were found. */
     lend(yes) { S().acct.plain = !yes; saveNow(); show(); E.emit('cards'); },
     review: looks.review, judge: looks.judge,
-    tell, watch, solved, begin, post, scores, dealt, deal, changed, refresh, fill, packs, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }),
+    tell, watch, solved, begin, post, scores, dealt, deal, changed, refresh, fill, packs, step, forget: () => S().me.key && board({ do: 'leave' }).catch(() => { }),
     /** Whether there are treats enough for a pack, so its seeds are worth fetching. collection.js knows better than the old chests do. */
     set full(fn) { full = fn; },
   };

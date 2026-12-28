@@ -7,6 +7,17 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Sharing a win, a Rush or your friend link sends a picture along: Pepper in what she wears, with the time or the count and your nickname. It is drawn on the device once a finger is on the button, nothing is uploaded, and it never shows where she was. Where a picture can't be shared the words go alone, as before.
 - Some apps keep only the picture, so your friend link is copied as well when it is sent.
 
+## 2.11.0 (2026-12-28)
+- With an account, the server opens the packs, makes the cards and grants the wishes, and writes down what was in them before anybody sees it. A phone only has a copy. Nothing a phone sends can take a card or an outfit away, and two phones can't get in each other's way. Opening a pack needs a connection now; without an account packs still open offline.
+- A list of everything a player owns, one row for each card and outfit, and a way to give somebody something: a row in `gifts`. It arrives with the next visit, on every device.
+- A saved game that has lost levels, best times, dailies or treats never replaces the one on the account. The phone gets back what it lost. An older copy stays for each of the last seven days somebody played.
+- Cards stay even if the treats that paid for them went missing.
+- The account keeps the board style, the settings of the board, bigger text, the sizes picked for endless and 1v1, and the hidden players. Sound, music and vibration stay with the phone.
+- A saved game can be five times as big, enough for more levels than there are.
+- Signing in and coming back ask the database everything at once instead of one after another.
+- After an update, a game that was still open finds its pictures again: an old picture address gives the picture of today.
+- New tables `books`, `owned`, `gifts` and `copies`, see the end of site/server/schema.sql: run it on the live database, with its grants, before the release.
+
 ## 2.10.1 (2026-12-28)
 - An account that looks after the leaderboard can try on every outfit, also the ones that can't be won yet. The switch is on the account page. What it has found, its treats and its stars stay as they are.
 

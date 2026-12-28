@@ -46,6 +46,7 @@ const sums = (tag, ...pages) => [...new Set(pages.flatMap(t => [...t.matchAll(ta
 const swaps = []; // [name in the source, name in dist]
 const js = {}, css = {}, dirs = {}, frames = []; let html = '';
 const clean = (n, data) => { if (/\.jpe?g$/i.test(n) && data.includes('Exif\0\0')) fail(`${n} carries EXIF data, which can include a home location. Strip it first.`); return data; };
+const KINDS = 'webp|mp4|webm|avif|mp3|jpg|png|gif|svg', MEDIA = new RegExp(`\\.(?:${KINDS})$`);
 const folder = (name, inside, data) => { const to = `a/${name}-${hash(...inside, ...data)}`; dirs[name] = inside.map((n, i) => add(`${to}/${n}`, data[i])); return to + '/'; };
 const listed = readdirSync(SRC, { withFileTypes: true }).filter(f => !f.name.startsWith('.') && !/\.(mjs|md|txt|py)$/.test(f.name) && !['node_modules', 'photos'].includes(f.name)) // the real photos stay private: the website shows the painted album instead
   .sort((a, b) => a.name < b.name ? -1 : 1);
@@ -254,7 +255,12 @@ if (release !== newest) { const m = `The game says ${release}, CHANGELOG.md says
 if (/<[^>]+\son[a-z]+\s*=\s*"/i.test(html)) console.warn('! index.html has inline event handlers, which the CSP blocks');
 if (frames.length > 1) fail('vercel.base.json has room for one page in a frame');
 const frame = frames[0], none = 'a/none-0/';
+// A folder's name changes with anything in it, but a game that was open before the release still asks for the old name. Vercel looks
+// for a file first and only then at these: an old address of a picture, film or sound gives today's. Never code or levels: those must match their version.
+const olds = Object.entries(dirs).filter(([n]) => n !== 'levels').flatMap(([n, l]) => { const p = l.find(p => MEDIA.test(p)); if (!p) return []; const now = /^a\/[\w-]+-[0-9a-f]{10}\//.exec(p)[0];
+  return [`,\n    { "source": "/a/${n}-([0-9a-f]{10})/(.*\\\\.(?:${KINDS}))", "destination": "/${now}$2" }`]; }).join('');
 const vercel = readFileSync(join(OWN, 'vercel.base.json'), 'utf8')
+  .replace('{{OLD_PICTURES}}', () => olds)
   .replaceAll('{{FRAME}}', () => frame?.dir ?? none).replace('{{FRAME_SRC}}', () => frame ? "'self'" : "'none'")
   .replace('{{FRAME_STYLE_HASHES}}', () => sums(STYLE, frame?.page ?? '')).replace('{{FRAME_SCRIPT_HASHES}}', () => sums(INLINE, frame?.page ?? ''))
   .replace('{{STYLE_HASHES}}', () => sums(STYLE, html, ...pages)).replace('{{SCRIPT_HASHES}}', () => sums(INLINE, html));
