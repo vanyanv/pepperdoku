@@ -20,6 +20,10 @@ export const NEWS = [
     { name: 'Boards up to 12 by 12', text: 'Endless has bigger boards now, as hard as you like.', go: () => go('endless') },
     { name: 'Less motion', text: 'Rather have me sit still? There’s a switch under Settings.', go: () => go('settings') },
   ] },
+  { v: '2.15.0', items: [
+    { when: () => people.api, name: 'A clearer leaderboard', text: 'Most perfect boards wins. Points break a tie, and it says who’s next.', go: () => table(!people.on()) },
+    { when: () => people.on() && !people.young(), name: 'Today, among friends', text: 'See everybody’s time, what was added to it, and who hasn’t played.', go: () => go('table', 'day', 'friends') },
+  ] },
   { v: '2.14.0', items: [
     { name: 'Your own page', text: 'Your days in paws, your records, and how far the next title is.', go: () => go('who') },
     { when: () => people.on() && !!E.S.me.name, name: 'Who sees what', text: 'Strangers see less of you now, and you can keep your page for friends.', go: () => go('sees') },

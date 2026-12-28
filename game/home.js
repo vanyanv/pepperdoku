@@ -4,21 +4,28 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { audio } from './audio.js';
 import { item } from './data.js';
+import { apart, chase, nth } from './ranks.js';
 import { KINDS } from './rhythm.js';
 import * as ui from './ui.js';
 const { $, app, INK, go, toast, feel, pep, some, calm, land, pager, poseOf, headOf, onShow, onResize } = ui;
 
 export const PACK = 15, inkOf = () => cards.ink || 'marigold';
-const num = n => n.toLocaleString('en-US'), nth = n => num(n) + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const num = n => n.toLocaleString('en-US');
 /** How many of the seven naps are in. Right after the seventh the row stays full until the next day. */
 export const naps = () => { const d = cards.dailies || 0; return d % 7 || (d && E.S.daily[E.dayKey()] ? 7 : 0); };
 const sizeOf = i => { const n = E.levelInfo(i).n; return n ? `, ${n} by ${n}` : ''; };
 
 /* ---------- where you stand among your friends: asked for once the page is up, and again when it may have changed ---------- */
-let race = null, asked = 0;
+let race = null, asked = 0, over = null; // over: how last week ended, until it has been looked at
+/** The number of the week that is on. A week starts on Monday, at midnight in London. */
+export const weekNow = () => Math.floor((Date.now() / 864e5 + 3) / 7);
+/** Once a week: how the last one ended among friends. Somebody who had nothing in it isn't told. */
+async function ended() { const A = E.S.acct, w = weekNow(); if (A.over === w || told()?.week === w) return; const j = await people.standings('last', true), me = j.me || j.rows.find(r => r.me); if (me?.rank && !me.held && j.rows.length > 1) over = { ...j, me, week: w, who: A.email }; else { A.over = w; E.save(); } }
+const told = () => people.on() && over?.who === E.S.acct.email ? over : null;
+export const seenOver = () => { over = null; E.S.acct.over = weekNow(); E.save(); };
 export async function standing(again) {
   if (!people.api || !people.on() || people.me().pals < 1 || document.hidden || !again && Date.now() - asked < 3e5) return; asked = Date.now();
-  try { const { rows } = await people.standings('best', true), i = rows.findIndex(r => r.me); race = i < 0 ? null : { at: i + 1, of: rows.length, gap: i ? rows[i - 1].points - rows[i].points : 0, name: i ? rows[i - 1].name : '', low: !rows[i].points }; posters(); } catch { asked = 0; }
+  try { const { rows } = await people.standings('best', true), i = rows.findIndex(r => r.me); race = i < 0 ? null : { me: rows[i], ...chase(rows[i], rows.filter(r => !r.me)), at: rows[i].rank || 0 }; await ended(); posters(); } catch { asked = 0; }
 }
 
 /** Today's board, before it is opened: "Today’s is 8 by 8, tricky, and pays a pack." */
@@ -46,11 +53,11 @@ const POSTERS = [
     duo: [['Her outfits', () => go('wardrobe'), 'go'], ['Find more', () => go('packs')]],
     note: () => { const { have, all } = outfits(); return !have ? `All ${all} still hide in packs.` : have < all ? `${have} of ${all} are hers. The rest hide in packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
   { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span>', word: () => 'Friends',
-    big: () => { const m = people.on() && people.me(); return !m ? people.duels ? '1v1' : 'Race' : m.pals > 0 ? race ? nth(race.at) : m.pals : 'Hi'; },
+    big: () => { const m = people.on() && people.me(); return !m ? people.duels ? '1v1' : 'Race' : m.pals > 0 ? race?.at ? nth(race.at) : m.pals : 'Hi'; },
     note: () => { if (people.awake && people.on()) return `${people.awake} is awake. Race them on the same board.`; if (people.duels && !people.api) return 'Race on the same board, best of three.'; if (!people.on()) return people.young() ? 'Friends come later. Everything else is yours.' : people.api ? 'Sign up to race your friends.' : 'You need a connection for this one.';
-      const m = people.me(); if (m.asks) return `${some(m.asks, 'player')} ${m.asks === 1 ? 'wants' : 'want'} to be friends.`; if (m.pals < 1) return 'Send your link and race each other every week.';
-      return !race ? 'A new race every week.' : race.at === 1 ? race.low ? 'Nobody has points yet this week.' : 'You lead this week.' : race.gap ? `${some(race.gap, 'point')} behind ${race.name} this week.` : `Level with ${race.name} this week.`; },
-    go: () => people.duels && (!people.api || people.awake && people.on()) ? go('rivals') : people.on() ? go('table') : people.young() ? toast('Friends come later. Everything else is yours.') : !people.api ? toast('That needs a connection.') : ui.need('signin').then(m => m?.join(() => go('table'), () => ui.home(5))) },
+      const m = people.me(); if (told()) return 'Last week is over. Tap to see how you did.'; if (m.asks) return `${some(m.asks, 'player')} ${m.asks === 1 ? 'wants' : 'want'} to be friends.`; if (m.pals < 1) return 'Send your link and race each other every week.';
+      return !race ? 'A new race every week.' : !race.at ? race.up ? `${race.up.name} is ahead. Solve a level to join in.` : 'A new week. The first perfect board leads.' : race.even ? `Level with ${race.even.name} this week.` : race.up ? `${apart(race.up, race.me)} behind ${race.up.name} this week.` : 'You lead this week.'; },
+    go: () => people.duels && (!people.api || people.awake && people.on()) ? go('rivals') : people.on() ? told() ? go('over', over) : go('table') : people.young() ? toast('Friends come later. Everything else is yours.') : !people.api ? toast('That needs a connection.') : ui.need('signin').then(m => m?.join(() => go('table'), () => ui.home(5))) },
 ];
 const ICON = { level: '<path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3z"/><path d="M18 18h11v11H18z" fill="none" stroke="currentColor" stroke-width="4"/>', daily: '<path d="M2 6h28v24H2zM7 1h5v8H7zM20 1h5v8h-5z"/><path d="M8 19l6 6L25 13" fill="none" stroke="var(--on)" stroke-width="4.5"/>', rush: '<path d="M12 0h8v5h-8zM16 5a13 13 0 1 0 .01 0z"/><path d="M16 11v8h6" fill="none" stroke="var(--on)" stroke-width="4"/>', cards: '<path d="M2 8l14-4 7 22-14 4z"/><path d="M15 3h15v23H15z" stroke="var(--on)" stroke-width="2.5"/>', outfits: '<path d="M1 5l12 6h6l12-6v21l-12-6h-6L1 26z"/><path d="M12 11h8v9h-8z" stroke="var(--on)" stroke-width="2.5"/>', friends: '<path d="M9 5l4 5h7l4-5v18l-4 5h-7l-4-5z"/><path d="M14 16h.01M20 16h.01" stroke="var(--on)" stroke-width="4" stroke-linecap="square"/><path d="M1 9l3 3h2v13H3l-2-3zM31 9l-3 3h-1v13h2l2-3z"/>' };
 const index = $('#index');

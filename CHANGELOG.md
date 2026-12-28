@@ -8,6 +8,17 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
 - The name above a 10 by 10 board or bigger is no longer cut off on a phone.
 
+## 2.15.0 (2026-12-28)
+- A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
+- It says in words how far the next player is ahead and how long the week goes on. Friends have a bar to compare, and those with nothing yet are on the list, too.
+- Today shows what was added to a time, and which friends haven't played yet.
+- No long scrolling: a page has as many rows as fit, with the best players and those around you first. Arrows lead to the rest.
+- "How it counts" is a page of its own, with what each board pays.
+- After a board, the poster shows your perfect boards this week and who is next.
+- How last week ended among friends, once a week from the Friends poster and any time from the list.
+- "Who sees what" and the privacy page say that everybody sees the number of perfect boards on the leaderboard.
+- Before the release, run the last part of schema.sql ("Perfect boards decide") on the live database.
+
 ## 2.14.0 (2026-12-28)
 - A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
 - A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.
