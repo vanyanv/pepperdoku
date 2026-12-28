@@ -96,7 +96,7 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     const [{ rank }] = await sql`select count(*)::int + 1 as rank from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > ${a.points}`, days = await sql`select day::text as day from scores where pid = ${a.pid} and odd is null`;
     // the 1v1s between these two, and who won the last five, the newest first
     const [duel] = me || !open ? [] : await sql`select count(*) filter (where (won = 'a') = (a = ${pid}))::int as won, count(*) filter (where (won = 'a') <> (a = ${pid}))::int as lost, coalesce(to_jsonb((array_agg((won = 'a') = (a = ${pid}) order by at desc))[1:5]), '[]') as last from races where state = 'done' and won is not null and (a = ${pid} and b = ${a.pid} or a = ${a.pid} and b = ${pid})`;
-    return { near, how, rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: a.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }), ...(duel && { duel }) };
+    return { near, how: { perfect: how.perfect }, /* boards with mistakes or help are nobody else's business */ rank: a.points ? rank : 0, streak: longest(days.map(d => d.day)), naps, rush, name: a.name, points: a.points, levels: a.levels, own, shiny, fav, ...(found && { found, wear, card }), ...(duel && { duel }) };
   }
   async function favourites(rows) { // the card next to each name, and what Pepper wears
     const all = await sql`select p.pid, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown from players p join accounts a on a.pid = p.pid where p.name in (select value from jsonb_array_elements_text(${JSON.stringify(rows.map(r => r.name))}::jsonb))`;
