@@ -40,7 +40,7 @@ run('shell', async open => {
   await p.goBack(); await wait(p); ok('back leads to Settings', await cur(p) === 'settings'); await p.goBack(); await wait(p); ok('and then home', await cur(p) === 'home');
   await go(p, 'settings'); await p.click('.scr:not([hidden]) > .corner'); await wait(p); ok('the corner button too', await cur(p) === 'home');
   /* settings are kept */
-  await go(p, 'settings'); for (const k of ['large', 'calm', 'sound', 'music', 'buzz', 'clock']) { await p.click(`#settings [role=tab]:nth-child(${/sound|music|buzz/.test(k) ? 2 : 1})`); await wait(p, 200); const b = p.locator(`[data-k=${k}]`), was = await b.getAttribute('aria-checked'); await b.click(); await wait(p, 340); ok(`${k} switches and is kept`, await b.getAttribute('aria-checked') !== was && String((await p.sv()).set[k]) !== was); }
+  await go(p, 'settings'); for (const k of ['large', 'calm', 'sound', 'music', 'buzz', 'clock']) { await p.click(`#settings [role=tab]:nth-child(${/sound|music|buzz/.test(k) ? 3 : k === 'clock' ? 2 : 1})`); await wait(p, 200); const b = p.locator(`[data-k=${k}]`), was = await b.getAttribute('aria-checked'); await b.click(); await wait(p, 340); ok(`${k} switches and is kept`, await b.getAttribute('aria-checked') !== was && String((await p.sv()).set[k]) !== was); }
   ok('bigger text shows at once', await p.evaluate(() => document.querySelector('#app').classList.contains('large')));
   /* levels */
   await go(p, 'levels'); ok('the next level is on the screen', await p.locator('.nums .cur').isVisible()); await p.locator('.nums .far').first().click({ force: true }); await wait(p, 200); ok('a closed level says why', /Solve level 25 first/.test(await txt('#toast')) && await cur(p) === 'levels');

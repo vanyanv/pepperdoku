@@ -16,6 +16,9 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.22.0', items: [
+    { name: 'Night mode', text: 'If your phone is dark, so is the game, and I get a moon. Settings can turn it on or off.', go: () => go('settings', undefined, 0) },
+  ] },
   { v: '2.21.0', items: [
     { name: 'No more long scrolling', text: 'Tabs on top, pages below. Tap an arrow or swipe, and everything fits your screen.', go: () => go('settings', undefined, 0) },
     { name: 'A shelf for my packs', text: 'My cards has every pack on one screen. Open one to see what you have, or what’s missing.', go: () => go('album', -3) },
@@ -46,8 +49,8 @@ export const NEWS = [
   { v: '2.11.0', items: [{ when: () => people.on(), name: 'Your things are safe', text: 'Cards and outfits are on your account the moment you see them. Your board style comes along to a new phone, too.', go: () => go('album') }] },
   { v: '2.10.0', items: [
     { name: 'Mend a streak', text: 'Missed a day? Find me in the calendar and your days in a row live on. Once a week.', go: () => go('month') },
-    { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings', undefined, 0) },
-    { when: () => people.api && !people.young(), name: 'Tell me what’s wrong', text: 'Something broken? Settings has a button for it now.', go: () => go('settings', undefined, 2) },
+    { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings', undefined, 1) },
+    { when: () => people.api && !people.young(), name: 'Tell me what’s wrong', text: 'Something broken? Settings has a button for it now.', go: () => go('settings', undefined, 3) },
   ] },
   { v: '2.9.0', items: [
     { name: 'New levels from 201 on', text: 'They come in waves: two hard ones in every ten, and a rest after each.', go: () => go('levels') },
@@ -60,7 +63,7 @@ export const NEWS = [
   { v: '2.7.0', tease: 'duel', items: [{ when: () => people.api && !people.young() && people.duels, name: '1v1 is here', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('rivals') }] },
   { v: '2.6.0', items: [
     { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays extra treats.', go: () => go('levels') },
-    { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings', undefined, 0) },
+    { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings', undefined, 1) },
     { name: 'One slip hurts less', text: 'The first wrong guess takes a fifth of a level’s points, not half.', go: () => table(true) }] },
   { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },
   { v: '2.1.0', items: [{ name: 'My quilt is back', text: 'The colorful board, as it always was. Candy is a louder one. Pick yours under Board style.', go: boards }] },

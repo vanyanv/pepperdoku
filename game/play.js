@@ -13,9 +13,10 @@ import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
 import { PLAIN, item } from './data.js';
 import { apart, chase, nth } from './ranks.js';
+import { flipped, night, onNight, setNight } from './night.js';
 import { heard, meet } from './modes.js';
 import * as ui from './ui.js';
-import { LOOKS, choosePrints, patchesOf, printed, sample, sewn, tints } from './sight.js';
+import { LOOKS, choosePrints, dim, patchesOf, printed, sample, sewn, tints } from './sight.js';
 
 const { $, app, INK, calm } = ui, now = () => performance.now(), wait = (fn, ms) => setTimeout(fn, ms);
 const EMPTY = 0, CROSS = 1, PEPPER = 2, MAYBE = 4, RUSH = 180000;
@@ -66,10 +67,12 @@ function squares() {
 /** Patches and lines: once per board, and again when the style changes. */
 let papered = '';
 function paper() {
-  const k = look(), is = `${k}${prints()}${patch}`; if (papered === is) return; papered = is; const names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k; play.classList.toggle('sewn', sewn(k));
+  const k = look(), is = `${k}${prints()}${night()}${patch}`; if (papered === is) return; papered = is; const names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k; play.classList.toggle('sewn', sewn(k));
   for (const [e, d] of [[artEl, pic.art], [linesEl, pic.lines]]) { e.setAttribute('viewBox', pic.box); e.innerHTML = d; }
   names.forEach(([ink], p) => { const t = tints(k, ink); for (const v in t) play.style.setProperty(`--${v}${p}`, t[v]); });
 }
+/* By night the same board is in darker cloth. */
+dim(night()); onNight(on => { dim(on); if (G) paper(); else { made = ''; if (ui.cur.id === 'home') plan(50); } });
 /** Where the board is. Read when a board opens and when the window changes, never during a move. */
 function measure() { let x = 0, y = 0, e = board; while (e && e !== app) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } const a = app.getBoundingClientRect(); geo = { x: a.left + x + board.clientLeft, y: a.top + y + board.clientTop, w: board.clientWidth || 1, room: play.clientWidth, left: x, top: y }; }
 
@@ -116,7 +119,7 @@ function recite() {
 const tough = () => G.mode === 'j' && E.isHard(G.id), big = () => G.mode === 'j' && E.isBig(G.id);
 /** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
-let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(), ui.worn(), innerWidth, innerHeight].join();
+let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(), night(), ui.worn(), innerWidth, innerHeight].join();
 export function ahead() {
   if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; const kind = 'jdx'[poster], id = poster ? E.dayKey() : E.S.lvl, c = E.S.cur[kind]; lay(lv, key, [ownInk(), 'cobalt', 'marigold'][poster], () => !G && ui.cur.id === 'home', kind, id, c?.id === id ? c : null);
 }
@@ -209,7 +212,7 @@ const home = i => colOf(G.s, row(i)) === col(i);
 let aim = -1;
 function coach(k) {
   lesson = k; const row0 = [...Array(n).keys()], i = row0.find(home), c = row0.find(k => !home(k) && !G.st[k]);
-  if (k === 1) { aim = c; light(j => j === c ? ' tgt gx' : ''); say(`Tap the ${look() === 'c' ? 'white' : 'black'} square to cross it off. Pepper isn’t there.`, true); }
+  if (k === 1) { aim = c; light(j => j === c ? ' tgt gx' : ''); say(`Tap the ${look() === 'c' || night() ? 'white' : 'black'} square to cross it off. Pepper isn’t there.`, true); }
   else if (k === 2) { aim = i; light(j => j === i ? ' tgt gp' : ''); say('Now tap the white square twice. That’s where she naps.', true); }
   else { lesson = 0; aim = -1; plain(); say(`${S().set.near || S().set.fill ? 'Found her. One in every row, column and color. Two never touch, so the squares around her are out.' : 'Found her. One in every row, column and color, and two never touch.'} ${n - G.found} to go.`, true); }
 }
@@ -325,8 +328,8 @@ export function pause() {
   if (racing()) return duel.leave(); menu();
 }
 function menu() {
-  sheet(`<h2>${brave() ? 'The clock keeps running' : `${rushing() ? 'Rush' : title()} is paused`}</h2>${brave() ? '<p>It only stands still between two boards.</p>' : ''}` + line('look', 'Board style', styleName()) + line('how', 'How to play') + (rushing() || brave() ? '' : line('restart', 'Restart')) + line('home', 'Home', rushing() ? 'Ends this rush' : brave() ? 'The clock runs on' : 'Your board waits') + line('go', 'Keep going', '', 'go'), {
-    look: () => styles(menu), how: () => how(menu), go: closeSheet, home: () => { if (brave()) { closeSheet(); stopEnd(); return risk.leave(); } const i = { d: 1, l: 1, x: 2, e: 2 }[G.mode] || 0; closeSheet(); leave(i); },
+  sheet(`<h2>${brave() ? 'The clock keeps running' : `${rushing() ? 'Rush' : title()} is paused`}</h2>${brave() ? '<p>It only stands still between two boards.</p>' : ''}` + line('look', 'Board style', styleName()) + `<button class="row" role="switch" aria-checked="${night()}" data-a="night"><span>Night mode</span><span class="sw"></span></button>` + line('how', 'How to play') + (rushing() || brave() ? '' : line('restart', 'Restart')) + line('home', 'Home', rushing() ? 'Ends this rush' : brave() ? 'The clock runs on' : 'Your board waits') + line('go', 'Keep going', '', 'go'), {
+    look: () => styles(menu), night: b => { S().set.night = flipped(); E.save(); setNight(S().set.night); b.setAttribute('aria-checked', night()); }, how: () => how(menu), go: closeSheet, home: () => { if (brave()) { closeSheet(); stopEnd(); return risk.leave(); } const i = { d: 1, l: 1, x: 2, e: 2 }[G.mode] || 0; closeSheet(); leave(i); },
     restart: b => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.firstElementChild.textContent = 'Yes, clear the board'; return; } closeSheet(); E.restart(); },
   });
   $('#sheet .out').innerHTML = `<img src="${ui.poseOf('curl')}" alt="">`;

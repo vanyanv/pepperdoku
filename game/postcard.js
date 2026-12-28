@@ -7,7 +7,9 @@ const W = 1080, H = 1350, BAR = 236, K = '#0f0d0e', PAPER = '#fff', WIDTHS = ['u
 const NAME = 'pepperdoku.jpg', TYPE = 'image/jpeg', MOST = 900; // how long a tap waits for the picture. Browsers only open the share sheet shortly after a tap, so a slow phone sends the words alone
 /** Whether a picture can be sent from here at all. */
 const able = () => { try { return !!native.app || !!navigator.canShare?.({ files: [new File([''], NAME, { type: TYPE })] }); } catch { return false; } };
-const color = k => { const v = INK(k); return v.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim() : v; };
+/* the picture is always in the colors of the day, also when it is sent at night */
+const DAY = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b', violet: '#a578ff', sky: '#8fc7ff', ash: '#aaa2a4', paper: PAPER, k: K };
+const color = k => { const v = INK(k); return v.startsWith('var(') ? DAY[v.slice(6, -1)] || DAY.tomato : v; };
 const home = () => (native.app ? native.home : document.querySelector('link[rel="canonical"]')?.href || location.href).replace(/^https?:\/\/|[/?#].*$/g, '');
 
 /** One line in the widest letters that fit, and squashed only when the narrowest don't. up: how far it may be stretched. */

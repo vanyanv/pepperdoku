@@ -8,7 +8,17 @@ const CLEAR = { marigold: '#ffc21a', cobalt: '#2f56e0', pink: '#ff8cc4', leaf: '
 const HEX = { clay: '#c08a5c', sky: '#a8d3ff', lilac: '#b78bff', mint: '#b9efb0', peach: '#ffc49b', teal: '#12b3a8', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b', tomato: '#ff5a36', cobalt: '#4f7dff', olive: '#775500' };
 const QUILT = { marigold: '#f2ab2c', cobalt: '#6282d7', pink: '#fac4c2', leaf: '#54b6a9', tomato: '#ff737e', sky: '#83d4fe', lilac: '#a2a6ff', mint: '#bff24b', peach: '#fef0b8', teal: '#c84f94', clay: '#b78b48', olive: '#6939ef' };
 const CANDY = { marigold: '#ffbc00', cobalt: '#496eee', pink: '#de7ec9', leaf: '#17cc8a', tomato: '#fa3534', sky: '#5de9ff', lilac: '#a27dff', mint: '#cbff40', peach: '#fee0af', teal: '#cf2b90', clay: '#ff881c', olive: '#ac20b6' };
-const PLUM = '#2a1524';
+// The same fabrics at night: darker cloth, and each set still as far apart for every kind of eyes as it is by day.
+const NIGHT = {
+  q: { marigold: '#b77700', cobalt: '#3f5188', pink: '#9d8988', leaf: '#017670', tomato: '#ae3a44', sky: '#5aa5cd', lilac: '#756fbf', mint: '#9ab926', peach: '#bfa679', teal: '#7b074d', clay: '#5e3f02', olive: '#3a2588' },
+  e: { marigold: '#b88100', cobalt: '#223295', pink: '#855684', leaf: '#578d74', tomato: '#9c1d16', sky: '#1eabcb', lilac: '#624bb6', mint: '#88bd40', peach: '#b6a58d', teal: '#792e52', clay: '#ab5a02', olive: '#5a1d66' },
+  d: { marigold: '#dba509', cobalt: '#2a3c9f', pink: '#9b5380', leaf: '#006e47', tomato: '#a43409', sky: '#67a5d0', lilac: '#865fc8', mint: '#98af7a', peach: '#9b8d84', teal: '#153e43', clay: '#632f0c', olive: '#309345' },
+  x: { clay: '#af7d46', sky: '#709bc4', lilac: '#8261cc', mint: '#a0b398', peach: '#988d86', teal: '#184440', marigold: '#d79801', pink: '#985480', leaf: '#006f49', tomato: '#a33709', cobalt: '#2c3ea2', olive: '#4c3400' },
+};
+const PLUM = '#2a1524', CLOTH = '#17131a', CREAM = '#e6ddd2', WINDOW = '#ffd27a';
+let night = false;
+/** Night mode: from now on every board is in the darker fabrics. See night.js. */
+export const dim = on => { night = on; };
 export const BLACK = '#0f0d0e';
 export const LOOKS = [
   ['q', 'Quilt', 'Pepper’s patchwork, as it always was. Every patch keeps its color, with a white cross on top.'],
@@ -18,7 +28,7 @@ export const LOOKS = [
   ['b', 'Soft', 'A crossed square turns pale.'],
   ['a', 'Bright', 'Every square keeps its color.'],
 ];
-export const inks = look => ({ q: QUILT, e: CANDY, d: CLEAR })[look] || HEX;
+export const inks = look => night ? NIGHT[look] || NIGHT.x : ({ q: QUILT, e: CANDY, d: CLEAR })[look] || HEX;
 /** Patches with round corners and a seam between them, and crosses that lie on the fabric. */
 export const sewn = look => look === 'q' || look === 'e';
 // Eleven prints: an ink, and a texture that no other patch on the sheet has.
@@ -44,7 +54,7 @@ export const gap = (a, b) => {
 const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v * k + y[i] * (1 - k)).toString(16).padStart(2, '0')).join(''); };
 
 const costs = {}; // per set of inks: what it costs to put two prints side by side, once for all boards
-const costOf = look => costs['qed'.includes(look) ? look : 'x'] ??= PRINT.map(([a]) => Float64Array.from(PRINT, ([b]) => a === b ? 1e6 : (10 / gap(inks(look)[a], inks(look)[b])) ** 4));
+const costOf = look => costs[('qed'.includes(look) ? look : 'x') + night] ??= PRINT.map(([a]) => Float64Array.from(PRINT, ([b]) => a === b ? 1e6 : (10 / gap(inks(look)[a], inks(look)[b])) ** 4));
 
 /** Number of the patch each square belongs to, 0 to n-1. */
 export const patchesOf = r => { const ids = [...new Set(r)].sort(), at = Object.fromEntries(ids.map((c, i) => [c, i])); return Uint8Array.from(r, c => at[c]); };
@@ -67,7 +77,12 @@ export function choosePrints(n, patch, look) {
 
 /** The colors a square of this ink needs: itself, and the ground and the mark once it is crossed off. */
 export function tints(look, ink) {
-  const c = inks(look)[ink]; if (sewn(look)) return { c, ground: 'rgba(42,21,36,.16)', mark: '#ffffff', home: mix(c, '#ffffff', .4), faint: mix(c, '#ffffff', .3) }; // the fabric shows through a crossed square
+  const c = inks(look)[ink];
+  if (night) { // a Pepper who was found lights up her square, like a window
+    const [ground, mark] = { d: [CLOTH, CREAM], c: [BLACK, c], b: [mix(c, BLACK, .3), mix(c, '#ffffff', .6)], a: [c, shade(c) < .16 ? mix(c, '#ffffff', .4) : mix(c, BLACK, .3)] }[look] || ['rgba(13,11,16,.22)', '#ffffff'];
+    return { c, ground, mark, home: WINDOW, faint: mix(c, BLACK, .3) };
+  }
+  if (sewn(look)) return { c, ground: 'rgba(42,21,36,.16)', mark: '#ffffff', home: mix(c, '#ffffff', .4), faint: mix(c, '#ffffff', .3) }; // the fabric shows through a crossed square
   const [ground, mark] = { d: ['#ffffff', BLACK], c: [BLACK, c], b: [mix(c, '#ffffff', .22), mix(c, BLACK, .72)], a: [c, mix(c, BLACK, .45)] }[look];
   return { c, ground, mark, home: look === 'd' ? mix(c, '#ffffff', .55) : c, faint: mix(c, '#ffffff', .14) };
 }
@@ -89,11 +104,11 @@ function seams(w, h, patch, S, inset, round) {
 
 /** The board as two drawings: the printed patches, and the lines on top. Drawn once when a board starts or its style changes. */
 export function printed(n, patch, look, prints, pattern) {
-  const S = 40, N = n * S, by = Array.from({ length: n }, () => ''), P = inks(look), dark = k => shade(P[k]) < .3; let thick = '', thin = '';
+  const S = 40, N = n * S, by = Array.from({ length: n }, () => ''), P = inks(look), dark = k => shade(P[k]) < (night ? .16 : .3); let thick = '', thin = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n;) { const p = patch[y * n + x]; let w = 1; while (x + w < n && patch[y * n + x + w] === p) w++; by[p] += `M${x * S} ${y * S}h${w * S}v${S}h-${w * S}z`; x += w; } // runs, so there is less to draw
   for (let i = 0; i < n * n; i++) { const x = i % n, y = i / n | 0;
     if (x < n - 1) { const s = `M${(x + 1) * S} ${y * S}v${S}`; patch[i + 1] !== patch[i] ? thick += s : thin += s; } if (y < n - 1) { const s = `M${x * S} ${(y + 1) * S}h${S}`; patch[i + n] !== patch[i] ? thick += s : thin += s; } }
-  const soft = sewn(look), defs = pattern ? prints.map(([k, t], p) => { if (t === 'none') return ''; const f = soft ? PLUM : dark(k) ? '#fff' : BLACK; return `<pattern id="t${p}" width="20" height="20" patternUnits="userSpaceOnUse"><g fill="${t === 'ring' ? 'none' : f}" stroke="${f}" stroke-width="0">${TEX[t]}</g></pattern>`; }).join('') : '';
+  const soft = sewn(look), defs = pattern ? prints.map(([k, t], p) => { if (t === 'none') return ''; const f = soft && !(night && dark(k)) ? PLUM : dark(k) ? '#fff' : BLACK; return `<pattern id="t${p}" width="20" height="20" patternUnits="userSpaceOnUse"><g fill="${t === 'ring' ? 'none' : f}" stroke="${f}" stroke-width="0">${TEX[t]}</g></pattern>`; }).join('') : '';
   const art = `<defs>${defs}</defs>` + by.map((d, p) => `<path d="${d}" fill="${P[prints[p][0]]}" stroke="${P[prints[p][0]]}" stroke-width=".6"/>`).join('')
     + (pattern ? by.map((d, p) => prints[p][1] === 'none' ? '' : `<path d="${d}" fill="url(#t${p})" opacity="${soft ? .24 : dark(prints[p][0]) ? .675 : .5}"/>`).join('') : '');
   if (soft) return { box: `0 0 ${N} ${N}`, art, lines: `<path d="${thin}" stroke="${PLUM}" stroke-opacity=".34" stroke-width="${n > 9 ? 1.1 : .8}"/><path d="M0 0h${N}v${N}h-${N}z${seams(n, n, patch, S, n > 8 ? 2.3 : 1.9, 6.5)}" fill="${PLUM}" fill-rule="evenodd"/>` }; // one shape: everything that isn't fabric
@@ -112,6 +127,6 @@ export function sample(look, pattern, face) {
     if (v === 'x') o += soft ? `<path d="M${x + 12} ${y + 12}l16 16m0-16l-16 16" stroke="${PLUM}" stroke-width="10" stroke-linecap="round"/><path d="M${x + 12} ${y + 12}l16 16m0-16l-16 16" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>` : look === 'c' ? `<rect x="${x + 14}" y="${y + 14}" width="12" height="12" fill="${k.mark}"/>` : `<path d="M${x + 11} ${y + 11}l18 18m0-18l-18 18" stroke="${k.mark}" stroke-width="${look === 'd' ? 6.5 : 4}"/>`; if (v === 'p') o += `<image href="${face}" x="${x + 1}" y="${y + 1}" width="38" height="38"/>`;
     if (i % 4 < 3 && R[i] !== R[i + 1]) l += `M${x + 40} ${y}v40`; if (i < 8 && R[i] !== R[i + 4]) l += `M${x} ${y + 40}h40`;
   }
-  if (pattern) for (const r of 'abcd') { const [n, x] = PRINT.find(q => q[0] === C[r]), f = soft ? PLUM : shade(P[n]) < .3 ? '#fff' : BLACK; t += `<pattern id="${id}${r}" width="20" height="20" patternUnits="userSpaceOnUse"><g fill="${f}" stroke="${f}" stroke-width="0">${TEX[x]}</g></pattern>`; }
+  if (pattern) for (const r of 'abcd') { const [n, x] = PRINT.find(q => q[0] === C[r]), light = shade(P[n]) >= (night ? .16 : .3), f = soft && !(night && !light) ? PLUM : !light ? '#fff' : BLACK; t += `<pattern id="${id}${r}" width="20" height="20" patternUnits="userSpaceOnUse"><g fill="${f}" stroke="${f}" stroke-width="0">${TEX[x]}</g></pattern>`; }
   return `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${t}</defs><rect width="160" height="120" fill="${BLACK}"/>${o}${soft ? `<path d="M0 0h160v120H0z${seams(4, 3, [...R].map(c => 'abcd'.indexOf(c)), 40, 2.2, 7)}" fill="${PLUM}" fill-rule="evenodd"/>` : `<path d="${l}M0 0h160v120H0z" fill="none" stroke="${look === 'c' ? '#8f898b' : BLACK}" stroke-width="${look === 'd' ? 6 : 4}"/>`}</svg>`;
 }

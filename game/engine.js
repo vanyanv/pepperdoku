@@ -10,7 +10,7 @@ import { isBig, isHard } from './hard.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.21.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.22.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -32,7 +32,7 @@ const KEY = 'pepperdoku1', LOOKS = 'qedcab', SIZES = [6, 7, 8, 9, 10, 11, 12]; /
 const fresh = () => ({
   seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, met: { day: '', rush: 0, endless: 0, duel: 0, hard: 0 }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
-  set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, only: false, calm: false, put: false, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
+  set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, night: 'phone', nap: false, napAt: 19, only: false, calm: false, put: false, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
   duel: { n: 8, tier: 3 }, hard: { run: {}, sent: {}, week: {}, ever: {}, best: 0, wait: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // met: how often Pepper has brought up each mode, 9 for one the player has opened, see modes.js. blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
   acct: { on: false, email: '', rev: 0, dirty: false, points: 0, perfect: 0, over: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [], suits: false, plain: false, mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 } }, // mine: what was picked here and when, see choices.js
 });

@@ -2,6 +2,14 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.22.0 (2026-12-28)
+- Night mode, on every screen. A phone or computer set to dark shows it by itself, from the first moment. Settings has "Off", "On" and "Like my phone", and Pause has a switch. In Settings, night mode, board styles, bigger text and less motion have a tab of their own, "Look". Each device keeps its own choice.
+- The colors of every page go dark, and Pepper sits in front of a round moon in that color, so a black cat still shows at night.
+- All six board styles have night colors. For color-blind eyes, patches side by side are at least as far apart as by day (levels 1 to 200). On the quilt, the square of a found Pepper lights up like a window.
+- Pictures you share stay in day colors.
+- A lost heart stays in its row. Until now its outline jumped to the corner of the screen, black on black.
+- New test, `node tests/night.cjs`: both switches, and whether every word on every screen can be read. New screens need their colors in `game/night.css`; the rule is at its top.
+
 ## 2.21.0 (2026-12-28)
 - Pages instead of long scrolling, on every screen that had it. Tabs on top say what a screen is about, what is under them fits the screen, and a longer list has pages: big arrows at the bottom, or a swipe. How many fit depends on the screen, and nothing gets smaller than a finger or than 15 px. The tab and page you were on stay until you go home.
 - My cards: Mine and Missing as before. Newest and Rarest show one page, and Packs is a shelf with every pack, how many you have and how many you still have to find. A pack opens in pages. After an opening, "My cards" shows the new ones first.
