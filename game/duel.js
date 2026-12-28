@@ -22,7 +22,7 @@ const online = () => people.on() && !people.young() && !!E.S.me.name, wearOf = t
 /* ---------- who is up ---------- */
 let list = null, called = 0, held = 0, heard = 0, lastTouch = now(), asking = '', shown = ''; // list: the last answer. asking: the ask that is on the screen
 addEventListener('pointerdown', () => { lastTouch = now(); }, { capture: true, passive: true });
-const LOOK = { rivals: 4000, versus: 4000, end: 4000, open: 0, haul: 0 }, SLOW = 20000; // everywhere else SLOW: whoever looks at their cards is awake too. Never while a pack is opened
+const LOOK = { rivals: 4000, versus: 4000, end: 4000, open: 0, haul: 0 }, SLOW = 10000; // everywhere else SLOW, so an invite is there within ten seconds: whoever looks at their cards is awake too. Never while a pack is opened
 /** How long until the next look on this screen, or 0 for never. A level or an endless board can wait for a race, because it stops and is kept. A daily and a rush can't. */
 const every = () => here('play') ? E.G && !E.R && /^[je]$/.test(E.G.mode) && !E.G.won && !E.G.lost && E.S.lvl > 2 ? SLOW : 0 : LOOK[ui.cur.id] ?? SLOW;
 /** Somebody this player has asked may say yes at any moment, so then it looks as well. */
