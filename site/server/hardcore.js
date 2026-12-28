@@ -18,10 +18,10 @@ export function hardcore({ sql, now, limit, monday, oddity }) {
     const [r] = await sql`select id, pid, monday::text as monday, boards, ms, board, extract(epoch from start)::float8 * 1000 as start, trail, odd from hardcore where pid = ${pid} and state = 'on'`; if (!r) return null;
     if (r.monday !== monday()) { await finish(r); return null; } return r;
   }
-  /** A run is over. Of each week only the best one of a player is kept. */
+  /** A run is over. Of each week only the best one of a player is kept, and beside it the best one that waits for a look, so that one never costs a player the other. */
   async function finish(r) {
     await sql`update hardcore set state = 'done', board = null, trail = '[]', start = null where id = ${r.id}`;
-    await sql`delete from hardcore where pid = ${r.pid} and monday = ${r.monday}::date and state = 'done' and id <> coalesce((select id from hardcore where pid = ${r.pid} and monday = ${r.monday}::date and state = 'done' and boards > 0 order by boards desc, ms, at limit 1), '')`;
+    await sql`delete from hardcore where pid = ${r.pid} and monday = ${r.monday}::date and state = 'done' and (odd is null) = ${r.odd == null}::boolean and id <> coalesce((select id from hardcore where pid = ${r.pid} and monday = ${r.monday}::date and state = 'done' and boards > 0 and (odd is null) = ${r.odd == null}::boolean order by boards desc, ms, at limit 1), '')`;
   }
   /** What the player may see. The next board stays a secret until its clock runs: only its size is told. */
   async function view(pid, r, more) {
@@ -46,12 +46,13 @@ export function hardcore({ sql, now, limit, monday, oddity }) {
       const pid = need(account); await limit(null, 'hardask:' + pid, DAY, HARD.asks); const r = await open(pid); if (!r || r.id !== run || r.boards !== at || r.start == null) return view(pid, r); // that board is done, or the week is
       const { n, s } = r.board, had = r.trail, t = now(); if (!Number.isInteger(from) || from < 0 || from > had.length || !Array.isArray(moves) || moves.length > 2 * n) throw new Refuse('bad run');
       const add = []; let last = had.at(-1), slip = false;
-      for (const m of moves.slice(had.length - from)) {
-        if (!Array.isArray(m) || !Number.isInteger(m[0]) || !Number.isInteger(m[1]) || m[1] < 0 || m[1] >= n * n || slip) throw new Refuse('bad run'); const [ms, i] = m, hit = colOf(s, i / n | 0) === i % n;
+      for (const [k, m] of moves.entries()) {
+        const late = k < had.length - from; if (late && had.some(h => h[1] === m?.[1])) continue; // known already. Anything else among those comes from a second device, and counts like any guess
+        if (!Array.isArray(m) || !Number.isInteger(m[0]) || !Number.isInteger(m[1]) || m[1] < 0 || m[1] >= n * n || slip) throw new Refuse('bad run'); const ms = late && last ? Math.max(m[0], last[0]) : m[0], i = m[1], hit = colOf(s, i / n | 0) === i % n;
         if (ms < (last ? last[0] : 0) || ms > t - r.start + 500 || hit && [...had, ...add].some(h => h[1] === i)) throw new Refuse('bad run'); add.push(last = [ms, i, hit, Math.max(ms, t - r.start - HARD.late)]); slip = !hit;
       }
       if (!add.length) return view(pid, r); const trail = [...had, ...add], j = JSON.stringify(trail), len = had.length;
-      if (slip) { if ((await sql`update hardcore set trail = ${j}::jsonb where id = ${r.id} and boards = ${at} and state = 'on' and jsonb_array_length(trail) = ${len} returning 1 as ok`).length) await finish(r); return view(pid, await open(pid), { over: { id: r.id, boards: r.boards, ms: r.ms } }); }
+      if (slip) { if ((await sql`update hardcore set trail = ${j}::jsonb where id = ${r.id} and boards = ${at} and state = 'on' returning 1 as ok`).length) await finish(r); return view(pid, await open(pid), { over: { id: r.id, boards: r.boards, ms: r.ms } }); }
       if (trail.length < n) { await sql`update hardcore set trail = ${j}::jsonb where id = ${r.id} and boards = ${at} and state = 'on' and jsonb_array_length(trail) = ${len}`; return view(pid, await open(pid)); }
       const ms = Math.round(Math.max(last[3], n * HARD.pepper)), odd = r.odd || oddity({ sol: s, ms, log: trail.map(m => [m[0], 'p', m[1]]), total: ms, seen: trail.length }), next = JSON.stringify(deal(at + 1)); // dealt now, so nobody waits for it later
       await sql`update hardcore set boards = boards + 1, ms = ms + ${ms}::int, odd = ${odd}, board = ${next}::jsonb, start = null, trail = '[]' where id = ${r.id} and boards = ${at} and state = 'on' and jsonb_array_length(trail) = ${len}`; return view(pid, await open(pid));

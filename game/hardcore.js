@@ -12,7 +12,7 @@ import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
 import * as ui from './ui.js';
 const { VIEW, HIGH, INK, cat, cheer, closeSheet, end, esc, go, headOf, home, row, sheet, some, toast } = ui;
 
-const now = () => performance.now(), here = id => ui.cur.id === id, H = () => E.S.hard, RUSH = 2; // RUSH: the poster it lives on
+const now = () => performance.now(), here = id => ui.cur.id === id, H = () => E.S.hard, MODES = 2; // MODES: the poster it lives on
 export const span = ms => { const s = Math.round(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
 const listed = () => people.on() && !people.young() && !!E.S.me.name;
 const until = ends => { const d = new Date(ends - 1); return `${d.toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date(ends).getHours() || new Date(ends).getMinutes() ? new Date(ends).toLocaleTimeString('en-US', { hour: 'numeric' }) : 'midnight'}`; };
@@ -43,27 +43,30 @@ const dealer = () => listed() ? net : alone;
 
 /* ---------- what is known, and the guesses on their way ---------- */
 let V = null, X = null, whose = ''; // V: the last answer. X: the board that is being played, { id, k, sum }
-const take = v => { V = v; whose = E.S.acct.email; return v; }, known = () => V && whose === E.S.acct.email ? V : null;
+const take = v => { V = v; whose = E.S.acct.email; const h = H(), best = v.ever?.boards || 0, wait = !!v.run; if (h.best !== best || h.wait !== wait) { h.best = best; h.wait = wait; E.save(); } return v; }, known = () => V && whose === E.S.acct.email ? V : null;
 let sending = null, again = 0, tries = 0;
+/** The board on this screen isn't the one that counts any more, for example after playing on another device: back to the page before a run, which shows how it stands. */
+const astray = text => { H().sent = {}; E.save(); if (!X || !here('play') || E.G?.mode !== 'h' || E.over) return; X = null; E.quit(); toast(text, 5000); go('hardcore'); };
 /** Brings the guesses to whoever deals. They wait in the save until they have arrived, also when the page is closed meanwhile. */
 const flush = () => sending ??= (async () => {
   clearTimeout(again);
   for (let s; (s = H().sent).id && s.moves.length > s.have;) {
-    const v = await (s.own ? alone : net).guess({ run: s.id, at: s.k, from: s.have, moves: s.moves.slice(s.have) }); if (H().sent !== s) return; take(v); tries = 0;
-    if (v.run?.id === s.id && v.run.boards === s.k && v.run.have > s.have) s.have = v.run.have; else H().sent = {}; E.save();
+    const all = s.moves.length, v = await (s.own ? alone : net).guess({ run: s.id, at: s.k, from: s.have, moves: s.moves.slice(s.have) }); if (H().sent !== s) return; take(v); tries = 0; const r = v.run;
+    if (r?.id === s.id && r.boards === s.k && r.trail?.length === all && r.trail.every((m, i) => m[1] === s.moves[i][1])) { s.have = all; E.save(); } // word for word what was found here
+    else return astray('You played on somewhere else. This is how it stands.'); // or this board is done, and then the screen knows it too
   }
 })().catch(e => {
-  if (e.status === 400 || e.status === 404) { H().sent = {}; E.save(); if (X && here('play') && E.G?.mode === 'h' && !E.G.lost) { X = null; E.quit(); toast('Pepper lost count. The board is as she knows it.', 5000); go('hardcore'); } return; }
+  if (e.status === 400 || e.status === 404) return astray('Pepper lost count. The board is as she knows it.');
   if (e.status === 401) { H().sent = {}; E.save(); } else again = setTimeout(() => { flush().catch(() => { }); }, Math.min(20000, 1500 * 2 ** tries++)); throw e;
 }).finally(() => { sending = null; });
 addEventListener('online', () => { if (H().sent.id) flush().catch(() => { }); });
 E.on('risk', ([ms, i]) => { const s = H().sent; if (!X || s.id !== X.id || s.k !== X.k) return; s.moves.push([Math.max(ms, s.moves.at(-1)?.[0] || 0), i]); E.save(); flush().catch(() => { }); });
-/** The run goes on, or a new one begins. */
+/** The run goes on, or a new one begins. on: only on with the one that was waiting. */
 let busy = false;
-async function begin(anew) {
+async function begin(anew, on) {
   if (busy) return; busy = true; audio.unlock?.(); const slow = setTimeout(() => toast('One moment…', 0), 400);
   try {
-    await flush(); const t = dealer(), v = take(await t.go(!!anew)), r = v.run; if (!r?.r) return void go('hardcore');
+    await flush(); const t = dealer(); if (on && !take(await t.look()).run) { toast('That run has ended.', 4000); return void go('hardcore'); } const v = take(await t.go(!!anew)), r = v.run; if (!r?.r) return void go('hardcore');
     X = { id: r.id, k: r.boards, sum: r.ms }; H().sent = { id: r.id, k: r.boards, have: r.have, moves: r.trail.map(m => [m[0], m[1]]), ...(t === alone && { own: true }) }; risk.sum = r.ms;
     if (!E.brave({ id: `${r.id}.${r.boards}`, n: r.n, r: r.r, zero: now() + r.left, trail: r.trail })) { X = null; return void go('hardcore'); } audio.play('star', { step: 1 }); ui.feel('success');
   } catch (e) { clearTimeout(slow); toast(people.why(e), 4500); } finally { clearTimeout(slow); if (ui.$('#toast').textContent === 'One moment…') toast(''); busy = false; }
@@ -85,8 +88,8 @@ function words() {
   return r.r ? [`Board ${r.boards + 1} is open`, `Its clock is running. ${r.have ? `${r.have} of ${r.n} found.` : ''}`] : ['Your run waits', `${some(r.boards, 'board')} in ${span(r.ms)}. Board ${r.boards + 1} is ${r.n} by ${r.n}.\nThe clock stands still, until ${until(v.ends)}.`];
 }
 const anew = () => { const r = known()?.run; if (!r?.boards) return begin(true); sheet(`<h2 class="ask2">Start over?</h2><p>This run ends with ${some(r.boards, 'board')}. ${listed() ? 'It stays on the list.' : 'Your best stays.'}</p>${row('y', 'Start a new run')}${row('n', 'Keep this one', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); begin(true); } }); };
-const acts = () => { const r = known()?.run, b = people.api && !people.young() ? [['The list', list]] : []; return lost ? [['Try again', () => load(), 'go'], ...b] : r ? [['Carry on', () => begin(), 'go'], ['New run', anew], ...b] : [['Start', () => begin(), 'go'], ...b]; };
-VIEW.hardcore = () => { out(); lost = ''; const [title, note] = words(); return { ink: 'lime', cls: 'sign hcp', title, note: esc(note), back: () => home(RUSH), acts: (shown = acts().map(b => b[0]).join(), acts()),
+const acts = () => { const r = known()?.run, b = people.api && !people.young() ? [['The list', list]] : []; return lost ? [['Try again', () => load(), 'go'], ...b] : r ? [['Carry on', () => begin(false, true), 'go'], ['New run', anew], ...b] : [['Start', () => begin(), 'go'], ...b]; };
+VIEW.hardcore = () => { out(); lost = ''; const [title, note] = words(); return { ink: 'lime', cls: 'sign hcp', title, note: esc(note), back: () => home(MODES), acts: (shown = acts().map(b => b[0]).join(), acts()),
   body: `<div class="list"><div class="acchead" style="--c:var(--k)"><span class="fit"><span>One life</span></span>${cat('sit', 104, -20)}</div>${RULES.map(([i, a, b]) => `<div class="rule">${i}<span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div>`, wire: () => load() }; };
 let shown = ''; // the buttons that are on the page
 function dressed() { const s = ui.$('#hardcore'), [t, n] = words(); if (!here('hardcore')) return; s.querySelector('.slab b').textContent = t; s.querySelector('.slab i').textContent = n; ui.head(s.querySelector('.slab b')); const l = acts(), is = l.map(b => b[0]).join(); if (is !== shown) { shown = is; ui.swap(s, l); } ui.roomy(s); }
@@ -97,7 +100,7 @@ E.on('people', () => { if (here('hardcore') && whose !== E.S.acct.email) load();
 const DOWN = ['', 'One down', 'Two down', 'Three down', 'Four down', 'Five down', 'Six down', 'Seven down', 'Eight down', 'Nine down', 'Ten down'];
 risk.safe = () => {
   if (!X) return out(); const k = X.k + 1, sum = X.sum + E.elapsed(), was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore');
-  end({ ink: 'lime', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(), back: () => go('hardcore'), tabs: [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span>${span(sum)} so far</span></div>` });
+  end({ ink: 'lime', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span>${span(sum)} so far</span></div>` });
 };
 
 /* ---------- the end of a run ---------- */
@@ -113,10 +116,10 @@ risk.fallen = () => {
 const result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next one starts just as small.' : !w || byRun(d, { ...w }) <= 0 ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
 VIEW.fallen = d => {
   if (!d) { setTimeout(() => go('hardcore')); return null; } d.boards = d.k; audio.play('lose'); const ask = people.api && !people.on() && !people.young();
-  return { ink: 'k', cls: 'fell', title: 'The run is over', note: esc(d.why), back: () => home(RUSH), acts: [['Start again', () => begin(true), 'go'], ...(ask ? [['Sign up', () => ui.need('signin').then(m => m?.join(() => go('hardcore'), () => go('hardcore')))]] : people.api && !people.young() ? [['The list', list]] : []), ['Home', () => home(RUSH)]],
+  return { ink: 'k', cls: 'fell', title: 'The run is over', note: esc(d.why), back: () => home(MODES), acts: [['Start again', () => begin(true), 'go'], ...(ask ? [['Sign up', () => ui.need('signin').then(m => m?.join(() => go('hardcore'), () => go('hardcore')))]] : people.api && !people.young() ? [['The list', list]] : []), ['Home', () => home(MODES)]],
     body: `<div class="sum"><b class="k">${d.k}</b><div><b>${d.k === 1 ? 'board' : 'boards'}${d.k ? ` in ${span(d.ms)}` : ' cleared'}</b><p role="status">${result(d)}${ask && d.k ? ' Sign up to be on the list.' : ''}</p></div></div><p class="keys"><span><i class="guess"></i>Your guess</span><span><i class="home"></i>She was here</span></p><div class="seat">${picture(d)}</div>`,
     wire: async s => { if (!d.k || !listed() || !(people.me().pals > 0)) return; try { await flush(); const { rows } = await people.standings('hard', true), l = rows.filter(r => r.rank), me = l.find(r => r.me); if (here('fallen') && me && l.length > 1) s.querySelector('[role=status]').textContent = `${result(d)} ${me.rank === 1 ? 'You lead your friends.' : `${nth(me.rank)} among your friends.`}`; } catch { } } };
 };
-risk.leave = () => { out(); home(RUSH); };
+risk.leave = () => { out(); home(MODES); };
 E.on('adopt', () => { X = null; V = null; });
 E.on('quit', () => { if (!busy) X = null; });

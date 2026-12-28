@@ -13,6 +13,7 @@ import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
 import { PLAIN, item } from './data.js';
 import { apart, chase, nth } from './ranks.js';
+import { heard, meet } from './modes.js';
 import * as ui from './ui.js';
 import { LOOKS, choosePrints, patchesOf, printed, sample, sewn, tints } from './sight.js';
 
@@ -325,7 +326,7 @@ export function pause() {
 }
 function menu() {
   sheet(`<h2>${brave() ? 'The clock keeps running' : `${rushing() ? 'Rush' : title()} is paused`}</h2>${brave() ? '<p>It only stands still between two boards.</p>' : ''}` + line('look', 'Board style', styleName()) + line('how', 'How to play') + (rushing() || brave() ? '' : line('restart', 'Restart')) + line('home', 'Home', rushing() ? 'Ends this rush' : brave() ? 'The clock runs on' : 'Your board waits') + line('go', 'Keep going', '', 'go'), {
-    look: () => styles(menu), how: () => how(menu), go: closeSheet, home: () => { if (brave()) { closeSheet(); stopEnd(); return risk.leave(); } const i = { d: 1, l: 1, x: 2 }[G.mode] || 0; closeSheet(); leave(i); },
+    look: () => styles(menu), how: () => how(menu), go: closeSheet, home: () => { if (brave()) { closeSheet(); stopEnd(); return risk.leave(); } const i = { d: 1, l: 1, x: 2, e: 2 }[G.mode] || 0; closeSheet(); leave(i); },
     restart: b => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.firstElementChild.textContent = 'Yes, clear the board'; return; } closeSheet(); E.restart(); },
   });
   $('#sheet .out').innerHTML = `<img src="${ui.poseOf('curl')}" alt="">`;
@@ -416,13 +417,15 @@ function won(d) {
   const ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold', hit = mine && lvl % 50 === 0 && d.id === lvl - 1;
   wide(false); if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
-  const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
+  const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
   const bits = tight ? [day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : ''].filter(Boolean) : [d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
   const music = mine && lvl > 2 && lvl < 7 && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
   const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([, v]) => v.ms).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0;
   const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
+  const way = mine && !ask && !music && d.pic == null && !(canJoin() && lvl % 10 === 0) && meet(); // one more way to play, on a day with room for it
   const wk = weekly(d), list = few([
+    way && [way.hey, () => { E.quit(); G = null; way.go(); }],
     d.pic != null && [`New picture: ${E.PICS[d.pic][1]}`, () => { E.quit(); go('pictures', d.pic); }],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],
     !wk && d.points ? [d.points < d.worth ? `+${d.points} of ${d.worth} points` : `+${some(d.points, 'point')}`] : d.away && ['No points while offline'],
@@ -436,6 +439,7 @@ function won(d) {
   ], wk?.lift);
   const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', card = postcard({ ink, big: clock(d.ms), title: hit ? cheers : `${cheers} in ${clock(d.ms)}`, by: signed(sort(d)) }), text = result(d);
   const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: cheers, note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => card.send(text)], ['Home', away]] }); card.ahead(shareOf(s));
+  if (way) heard(way);
   if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
@@ -452,7 +456,7 @@ function result(d) {
   return `PepperDoku ${sort(d)}: ${clock(r ? r.ms : d.ms)}${d.perfect ? ', perfect paws' : `, ${h ? some(h, 'hint') : 'no hints'}${f ? `, ${some(f, 'find')}` : ''}`}`;
 }
 function lost() {
-  const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1 }[G.mode] || 0; audio.play('lose'); wide(false);
+  const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0; audio.play('lose'); wide(false);
   end({ ink: 'paper', big: k, art: still(ui.poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))', word: 'So close', note: `Out of lives with ${some(k, 'Pepper')} to find. ${e ? 'She moved to a new board.' : 'Try again and the board is turned around.'}`, main: e ? 'New board' : 'Try again', go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] });
 }
 function rushed(d) {

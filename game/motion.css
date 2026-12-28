@@ -34,8 +34,7 @@
 @media (max-height:540px) and (min-aspect-ratio:1/1){.mx :is(#more,#letterTab)::before{display:none}} /* on its side they stand above the words */
 /* what stood still, or moved in jumps, breathes */
 .mx .on.p-daily .cat{animation:mxbreathe 3.4s ease-in-out infinite}@keyframes mxbreathe{50%{transform:scale(1.022,1.035)}}
-.mx .on.p-rush .cat{animation:mxrun .26s ease-in-out infinite alternate}@keyframes mxrun{0%{transform:translateY(1.5%) rotate(1deg)}100%{transform:translateY(-5%) rotate(-1.6deg)}}
-.mx .on.p-rush .in::before,.mx .on.p-rush .in::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--slab) + 7cqw);height:6px;background:repeating-linear-gradient(90deg,#0f0d0e 0 60px,transparent 60px 190px);animation:mxdash .42s linear infinite}.mx .on.p-rush .in::after{bottom:calc(var(--slab) + 17cqw);animation-duration:.62s;opacity:.55}.mx .on.p-rush .in::before,.mx .on.p-rush .in::after{width:calc(100% + 190px)}@keyframes mxdash{to{transform:translateX(-190px)}}
+.mx .on .bd.duel .them{animation:mxcrowd 1.5s ease-in-out infinite alternate}
 .mx .on.p-cards .k1{animation:mxk1 4.2s ease-in-out infinite}@keyframes mxk1{50%{transform:rotate(-9deg) translate(-2%,-5%)}}
 .mx .on.p-cards .k2{animation:mxk2 3.4s ease-in-out infinite}@keyframes mxk2{50%{transform:rotate(8deg) translate(2%,-6%)}}
 .mx .on.p-cards .w{animation:mxw 5s ease-in-out infinite}@keyframes mxw{50%{transform:rotate(4deg) translateY(-2%)}}

@@ -54,7 +54,7 @@ VIEW.duel = () => { const me = worn(), done = fn => () => { read(); fn(); }; ret
 const STOPS = {
   level: ['Swipe', () => 'Every part of the game is a poster now. Swipe sideways, or tap a button at the bottom.'],
   daily: ['Streak', () => `${E.streak() > 1 ? `${E.streak()} days in a row, and not one got lost. ` : ''}The daily pays 15 treats now, a whole pack.`],
-  rush: ['Rush', () => `Still three minutes.${E.S.rush.best ? ' Your best came along too.' : ''}`],
+  modes: ['Modes', () => `Rush${people.duels && !people.young() ? ', Endless, 1v1 and Hardcore' : ', Endless and Hardcore'} live here.${E.S.rush.best ? ' Your best Rush came along too.' : ''}`],
   cards: ['Cards', () => 'All of yours are here, repainted. Packs hold five now, and each kind opens in its own way.'],
   outfits: ['Outfits', () => 'I dress up now. Outfits are rare, and each one changes the whole game’s color.'],
   friends: ['Friends', () => people.young() || !people.api ? 'See who found me fastest.' : 'Race your friends every week. Nobody gets on your list until you say yes.'],
