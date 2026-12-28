@@ -8,6 +8,9 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
 - The Friends poster leads straight there while a friend is awake.
 
+## 2.10.1 (2026-12-28)
+- An account that looks after the leaderboard can try on every outfit, also the ones that can't be won yet. The switch is on the account page. What it has found, its treats and its stars stay as they are.
+
 ## 2.10.0 (2026-12-28)
 - A missed day can join the streak again: find it in the calendar, once in seven days. It brings no treats and no place on a list. The calendar marks the day.
 - After the daily: days in a row, how the time compares with your usual one, and your place among your friends today.
