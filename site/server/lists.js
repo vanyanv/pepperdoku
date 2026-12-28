@@ -1,6 +1,7 @@
 // The leaderboards. What is the same for everybody, the first names and how the points are spread, is asked for once and kept for a
 // few seconds. What is about the player who looks is always read fresh, so a level that was just finished counts at once.
 import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
+import { byRun } from '../../game/ladder.js';
 
 /** In the table weeks, the row of this day holds everything a player ever did. */
 export const EVER = '1970-01-01';
@@ -50,6 +51,7 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
       select w.pid, p.name, w.perfect, w.score as points, w.levels from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and w.score > 0 and w.score <= ${me.points}::int and (w.score <> ${me.points}::int or p.at >= (select at from players where pid = ${me.pid})) and w.pid <> ${me.pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid) order by w.score desc, p.at limit 1`]);
     return Promise.all([up, down].filter(Boolean).map(async r => ({ ...r, me: false, held: false, rank: r.points === me.points ? me.rank : await ahead(monday, r) + 1 + (r === down && !seen(me) ? 1 : 0) })));
   }
+  const ordered = rows => { rows.sort((a, b) => byRun(a, b) || a.at - b.at); rows.forEach((r, i) => { const o = rows[i - 1]; r.rank = o && !byRun(o, r) ? o.rank : i + 1; }); return rows; };
   const slipsOf = (day, r) => day >= DEAR ? HINT * (r.misses + r.hints) + FIND * r.finds : SLIP * (r.misses + r.hints + r.finds);
   return {
     /** The Monday of a day's week. n: the day as a number. */
@@ -73,6 +75,29 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
       const [c, [mine]] = await Promise.all([leaders(monday), pid ? tally([pid], monday) : []]), me = mine?.points > 0 ? { ...mine, me: true } : null;
       const rows = placed([...c.top.filter(r => r.pid !== pid).map(r => ({ ...r, me: false, held: false })), ...(me ? [me] : [])]), at = rows.indexOf(me); let near = [];
       if (me && at >= top) { me.rank = await ahead(monday, me) + 1; near = await around(monday, me); }
+      return { of: c.of + (me && !seen(me) ? 1 : 0), near, rows: rows.filter((r, i) => i < top || r === me) };
+    },
+    /**
+     * Hardcore: everybody's best run of a week, most boards first and of as many the shorter time. Whoever is even in both shares the place. ever: the most boards in one run, in any week.
+     * Rows: { rank, pid, name, boards, ms, ever, me, held }. near and ring: as above.
+     */
+    async hard({ pid, monday, ring }) {
+      if (ring) {
+        const rows = (await sql`select p.pid, p.name, coalesce(h.boards, 0) as boards, coalesce(h.ms, 0) as ms, h.odd is not null or p.odd is not null as held, extract(epoch from coalesce(h.at, p.at))::float8 as at, coalesce((select max(boards) from hardcore e where e.pid = p.pid and e.odd is null), 0) as ever
+          from jsonb_array_elements_text(${JSON.stringify([...new Set([...JSON.parse(ring), pid])])}::jsonb) x join players p on p.pid = x.value join accounts a on a.pid = p.pid left join lateral (select * from hardcore where pid = p.pid and monday = ${monday}::date and boards > 0 and (odd is null or pid = ${pid}) order by boards desc, ms limit 1) h on true`).filter(r => seen(r) || r.pid === pid).map(r => ({ ...r, me: r.pid === pid }));
+        const some = ordered(rows.filter(r => r.boards)); return { of: some.length, near: [], rows: [...some, ...rows.filter(r => !r.boards).sort((a, b) => b.ever - a.ever || a.at - b.at).map(r => ({ ...r, rank: null }))].filter((r, i) => i < all || r.me) };
+      }
+      const c = await shared('hard ' + monday, async () => (await sql`
+        with v as materialized (select distinct on (h.pid) h.pid, p.name, h.boards, h.ms, extract(epoch from h.at)::float8 as at from hardcore h join players p on p.pid = h.pid where h.monday = ${monday}::date and h.boards > 0 and h.odd is null and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = h.pid) order by h.pid, h.boards desc, h.ms)
+        select (select coalesce(jsonb_agg(x), '[]') from (select v.*, (select max(boards) from hardcore e where e.pid = v.pid and e.odd is null) as ever from v order by boards desc, ms, at limit ${top + 1}::int) x) as top, (select count(*)::int from v) as of`)[0]);
+      const [mine] = pid ? await sql`select h.pid, p.name, h.boards, h.ms, extract(epoch from h.at)::float8 as at, h.odd is not null or p.odd is not null as held, (select max(boards) from hardcore e where e.pid = h.pid) as ever from hardcore h join players p on p.pid = h.pid where h.pid = ${pid} and h.monday = ${monday}::date and h.boards > 0 order by h.boards desc, h.ms limit 1` : [], me = mine && { ...mine, me: true };
+      const rows = ordered([...c.top.filter(r => r.pid !== pid).map(r => ({ ...r, me: false, held: false })), ...(me ? [me] : [])]), at = rows.indexOf(me); let near = [];
+      if (me && at >= top) { // the list ends before this place, so it is counted, together with the ones right above and below
+        const l = await sql`with v as (select distinct on (h.pid) h.pid, p.name, h.boards, h.ms, extract(epoch from h.at)::float8 as at from hardcore h join players p on p.pid = h.pid where h.monday = ${monday}::date and h.boards > 0 and h.pid <> ${pid} and h.odd is null and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = h.pid) order by h.pid, h.boards desc, h.ms),
+          o as (select *, (boards > ${me.boards}::int or boards = ${me.boards}::int and ms < ${me.ms}::int) as up, rank() over (order by boards desc, ms)::int as rank from v)
+          select 'up' as side, x.*, (select count(*)::int from o where up) as ahead from (select * from o where up order by boards, ms desc, at desc limit 1) x union all select 'down', x.*, (select count(*)::int from o where up) from (select * from o where not up order by boards desc, ms, at limit 1) x`;
+        me.rank = (l[0]?.ahead ?? 0) + 1; near = await Promise.all(l.map(async ({ side, ahead, up, ...r }) => ({ ...r, me: false, held: false, rank: side === 'down' && !(r.boards === me.boards && r.ms === me.ms) ? r.rank + 1 : r.rank, ever: (await sql`select max(boards) as m from hardcore where pid = ${r.pid} and odd is null`)[0].m })));
+      }
       return { of: c.of + (me && !seen(me) ? 1 : 0), near, rows: rows.filter((r, i) => i < top || r === me) };
     },
     /** What somebody has done in all, and the place that gives. */

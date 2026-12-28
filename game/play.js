@@ -13,6 +13,7 @@ import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
 import { PLAIN, item } from './data.js';
 import { apart, chase, nth } from './ranks.js';
+import { heard, meet } from './modes.js';
 import * as ui from './ui.js';
 import { LOOKS, choosePrints, patchesOf, printed, sample, sewn, tints } from './sight.js';
 
@@ -28,6 +29,7 @@ play.innerHTML = `<div class="desk">
   <div class="bar"><button id="pause" aria-label="Pause"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M8 2v22M18 2v22" stroke="currentColor" stroke-width="7"/></svg></button><p id="name"></p><time id="time" role="timer" aria-label="Time"></time><div id="lives" role="img"></div><span id="score" role="img"></span></div>
   <div class="count"><div class="nook"><div id="watch" aria-hidden="true"></div><div class="talk"><b id="found"></b><p id="msg" role="status"></p></div></div><div id="track"><div class="lanes" role="img"></div><p id="word" role="status"></p></div></div>
   <div class="spot"><div id="board" role="grid"><svg id="art" aria-hidden="true"></svg><div id="cells" role="presentation"></div><svg id="lines" aria-hidden="true"></svg><div id="press" aria-hidden="true"></div><div id="pop" aria-hidden="true"></div><div id="lens" aria-hidden="true">${'<i class="c"></i>'.repeat(9)}</div><p id="stamp" aria-hidden="true" hidden></p></div></div>
+  <div id="sure" role="alertdialog" aria-labelledby="sureT" hidden><b id="sureT">Is she here?</b><p>If she isn’t, your run is over.</p><div><button data-sure="yes">She’s here</button><button data-sure="no">Not yet</button></div></div>
   <div id="mode" role="group" aria-label="What a tap does"><button data-m="cross"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 4l20 20M24 4L4 24" stroke="currentColor" stroke-width="7"/></svg><span>Cross</span></button><button data-m="maybe"><svg viewBox="0 0 40 38" aria-hidden="true"><path fill="currentColor" d="${PAWS}"/></svg><span>Maybe</span></button><button data-m="pepper"><em aria-hidden="true"></em><span>Pepper</span></button></div>
   <div class="under"><div id="tools"><button id="undo"><span>Undo</span></button><button id="hint"><span>Hint <b></b></span><small hidden></small></button><button id="find"><span>Find<i> Pepper</i> <b></b></span><small hidden></small></button><button data-say="meow"><span>Meow</span></button><button data-say="hiss"><span>Hiss</span></button></div>
   <div id="hintbar" class="off"><button id="doit">Do it</button><button id="nohint">Close</button></div></div></div>`;
@@ -40,7 +42,7 @@ play.style.setProperty('--paw', `url("data:image/svg+xml,${encodeURIComponent(`<
 let early = ''; // the kind of board that is being laid out before anybody opened it, see lay()
 let G = null, n = 0, cells = [], shown = [], patch = []; // shown: the class each square has now, so an unchanged one is never touched
 let mode = 'cross', cur = 0, lesson = 0, slipped = false, readyAt = 0, geo = { x: 0, y: 0, w: 1 }, wearing = '';
-const over = () => !G || G !== E.G || !!G.won || !!G.lost, rushing = () => !!E.R || early === 'x', racing = () => G?.mode === 'v', held = () => over() || E.stuck() > 0;
+const over = () => !G || G !== E.G || !!G.won || !!G.lost, rushing = () => !!E.R || early === 'x', racing = () => G?.mode === 'v', brave = () => G?.mode === 'h', held = () => over() || E.stuck() > 0;
 let sayT = 0; const say = (t, loud) => { clearTimeout(sayT); if (racing()) { if (word.textContent !== t) word.textContent = t; return; } if (msg.textContent !== t) msg.textContent = t; msg.className = `${loud ? 'loud' : ''}${t.length > 58 ? ' long' : ''}`; };
 /** The same two frames later. Setting type is the dearest thing a move does, and what the finger asked for goes first. The last words win, whichever way they came. */
 const saySoon = (t, loud) => { clearTimeout(sayT); sayT = wait(() => say(t, loud), 16); };
@@ -77,11 +79,12 @@ const warm = src => { if (kept.has(src)) return; const i = new Image(); i.decodi
 const winner = () => ui.worn() === 'none' ? ui.poseOf('party') : ui.fitOf();
 
 /* ---------- opening a board ---------- */
-const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => n > 9 ? `${n} by ${n}` : `Endless ${n}×${n}`, v: () => duel.title || `Round ${G.id}` }[G.mode]?.() || 'PepperDoku';
+const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => n > 9 ? `${n} by ${n}` : `Endless ${n}×${n}`, v: () => duel.title || `Round ${G.id}`, h: () => `Board ${kth() + 1}` }[G.mode]?.() || 'PepperDoku';
 /** On a narrow phone a long number stands alone: "9,000" instead of "Level 9,0…". */
 let nameNow = ''; const named = () => { const t = title(); if (t === nameNow) return; nameNow = t; const m = /^(\D+)([\d,]{5,})$/.exec(t); nameEl.innerHTML = m ? `<span>${m[1]}</span>${m[2]}` : t; nameEl.classList.toggle('far', !!m); };
+const kth = () => +G.id.split('.')[1]; // hardcore: how many boards of the run are cleared
 const dayName = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-const ground = () => rushing() ? 'marigold' : { d: 'cobalt', l: 'cobalt', e: 'pink' }[G.mode] || ownInk();
+const ground = () => rushing() ? 'marigold' : { d: 'cobalt', l: 'cobalt', e: 'pink', h: 'k' }[G.mode] || ownInk();
 /** The room around a level takes the color of the outfit. Without one, a sewn board lies on the teal it had in version 1. */
 const ownInk = () => sewn(look()) && ui.worn() === 'none' ? '#35a3b5' : cards.ink || 'tomato';
 const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'mermaid']); // wide hats: the words move over
@@ -89,7 +92,7 @@ const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'm
 const wide = on => { if (app.classList.contains('field') !== on && (!on || innerWidth > 480)) app.classList.toggle('field', on); };
 ui.onShow(id => { if (id !== 'play' && app.classList.contains('field')) { wide(false); ui.refit(); } }, true);
 export function open(g = E.G) {
-  if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
+  if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); unask(); play.classList.toggle('hc', brave()); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
   wide(true); ui.closeSheet(); const ink = INK(ground()); if (inkWas !== ink) play.style.setProperty('--ink', ink); /* everything on the board hears of it, even when it is the same */ squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0;
   dressed(); warm(ui.headOf()); wait(() => warm(winner()), 900);
   board.setAttribute('aria-label', `Board, ${n} by ${n}${tough() ? ', hard' : ''}`); foundEl.classList.toggle('hard', tough() || big()); foundEl.classList.toggle('big', big()); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = S().set.clock === false && !rushing(); timeEl.classList.remove('hurry');
@@ -101,12 +104,12 @@ export function open(g = E.G) {
   else if (racing()) duel.word(); else greet();
 }
 /** The first words on a board. */
-const greet = () => { if (mode === 'pepper') say('Pepper is still on. A tap places her.'); else if (E.R?.n || G.found) say(E.R?.n ? 'Next one. Go!' : left()); else recite(); };
+const greet = () => { if (mode === 'pepper') say(brave() ? 'Pepper is still on. A tap picks her square.' : 'Pepper is still on. A tap places her.'); else if (E.R?.n || G.found) say(E.R?.n ? 'Next one. Go!' : left()); else recite(); };
 /** The rules, one after the other, until she is found or something else has to be said. The one about touching is easily missed, so every other level starts with it. */
-const CROSSING = () => only() ? 'Tap or slide to cross. Choose Pepper below to place her.' : 'Tap or slide to cross. Double tap to place Pepper.';
+const CROSSING = () => brave() ? 'Tap or slide to cross. Double tap where she naps.' : only() ? 'Tap or slide to cross. Choose Pepper below to place her.' : 'Tap or slide to cross. Double tap to place Pepper.';
 const RULES = ['One Pepper in each row, column and patch.', 'Two Peppers never touch, not even at a corner.'], ONCE = 5000; let reciteT = 0;
 function recite() {
-  const g = G, l = G.mode === 'j' && G.id % 2 ? [RULES[1], RULES[0]] : [...RULES]; if (S().lvl < 3) l.unshift(CROSSING());
+  const g = G, l = G.mode === 'j' && G.id % 2 ? [RULES[1], RULES[0]] : [...RULES]; if (S().lvl < 3 || brave() && !kth()) l.unshift(CROSSING());
   if (tough() || big()) { const what = big() ? 'A Big quilt' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.worth(G.id), 'point')}.`);
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), ONCE); }; next();
@@ -141,7 +144,7 @@ const left = () => { const k = n - G.found; return !k ? 'That’s all of them.' 
 const found = () => { const t = `${G.found} of ${n}`; if (foundEl.textContent !== t) foundEl.textContent = t; foundEl.classList.toggle('clean', !rushing() && G.found > 0 && !E.slipped()); audio.setParts?.(rushing() ? 1 : G.found / n); };
 let livesNow = '';
 function lives(hit) {
-  if (racing()) return;  const all = rushing() ? 1 : 3, k = Math.max(0, G.treats), key = `${all}${k}`; if (key === livesNow && !hit) return; livesNow = key;
+  if (racing()) return;  const all = rushing() || brave() ? 1 : 3, k = Math.max(0, G.treats), key = `${all}${k}`; if (key === livesNow && !hit) return; livesNow = key;
   livesEl.innerHTML = Array.from({ length: all }, (_, i) => ui.HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`)).join(''); livesEl.setAttribute('aria-label', `${k} ${k === 1 ? 'life' : 'lives'} left`);
 }
 const setMode = m => { mode = m; for (const b of modes) { const on = String(b.dataset.m === m); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); } };
@@ -150,11 +153,11 @@ const keepMode = () => { if (G && G === E.G) { G.tool = mode; E.save(); } };
 const undoB = $('#undo'), helpers = [['hints', $('#hint'), 'Hint'], ['finds', $('#find'), 'Find Pepper']].map(([k, b, t]) => ({ k, b, t, c: b.querySelector('b'), s: b.querySelector('small'), was: '' }));
 function tools() {
   if (!G) return; undoB.setAttribute('aria-disabled', !E.canUndo);
-  for (const h of helpers) { const gone = rushing() || racing(), c = gone ? 0 : E.left(h.k), p = c ? E.price(h.k) : null, key = `${gone}${c}${p?.short}`; if (key === h.was) continue; h.was = key; h.b.hidden = gone; h.c.textContent = c; h.s.textContent = p?.short || ''; h.s.hidden = !p; h.b.setAttribute('aria-disabled', !c); h.b.setAttribute('aria-label', `${h.t}, ${c} left${p ? `, ${p.long}` : ''}`); }
+  for (const h of helpers) { const gone = rushing() || racing() || brave(), c = gone ? 0 : E.left(h.k), p = c ? E.price(h.k) : null, key = `${gone}${c}${p?.short}`; if (key === h.was) continue; h.was = key; h.b.hidden = gone; h.c.textContent = c; h.s.textContent = p?.short || ''; h.s.hidden = !p; h.b.setAttribute('aria-disabled', !c); h.b.setAttribute('aria-label', `${h.t}, ${c} left${p ? `, ${p.long}` : ''}`); }
 }
 let timeNow = ''; const ticks = timeEl.appendChild(document.createTextNode('')), clockAt = t => { if (t.length !== timeNow.length) timeEl.style.setProperty('--long', t.length); timeNow = t; if (ticks.nodeValue !== t) ticks.nodeValue = t; };
 function time(force) {
-  if (!G) return; const s = rushing() ? Math.ceil(E.timeLeft() / 1000) : 0, t = clock(rushing() ? s * 1000 : E.elapsed()); if (t === timeNow && !force) return; clockAt(t);
+  if (!G) return; const s = rushing() ? Math.ceil(E.timeLeft() / 1000) : 0, t = clock(rushing() ? s * 1000 : E.elapsed() + (brave() ? risk.sum : 0)); if (t === timeNow && !force) return; clockAt(t);
   if (!rushing() || over()) return; timeEl.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { audio.play('tap', { step: 20 - s }); if (!calm.matches) timeEl.animate([{ transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
 }
 const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches || !e?.animate) return; const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0']; e.animate(y.map(v => ({ transform: `translateY(${v})` })), { duration: k === 'duck' ? 900 : 300, easing: k === 'duck' ? 'steps(6)' : 'steps(4)' }); };
@@ -166,6 +169,16 @@ export const duel = {
   /** The board of a round, laid out behind the countdown, so that the first picture of the race comes at once. */
   lay(lv, id, still) { if (!play.hidden || ui.cur === play) return; clearTimeout(aheadT); lay(lv, keyNow(lv), ownInk(), still, 'v', id, null); },
 };
+/** What hardcore.js does on this screen. sum: how long the boards before this one took. */
+export const risk = { sum: 0, safe() { }, fallen() { }, leave() { } };
+/* Hardcore: a double tap, a hold and the Pepper tool only pick a square. Nothing counts before the answer to one question, so a slip of the finger never ends a run. */
+let picked = -1, askedAt = 0; const sureEl = $('#sure');
+function ask(i, tapped) {
+  if (tapped && G.hist.at(-1)?.every(e => e[0] === i)) E.undo(); // the first tap of the two had crossed it off
+  picked = i; askedAt = now(); light(k => k === i ? ' tgt gp' : ''); sureEl.hidden = false; play.classList.add('asks'); $('#sureT').textContent = 'Is she here?'; ui.feel('light'); audio.play('hint'); say(`Row ${row(i) + 1}, column ${col(i) + 1}. Are you sure?`); if (now() - touchedAt > 900) wait(() => { if (picked === i) sureEl.querySelector('[data-sure=no]').focus({ preventScroll: true }); }, 30);
+}
+function unask() { if (picked < 0) return -1; const i = picked, had = sureEl.contains(document.activeElement); picked = -1; sureEl.hidden = true; play.classList.remove('asks'); plain(); if (had && cells[i]) focus(i); return i; }
+sureEl.addEventListener('click', e => { const b = e.target.closest('[data-sure]'); if (!b || now() - askedAt < 280) return; const i = unask(); if (i < 0) return; if (b.dataset.sure === 'yes') E.guess(i, false, true); else { ui.feel('light', 1); say(left()); } }); // the first moment doesn't count: that tap was meant for what was there before
 let stuckT = 0; const unstick = () => { clearTimeout(stuckT); if (!play.classList.contains('stuck')) return; play.classList.remove('stuck'); stamp.hidden = true; plain(); };
 /** After a wrong guess in a race: how long she still sits in the yarn. */
 function stick() { const s = Math.ceil(E.stuck() / 1000); if (!s || over()) { unstick(); if (!over()) duel.word(); return; } play.classList.add('stuck'); stamp.textContent = `Stuck: ${s}`; stamp.hidden = false; stuckT = wait(stick, E.stuck() % 1000 + 5); }
@@ -208,7 +221,7 @@ function mark(list, v, what) {
   if (held()) return; if (lesson) { if (list.length !== 1 || list[0] !== aim) return; if (lesson === 2) return say('Once more, a little faster. Or hold it until she shows up.', true); what = CROSS; v = true; }
   for (const i of list) (what === MAYBE ? E.maybe : E.cross).call(E, i, v);
 }
-function place(i, tapped, meant) { if (held() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; plain(); E.guess(i, tapped, meant); }
+function place(i, tapped, meant) { if (held() || G.st[i] === PEPPER || G.bad[i] || lesson === 1 || lesson && i !== aim) return; if (brave()) { unask(); return ask(i, tapped); } plain(); E.guess(i, tapped, meant); }
 const cleared = () => say(mode === 'pepper' ? 'Cross cleared. Tap again to place her.' : only() ? 'Cross cleared. Choose Pepper below to place her.' : 'Cross cleared. Tap twice to place her.');
 /** A guess with the Pepper tool or a key. A square that is crossed off is cleared first, so nobody pays for a square they had already ruled out. The words are the same whether she is there or not. */
 function guess(i, meant) { if (lesson || G.st[i] !== CROSS || G.bad[i]) return place(i, false, meant); if (held()) return; plain(); mark([i], false, CROSS); cleared(); }
@@ -237,7 +250,7 @@ function draw(i) { // the finger drags across square i
   const st = G.st[i]; if (st === PEPPER || G.bad[i]) return; if (hand.v ? hand.what === CROSS ? st === CROSS : st !== EMPTY : st !== hand.what) return; mark([i], hand.v, hand.what);
 }
 board.addEventListener('pointerdown', e => {
-  if (held() || e.button && e.button !== 2 || now() < readyAt) return; const i = at(e.clientX, e.clientY); if (i < 0) return; touchedAt = now();
+  if (held() || e.button && e.button !== 2 || now() < readyAt) return; const i = at(e.clientX, e.clientY); if (i < 0) return; touchedAt = now(); if (picked >= 0) { if (i === picked) return; unask(); say(left()); }
   if (e.button === 2) { if (!hand && !lesson) { const v = wish(i, MAYBE); if (hinting) E.closeHint(); else plain(); if (v !== null) mark([i], v, MAYBE); } return; } // the other button leaves a paw print, whatever tool is picked. It never guesses
   if (e.isPrimary) { down.clear(); pinched = false; } down.set(e.pointerId, [e.clientX, e.clientY]); if (pinched) return;
   if (hand?.drawn && now() - hand.t < 200) { pinched = true; const more = G.hist.length > hand.h; letGo(); if (more) E.undo(); return; } // the first finger of a pinch was quicker than the second
@@ -248,7 +261,7 @@ board.addEventListener('pointerdown', e => {
   try { board.setPointerCapture(e.pointerId); } catch { }
   const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0, t: now(), h: G.hist.length };
   hand.kind = mode === 'pepper' ? 'gp' : v === null ? '' : v ? what === MAYBE ? 'gm' : 'gx' : 'go'; if (v !== null) show(i, hand.kind);
-  if (mode === 'cross' && v && !only()) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say('Lift to place her. Slide away to cancel.'); }, HOLD);
+  if (mode === 'cross' && v && !only()) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say(brave() ? 'Lift to pick this square. Slide away to cancel.' : 'Lift to place her. Slide away to cancel.'); }, HOLD);
   if (n > 8 && hand.touch) hand.peek = wait(() => { const h = hand; if (h && h.at === i && !h.held) zoom(i, h.x, h.y, h.kind); }, 110); // a quick tap needs no magnifier
   const lean = ((col(i) / (n - 1)) - .5) * 2; if (!calm.matches) watch.style.transform = `translateX(${(lean * 7).toFixed(1)}px) rotate(${(lean * 2.2).toFixed(2)}deg)`;
 });
@@ -277,7 +290,7 @@ board.addEventListener('contextmenu', e => e.preventDefault());
 board.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no made-up mouse events and no focus after every tap: a third less work
 board.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); // otherwise a fast drag can swallow the next tap
 /** VoiceOver, Switch Control and the like press a square without touching it. */
-box.addEventListener('click', e => { const i = cells.indexOf(e.target.closest('.c')); if (i < 0 || over() || now() - touchedAt < 900) return; if (hinting) E.closeHint(); press1(i); });
+box.addEventListener('click', e => { const i = cells.indexOf(e.target.closest('.c')); if (i < 0 || over() || now() - touchedAt < 900) return; if (hinting) E.closeHint(); unask(); press1(i); });
 const press1 = i => { if (mode === 'pepper') return guess(i); if (lesson === 2 && i === aim) return say('Choose Pepper below, then press this square.', true); const what = mode === 'maybe' && !lesson ? MAYBE : CROSS, v = wish(i, what); if (v !== null) mark([i], v, what); };
 
 /* ---------- keys ---------- */
@@ -288,7 +301,7 @@ addEventListener('keydown', e => {
   const clampd = v => Math.max(0, Math.min(n - 1, v));
   if (a) { e.preventDefault(); return focus(on ? clampd(row(cur) + a[1]) * n + clampd(col(cur) + a[0]) : cur); }
   if (on && (k === 'Home' || k === 'End')) { e.preventDefault(); return focus(e.ctrlKey ? k === 'Home' ? 0 : n * n - 1 : row(cur) * n + (k === 'Home' ? 0 : n - 1)); }
-  if (e.repeat) return; if (k === 'z') { e.preventDefault(); return undo(); } if (k === 'h') return hint(); if (k === 'f') return find(); if (k === 'c' || k === 'p') { setMode(k === 'c' || mode === 'maybe' ? 'cross' : 'maybe'); return keepMode(); }
+  if (e.repeat || picked >= 0 && !on) return; if (picked >= 0) { unask(); if (k !== 'Enter') say(left()); } if (k === 'z') { e.preventDefault(); return undo(); } if (k === 'h') return hint(); if (k === 'f') return find(); if (k === 'c' || k === 'p') { setMode(k === 'c' || mode === 'maybe' ? 'cross' : 'maybe'); return keepMode(); }
   if (!on) return; if (k === 'x' || k === ' ') { e.preventDefault(); if (hinting) E.closeHint(); mode === 'pepper' && k === ' ' ? guess(cur) : mark([cur], wish(cur, mode === 'maybe' && !lesson ? MAYBE : CROSS), mode === 'maybe' && !lesson ? MAYBE : CROSS); } else if (k === 'Enter') { e.preventDefault(); if (hinting) E.closeHint(); guess(cur); }
 });
 
@@ -299,29 +312,29 @@ const tap = (b, fn) => { let last = -1e4; b.addEventListener('pointerdown', e =>
 const lift = (b, fn) => { let id = null, last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; try { b.setPointerCapture(id); } catch { } }); b.addEventListener('pointercancel', () => { id = null; });
   b.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; last = toolAt = now(); const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
 const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false; return say('A wrong guess can’t be undone.'); } if (!E.canUndo) return say('Nothing to undo.'); E.undo(); ui.feel('light'); audio.play('untap'); if (!lesson) say('Undone.'); };
-const hint = () => { if (over() || lesson || rushing() || racing()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
-const find = () => { if (over() || lesson || rushing() || racing()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
+const hint = () => { if (over() || lesson || rushing() || racing() || brave()) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
+const find = () => { if (over() || lesson || rushing() || racing() || brave()) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
 const doIt = () => { if (!hinting) return; E.doHint(); };
-modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
+modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: brave() ? 'Tap a square to pick it. I ask once more before it counts.' : 'Tap a square to place her. A wrong one costs ' + (racing() ? 'five seconds.' : 'a life.') }[mode]); }));
 play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); lift($('#hint'), hint); lift($('#find'), find);
 $('#doit').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && now() - toolAt < 350) return; E.closeHint(); });
 
 /* ---------- the pause sheet ---------- */
 const { row: line, sheet, closeSheet } = ui, styleName = () => LOOKS.find(l => l[0] === look())[1];
 export function pause() {
-  if (over() || ui.cur !== play) return; if (!$('#sheet').hidden) return closeSheet(); letGo();
+  if (over() || ui.cur !== play) return; if (!$('#sheet').hidden) return closeSheet(); letGo(); if (picked >= 0) { unask(); return say(left()); }
   if (racing()) return duel.leave(); menu();
 }
 function menu() {
-  sheet(`<h2>${rushing() ? 'Rush' : title()} is paused</h2>` + line('look', 'Board style', styleName()) + line('how', 'How to play') + (rushing() ? '' : line('restart', 'Restart')) + line('home', 'Home', rushing() ? 'Ends this rush' : 'Your board waits') + line('go', 'Keep going', '', 'go'), {
-    look: () => styles(menu), how: () => how(menu), go: closeSheet, home: () => { const i = { d: 1, l: 1, x: 2 }[G.mode] || 0; closeSheet(); leave(i); },
+  sheet(`<h2>${brave() ? 'The clock keeps running' : `${rushing() ? 'Rush' : title()} is paused`}</h2>${brave() ? '<p>It only stands still between two boards.</p>' : ''}` + line('look', 'Board style', styleName()) + line('how', 'How to play') + (rushing() || brave() ? '' : line('restart', 'Restart')) + line('home', 'Home', rushing() ? 'Ends this rush' : brave() ? 'The clock runs on' : 'Your board waits') + line('go', 'Keep going', '', 'go'), {
+    look: () => styles(menu), how: () => how(menu), go: closeSheet, home: () => { if (brave()) { closeSheet(); stopEnd(); return risk.leave(); } const i = { d: 1, l: 1, x: 2, e: 2 }[G.mode] || 0; closeSheet(); leave(i); },
     restart: b => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.firstElementChild.textContent = 'Yes, clear the board'; return; } closeSheet(); E.restart(); },
   });
   $('#sheet .out').innerHTML = `<img src="${ui.poseOf('curl')}" alt="">`;
 }
 $('#pause').onclick = pause;
 const leave = i => { stopEnd(); E.quit(); G = null; wide(false); ui.home(i); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && ui.cur === play && !over() && $('#sheet').hidden) { letGo(); if (!racing()) menu(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ui.cur === play && !over() && $('#sheet').hidden) { letGo(); if (!racing() && !brave()) menu(); } });
 /** Pick how the board looks. The board behind changes at once, and nothing about the game does. Also opened from Settings. */
 export function styles(from = closeSheet) {
   const k = look(), redraw = () => { E.save(); if (G) { play.style.setProperty('--ink', INK(ground())); paper(); } };
@@ -330,7 +343,7 @@ export function styles(from = closeSheet) {
   all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; S().set.own = true; all.forEach(q => { q.setAttribute('aria-checked', q === b); q.tabIndex = q === b ? 0 : -1; }); $('#panel .about').textContent = LOOKS[i][2]; b.focus({ preventScroll: true }); redraw(); ui.feel('selection', 1); }; /* the six samples stay as they are: making them again took longer than the board */ b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].click(); } }; });
 }
 const mini = (cs, m) => `<div class="mini" aria-hidden="true">${cs.split('').map((c, i) => `<i class="${{ x: 'x', p: 'p', b: 'b' }[m[i]] || ''}" style="background-color:${{ m: 'var(--marigold)', c: 'var(--cobalt)', p: 'var(--pink)', w: 'var(--paper)', l: 'var(--leaf)' }[c]}"></i>`).join('')}</div>`;
-export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. ${only() ? 'To place Pepper, switch to Pepper below.' : 'Tap a square twice to place Pepper, hold it, or switch to Pepper below.'} A wrong guess costs one of your three lives. Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
+export const how = (from = closeSheet) => sheet(`<h2>How to play</h2><div class="rules"><figure>${mini('mmcmpcppc', 'xxpx.x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color patch.</figcaption></figure><figure>${mini('wwlwlllll', '.x.xpx.b.')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p>Tap squares where she can’t be, or slide across many. ${only() ? 'To place Pepper, switch to Pepper below.' : 'Tap a square twice to place Pepper, hold it, or switch to Pepper below.'} ${brave() ? 'I ask once more before it counts, and one wrong guess ends the run.' : 'A wrong guess costs one of your three lives.'} Not sure yet? Maybe leaves a paw print that is never checked.</p>${line('ok', 'Got it', '', 'go')}`, { ok: from });
 
 /* ---------- what the engine says ---------- */
 let coached = false; // the first lesson has its own words, and the engine's come right after them
@@ -350,7 +363,7 @@ E.on('tools', () => { if (G && G === E.G) { if (hinting) wait(tools, 60); else t
 E.on('say', t => { if (G && !racing() && ui.cur === play && !coached) saySoon(t, true); });
 E.on('second', () => { if (ui.cur === play && !over()) time(); });
 /** An open hint and the marks of a wrong guess end with their board, or the next board would think they are still there. */
-const shut = () => { letGo(); unstick(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
+const shut = () => { letGo(); unask(); unstick(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
 E.on('quit', shut);
 E.on('adopt', shut);
 E.on('rushclear', () => { letGo(); named(); time(true); hop(); audio.play('star', { step: 2 }); });
@@ -367,6 +380,9 @@ E.on('win', d => {
 });
 /** A round of a race is done. What comes next is up to both, so duel.js says it. */
 E.on('raced', () => { if (!G) return; letGo(); plain(); found(); hop(); time(true); ui.feel('success'); wait(() => audio.play('win'), 140); });
+/** Hardcore: the board is cleared, or the one life is gone. */
+E.on('safe', () => { if (!G) return; letGo(); plain(); found(); hop(); time(true); say('That’s all of them.', true); ui.feel('success'); wait(() => audio.play('win'), 140); after(850, () => risk.safe()); });
+E.on('fallen', () => { if (!G) return; letGo(); after(500, () => risk.fallen()); });
 E.on('lose', () => { if (!G) return; letGo(); after(0, lost); });
 E.on('rushend', d => { letGo(); if (G) { if (d.why === 'time') ticks.nodeValue = '0:00'; } after(0, () => rushed(d)); });
 
@@ -403,13 +419,15 @@ function won(d) {
   const ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold', hit = mine && lvl % 50 === 0 && d.id === lvl - 1;
   wide(false); if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
-  const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
+  const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
   const bits = tight ? [day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : ''].filter(Boolean) : [d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
   const music = mine && lvl > 2 && lvl < 7 && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
   const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([, v]) => v.ms).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0;
   const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
+  const way = mine && !ask && !music && d.pic == null && !(canJoin() && lvl % 10 === 0) && meet(); // one more way to play, on a day with room for it
   const wk = weekly(d), list = few([
+    way && [way.hey, () => { E.quit(); G = null; way.go(); }],
     d.pic != null && [`New picture: ${E.PICS[d.pic][1]}`, () => { E.quit(); go('pictures', d.pic); }],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],
     !wk && d.points && d.mode === 'j' ? [d.points < d.worth ? `+${d.points} of ${d.worth} points` : `+${some(d.points, 'point')}`] : d.away && ['No points while offline'],
@@ -423,6 +441,7 @@ function won(d) {
   ], wk?.lift);
   const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', card = postcard({ ink, big: clock(d.ms), title: hit ? cheers : `${cheers} in ${clock(d.ms)}`, by: signed(sort(d)) }), text = result(d);
   const s = end({ ink, art: cheer(), numb: HIGH, big: clock(d.ms), word: cheers, note: `${hidden() ? `${clock(d.ms)}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ['Share', () => card.send(text)], ['Home', away]] }); card.ahead(shareOf(s));
+  if (way) heard(way);
   if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
@@ -439,7 +458,7 @@ function result(d) {
   return `PepperDoku ${sort(d)}: ${clock(r ? r.ms : d.ms)}${d.perfect ? ', perfect paws' : `, ${h ? some(h, 'hint') : 'no hints'}${f ? `, ${some(f, 'find')}` : ''}`}`;
 }
 function lost() {
-  const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1 }[G.mode] || 0; audio.play('lose'); wide(false);
+  const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0; audio.play('lose'); wide(false);
   end({ ink: 'paper', big: k, art: still(ui.poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))', word: 'So close', note: `Out of lives with ${some(k, 'Pepper')} to find. ${e ? 'She moved to a new board.' : 'Try again and the board is turned around.'}`, main: e ? 'New board' : 'Try again', go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] });
 }
 function rushed(d) {

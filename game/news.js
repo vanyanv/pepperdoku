@@ -16,9 +16,14 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play. Without it, the version only shows up in this list. */
 const boards = () => go('settings'), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
-  { v: '2.18.0', items: [
+  { v: '2.21.0', items: [
     { when: () => people.api, name: 'Harder boards pay more', text: 'Points decide the leaderboard: more the further you get, double for hard ones.', go: () => go('how') },
   ] },
+  { v: '2.20.0', items: [
+    { name: 'Hardcore', text: 'No hints, no help, and one wrong guess ends it. Every board is a bit harder.', go: () => go('hardcore') },
+    { when: () => people.on() && !people.young(), name: 'A list for the brave', text: 'The most boards on one life this week, among friends and everyone.', go: () => go('table', 'hard') },
+  ] },
+  { v: '2.19.0', items: [{ name: 'More ways to find me', get text() { return `Rush${people.duels && !people.young() ? ', Endless and 1v1' : ' and Endless'} share one page now. Look for Modes at the bottom.`; }, go: () => play(2) }] },
   { v: '2.17.0', items: [{ when: () => people.api && !people.young() && people.duels, name: 'Asleep? Race anyway', text: 'You go first. Your friend gets the same board when they’re back.', go: () => go('rivals') }] },
   { v: '2.16.0', items: [
     { name: 'Boards up to 12 by 12', text: 'Endless has bigger boards now, as hard as you like.', go: () => go('endless') },

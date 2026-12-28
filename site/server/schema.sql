@@ -142,6 +142,12 @@ create table if not exists turns (id text primary key, a text not null reference
   trail_a jsonb not null default '[]', trail_b jsonb not null default '[]', done_a int, done_b int, won text, why text, told boolean not null default false, check (a <> b));
 create index if not exists turns_a on turns (a, state); create index if not exists turns_b on turns (b, state); create unique index if not exists turns_one on turns (a) where state = 'run'; -- one board at a time
 -- board_app: revoke all on turns from board_app; grant select, insert, update, delete on turns to board_app;
+-- Hardcore, see hardcore.js. One row for the run a player is in, and one for their best run of each week. boards: how many it has cleared, ms: how long those took. board: the one that is open or comes next. start: when its clock began, none between two boards. trail: the guesses on it. odd: why it doesn't look like a person played it; such a run only its player sees.
+create table if not exists hardcore (id text primary key, pid text not null references players on delete cascade, monday date not null, state text not null default 'on' check (state in ('on', 'done')), at timestamptz not null, boards int not null default 0, ms int not null default 0, board jsonb, start timestamptz, trail jsonb not null default '[]', odd text);
+create unique index if not exists hardcore_on on hardcore (pid) where state = 'on';
+create index if not exists hardcore_week on hardcore (monday, boards desc, ms) where boards > 0;
+create index if not exists hardcore_pid on hardcore (pid, monday);
+-- board_app may do anything with a new table until it is taken away: revoke all on hardcore from board_app; grant select, insert, update, delete on hardcore to board_app;
 -- New prices: harder boards pay more points, and points decide the lists. weeks.score has them; weeks.points and solves.points keep the old ones, which older pages show. The same rule as worth() and left() in game/points.js, which lists.test.mjs checks. The long word is HARD from game/hard.js.
 create or replace function public.points_of(lvl int, slips int) returns int language sql immutable parallel safe as $$
   select case when slips > 1 then 0 else (case when lvl < 20 then 10 when lvl < 100 then 20 when lvl < 1000 then 40 else 60 end * case
