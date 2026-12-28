@@ -74,7 +74,9 @@ create table if not exists gifts (id text primary key, pid text not null referen
 create index if not exists gifts_pid on gifts (pid) where taken is null;
 -- Older saved games, one a day, the last seven that somebody played.
 create table if not exists copies (pid text not null references players on delete cascade, day date not null, save jsonb not null, primary key (pid, day));
--- board_app also needs: grant select, insert, update on books, owned to board_app; grant select, update on gifts to board_app; grant select, insert, delete on copies to board_app;
+-- board_app may do anything with a new table until it is taken away: revoke all on books, owned, gifts, copies from board_app; grant select, insert, update on books, owned to board_app; grant select, update on gifts to board_app; grant select, insert, delete on copies to board_app;
+-- In one transaction, so that a level solved while the weeks are first filled waits for it and isn't missed.
+begin;
 -- The week's list, always added up: what each player's best 40 levels first solved in a week (WEEK_BEST in game/points.js) and its dailies are worth. monday: the week's first day. The database keeps it by itself, whoever changes a solve or a time.
 create table if not exists weeks (monday date not null, pid text not null references players on delete cascade, points int not null, levels int not null, primary key (monday, pid));
 create index if not exists weeks_best on weeks (monday, points desc);
@@ -106,4 +108,5 @@ insert into weeks (monday, pid, points, levels) select first, pid, sum(points), 
   union all select date_trunc('week', day::timestamp)::date, pid, sum(50 + greatest(0, 50 - total / 6000)), 0 from scores where odd is null group by 1, 2) x group by first, pid having sum(points) > 0
   on conflict (monday, pid) do update set points = excluded.points, levels = excluded.levels;
 create index if not exists players_listed on players (points desc) where name is not null and odd is null;
--- board_app also needs: grant select on weeks to board_app;
+commit;
+-- board_app may do anything with a new table until it is taken away: revoke all on weeks from board_app; grant select on weeks to board_app;
