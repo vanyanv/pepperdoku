@@ -21,13 +21,17 @@ export const NEWS = [
     { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings') },
     { when: () => people.api && !people.young(), name: 'Tell me what’s wrong', text: 'Something broken? Settings has a button for it now.', go: () => go('settings') },
   ] },
+  { v: '2.9.0', items: [
+    { name: 'New levels from 201 on', text: 'They come in waves: two hard ones in every ten, and a rest after each.', go: () => go('levels') },
+    { name: 'Big quilts', text: '12 by 12, every fifty levels from level 500 on. Each one pays 12 treats.', go: () => play(0) },
+    { name: 'Hard levels pay 5 treats', text: 'However it goes, all day long. Other levels pay 1, or 2 without a slip or hint.', go: () => go('treats') }] },
   { v: '2.8.0', items: [
     { name: 'See what’s yours', text: 'My cards shows only the ones you have. What’s missing waits in its own tab.', go: () => go('album') },
     { name: 'Her outfits', text: 'Hers are big and bright. The rest are shapes until you find them.', go: () => go('wardrobe') },
   ] },
   { v: '2.7.0', tease: 'duel', items: [{ when: () => people.api && !people.young() && people.duels, name: '1v1 is here', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('rivals') }] },
   { v: '2.6.0', items: [
-    { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays 3 extra treats.', go: () => go('levels') },
+    { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays extra treats.', go: () => go('levels') },
     { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings') },
     { name: 'One slip hurts less', text: 'The first wrong guess takes a fifth of a level’s points, not half.', go: () => table(true) }] },
   { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },

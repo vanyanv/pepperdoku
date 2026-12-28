@@ -14,6 +14,13 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - "Something's wrong?" in Settings. It lands on the page that looks after the leaderboard. New table `troubles`, see the end of site/server/schema.sql: run it on the live database before the release.
 - "The table" on a friend's page always opens the friends' side.
 
+## 2.9.0 (not released yet)
+- Levels 201 to 15,200 are new. They come in waves of ten: up to a hard one, a rest, up to a harder one, a rest. The waves rise slowly, from 1.3 times the work of an ordinary 8 by 8 at level 201 to 1.8 at 2,000 and 2 at 5,000, and stay there. Before, they hardly changed up to level 1,700, and the last ones were close to guessing.
+- Small boards are back after level 200, and a gentle 11 by 11 comes along about every twenty levels. Only hard levels and the biggest boards need a "what if" step.
+- Big quilts: 12 by 12, every fifty levels from level 500 on.
+- Treats follow the difficulty. A hard level pays 5 and a Big quilt 12, however it goes and all day long. Other levels pay 1, or 2 without a slip or hint; after ten levels a day they pay 1, and only without a slip or hint. The daily, the 60 a day and everything already earned stay as they are.
+- A level solved on the old boards still counts, also when it is sent in later.
+
 ## 2.8.1 (2026-12-27)
 - A square that is crossed off can't cost a life. A double tap, a hold, the Pepper tool and Enter clear the cross first, and the board says how to place her then.
 - Hint and Find Pepper act when the finger lifts. Sliding off the button calls them off.
