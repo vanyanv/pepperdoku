@@ -92,8 +92,8 @@
 .pf-favs{padding:12px 12px 4px}.pf-favs h2{font-size:min(calc(20px*var(--tx)),30px);line-height:1.1;font-weight:900;margin-bottom:8px}.pf-favs .kard{--cw:min(94px,27cqw,17cqh)}
 .pf-shut{display:flex;align-items:center;gap:12px;padding:22px 16px;background:var(--marigold);border-top:var(--line) solid var(--k);font-size:min(calc(20px*var(--tx)),32px);line-height:1.2;font-weight:900}.pf-shut span{min-width:0;overflow-wrap:anywhere}.pf-shut svg{width:28px;height:32px;flex:none}
 .pf-s{background:var(--c);border-bottom:var(--line) solid var(--k);padding:20px 16px 22px}
-/* what is below the window costs nothing until it is scrolled to */
-.pf-cols>.pf-s:nth-child(n+2){content-visibility:auto;contain-intrinsic-size:auto 360px}
+/* what is below the window waits until the page has come in, see unfold() in profile.js */
+.pf-cols>.pf-s:nth-child(n+2):not(.here){content-visibility:auto;contain-intrinsic-size:auto 360px}
 .pf-s header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:12px}
 .pf-s h2{font-size:min(calc(25px*var(--tx)),max(25px,11cqw));line-height:1.05;font-weight:900;font-stretch:86%;min-width:0;overflow-wrap:anywhere}.pf-s h3,.pf-as h3{font-size:min(calc(18px*var(--tx)),30px);line-height:1.15;font-weight:900;margin:18px 0 8px}
 .pf-s header>span{display:inline-flex;align-items:center;gap:6px;font-size:calc(15px*var(--tx));line-height:1.15;font-weight:750;font-stretch:84%;overflow-wrap:anywhere;min-width:0}.pf-s header svg{width:14px;height:16px;flex:none}

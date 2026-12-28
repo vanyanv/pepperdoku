@@ -103,7 +103,7 @@ VIEW.who = (p = null, back = () => home()) => !p || p.me ? mine(back) : other(p,
 function mine(back) {
   const p = own(), again = () => go('who', null, back), o = outfit(p.wear), done = !!E.S.daily[E.dayKey()], n = esc(p.name), to = k => () => go(k, null, again);
   const TO = { paws: to('paws'), records: to('records'), stats: to('stats'), sees: () => go('sees', again), album: () => go('album'), wardrobe: () => go('wardrobe'), rivals: () => go('rivals'), account: () => go('account'), join: () => join(again, again), daily: () => E.playDaily() };
-  const wire = s => { each(s, '[data-c]', e => go('one', e.dataset.c, again)); each(s, '[data-k]', e => { feel('light', 1); TO[e.dataset.k](); }); each(s, '[data-n]', e => { feel('light', 1); who(e.dataset.n, again); }); };
+  const wire = s => { unfold(s); each(s, '[data-c]', e => go('one', e.dataset.c, again)); each(s, '[data-k]', e => { feel('light', 1); TO[e.dataset.k](); }); each(s, '[data-n]', e => { feel('light', 1); who(e.dataset.n, again); }); };
   const rows = `<div class="pf-rows">${begin(p) ? '' : onward('stats', 'How you find her')}${signedIn() ? onward('sees', 'Who sees what') : ''}${p.on ? onward('account', 'Nickname, email and sign out') : people.api && !people.young() ? onward('join', 'Sign up, so nothing gets lost') : ''}</div>`;
   if (begin(p)) return { ink: 'sky', cls: 'player long', title: TITLES[0].name, back, note: 'Find her once and this page starts to fill.', body: `<div class="page"><div class="hero pose"><span class="fit"><span>Hello!</span></span>${p.wear === 'none' ? cat('box', 66, -2) : pep(o.id)}</div><div class="pf-cols">${part('paper', 'Your first title', `${ladder(0)}<div class="pf-nones">${empty('play', 'Your first perfect board', 'No mistake, no hint. Ten make you a Nap Spotter.')}${empty('daily', 'Your first Daily', 'One new puzzle every day, with a clock.')}${empty('album', 'Your first cards', 'Puzzles pay treats, and treats buy packs.')}</div>`, `1 of ${TITLES.length}`)}</div>${rows}</div>`,
     acts: [['Play level 1', () => E.play(0), 'go'], ['Her outfits', () => go('wardrobe')]], wire: s => { TO.play = () => E.play(0); wire(s); } };
@@ -113,7 +113,10 @@ function mine(back) {
     wire: s => { wire(s); if (people.on() && !stale) { stale = true; people.refresh(); setTimeout(() => { stale = false; }, 20000); } } };
 }
 let stale = false;
-E.on('races', () => { const old = here('who') && $('#who .races'); if (!old) return; const t = document.createElement('template'); t.innerHTML = races(); const s = t.content.firstElementChild; if (!s || s.innerHTML === old.innerHTML) return; const back = $('#who>.corner').onclick; each(s, '[data-n]', e => who(e.dataset.n, () => go('who', null, back))); each(s, '[data-k]', () => go('rivals')); old.replaceWith(s); });
+E.on('races', () => { const old = here('who') && $('#who .races'); if (!old) return; const t = document.createElement('template'); t.innerHTML = races(); const s = t.content.firstElementChild; if (!s || s.innerHTML === old.innerHTML) return; s.classList.toggle('here', old.matches('.here')); const back = $('#who>.corner').onclick; each(s, '[data-n]', e => who(e.dataset.n, () => go('who', null, back))); each(s, '[data-k]', () => go('rivals')); old.replaceWith(s); });
+
+/** The parts below the window are laid out one by one once the page has come in. Not left to the scrolling: their real heights would move what somebody is about to tap. */
+function unfold(s) { const l = [...s.querySelectorAll('.pf-cols>.pf-s')], next = () => { const e = l.shift(); if (!e?.isConnected) return; e.classList.add('here'); requestAnimationFrame(next); }; setTimeout(next, 320); }
 
 /* ---------- somebody else's page ---------- */
 /** Their name where a line has room for it. The widest ones would break in the middle, and they are on top of the page anyway. */
@@ -138,7 +141,7 @@ function other(p, back) {
     note: !there ? 'Pepper is fetching their page.' : as ? as === 'friend' ? 'This is what a friend sees.' : 'This is what anybody sees.' : k === 'friend' ? short(p.name) === n ? `${n} is your friend.` : 'You two are friends.' : k === 'sent' ? `${n} has to say yes first.` : k === 'asks' ? `${n} wants to be friends.` : 'Friends see more of each other.',
     body: `<div class="page">${body}</div>`,
     acts: as ? [['Done', back, 'go']] : !there ? [['One moment…', () => { }, 'go off']] : people.young() || k === null ? [more] : k === 'friend' ? people.duels ? [[p.duel?.won || p.duel?.lost ? 'Race again' : '1v1', () => go('rivals', p.name), 'go'], ...(full ? [book] : []), more] : [...(full ? [[book[0], book[1], 'go']] : []), more] : [first, more],
-    wire: s => { each(s, '[data-c]', e => toast(CARD(e.dataset.c).name)); each(s, '[data-k]', e => { feel('light', 1); e.dataset.k === 'race' ? go('rivals', p.name) : go('theirs', p, again, news > 0); }); } };
+    wire: s => { unfold(s); each(s, '[data-c]', e => toast(CARD(e.dataset.c).name)); each(s, '[data-k]', e => { feel('light', 1); e.dataset.k === 'race' ? go('rivals', p.name) : go('theirs', p, again, news > 0); }); } };
 }
 export const met = j => { feel('success', 1); toast(j.now ? `You and ${j.name} are friends now.` : `Pepper is off to ask ${j.name}.`, 4000); };
 const remove = (name, back) => sure(`Remove ${esc(name)} from your friends?`, `${esc(name)} won’t be told.`, 'Remove', 'Keep', async () => { await people.drop(name); back(); toast('Removed.'); }, 'sure');
