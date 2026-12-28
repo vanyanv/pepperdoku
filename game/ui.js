@@ -146,8 +146,10 @@ export const after = fn => { let done = false; const go = () => { if (!done) { d
 const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
 const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* the album under one of its cards: aside() in arrive.js */ if (/^(home|play)$/.test(s.id)) s.classList.add('away'); /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
+/** A long page takes the whole window of a computer, see "On a computer" in social.css. */
+const broad = s => app.classList.toggle('broad', s.classList.contains('long'));
 export function show(id, back, slab) {
-  const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 140); /* by then it is as good as there */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
+  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 140); /* by then it is as good as there */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
   document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); if (id !== 'home') refit(b, slab); /* home keeps its layout, and home.js has fitted what is new on it */
   const an = moves.on ? moves.enter(b, a, back) : lead(b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' }));
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
@@ -163,15 +165,15 @@ export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt)
 /* ---------- the modules that are not needed on the home screen ---------- */
 /** A module, and what it needs: asked for together and not one after the other. */
 const both = (...l) => Promise.all(l).then(m => m[0]);
-const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./table.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), duel: () => both(import('./duel.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
-const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over who asks find stats review', tour: 'hello gift update duel', duel: 'rivals versus round', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
+const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./table.js'), import('./profile.js'), import('./album.js'), import('./signin.js')), profile: () => both(import('./profile.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), duel: () => both(import('./duel.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
+const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', duel: 'rivals versus round', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
 export const knows = id => id in where && !/^(play|end|open|odds)$/.test(id);
 const loaded = {};
 /** The module, loaded once. Rejects when it can't be reached, and the next call tries again. */
 // Right after a release a file can be missing for a moment. guard.js, on the website, asks for it until it is there, and then it is loaded once more.
-const WITH = { shop: ['album'], wardrobe: ['album'], social: ['table', 'album', 'signin'] }, mend = (name, stuck) => window.pdMend && navigator.onLine ? pdMend([name, ...(WITH[name] || [])], stuck) : Promise.resolve(false);
+const WITH = { shop: ['album'], wardrobe: ['album'], social: ['table', 'profile', 'album', 'signin'], profile: ['album', 'signin'] }, mend = (name, stuck) => window.pdMend && navigator.onLine ? pdMend([name, ...(WITH[name] || [])], stuck) : Promise.resolve(false);
 export const lazy = name => loaded[name] ??= MODS[name]().catch(async e => { if (!await mend(name)) throw e; return MODS[name]().catch(e => { e.there = true; throw e; }); }).catch(e => { delete loaded[name]; throw e; });
 // Some browsers never ask again for a script that failed, or that got stuck. Then the page itself has to load again, once, and only from the home screen with nothing open. A board that was about to start is in the save.
 const afresh = () => cur.id === 'home' && $('#sheet').hidden && D.E.saveNow() === true && !!window.pdReload?.();
@@ -197,7 +199,7 @@ export function go(id, ...args) {
   if (v.keep && cur === s) { s.querySelectorAll(':scope>:is(.slab,.acts,.corner)').forEach(e => e.remove()); s.insertAdjacentHTML('beforeend', rest); } /* the same page, one step on: its pictures stay */ else s.innerHTML = `<div class="in">${v.body || ''}</div>${rest}`;
   if (v.acts) onActs(s, v.acts);
   const b = s.querySelector(':scope>.corner'), sb = s.querySelector('.slab b'); if (b) b.onclick = v.back || (() => home());
-  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) refit(s, true); else show(id, false, true); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
+  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) { broad(s); refit(s, true); } else show(id, false, true); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
 }
 /** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }

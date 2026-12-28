@@ -1,6 +1,6 @@
 // Pepper's titles, and how a streak is counted. No page or browser in here, because the server uses the same rules.
 
-/** Titles go by levels solved perfectly, so they can only go up. pose is Pepper's animation, f the colour of her patch. */
+/** Titles go by perfect boards, levels and dailies,, so they can only go up. pose is Pepper's animation, f the colour of her patch. */
 export const TITLES = [
   { at: 0, name: 'Curious Kitten', pose: 'peek', f: '#f7aecb' },
   { at: 10, name: 'Nap Spotter', pose: 'wave', f: '#7fcbed' },
