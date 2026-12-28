@@ -19,6 +19,7 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - "How it counts" is a page of its own, with what each board pays.
 - After a board, the poster shows your perfect boards this week and who is next.
 - How last week ended among friends, once a week from the Friends poster and any time from the list.
+- Last week's result opens from the Friends poster also while a friend is awake.
 - "Who sees what" and the privacy page say that everybody sees the number of perfect boards on the leaderboard.
 - Before the release, run the last part of schema.sql ("Perfect boards decide") on the live database.
 
