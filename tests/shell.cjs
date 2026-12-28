@@ -9,7 +9,7 @@ const cur = p => p.evaluate(async () => (await import('./ui.js')).cur.id), wait 
 const faults = p => p.evaluate(() => {
   const out = [], W = innerWidth, H = innerHeight, sheet = document.querySelector('#sheet:not([hidden]) #panel'), scr = sheet || [...document.querySelectorAll('.scr')].find(s => !s.hidden && !s.inert); if (document.documentElement.scrollWidth > W) out.push('scrolls sideways');
   for (const e of scr.querySelectorAll('*')) {
-    const r = e.getBoundingClientRect(), c = getComputedStyle(e), n = `${e.tagName} "${e.textContent.trim().slice(0, 20)}"`; if (!r.width || c.visibility === 'hidden' || e.closest('.kard,[aria-hidden=true]')) continue; if (e.closest('.poster') && !e.closest('.poster.on')) continue;
+    const r = e.getBoundingClientRect(), c = getComputedStyle(e), n = `${e.tagName} "${e.textContent.trim().slice(0, 20)}"`; if (!r.width || c.visibility === 'hidden' || e.closest('.kard,.vh,[aria-hidden=true]')) continue; if (e.closest('.poster') && !e.closest('.poster.on')) continue;
     if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) { if (parseFloat(c.fontSize) < 15) out.push('small text ' + n); const air = e.closest('.fit') ? 14 : 1; /* the empty side of a big letter */ if (r.left < -air || r.right > W + air) out.push('off the side ' + n); if (c.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) out.push('cut off ' + n); }
     if (e.matches('button,a,input') && (r.width < (W < 300 ? 39 : 43.5) || r.height < (H < 500 ? 38 : 43.5))) out.push(`small target ${r.width | 0}x${r.height | 0} ${n}`);
   }
@@ -36,11 +36,11 @@ run('shell', async open => {
   await p.click('#more'); await wait(p); await p.mouse.click(190, 40); await wait(p); ok('so does a tap outside', await p.evaluate(() => document.querySelector('#sheet').hidden));
   /* the way back */
   await p.click('#more'); await wait(p); await p.goBack(); await wait(p); ok('back closes the menu first', await cur(p) === 'home' && await p.evaluate(() => document.querySelector('#sheet').hidden));
-  await p.click('#more'); await wait(p); await p.click('#panel [data-a=settings]'); await wait(p, 700); ok('More leads to Settings', await cur(p) === 'settings'); await p.click('[data-k=privacy]'); await wait(p); ok('and on to Privacy', await cur(p) === 'privacy');
+  await p.click('#more'); await wait(p); await p.click('#panel [data-a=settings]'); await wait(p, 700); ok('More leads to Settings', await cur(p) === 'settings'); await p.click('#settings [role=tab]:last-child'); await wait(p); await p.click('[data-k=privacy]'); await wait(p); ok('and on to Privacy', await cur(p) === 'privacy');
   await p.goBack(); await wait(p); ok('back leads to Settings', await cur(p) === 'settings'); await p.goBack(); await wait(p); ok('and then home', await cur(p) === 'home');
   await go(p, 'settings'); await p.click('.scr:not([hidden]) > .corner'); await wait(p); ok('the corner button too', await cur(p) === 'home');
   /* settings are kept */
-  await go(p, 'settings'); for (const k of ['large', 'sound', 'music', 'buzz', 'clock']) { const b = p.locator(`[data-k=${k}]`), was = await b.getAttribute('aria-checked'); await b.click(); await wait(p, 340); ok(`${k} switches and is kept`, await b.getAttribute('aria-checked') !== was && String((await p.sv()).set[k]) !== was); }
+  await go(p, 'settings'); for (const k of ['large', 'sound', 'music', 'buzz', 'clock']) { await p.click(`#settings [role=tab]:nth-child(${/sound|music|buzz/.test(k) ? 2 : 1})`); await wait(p, 200); const b = p.locator(`[data-k=${k}]`), was = await b.getAttribute('aria-checked'); await b.click(); await wait(p, 340); ok(`${k} switches and is kept`, await b.getAttribute('aria-checked') !== was && String((await p.sv()).set[k]) !== was); }
   ok('bigger text shows at once', await p.evaluate(() => document.querySelector('#app').classList.contains('large')));
   /* levels */
   await go(p, 'levels'); ok('the next level is on the screen', await p.locator('.nums .cur').isVisible()); await p.locator('.nums .far').first().click({ force: true }); await wait(p, 200); ok('a closed level says why', /Solve level 25 first/.test(await txt('#toast')) && await cur(p) === 'levels');

@@ -2,6 +2,15 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.15.0 (2026-12-28)
+- Pages instead of long scrolling, on every screen that had it. Tabs on top say what a screen is about, what is under them fits the screen, and a longer list has pages: big arrows at the bottom, or a swipe. How many fit depends on the screen, and nothing gets smaller than a finger or than 15 px. The tab and page you were on stay until you go home.
+- My cards: Mine and Missing as before. Newest and Rarest show one page, and Packs is a shelf with every pack, how many you have and how many you still have to find. A pack opens in pages. After an opening, "My cards" shows the new ones first.
+- A friend's cards have the same shelf, and tabs for the cards that are new to you and for their outfits.
+- Levels: 50 on a page, fewer on a small phone. The pictures are all on one screen. News shows one update at a time.
+- Settings in three tabs: Board, Sound and Help.
+- Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs for the friends who are awake, those asleep, and practice; without friends it is only practice.
+- Not in this update: the leaderboard, treats, stars and what is under Account.
+
 ## 2.14.0 (2026-12-28)
 - A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
 - A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.
