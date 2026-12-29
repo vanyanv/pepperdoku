@@ -13,7 +13,7 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url)), OUT = join(ROOT, 'src
 export const DAY = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b', violet: '#a578ff', sky: '#8fc7ff', lime: '#dcec3a' };
 /** What can be shared besides cards and outfits. pic: a file of the game. big: the word on it, and sub the line below. title and text: what the preview says. */
 export const FIXED = {
-  daily: { ink: 'cobalt', pic: 'b-curl.webp', big: 'Beat my nap?', sub: 'The daily nap', title: 'Can you beat my daily nap?', text: 'One cat puzzle a day, the same for everyone. Find where Pepper is napping, and be faster than me.' },
+  daily: { ink: 'cobalt', pic: 'b-curl.webp', big: 'Beat my nap?', sub: 'The daily puzzle', title: 'Can you beat my time?', text: 'One cat puzzle a day, the same for everyone. Find where Pepper is napping, and be faster than me.' },
   level: { ink: 'tomato', pic: 'b-puzzled.webp', big: 'Can you find her?', sub: 'The same level', title: 'Can you solve this level, too?', text: 'I found every Pepper on this board. It’s your turn.' },
   rush: { ink: 'marigold', pic: 'b-run.webp', big: 'Beat my run?', sub: 'Pepper Rush', title: 'Can you beat my Pepper Rush?', text: 'As many boards as you can before the time is up. One wrong guess ends it.' },
   endless: { ink: 'pink', pic: 'b-yarn.webp', big: 'It never ends', sub: 'Endless', title: 'Endless boards, never the same one', text: 'Pick a size and find where Pepper is napping. There is always one more.' },

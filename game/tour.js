@@ -2,6 +2,7 @@
 import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
+import { early } from './steps.js';
 import * as ui from './ui.js';
 import { join, frame, have } from './signin.js';
 import { NEWS, items, newcomer, read, unread, word } from './news.js';
@@ -10,12 +11,12 @@ const { $, VIEW, INK, go, home, toast, feel, head, pep, cat, pager, each, worn }
 const low = n => word(n).toLowerCase();
 
 /* ---------- the first visit ---------- */
-VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'No ads. Real players only. Levels that never repeat.', back: null,
-  body: `<button class="poster" aria-label="Find her first nap"><span class="fit"><span>Hello</span></span>${pep('none')}</button>`,
-  acts: [['Find her first nap', start, 'go'], ...(people.api && !people.young() && !people.on() ? [['Sign in', () => join(() => home(0), () => go('hello'))]] : [])],
+VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'Find where Pepper naps. A logic puzzle with no ads, real players only, and levels that never repeat.', back: null,
+  body: `<button class="poster" aria-label="Play"><span class="fit"><span>Hello</span></span>${pep('none')}</button>`,
+  acts: [['Play', start, 'go'], ...(people.api && !people.young() && !people.on() ? [['Sign in', () => join(() => home(0), () => go('hello'))]] : [])],
   wire: s => each(s, '.poster', start) });
 let starting = false; /** The very first board. shared.js starts it as well. */
-export async function start() { if (starting) return; starting = true; try { await E.play(0); } finally { starting = false; } }
+export async function start() { if (starting) return; starting = true; if (!E.S.lvl && !people.on()) { E.S.intro = true; E.S.set.fill = true; E.save(); } try { await E.play(0); } finally { starting = false; } }
 
 /* ---------- the letter ---------- */
 /** What came with the newest version, first her free packs. Only what is true for this player: nobody reads about packs they didn't get. Every line opens what it is about. */
@@ -49,7 +50,7 @@ const side = (k, o, ink, name) => `<div class="half ${k}" style="--c:${INK(ink)}
 /** Two Peppers face to face. A tap on a button counts as read, so somebody who closes the game first sees it again. */
 VIEW.duel = () => { const me = worn(), done = fn => () => { read(); fn(); }; return { ink: 'k', cls: 'duel', title: '1v1 is here', note: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', back: done(() => home()),
   body: `<div class="split">${side('a', me === 'pirate' ? 'bee' : 'pirate', 'leaf', 'Friend')}${side('b', me, 'marigold', 'You')}<span class="fit num"><span>1v1</span></span></div>`,
-  acts: [['Who’s up?', done(() => go('rivals')), 'go'], ['Later', done(() => home())]] }; };
+  acts: [['Race a friend', done(() => go('rivals')), 'go'], ['Later', done(() => home())]] }; };
 
 /* ---------- the tour, over the real posters ---------- */
 const STOPS = {
@@ -65,6 +66,7 @@ const posters = () => [...pager.children], kind = i => Object.keys(STOPS).find(k
 const where = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => { const i = Math.round(pager.scrollLeft / (pager.clientWidth || 1)); if (on && i !== at) stop(i); }); };
 export const touring = () => on;
 export function tour() {
+  if (E.S.intro) { E.S.intro = false; E.save(); ui.posters(); }
   if (!bar) { bar = document.createElement('div'); bar.id = 'tour'; $('#home').append(bar); }
   seen = new Set(); on = true; at = -1; $('#home').classList.add('has', 'touring'); bar.hidden = false; home(0); pager.addEventListener('scroll', where, { passive: true }); stop(0);
 }
@@ -82,7 +84,8 @@ function finish(skip) {
 export function end() { if (!on) return; on = false; pager.removeEventListener('scroll', where); $('#home').classList.remove('has', 'touring'); bar.hidden = true; bar.innerHTML = ''; $('#home').style.removeProperty('--more'); ui.posters(); ui.refit($('#home')); }
 
 /* ---------- free packs ---------- */
-VIEW.gift = () => { const n = cards.free; if (!n) { home(3); return null; } return { ink: 'leaf', cls: 'gift', title: n > 1 ? `${word(n)} on me` : E.S.lvl < 2 ? 'Your first pack' : 'One on me', note: n > 1 ? `${word(n)} free packs, for being here early. Open one now, keep the rest.` : 'A free pack. Go on, open it.',
+VIEW.gift = () => { const n = cards.free || (early(8) && cards.can(0) ? 1 : 0); if (!n) { home(3); return null; } return { ink: 'leaf', cls: 'gift', title: n > 1 ? `${word(n)} on me` : E.S.lvl < 2 || early(8) ? 'Your first pack' : 'One on me', note: early(8) ? 'Five cards of me, to keep. Play more and you find more.' : n > 1 ? `${word(n)} free packs, for being here early. Open one now, keep the rest.` : 'A free pack. Go on, open it.',
   back: () => { home(3); toast(n > 1 ? 'Your free packs are waiting here.' : 'Your free pack is waiting here.'); },
   body: `<div class="step"><div class="top"><span class="fit rword"><span>For you</span></span><img class="present" src="fit/wsnow.webp" alt="A pack of cards"></div></div>`,
-  acts: [['Open one', () => go('packs', 0), 'go']] }; };
+  acts: [early(8) ? ['Open it', () => ui.need('shop').then(m => m?.present()), 'go'] : ['Open one', () => go('packs', 0), 'go']],
+  wire: () => { if (early(8)) ui.lazy('shop').then(m => m.wrap()).catch(() => { }); } }; };

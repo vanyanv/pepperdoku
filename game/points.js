@@ -24,4 +24,4 @@ export const daySlips = (day, { misses, added, stars = 3, hints = 0, finds = 0 }
 /** The first try of a daily, which is the one that counts: { time, perfect, misses, hints, finds }. */
 export const dayRun = (day, d) => ({ time: dayTime(day, d), perfect: d.stars > 2, misses: daySlips(day, d), hints: d.hints || 0, finds: d.finds || 0 });
 /** How a board went, after its time: ", perfect paws" or " with 1 slip and 2 hints". */
-export const went = ({ perfect, misses, hints, finds }) => { const l = [[misses, 'slip'], [hints, 'hint'], [finds, 'find']].filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}${n === 1 ? '' : 's'}`); return perfect ? ', perfect paws' : l.length ? ` with ${l.length > 1 ? `${l.slice(0, -1).join(', ')} and ` : ''}${l.at(-1)}` : ''; };
+export const went = ({ perfect, misses, hints, finds }) => { const l = [[misses, 'mistake'], [hints, 'hint'], [finds, 'find']].filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}${n === 1 ? '' : 's'}`); return perfect ? ', perfect paws' : l.length ? ` with ${l.length > 1 ? `${l.slice(0, -1).join(', ')} and ` : ''}${l.at(-1)}` : ''; };
