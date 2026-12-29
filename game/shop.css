@@ -133,6 +133,7 @@
 /* the first button stays the widest, whatever the others say */
 #one>.acts .go{min-width:40%}#shared>.acts .go{min-width:52%}
 .kard strong{position:absolute;left:0;top:0;z-index:2;background:var(--marigold);border:3px solid var(--k);padding:3px 7px;font-size:15px;font-weight:900;font-stretch:80%;line-height:1}
+.kard.pale{box-shadow:none}.kard.pale .face{opacity:.3}
 .kard u,.pg-suit u{position:absolute;left:0;top:0;width:30px;height:30px;background:var(--k) var(--tick) center/20px no-repeat;z-index:2}
 .place{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;border:3px dashed #777072;color:#d6d0d1;text-align:center;overflow:hidden;padding:0 5px;background:#1d1a1b}
 .place{--pt:var(--ri)}.place.r5{--pt:#ffd35a}.place.r9{--pt:#ffd1ee}
