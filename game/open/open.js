@@ -8,7 +8,7 @@
 //   dark    the best card, if it is a good one, lies face down. Pepper's eyes say how good. The finger turns the card over
 //   shown   it stays in the hand: lean it, and the light on it follows
 import { stage } from './pack.js'; import { pacer } from '../pace.js';
-import { S as SND, chord, end as silence, getTune, held, hush, play, quiet as sound, rest as sleep, tone, wake } from '../hear.js';
+import { S as SND, chord, end as silence, getFilm, getTune, held, hush, play, playFilm, quiet as sound, rest as sleep, tone, wake } from '../hear.js';
 {
 const $ = i => document.getElementById(i), st = $('st'), root = document.documentElement.style, KINDS = ['Regular', 'Rare', 'Super rare', 'Full art', 'Legendary', 'Gold', 'Secret Baby', 'Outfit', 'Ultra rare', 'Mega rare'];
 const GLOW = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#ffb21a', '#ff86c8', '#ffffff', '#a878ff', '#ffe9a8'];
@@ -40,7 +40,7 @@ const keyed = l => { const n = {}; return l.map(c => ({ ...c, key: c.id + (n[c.i
 const cards = new Map, dress = o => { const d = dots(); if (o.w !== P.w || o.d !== d) { o.w = P.w; o.d = d; o.m.size(P.w / ROOM, P.w * 1.4 / ROOM, d); } };
 const load = c => { let p = cards.get(c.key); if (p) return p; cards.set(c.key, p = (async () => { const cv = document.createElement('canvas'), m = await parent.pdCard(cv, c.id.replace(/^f_/, ''), rest); if (!await m.ready) throw Error('no chip'); await rest(); const o = { c, cv, m }; dress(o); m.render(performance.now()); return o; })()); p.catch(() => { if (cards.get(c.key) === p) cards.delete(c.key); }); return p; };
 const forget = key => { const p = cards.get(key); cards.delete(key); p?.then(o => { o.v?.pause(); if (o.u) URL.revokeObjectURL(o.u); o.m.dispose(); }).catch(() => { }); };
-const reel = o => { if (!o.c.film || calm || o.v) return; o.v = document.createElement('video'); fetch(o.c.film).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { if (!cards.has(o.c.key)) return; Object.assign(o.v, { muted: true, loop: true, playsInline: true, src: o.u = URL.createObjectURL(b) }); o.v.play().catch(() => { }); o.film = 0; }).catch(() => { }); };
+const reel = o => { if (!o.c.film || calm || o.v) return; if (o.c.heard) o.snd = getFilm(o.c.heard); o.v = document.createElement('video'); fetch(o.c.film).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { if (!cards.has(o.c.key)) return; Object.assign(o.v, { muted: true, loop: true, playsInline: true, src: o.u = URL.createObjectURL(b) }); o.v.play().catch(() => { }); o.film = 0; }).catch(() => { }); };
 let worn = -1, ar = .59, wearing = null; const wear = p => worn === p.i ? wearing : (worn = p.i, wearing = (async () => { const [f, b] = await Promise.all([pic(`a/w${p.img}.webp`), pic(`a/back${p.i}.webp`), document.fonts.load('800 38px Anybody')]); await rest(); ar = FX.dress(f, b, p.name); f.close?.(); b.close?.(); })().catch(e => { worn = -1; throw e; }));
 
 /* ---------- where things are ---------- */
@@ -175,7 +175,7 @@ function cardsMove(dt, now) {
     else if (j > S.i) { const k = Math.max(0, j - S.i - lift); y = k * P.h * .024; s = 1 - k * .024; r = Math.sin(j * 2.3) * .008 * Math.min(1, k); lit = 1 - Math.min(.5, k * .34); live = false; }
     if (S.phase === 'dark' && j !== S.i) { o.el.style.display = 'none'; return; }
     o.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${r.toFixed(4)}rad) scale(${s.toFixed(4)})`; if (Math.abs(o.lit - lit) > .004) { o.lit = lit; o.cv.style.filter = lit > .995 ? '' : `brightness(${lit.toFixed(3)})`; } const rim = j > S.i && !o.gone && (rank(o.c) || o.down) ? cl(lift * 1.2) * +(j === S.i + 1) : 0; if (o.rim !== rim) { o.rim = rim; o.el.style.setProperty('--rim', rim.toFixed(2)); }
-    if (live && !(j > S.i && o.down)) { if (o.film != null && o.v?.readyState > 1 && (S.phase !== 'dark' || S.done)) { o.film = Math.min(1, o.film + dt * 1.5); o.m.film(o.v, o.film); } dress(o); o.m.render(now); pace.frame(now, 'card'); }
+    if (live && !(j > S.i && o.down)) { if (o.film != null && o.v?.readyState > 1 && (S.phase !== 'dark' || S.done)) { if (o.snd) { const l = o.snd; o.snd = null; playFilm(l, () => o.v.currentTime); } o.film = Math.min(1, o.film + dt * 1.5); o.m.film(o.v, o.film); } dress(o); o.m.render(now); pace.frame(now, 'card'); }
   });
 }
 

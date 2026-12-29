@@ -42,5 +42,8 @@ export const S = {
 /* one card plays a tune */
 let tune, src; export const getTune = url => { if (AC && url) tune ||= fetch(url).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => new Promise((y, n) => AC.decodeAudioData(b, y, n))).catch(() => { tune = null; }); return tune; };
 export async function play() { hush(); const me = src = {}, b = on && await getTune(); if (!b || src !== me || !ok()) return; const n = AC.createBufferSource(), g = AC.createGain(); g.gain.value = .8; n.buffer = b; n.connect(g); g.connect(out); n.start(); Object.assign(me, { n, g }); }
+/** The sound of a film. It is heard once, from where the film is. */
+export const getFilm = async url => { try { const r = AC && on && await fetch(url); return r && r.ok ? await new Promise(async (y, n) => AC.decodeAudioData(await r.arrayBuffer(), y, n)) : null; } catch { return null; } };
+export async function playFilm(got, from) { hush(); const me = src = {}, b = await got, at = from(); if (!b || src !== me || !ok() || at >= b.duration) return; const n = AC.createBufferSource(), g = AC.createGain(); g.gain.value = 1; n.buffer = b; n.connect(g); g.connect(AC.destination); n.start(0, at); Object.assign(me, { n, g }); }
 export function hush() { const s = src; src = null; if (s?.g) { s.g.gain.setTargetAtTime(0, AC.currentTime, .06); setTimeout(() => { try { s.n.stop(); } catch { } }, 400); } }
 export const quiet = v => { on = v; if (out) out.gain.value = v ? .6 : 0; if (!v) hush(); }, rest = () => AC?.suspend?.().catch(() => { }), end = () => AC?.close?.().catch(() => { });

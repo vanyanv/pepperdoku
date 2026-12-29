@@ -757,6 +757,19 @@ function makeMusic(out) {
   };
 }
 
+/* ---------- the sound of a film on a card ---------- */
+
+// Heard once, while the film runs for the first time. The music steps back for it. from: how far the film is by now, in seconds.
+let reel = null;
+const still = () => { const r = reel; reel = null; if (!r) return; music.duck(1, 0); r.src.onended = null; glide(r.amp.gain, 0, 0.08); r.src.stop(ctx.currentTime + 0.5); };
+async function film(bytes, from) {
+  still(); const me = film.last = {}; if (!soundOn || !ctx || ctx.state !== 'running') return;
+  try {
+    const buf = await new Promise((y, n) => ctx.decodeAudioData(bytes, y, n)?.catch(n)), at = from(); if (film.last !== me || at == null || at >= buf.duration || ctx.state !== 'running') return;
+    const src = ctx.createBufferSource(), amp = gain(0.9, sfxBus); src.buffer = buf; src.connect(amp); src.onended = () => { reel = null; src.disconnect(); amp.disconnect(); }; src.start(0, at); reel = { src, amp }; music.duck(0.3, buf.duration - at);
+  } catch { /* the film goes on without it */ }
+}
+
 /* ---------- public ---------- */
 
 const safe = (f) => (...a) => { try { f(...a); } catch { /* sound must never break the game */ } };
@@ -790,6 +803,8 @@ export const audio = {
     if (soundOn) play('finale', { at: t }); else if (t) music.phrase(t);
   }),
   play: safe(play),
+  film, hushFilm: safe(() => { film.last = null; still(); }),
+  heard: () => soundOn,
   purr: safe(purr),
   // The iPhone app says so when it goes to the background and when it is back.
   rest: safe((on) => { away = !!on; if (ctx) onVisibility(); }),

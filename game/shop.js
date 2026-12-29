@@ -159,7 +159,7 @@ const at = p => new URL(p, document.baseURI).href, post = m => { frame?.contentW
 /** Everything the frame has to know about a card. */
 const told = ({ id, outfit }) => {
   const t = item(id); if (outfit) return { id: 'f_' + id, name: t.name, r: 7, o: t.kind - 10, kind: kindOf(t), world: t.world, glow: t.glow, f: at(`l/o_${id}-f.webp`), ray: HEX[t.ink] || HEX.cobalt };
-  return { id, name: t.name, r: t.kind, kind: kindOf(t), film: t.art === 'v' ? at(`l/${id}.mp4`) : '' };
+  return { id, name: t.name, r: t.kind, kind: kindOf(t), film: t.art === 'v' ? at(`l/${id}.mp4`) : '', heard: t.art === 'v' && LOOKS[t.pack].heard ? at(`l/${id}.mp3`) : '' };
 };
 function boot() { // the frame loads, and gets its shaders ready
   if (frame || state === 'plain') return; state = 'coming'; lend(); frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').replaceChildren(frame);
