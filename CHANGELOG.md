@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.29.2 (2026-12-29)
+- Look inside a pack: every card shows its picture. The ones you don't have, rare ones too, are gray and can't be opened. Nothing lies face down any more, only secret cards stay out of the list.
+- "Missing" says the names of rare and special cards again.
+
 ## 2.29.1 (2026-12-29)
 - Look inside a pack: rare cards you don't have are face down too, regular ones you miss are pale once you have a card of that pack, and the line below says how many you have.
 - "Missing" hides the names of rare cards, too.

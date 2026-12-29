@@ -17,7 +17,7 @@ export const word = n => WORDS[n] || String(n);
 const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
   { v: '2.29.0', items: [
-    { name: 'Look inside a pack', text: 'Tap a pack to see what can be in it. The special ones stay face down.', go: () => go('packs', 7) },
+    { name: 'Look inside a pack', text: 'Tap a pack to see every card in it. The gray ones you still have to find.', go: () => go('packs', 7) },
   ] },
   { v: '2.28.0', items: [{ name: 'All your cards', text: 'Every one you have in one place, the newest or the rarest first.', go: () => go('album', -2) }] },
   { v: '2.27.0', letter: { title: 'Two new packs', note: 'Come and have a look.', go: () => go('packs', 7) }, items: [

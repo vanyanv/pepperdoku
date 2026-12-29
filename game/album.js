@@ -98,8 +98,7 @@ const CARDS = LIST.filter(t => !t.outfit), SECRETS = CARDS.filter(secret), PACK 
 const small = (t, n = cards.own(t.id), tag = cards.fresh.has(t.id) ? '<strong>New</strong>' : '') => `<button class="kard print sm r${t.kind}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : ''}"><img class="face" decoding="async" width="300" height="420" src="t/${t.id}.webp" alt="">${tag}${n > 1 ? `<em>x${n}</em>` : ''}</button>`;
 /** The place of a card that isn't: no picture and no frame, so it can't be taken for one. The color is how rare it is. */
 /** The best kind of a pack that shows itself before it is found. Anything rarer is a surprise: no picture, and no name. */
-const plainest = p => PACKS[p].low, veiled = t => t.pack >= 0 && !t.outfit && t.kind > plainest(t.pack) && !cards.own(t.id);
-const place = t => { const s = secret(t), v = !s && veiled(t), n = cards.price(t.id); return `<button class="place r${t.kind}" data-id="${t.id}" aria-label="${s ? 'Secret card' : v ? `Special card number ${t.n}` : t.name}, ${kindOf(t)}, not found yet"><b>${s ? '?' : t.n || '?'}</b><span>${s ? 'Secret' : v ? 'Special' : t.name}</span>${n ? `<small>${FISH}${n}</small>` : ''}</button>`; };
+const place = t => { const s = secret(t), n = cards.price(t.id); return `<button class="place r${t.kind}" data-id="${t.id}" aria-label="${s ? 'Secret card' : t.name}, ${kindOf(t)}, not found yet"><b>${s ? '?' : t.n || '?'}</b><span>${s ? 'Secret' : t.name}</span>${n ? `<small>${FISH}${n}</small>` : ''}</button>`; };
 /** How many cards a page takes, and how tall they may get: the pair of columns and rows that comes closest to a card of 125 by 178 px and leaves the least empty. */
 function fits([W, H], many) { /* many: smaller ones, for everything at once */
   const want = many ? W < 700 ? 88 : 118 : 125, top = many ? [12, 7] : [8, 6]; let best = null; for (let n = 3; n < top[0]; n++) for (let r = 1; r < top[1]; r++) { const w = (W - 20 - 8 * (n - 1)) / n, h = (H - 20 - 8 * (r - 1)) / r, k = h / w; if (w < 78 || k < 1.12) continue; const bad = Math.abs(Math.log(k / 1.42)) + .6 * Math.abs(Math.log(w / want)) - .12 * Math.log(n * r); if (!best || bad < best.bad) best = { bad, n, r, h: Math.round(Math.min(h, w * 1.45)) }; }
@@ -118,7 +117,7 @@ function swipe(s, { f, pages, page, fill, turned, says }) {
   const put = k => { const e = leaves[k]; if (e && !e.firstChild) e.innerHTML = grid(f, fill(k)); };
   const label = (b, off, text) => { b.classList.toggle('off', off); if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); b.querySelector('.vh').textContent = text; };
   const show = k => { at = k; knows = true; put(k); turned(k); note.textContent = says(k); label(ar[0], !k, k ? `Back to page ${k} of ${pages}` : 'This is the first page'); label(ar[1], k === pages - 1, k < pages - 1 ? `On to page ${k + 2} of ${pages}` : 'This is the last page'); feel('selection', 1); };
-  const settle = () => { clearTimeout(rest); goal = false; if (!s.isConnected || !g.isConnected) return; for (const d of [1, -1, 2]) put(at + d); leaves.forEach((e, k) => { e.inert = k !== at; if (Math.abs(k - at) > 3 && e.firstChild) e.replaceChildren(); }); next(at + 3 < pages && !fill.hides ? fill.of(at + 3) : []); }, soon = () => { clearTimeout(rest); rest = setTimeout(settle, 140); };
+  const settle = () => { clearTimeout(rest); goal = false; if (!s.isConnected || !g.isConnected) return; for (const d of [1, -1, 2]) put(at + d); leaves.forEach((e, k) => { e.inert = k !== at; if (Math.abs(k - at) > 3 && e.firstChild) e.replaceChildren(); }); next(at + 3 < pages ? fill.of(at + 3) : []); }, soon = () => { clearTimeout(rest); rest = setTimeout(settle, 140); };
   s.move = d => { const k = at + d; if (k < 0 || k >= pages) return; goal = true; show(k); g.scrollTo({ left: k * wide(), behavior: ui.calm.matches ? 'instant' : 'smooth' }); soon(); };
   if (page) g.scrollLeft = page * W; put(page + 1); leaves.forEach((e, k) => { e.inert = k !== page; }); soon(); if (!page) nudge(g);
   g.addEventListener('scroll', () => { if (!goal) { const k = Math.max(0, Math.min(pages - 1, Math.round(g.scrollLeft / W))); if (k !== at) show(k); } soon(); }, { passive: true });
@@ -174,17 +173,17 @@ VIEW.album = (at = -1, gaps = false) => {
 };
 /** What can be in a pack, before it is opened. The regular and the rare cards show their picture; of the special ones, which come last, there is only the back, so that everybody sees how many there are and nobody sees what they are. What is owned is there, with a tick. */
 let seen = [-1, 0]; // the pack and the first card on the page, so that coming back from a card is the same page
-const inside = p => { const l = PACK[p].filter(t => !secret(t) || cards.own(t.id)).map((t, i) => [t, i]).sort((a, b) => WORTH[a[0].kind] - WORTH[b[0].kind] || a[1] - b[1]).map(x => x[0]); return { l, shut: l.filter(t => t.kind > plainest(p)) }; };
+const inside = p => PACK[p].filter(t => !secret(t) || cards.own(t.id)).map((t, i) => [t, i]).sort((a, b) => WORTH[a[0].kind] - WORTH[b[0].kind] || a[1] - b[1]).map(x => x[0]);
 VIEW.inside = (p, back = () => go('packs', p)) => {
-  if (seen[0] !== p) seen = [p, 0]; const { l, shut } = inside(p), room = ui.area(0), f = fits(room, true), pages = Math.max(1, Math.ceil(l.length / f.per)), page = Math.min(pages - 1, seen[1] / f.per | 0); size = f.per + '|' + room;
-  const hides = t => shut.includes(t) && !cards.own(t.id), begun = cards.set(p).have > 0, put = t => hides(t) ? `<button class="kard print sm shut" data-shut aria-label="A special card, face down"><img class="face" decoding="async" width="240" height="336" src="t/back${p}.webp" alt=""></button>` : small(t, 1, cards.own(t.id) ? '<u role="img" aria-label="You have it"></u>' : '').replace('kard ', begun && !cards.own(t.id) ? 'kard pale ' : 'kard '), fill = k => fill.of(k).map(put), of = () => { const { have, all } = cards.set(p); return have >= all ? 'You have them all.' : have ? `You have ${have} of ${all}.` : `Face down: ${some(shut.filter(hides).length, 'special card')}.`; }, says = page => `${of()}${ui.pageOf(page, pages)}`; fill.of = k => l.slice(k * f.per, (k + 1) * f.per); fill.hides = true; // so that no picture of a hidden card is fetched
+  if (seen[0] !== p) seen = [p, 0]; const l = inside(p), room = ui.area(0), f = fits(room, true), pages = Math.max(1, Math.ceil(l.length / f.per)), page = Math.min(pages - 1, seen[1] / f.per | 0); size = f.per + '|' + room;
+  const put = t => cards.own(t.id) ? small(t, 1, '<u role="img" aria-label="You have it"></u>') : small(t, 1, '').replace('kard ', 'kard gray ').replace(`aria-label="${t.name}`, `aria-label="Not found yet: ${t.name}`), fill = k => fill.of(k).map(put), says = page => { const { have, all } = cards.set(p); return `${have < all ? `You have ${have} of ${all}.` : 'You have them all.'}${ui.pageOf(page, pages)}`; }; fill.of = k => l.slice(k * f.per, (k + 1) * f.per); // a missing one is gray, and opens nothing
   return {
     ink: LOOKS[p].ink, title: LOOKS[p].name, note: says(page), back,
     body: `<div class="pg-box"><div class="pg" style="--c:${INK(LOOKS[p].ink)}">${strip(f, pages, page, fill)}</div></div>`,
     acts: arrows(page, pages, ['Back to the pack', back, 'go']),
     wire: s => {
       const g = s.querySelector('.pg'); swipe(s, { f, pages, page, fill, turned: k => { seen = [p, k * f.per]; }, says }); s.turned = () => go('inside', p, back);
-      g.onclick = e => { if (e.target.closest('[data-shut]')) { feel('light', 1); return toast('A special one. You see it when you pull it.'); } const t = item(e.target.closest('[data-id]')?.dataset.id); if (t) go('one', t.id, () => go('inside', p, back)); };
+      g.onclick = e => { const t = item(e.target.closest('[data-id]')?.dataset.id); if (!t) return; if (!cards.own(t.id)) { feel('light', 1); return toast('You don’t have this one yet.'); } go('one', t.id, () => go('inside', p, back)); };
     },
   };
 };
@@ -221,7 +220,7 @@ VIEW.one = function (id, back = () => go('album', -1, !cards.own(id))) {
   const mail = n && parcel(id), shelf = cards.fav().includes(id), put = b => { if (cards.fav().includes(id)) return toast('She’s on your shelf.'); cards.setFav([id, ...cards.fav()].slice(0, 3)); feel('success', 1); toast('On your shelf. Friends see your three best.'); b.textContent = 'On your shelf'; };
   let busy = false; const make = async () => { if (cards.treats < cost) return toast(`You have ${some(cards.treats, 'treat')}. ${cost - cards.treats} to go.`); if (busy) return; busy = true; let r; try { r = await cards.make(id); } catch (e) { toast(people.why(e), 4000); } busy = false; if (r && ui.cur.id === 'one') { feel('success', 1); go('one', id, back); const { have, all } = cards.set(p); if (have === all && !hid) { audio.play('unlock'); toast(`Set complete! All ${all} of ${from} are yours.`, 4000); } } };
   return {
-    ink: n ? INKS[r] : 'k', cls: n && hid ? 'sec' : '', back, title: hid && !n ? 'Nobody knows' : veiled(t) ? 'A surprise' : t.name,
+    ink: n ? INKS[r] : 'k', cls: n && hid ? 'sec' : '', back, title: hid && !n ? 'Nobody knows' : t.name,
     note: n ? `${t.n ? `No. ${t.n}. ` : ''}${kindOf(t)}, ${from}.${n > 1 ? ` You have ${n}.` : ''}` : p < 0 ? `${t.by}, and she’s yours.` : hid ? `A secret. Find her in a pack, or wish for her with ${wish} stars.` : `Not found yet. ${kindOf(t)}, ${from}.${cards.why(p) === 'closed' && PACKS[p].season ? ` ${opens(p)}.` : ''}`,
     body: `<span class="fit rword"><span>${n ? 'Yours' : 'Missing'}</span></span><div class="deal">${n ? '' : `<div class="place big r${r}" role="img" aria-label="An empty place"><b>${hid ? '?' : t.n || '?'}</b><span>Empty place</span>${marks(r)}</div>`}</div>`,
     acts: n ? [['Next', next, 'go'], [shelf ? 'On your shelf' : 'Put on shelf', put], ['Share', () => mail.send()]]
