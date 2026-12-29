@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
@@ -29,10 +29,12 @@ const gripes = [], phone = { viewport: { width: 390, height: 844 }, deviceScaleF
 async function tab(ctx, name, save = { lvl: 3 }) {
   const p = await ctx.newPage();
   p.on('console', m => { const t = m.text(), u = m.location().url; if (p.offline && /ERR_|Failed to (load|fetch)/.test(t) && !/\.(js|html|woff2)$/.test(u)) return; // a picture never seen before, and the server that isn't told
+    if (name.startsWith('link') && /Blocked call to navigator\.vibrate/.test(t)) return; // the friend sheet opens by itself there, before any tap
     if (guard === 'gone' && /\/c\.js|Error loading script/.test(t + u)) return; // the check is out of order on purpose
     if (m.type() === 'error' || /content.security|permissions.policy|violat/i.test(t)) gripes.push(`${name}: ${t} ${u}`); });
   p.on('pageerror', e => gripes.push(`${name}: ${e.message}`));
-  await p.addInitScript(([save, release]) => { // counts what each worker sends back, so a silent main-thread fallback shows up
+  await p.addInitScript(([save, release]) => { window.__came = location.pathname + location.hash; // the address it was opened with: the game tidies it away
+    // counts what each worker sends back, so a silent main-thread fallback shows up
     try { localStorage.pepperdoku1 ??= JSON.stringify({ seen: release, age: { ok: true, under: 0 }, ...save }); } catch { }
     const W = Worker; window.__w = {};
     window.Worker = class extends W { constructor(u, o) { super(u, o); const k = String(u).split('/').pop().split('-')[0], c = __w[k] ??= { sent: 0, failed: 0 }; this.addEventListener('message', () => c.sent++); this.addEventListener('error', () => c.failed++); } };
@@ -58,6 +60,29 @@ async function endless(p) { await p.locator('#index button').nth(2).click(); awa
 const audioDone = p => yes(p, () => __w.audio?.sent > 5 && !__w.audio.failed, null, 12000);
 const stored = p => p.evaluate(async () => { const o = {}; for (const k of await caches.keys()) o[k] = (await (await caches.open(k)).keys()).length; return o; });
 
+/* ---------- shared links ---------- */
+const lands = async (p, url, to) => { await p.goto(url); const there = await yes(p, () => location.pathname === '/' && document.querySelector('#app')); const came = await p.evaluate(() => window.__came); return there && came === to || (console.log(`        ${url} came to ${came}`), false); };
+const LINKS = [['s/northern', '/#see=northern'], ['s/daily#2026-12-28.102', '/#see=daily.2026-12-28.102'], ['s/friend#abcde12345', '/#friend=abcde12345']];
+/** Width and height of a jpg, from its frame header. */
+const jpg = b => { for (let i = 2; i < b.length && b[i] === 255; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`; };
+async function links(browser, s) {
+  const { LIST, PRIZES, secret } = await import(pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'data.js'))), { FIXED } = await import('./og.mjs'), hidden = LIST.filter(secret), want = [...[...LIST, ...PRIZES].filter(c => !secret(c)).map(c => c.id), ...Object.keys(FIXED)];
+  const base = /rel="canonical" href="([^"]+)"/.exec(readFileSync(join(DIST, 'index.html'), 'utf8'))?.[1] || '/', wrong = [], pics = new Set(); let big = 0;
+  for (const id of want) { // as a chat app reads them: no scripts, at the address people send
+    const r = await fetch(s.url + 's/' + id), t = await r.text(), tag = k => new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)"`).exec(t)?.[1], pic = tag('og:image') || '', say = m => wrong.push(`${id}: ${m}`);
+    if (r.status !== 200 || !/text\/html/.test(r.headers.get('content-type')) || r.headers.get('x-robots-tag') !== 'noindex, noimageindex') say('not served as it should be');
+    if (tag('og:url') !== `${base}s/${id}`) say('og:url is ' + tag('og:url')); for (const k of ['og:title', 'og:description', 'og:image:alt', 'og:type', 'og:site_name', 'theme-color']) if (!tag(k)) say('no ' + k);
+    if (tag('twitter:card') !== 'summary_large_image' || tag('twitter:image') !== pic || !/<h1>.+<\/h1>[\s\S]*<a href="\/[^"]*">/.test(t) || !t.includes(`data-id="${id}"`)) say('something is missing');
+    if (!pic.startsWith(`${base}s/${id}.jpg?v=`)) { say('its picture is ' + pic); continue; } pics.add(pic); const f = await fetch(s.url + pic.slice(base.length)), b = Buffer.from(await f.arrayBuffer()); big = Math.max(big, b.length);
+    if (f.status !== 200 || f.headers.get('content-type') !== 'image/jpeg' || !/immutable/.test(f.headers.get('cache-control')) || b.length > 300 * 1024 || jpg(b) !== `${tag('og:image:width')}x${tag('og:image:height')}` || jpg(b) !== '1200x630') say(`its picture is ${b.length} bytes, ${jpg(b)}`);
+  }
+  ok(want.length > 200 && !wrong.length && pics.size === want.length, 'every one has its own preview', wrong.slice(0, 5).join(' | ') || `${want.length} pages, the biggest picture ${kb(big)}`);
+  const made = readdirSync(join(DIST, 's')), told = made.flatMap(n => { const t = /\.(html|js)$/.test(n) ? readFileSync(join(DIST, 's', n), 'utf8') : ''; return hidden.filter(c => n.startsWith(c.id + '.') || new RegExp(`\\b${c.id}\\b`).test(t) || t.includes(c.name)).map(c => `${n} tells of ${c.id}`); }); ok(hidden.length > 5 && !told.length && made.length === want.length * 2 + 1, 'and none tells a secret', told.join(', '));
+  ok(!/Disallow: \/s/.test(readFileSync(join(DIST, 'robots.txt'), 'utf8')) && ![join(DIST, 'sitemap.xml')].filter(existsSync).some(f => /\/s\//.test(readFileSync(f, 'utf8'))), 'chat apps may read them, search engines are not sent there');
+  for (const [from, to] of [...LINKS, ['s/play', '/'], ['s/friend', '/'], ['s/daily#<b>"x', '/#see=daily'], ['s/nobody-knows', '/'], ['s/', '/'], ['s/a/b', '/']]) { const c = await browser.newContext({ ...phone, serviceWorkers: 'block' }), q = await tab(c, 'link ' + from); ok(await lands(q, s.url + from, to), `/${from} opens ${to}`); await c.close(); }
+  { const c = await browser.newContext({ ...phone, javaScriptEnabled: false }), q = await c.newPage(); q.on('console', m => gripes.push('link without scripts: ' + m.text())); await q.goto(s.url + 's/witch'); const a = q.locator('a'); ok(await a.isVisible() && await a.getAttribute('href') === '/#see=witch' && (await q.locator('img').boundingBox()).width > 300, 'without scripts there is the picture and a way in'); await shot(q, 'link'); await c.close(); }
+}
+
 /* ---------- the run ---------- */
 const s = await serve({ dir: DIST, conf: CONF, api }), browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 try {
@@ -81,10 +106,14 @@ try {
     await c.setOffline(true); q.offline = true; await q.reload(); await home(q); await poster(q, 0); ok(await playing(q), 'and starts again offline'); await c.close();
   }
 
+  console.log('Shared links'); await links(browser, s);
+  for (const [from, to] of LINKS) { const n = s.asked.length, q = await tab(ctx, 'link, kept'); ok(await lands(q, s.url + from, to) && !s.asked.slice(n).some(u => u.startsWith('/s/')), `/${from} goes straight there on a phone that has the game`); await q.close(); }
+
   console.log('Offline (server stopped, the browser’s own memory emptied)');
   const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.clearBrowserCache'); await s.stop(); await ctx.setOffline(true); p.offline = true;
   await p.reload(); ok(await home(p), 'the first poster shows'); ok(await letters(p), 'in the right letters'); await shot(p, 'offline-home');
   await poster(p, 0); ok(await playing(p) && await solve(p), 'a level starts and can be solved'); await back(p);
+  for (const [from, to] of LINKS) { const q = await tab(ctx, 'link offline'); q.offline = true; ok(await lands(q, s.url + from, to), `/${from} opens ${to}`); await q.close(); }
   const [on2, gen2] = await endless(p); ok(on2 && gen2?.sent >= 1 && !gen2.failed, 'endless still comes from its worker'); ok(await audioDone(p), 'the audio worker still runs'); await back(p);
   if (shop) { // the grid first; the first pack on it is one a new player can pay for
     await poster(p, 3); await at(p, 'packs'); await wait(500); await p.locator('.pick [data-p]').first().click(); await wait(700); const can = await p.locator('#packs .acts:not([inert]) button').first().getAttribute('aria-disabled') == null; await shot(p, 'offline-pack');
@@ -109,7 +138,7 @@ try {
     await c.route(HOST + '/**', r => { called.push(new URL(r.request().url()).pathname); return r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, x-pepper-key, x-pepper-app, authorization' }, contentType: 'application/json', body: '{"ok":true,"rows":[],"me":null,"of":0}' }); });
     await q.goto(s.url); ok(await home(q) && await letters(q), 'the first poster shows'); await poster(q, 0); ok(await playing(q) && await solve(q), 'a level can be solved'); ok(called.includes('/api/board'), 'the server hears of it at its full address'); await back(q); const [on3, gen3] = await endless(q); ok(on3 && gen3?.sent >= 1 && !gen3.failed && await audioDone(q), 'both workers run');
     const files = all(APP), page = readFileSync(join(APP, 'index.html'), 'utf8'), frame = files.find(n => /^a\/[\w-]+\/index\.html$/.test(n));
-    ok(await q.evaluate(async () => !(await navigator.serviceWorker.getRegistrations()).length) && !/pd-human|rel="manifest"|property="og:|data-v=/.test(page) && !files.some(n => /^(sw\.js|manifest|a\/(boot|human)-)/.test(n)), 'no offline worker, bot check, installer or share tags');
+    ok(await q.evaluate(async () => !(await navigator.serviceWorker.getRegistrations()).length) && !/pd-human|rel="manifest"|property="og:|data-v=/.test(page) && !files.some(n => /^(sw\.js|manifest|s\b|a\/(boot|human)-)/.test(n)), 'no offline worker, bot check, installer, share tags or link pages');
     ok(/Content-Security-Policy/.test(page) && (!frame || /Content-Security-Policy/.test(readFileSync(join(APP, frame), 'utf8'))), 'each page brings its policy'); await c.close(); }
   ok(!gripes.length, 'no console, page or CSP errors', [...new Set(gripes)].slice(0, 6).join(' | ')); ok(!s.missing.length, 'no missing files', [...new Set(s.missing)].slice(0, 8).join(', '));
 } catch (e) { ok(false, 'the check itself stopped', e.stack); if (gripes.length) console.log([...new Set(gripes)].join('\n')); } finally { await browser.close(); await s.stop(); rmSync(APP, { recursive: true, force: true }); }

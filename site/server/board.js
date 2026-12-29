@@ -112,6 +112,8 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
   /** A list as one player gets it: without anybody's real id, but with the one this player knows them by. */
   const known = (rows, pid) => rows.map(({ pid: them, ...r }) => ({ ...r, ...(pid && them !== pid && { id: pairId(salt, pid, them) }) })), seenBy = (j, pid) => ({ ...j, rows: known(j.rows, pid), ...(j.near && { near: known(j.near, pid) }) });
   const table = async (day, span, pid, ring, v2) => seenBy(await (v2 ? boards : ranking)(day, span, pid, ring), pid);
+  /** The answer to a finished daily: the list, and the player's own time with everything that was added to it, so the game can show the same one. */
+  const timed = async (day, pid) => { const [t, [s]] = await Promise.all([table(day, 'day', pid), sql`select total from scores where pid = ${pid} and day = ${day}::date`]); return { ok: true, ...t, ...(s && { total: s.total }) }; };
   const thisWeek = d => { const today = Math.floor(now() / DAY); return tops.monday(Math.abs(d - today) <= 1 ? today : d); }; // weeks start on Monday at midnight UTC. Whoever asks for today means the week that is on now, also where it is still Sunday or already Monday
   /** The lists as the game shows them now: most points first. 'last' is how last week ended among friends: the first three and the player who looks. */
   async function boards(day, span, pid, ring = null) {
@@ -201,18 +203,18 @@ export function board({ sql, days, levels = async () => [], before = new Map(), 
     async finish({ pid, day, ms, log, ago, account }) {
       near(day); let [run, shut, had] = await Promise.all([runOf(pid, day), closed(account, day), live(day) ? sql`select 1 from scores where pid = ${pid} and day = ${day}::date` : [], live(day) && puzzleOf(day), limit(null, 'finish:' + pid, DAY, FINISHES)]); if (!run) throw new Refuse('not started'); if (shut) throw new Refuse('already played');
       if (live(day)) {
-        if (had.length) return { ok: true, ...await table(day, 'day', pid) };
+        if (had.length) return timed(day, pid);
         if (!Array.isArray(log) || log.length > 600 || !log.every(isMove)) throw new Refuse('bad run'); const p = turned(await puzzle(day), run.turn), seen = run.trail.length; if (seen > log.length) throw new Refuse('changed'); // moves left out
         const r = judge(p.s, ms, log, now() - run.at, 800, day); let all; [run, all] = await Promise.all([follow(pid, day, 0, log, { was: run }), sql`select s.total from scores s join accounts a on a.pid = s.pid where s.day = ${day}::date and s.odd is null`]);
         const end = run.last[3]; r.total += Math.round(Math.max(0, Math.min(AWAY, end - run.at - ms - LAG))); // our clock, from the deal to the last guess
         const others = all.map(s => s.total), odd = oddity({ sol: p.s, ms, log, total: r.total, seen, others });
         await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at, odd, way) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${stamp(end)}::timestamptz, ${odd}, ${JSON.stringify(wayOf(p.s, log, colOf))}::jsonb) on conflict do nothing`;
-        await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
+        await tally(sql, pid); return timed(day, pid);
       }
       const wall = now() - run.at, r = judge(answer(await days(), day), ms, log, wall, 800, day);
       const away = Number.isFinite(ago) ? wall - ms - GRACE - Math.max(0, ago) : 0; r.total += Math.round(Math.max(0, Math.min(AWAY, away))); // "ago": how long the finished run waited for a connection; older copies of the game don't say
       await sql`insert into scores (pid, day, ms, misses, hints, finds, total, at) values (${pid}, ${day}::date, ${ms}, ${r.misses}, ${r.hints}, ${r.finds}, ${r.total}, ${new Date(now() - Math.min(Math.max(0, wall - ms), Math.max(0, Number(ago) || 0))).toISOString()}::timestamptz) on conflict do nothing`; // stamped when it was finished, not when it arrived
-      await tally(sql, pid); return { ok: true, ...await table(day, 'day', pid) };
+      await tally(sql, pid); return timed(day, pid);
     },
     async open({ pid, lvl, account }, req) { // a level is on the screen: its clock starts now, and the first time counts
       if (!Number.isInteger(lvl) || !(await levels())[lvl]) throw new Refuse('bad level');

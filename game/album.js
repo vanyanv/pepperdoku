@@ -5,10 +5,13 @@ import { audio } from './audio.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, PRIZES, item, secret } from './data.js';
 import { KIND, PACKS } from './packs.js';
+import { postcard } from './postcard.js';
 import * as ui from './ui.js';
-const { $, FISH, INK, PAW, VIEW, calm, feel, go, home, share, show, some, toast, wipe } = ui;
+const { $, FISH, INK, PAW, VIEW, calm, feel, go, home, show, some, toast, wipe } = ui;
 
 /* ---------- a card ---------- */
+/** The ground a card stands on, by how rare it is. */
+export const INKS = ['leaf', 'cobalt', 'tomato', 'leaf', 'marigold', 'marigold', 'pink', 'paper', 'violet', 'marigold'];
 const MOON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0f0d0e" d="M12 1L6 4 3 10l3 6 6 3 6-3-5-1-3-5 1-5z"/></svg>', STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0f0d0e" d="M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z"/></svg>';
 const PRINTS = [PAW, PAW + PAW, PAW + PAW + PAW, STAR, STAR + STAR, STAR + STAR + STAR, MOON, STAR, STAR.repeat(4), STAR.repeat(5)];
 /** One to three paws, then one to five stars: how rare a card is, also without its color. */
@@ -72,13 +75,25 @@ function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.conn
 /** The one behind "Next", once this one is there. */
 const then = (k, id) => id && Promise.allSettled([...k.querySelectorAll('img')].map(i => i.decode())).then(() => setTimeout(async () => { if (!k.isConnected) return; ahead(id); await k.reel; /* its own film first */ const t = item(id); if (t && k.isConnected && moving(t) && !/[23]g/.test(navigator.connection?.effectiveType)) reel(id, 'low').catch(() => { }); }, 300));
 /** A large card that tilts, and moves if it can: an element for a .deal box. */
-export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); k.of = id; const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); together(k, t); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); const s = k.closest('#one'); s ? tight(s) : shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
+export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); k.of = id; const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); together(k, t); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); const s = k.closest('#one,#shared'); s ? tight(s) : shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
 
 /** A title that is too long even at its narrowest gets smaller, and so does the name on a card. */
 const shrink = e => { for (let i = 0; e && i < 4; i++) { const W = e.clientWidth, w = e.scrollWidth; if (!W || w <= W + 1) return; e.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(e).fontSize) * W / w * 9.8) / 10}px`; } };
 const NAME = ':is(.deal,.haul) .band>span:first-child';
 export const tight = s => { shrink(s.querySelector('.slab b')); s.querySelectorAll(NAME).forEach(shrink); };
-ui.onResize(() => { const s = ui.cur, b = s.querySelector('.slab b'); if (s.id === 'one' || s.id === 'treats') { for (const e of [b, ...s.querySelectorAll(NAME)]) e.style.fontSize = ''; ui.head(b); ui.squeeze(s); tight(s); } });
+ui.onResize(() => { const s = ui.cur, b = s.querySelector('.slab b'); if (/^(one|treats|shared)$/.test(s.id)) { for (const e of [b, ...s.querySelectorAll(NAME)]) e.style.fontSize = ''; ui.head(b); ui.squeeze(s); tight(s); } });
+
+/* ---------- sharing a card, an outfit or a whole pack ---------- */
+/** A picture, words and a link. send() for the tap, ahead(button) so the picture is drawn while the finger is down. */
+const post = (what, text, to) => { const p = postcard(what); return { ahead: p.ahead, send: () => p.send(text, to) }; }, packed = p => `the ${LOOKS[p].name} pack`;
+/** One card or outfit that is hers. fresh: it just came out of a pack. A secret keeps its name and its picture, whoever gets the link should still find it. */
+export function parcel(id, fresh) {
+  const t = item(id), won = t.pack < 0, by = `${kindOf(t)}, ${won ? 'won by playing' : `${LOOKS[t.pack].name} pack`}`, from = `${kindOf(t)}${t.outfit ? '' : ' card'}, ${won ? 'won by playing' : `from ${packed(t.pack)}`}.`, on = cards.wear === id;
+  if (secret(t)) return post({ ink: 'violet', big: 'Shhh!', title: 'A secret card', by: 'Nobody sees it until they find one' }, 'I found a secret card in PepperDoku.', 'secret'); if (t.outfit) return post({ ink: t.ink, big: on ? 'Ta-da!' : 'Look!', title: t.name, by, wear: id }, `${t.name}! ${from} ${on ? 'Pepper’s wearing it in PepperDoku.' : 'It hangs in Pepper’s wardrobe in PepperDoku.'}`, id);
+  return post({ ink: INKS[t.kind], big: fresh ? 'Found her' : 'Mine!', title: t.name, by, card: id }, `${fresh ? 'I just found' : 'She’s in my album:'} “${t.name}” in PepperDoku. ${from}`, id);
+}
+/** A whole pack, with its rarest card in front. */
+export const whole = p => { const l = PACK[p].filter(t => !secret(t)), n = l.length; return post({ ink: LOOKS[p].ink, big: `All ${n}!`, title: LOOKS[p].name, by: 'Every card of the pack is mine', card: byWorth(l)[0].id }, `All ${n} cards of ${packed(p)} are mine in PepperDoku.`, byWorth(l)[0].id); };
 
 /* ---------- the album: what is yours, and the empty places for the rest ---------- */
 const CARDS = LIST.filter(t => !t.outfit), SECRETS = CARDS.filter(secret), PACK = LOOKS.map((_, p) => CARDS.filter(t => t.pack === p)), WON = PRIZES.filter(t => !t.outfit);
@@ -110,13 +125,14 @@ VIEW.album = (at = -1, gaps = false) => {
   const all = cards.set(), mine = cards.newest.map(item).filter(t => t && !t.outfit), extra = mine.filter(secret).length, left = all.all - all.have, hid = SECRETS.length - extra, won = WON.filter(t => cards.prizes || cards.own(t.id)), none = !gaps && !mine.length;
   const of = p => p === EARNED ? won : PACK[p], some_ = p => of(p).filter(t => !cards.own(t.id) === gaps), again = g => go('album', -1, g ?? gaps), pack = gaps || was.sort === 'pack' ? was.pack : -1, open = pack >= 0 && !none && of(pack)?.length, seg = !gaps && !none, room = ui.area(TABS() + (seg ? SEG() : 0)), f = fits(room), put = gaps ? place : t => small(t);
   const shut = () => ui.turnTo(() => { was.pack = -1; was.first = 0; again(); }, -1), start = p => ui.turnTo(() => { was.pack = p; was.first = 0; again(); }, 1), name = p => p === EARNED ? 'Earned' : LOOKS[p].name, ink = p => p === EARNED ? 'paper' : LOOKS[p].ink; size = f.per + '|' + room;
+  const full = open && !gaps && pack !== EARNED && cards.set(pack).have === cards.set(pack).all && whole(pack);
   let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, note, page = 0, pages = 1, turn, l = [], acts = [['Open a pack', () => go('packs'), 'go'], ['Stars', () => go('stars')]];
   if (none) { body = nobody('Empty', ['box', 100, 0]); note = 'Your first pack fills this page.'; }
   else if (open) {
     l = some_(pack); pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; again(); }; const plain = l.filter(t => !secret(t)).length, m = l.length - plain, total = of(pack).filter(t => !secret(t)).length;
     title = name(pack); if (!gaps) color = ink(pack); body = l.length ? grid(f, l.slice(page * f.per, (page + 1) * f.per).map(put)) : gaps ? nobody('All yours', ['party', 84, 2]) : nobody('Not yet', ['box', 100, 0]);
     note = (gaps ? plain ? `${plain} still to find${m ? ` and ${some(m, 'secret')}` : ''}.` : m ? `Only ${some(m, 'secret')} left.` : 'There is nothing left to find.' : plain ? `${plain} of ${total} are yours${m ? ` and ${some(m, 'secret')}` : ''}.` : `None of ${total} yet.`) + ui.pageOf(page, pages);
-    acts = ui.arrows(page, pages, turn, ['All packs', shut, 'go'], ...(pages < 2 && pack !== EARNED ? [['Open a pack', () => go('packs', pack, () => again())]] : []));
+    acts = ui.arrows(page, pages, turn, ['All packs', shut, 'go'], ...(full ? [['Share', () => full.send()]] : pages < 2 && pack !== EARNED ? [['Open a pack', () => go('packs', pack, () => again())]] : []));
   } else if (gaps || was.sort === 'pack') {
     body = shelf([...PACK.map((_, p) => p), ...(won.length ? [EARNED] : [])].map(p => { const { have, all: n } = p === EARNED ? { have: won.filter(t => cards.own(t.id)).length, all: won.length } : cards.set(p), hide = p === EARNED ? 0 : of(p).filter(t => secret(t) && !cards.own(t.id)).length; return [p, ink(p), name(p), !gaps ? `${have} of ${n}` : n > have ? `${n - have} to find` : hide ? some(hide, 'secret') : 'All yours', have / n]; }));
     note = gaps ? `${left ? 'Tap a pack to see what is missing.' : 'You found them all.'}${hid ? ` ${some(hid, 'secret')} on top.` : ''}` : 'Tap a pack to see its cards.';
@@ -125,7 +141,7 @@ VIEW.album = (at = -1, gaps = false) => {
     ink: gaps ? 'k' : 'pink', cls: gaps ? 'gone' : '', back: open ? shut : () => home(3), title, note, acts,
     body: `${ui.tabRow([['Mine', 'pink', all.have], ['Missing', 'ash', left]], gaps ? 1 : 0, 'Which cards')}<div class="pg-box">${seg ? sorts(SORTS, was.sort) : ''}<div class="pg" style="--c:${INK(color)}">${body}</div></div>`,
     wire: s => {
-      s.ariaHidden = null; s.style.transform = ''; /* see aside() in arrive.js */ const g = s.querySelector('.pg');
+      s.ariaHidden = null; s.style.transform = ''; /* see aside() in arrive.js */ const g = s.querySelector('.pg'); if (full) full.ahead([...s.querySelectorAll('.acts button')].find(b => b.textContent === 'Share'));
       ui.onTabs(s, i => ui.turnTo(() => { was.first = 0; again(!!i); }, i ? 1 : -1)); ui.each(s, '[data-k]', e => { const k = e.dataset.k, i = SORTS.findIndex(o => o[0] === k), j = SORTS.findIndex(o => o[0] === was.sort); if (i === j && !open) return; ui.turnTo(() => { was = { sort: k, pack: -1, first: 0 }; again(); }, Math.sign(i - j) || -1); }); ui.each(s, '[data-pack]', e => start(+e.dataset.pack));
       if (turn) { ui.leaf(s, page, pages, turn); next(l.slice((page + 1) * f.per, (page + 2) * f.per)); }
       g.onpointerdown = e => { const b = e.target.closest('.kard'); clearTimeout(touch); if (b) touch = setTimeout(ahead, 50, b.dataset.id); }; g.onpointercancel = () => clearTimeout(touch); /* the finger is still down: a head start for the large picture, unless it swipes */
@@ -160,28 +176,28 @@ VIEW.one = function (id, back = () => go('album', -1, !cards.own(id))) {
   const t = item(id); if (!t || t.pack < 0 && !cards.own(id) && !cards.prizes) { queueMicrotask(() => go('album')); return null; } if (t.outfit) return suit(t, arguments[1]);
   const r = t.kind, p = t.pack, n = cards.own(id), hid = secret(t), from = p < 0 ? 'Won by playing' : LOOKS[p].name, cost = cards.price(id), wish = cards.wish(id);
   const following = () => { const l = [...CARDS, ...WON].filter(c => cards.own(c.id)), i = l.findIndex(c => c.id === id); return l.length < 2 ? null : l[(i + 1) % l.length].id; }, next = () => { const to = following(); if (!to) return toast('This is your only card so far.'); wipe('var(--k)', () => go('one', to, back)); };
-  const shelf = cards.fav().includes(id), put = b => { if (cards.fav().includes(id)) return toast('She’s on your shelf.'); cards.setFav([id, ...cards.fav()].slice(0, 3)); feel('success', 1); toast('On your shelf. Friends see your three best.'); b.textContent = 'On your shelf'; };
+  const mail = n && parcel(id), shelf = cards.fav().includes(id), put = b => { if (cards.fav().includes(id)) return toast('She’s on your shelf.'); cards.setFav([id, ...cards.fav()].slice(0, 3)); feel('success', 1); toast('On your shelf. Friends see your three best.'); b.textContent = 'On your shelf'; };
   let busy = false; const make = async () => { if (cards.treats < cost) return toast(`You have ${some(cards.treats, 'treat')}. ${cost - cards.treats} to go.`); if (busy) return; busy = true; let r; try { r = await cards.make(id); } catch (e) { toast(people.why(e), 4000); } busy = false; if (r && ui.cur.id === 'one') { feel('success', 1); go('one', id, back); const { have, all } = cards.set(p); if (have === all && !hid) { audio.play('unlock'); toast(`Set complete! All ${all} of ${from} are yours.`, 4000); } } };
   return {
     ink: n ? INKS[r] : 'k', cls: n && hid ? 'sec' : '', back, title: n || !hid ? t.name : 'Nobody knows',
     note: n ? `${t.n ? `No. ${t.n}. ` : ''}${kindOf(t)}, ${from}.${n > 1 ? ` You have ${n}.` : ''}` : p < 0 ? `${t.by}, and she’s yours.` : hid ? `A secret. Find her in a pack, or wish for her with ${wish} stars.` : `Not found yet. ${kindOf(t)}, ${from}.${cards.why(p) === 'closed' && PACKS[p].season ? ` ${opens(p)}.` : ''}`,
     body: `<span class="fit rword"><span>${n ? 'Yours' : 'Missing'}</span></span><div class="deal">${n ? '' : `<div class="place big r${r}" role="img" aria-label="An empty place"><b>${hid ? '?' : t.n || '?'}</b><span>Empty place</span>${marks(r)}</div>`}</div>`,
-    acts: n ? [['Next', next, 'go'], [shelf ? 'On your shelf' : 'Put on shelf', put], ['Share', () => share(`${t.name}, ${kindOf(t)}. My PepperDoku card.`)]]
+    acts: n ? [['Next', next, 'go'], [shelf ? 'On your shelf' : 'Put on shelf', put], ['Share', () => mail.send()]]
       : p < 0 ? [['Go play', () => home(0), 'go']] : hid ? [['Open a pack', () => go('packs', p, () => go('one', id, back)), 'go'], [`${wish} stars`, () => go('stars')]] : [[`Make her, ${cost} treats`, make, cards.treats >= cost ? 'go' : 'off'], ['Find in packs', () => go('packs', p, () => go('one', id, back))]],
-    wire: s => { if (!n) tight(s); else { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); then(k, following()); } },
+    wire: s => { if (!n) tight(s); else { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); then(k, following()); mail.ahead(s.querySelector('.acts button:last-child')); } },
   };
 };
 /** An outfit as a card. */
-const SUITS = [...LIST, ...PRIZES].filter(t => t.outfit), INKS = ['leaf', 'cobalt', 'tomato', 'leaf', 'marigold', 'marigold', 'pink', 'paper', 'violet', 'marigold'];
+const SUITS = [...LIST, ...PRIZES].filter(t => t.outfit);
 function suit(t, back = () => go('wardrobe', t.id)) { // an outfit that isn't hers stands on gray
-  const id = t.id, n = cards.own(id), won = t.pack < 0, wish = cards.wish(id), on = cards.wear === id, try_ = () => go('wardrobe', id);
+  const id = t.id, n = cards.own(id), won = t.pack < 0, wish = cards.wish(id), on = cards.wear === id, mail = n && parcel(id), try_ = () => go('wardrobe', id);
   const following = () => { const l = SUITS.filter(c => cards.own(c.id)); return l.length < 2 ? null : l[(l.indexOf(t) + 1) % l.length].id; }, next = () => { const to = following(); if (!to) return toast('This is her only outfit so far.'); wipe('var(--k)', () => go('one', to, back)); };
   return {
     ink: n ? INKS[t.r] : 'ash', back, title: t.name, note: n ? `${kindOf(t)}, ${won ? 'won by playing' : LOOKS[t.pack].name}.${on ? ' She’s wearing it.' : n > 1 ? ` You have ${n}.` : ''}` : won ? `${t.by}, and it’s yours.` : `${kindOf(t)}. Hiding in ${LOOKS[t.pack].name}, or yours for ${wish} stars.`,
     body: `<span class="fit rword"><span>${n ? 'Hers' : 'Missing'}</span></span><div class="deal"></div>`,
-    acts: n ? [on ? ['Her wardrobe', try_, 'go'] : ['Wear it', () => ui.need('wardrobe').then(m => m?.wear(id)), 'go'], ['Next', next], ['Share', () => share(`${t.name}, ${kindOf(t)}. Pepper’s wearing it in PepperDoku.`)]]
+    acts: n ? [on ? ['Her wardrobe', try_, 'go'] : ['Wear it', () => ui.need('wardrobe').then(m => m?.wear(id)), 'go'], ['Next', next], ['Share', () => mail.send()]]
       : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= wish ? [`${wish} stars`, () => go('stars'), 'go'] : ['Find in packs', () => go('packs', t.pack, () => go('one', id, back)), 'go'], ['Try it on', try_]],
-    wire: s => { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); if (n) then(k, following()); },
+    wire: s => { const k = bigCard(id); s.querySelector('.deal').replaceChildren(k); if (n) { then(k, following()); mail.ahead(s.querySelector('.acts button:last-child')); } },
   };
 }
 E.on('adopt', () => { for (const i of ['album', 'one']) if (ui.cur.id !== i) $('#' + i)?.replaceChildren(); }); // another player's album doesn't linger

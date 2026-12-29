@@ -2,7 +2,7 @@
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, PLAIN, PRIZES, item } from './data.js';
-import { kindOf, look, stamp } from './album.js';
+import { kindOf, look, parcel, stamp } from './album.js';
 import * as ui from './ui.js';
 const { $, HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, home, pep } = ui;
 
@@ -23,9 +23,9 @@ const mini = o => o.id === 'none' || !cards.own(o.id) ? '' : `<button class="min
 /** The page of an outfit has its ink once it's hers. Until then it's gray, so nobody takes a try-on for the real thing. */
 const inkFor = o => cards.own(o.id) ? o.ink : 'ash';
 const facts = id => {
-  const o = item(id), own = !!cards.own(id), on = cards.wear === id, cost = cards.wish(id);
+  const o = item(id), own = !!cards.own(id), on = cards.wear === id, cost = cards.wish(id), mail = own && id !== 'none' && parcel(id);
   return { o, own, on, ink: inkFor(o), title: on ? 'Wearing it' : own ? 'It’s hers' : 'Not hers yet', note: on ? 'On every screen, and on the board.' : own ? 'Wear it and the whole game changes ink.' : o.by ? `${o.by}, and it’s yours.` : `Just trying it on. Hiding in ${LOOKS[o.pack].name}, or yours for ${cost} stars.`,
-    acts: [on ? ['Go play', () => home(0), 'go'] : own ? ['Wear it', () => wear(id), 'go'] : o.by ? ['Go play', () => home(0), 'go'] : ['Find it in packs', () => go('packs', o.pack, () => go('wardrobe', id)), 'go'], ...(own || o.by ? [] : [[`${cost} stars`, () => go('stars')]]), ['Random', s => s.to(s.luck())]] };
+    acts: [on ? ['Go play', () => home(0), 'go'] : own ? ['Wear it', () => wear(id), 'go'] : o.by ? ['Go play', () => home(0), 'go'] : ['Find it in packs', () => go('packs', o.pack, () => go('wardrobe', id)), 'go'], ...(own || o.by ? [] : [[`${cost} stars`, () => go('stars')]]), ['Random', s => s.to(s.luck())], ...(mail ? [['Share', () => mail.send(), '', mail.ahead]] : [])] };
 };
 /** The grid's pictures (t/o_<id>.webp, 7 KB), all of them fetched and drawn once as soon as nothing else is going on, and then kept: the grid is whole in the first frame. */
 const tiles = new Map(), tile = id => { const k = `${cards.own(id) ? 'o' : 'n'}_${id}`; let i = tiles.get(k); if (!i) { i = new Image(180, 240); i.alt = ''; i.decoding = 'sync'; i.onerror = () => { if (tiles.get(k) === i) tiles.delete(k); }; i.src = `t/${k}.webp`; tiles.set(k, i); } return i; };
@@ -86,6 +86,7 @@ const one = (id, now = '') => {
     body: `<span class="fit"><span>${f.o.name}</span></span>${pep(id, now)}${mini(f.o)}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All outfits</button><div class="rail" role="group" aria-label="Outfits">${L.map(o => { const own = cards.own(o.id); return `<button class="r${o.r} ${own ? 'own' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)}" ${o.id === id ? 'aria-current="true"' : ''} aria-label="${o.name}${own ? ', yours' : ', not found yet'}"><img loading="lazy" fetchpriority="low" decoding="async" width="88" height="88" src="fit/${o.id}-${o.world ? 'w' : 'h'}.webp" alt=""></button>`; }).join('')}</div>`,
     acts: f.acts.map(([t, fn, c]) => [t, () => fn(st), c]),
     wire: s => {
+      f.acts.forEach((a, i) => a[3]?.(s.querySelectorAll('.acts button')[i]));
       const rail = s.querySelector('.rail'), by = new Map([...rail.children].map(b => [b.dataset.o, b])), word = s.querySelector('.fit'), note = s.querySelector('.slab i'), title = s.querySelector('.slab b'), acts = s.querySelector('.acts'); let turn = 0;
       const corner = () => { const e = s.querySelector('.mini'); if (e) e.onclick = () => { feel('light', 1); const id = st.at; go('one', id, () => go('wardrobe', id)); }; }; corner(); s.querySelector('[data-all]').onclick = () => { feel('light', 1); back(st.at); };
       /** On the poster only what she wears moves and glows. Its ink stays as it is. */
@@ -104,7 +105,7 @@ const one = (id, now = '') => {
         if (to === st.at) return; const my = ++turn; plan++; const was = by.get(st.at), b = by.get(to), f = facts(to), q = tiny(to, true); if (!kept.get(to)?.ready) drop(to); const p = picture(to, true), a = L.findIndex(o => o.id === st.at), z = L.findIndex(o => o.id === to), k = (z - a + L.length) % L.length; way = k * 2 > L.length ? -1 : 1; st.at = to; feel('selection', 1); wake(to);
         const box = [word.clientWidth, word.clientHeight], [wide] = ui.heads(title, [f.title]); if (box[0]) middle(b, true); // reads first: a look at a box after the ink and the words have changed is one more layout
         was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.ink)); s.classList.toggle('try', !f.own); ui.around(f.ink); note.textContent = f.note; title.textContent = f.title; title.style.fontStretch = wide; fit(word, f.o.name, box);
-        acts.replaceChildren(...f.acts.map(([t, fn, c = '']) => { const e = document.createElement('button'); e.textContent = t; e.className = c; e.onclick = () => { feel('light', 1); fn(st); }; return e; })); s.style.setProperty('--an', f.acts.length); ui.roomy(s);
+        acts.replaceChildren(...f.acts.map(([t, fn, c = '', ahead]) => { const e = document.createElement('button'); e.textContent = t; e.className = c; e.onclick = () => { feel('light', 1); fn(st); }; ahead?.(e); return e; })); s.style.setProperty('--an', f.acts.length); ui.roomy(s);
         if (!p.ready && !q.ready) await new Promise(r => { for (const w of [p.wait, q.wait]) w.then(ok => ok && r()); Promise.all([p.wait, q.wait]).then(r); }); if (my !== turn || !s.isConnected) return;
         const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); if (ui.moves.on) ui.moves.dress(e); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();
         if (!await p.wait || my !== turn) return; if (p.i.parentNode !== e) q.i.after(p.i); await p.i.decode().catch(() => { }); requestAnimationFrame(() => { if (my === turn) { q.i.remove(); e.dataset.sharp = ''; near(); } }); // the small one leaves when the sharp one covers it
@@ -120,6 +121,6 @@ const one = (id, now = '') => {
   };
 };
 export function wear(id) {
-  if (!cards.setWear(id)) return ui.toast('Your phone couldn’t save that. Check that it has room left.', 4000); feel('success', 1); after(dress); const o = item(id); // home and the board change behind the poster, after it has been drawn
-  end({ ink: o.ink, big: 'Ta-da', art: cheer(0), numb: HIGH, word: 'All dressed', main: 'Show me', note: `${id === 'none' ? 'Just Pepper, as she is.' : `${o.name} is on.`}${people.on?.() ? ' Your friends see it too.' : ''}`, go: () => home(0), tabs: [['Change', () => go('wardrobe')]], back: () => go('wardrobe') });
+  if (!cards.setWear(id)) return ui.toast('Your phone couldn’t save that. Check that it has room left.', 4000); feel('success', 1); after(dress); const o = item(id), mail = id !== 'none' && parcel(id); // home and the board change behind the poster, after it has been drawn
+  const s = end({ ink: o.ink, big: 'Ta-da', art: cheer(0), numb: HIGH, word: 'All dressed', main: 'Show me', note: `${id === 'none' ? 'Just Pepper, as she is.' : `${o.name} is on.`}${people.on?.() ? ' Your friends see it too.' : ''}`, go: () => home(0), tabs: [['Change', () => go('wardrobe')], ...(mail ? [['Share', () => mail.send()]] : [])], back: () => go('wardrobe') }); if (mail) mail.ahead(s.querySelector('.acts button:last-child'));
 }

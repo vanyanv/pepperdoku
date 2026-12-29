@@ -10,7 +10,7 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
 import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH } from './packs.js';
-import { alive, face, kindOf, look, opens, tight } from './album.js';
+import { alive, face, kindOf, look, opens, parcel, tight, whole as set_ } from './album.js';
 import { night } from './night.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, VIEW, app, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast, topper } = ui;
@@ -210,12 +210,13 @@ const lively = (s, got) => { const i = got.reduce((b, d, i) => item(d.id).world 
 VIEW.haul = () => {
   const { p, got, stars, back } = deck, set = cards.set(p), w = cards.why(p), can = w === 'free' || w === 'yes', fresh = got.filter(d => d.fresh), best = fresh.findLast(d => d.kind > 0), whole = set.have === set.all && fresh.some(d => { const t = item(d.id); return !t.outfit && !secret(t); });
   const guest = people.api && !people.on() && !people.young?.() && E.S.lvl < 3 && cards.stars <= stars, out = () => home(3); // somebody's very first pack
+  const top = fresh.reduce((b, d) => !b || item(d.id).r >= item(b.id).r ? d : b, null), mail = whole ? set_(p) : top && parcel(top.id, true), send = mail && ['Share', () => mail.send()]; // the whole pack, or the best of what is new
   lazy('signin').then(m => { asks = m; }).catch(() => { });
   return {
-    ink: LOOKS[p].ink, title: whole ? 'Set complete' : `${set.have} of ${set.all}`, note: `${whole ? `All ${set.all} of ${LOOKS[p].name} are yours.` : fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
+    ink: LOOKS[p].ink, title: whole ? 'Set complete' : `${set.have} of ${set.all}`, note: `${whole ? `All ${set.all} of ${LOOKS[p].name} are yours.` : fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.${w === 'free' ? ` ${some(cards.free, 'free pack')} left.` : ''}`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
     body: `<span class="fit rword"><span>${whole ? 'All yours' : 'Yours'}</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard ${look(t)}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
-    acts: guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['My cards', () => go('album', -2)]]
-      : [[w === 'free' ? `Next free one, ${cards.free} left` : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['All packs', () => go('packs')], ['My cards', () => go('album', -2)]],
-    wire: s => { each(s, '.haul .kard', (e, i) => go('one', got[i].id, () => go('haul'))); tight(s); lively(s, got); if (whole && !deck.sung) { deck.sung = true; setTimeout(() => { audio.play('unlock'); feel('success'); }, 500); } },
+    acts: guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['My cards', () => go('album', -2)], ...(send ? [send] : [])]
+      : [[w === 'free' ? 'Next free one' : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['All packs', () => go('packs')], send || ['My cards', () => go('album', -2)]], // three at most: her cards are one tap away on each of the five, and on All packs
+    wire: s => { each(s, '.haul .kard', (e, i) => go('one', got[i].id, () => go('haul'))); tight(s); lively(s, got); mail?.ahead(s.querySelector('.acts button:last-child')); if (whole && !deck.sung) { deck.sung = true; setTimeout(() => { audio.play('unlock'); feel('success'); }, 500); } },
   };
 };

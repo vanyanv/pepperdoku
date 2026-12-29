@@ -28,7 +28,7 @@
 .rays{position:absolute;inset:-26% -65%;z-index:-1;pointer-events:none;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,27.7% 16.2%,72.3% 16.2%,72.3% 83.8%,27.7% 83.8%,27.7% 16.2%)}
 .rays::before{content:"";position:absolute;left:50%;top:50%;width:100%;aspect-ratio:1;margin:-50% 0 0 -50%;border-radius:50%;background:repeating-conic-gradient(#ffffff73 0 12deg,transparent 0 24deg);animation:sun 40s linear infinite}
 .r9 .rays::before{background:repeating-conic-gradient(var(--tomato) 0 9deg,var(--paper) 0 18deg,var(--cobalt) 0 27deg,var(--paper) 0 36deg,var(--pink) 0 45deg,var(--paper) 0 54deg,var(--leaf) 0 63deg,var(--paper) 0 72deg)}
-#one:has(.rays) .rword{z-index:1}
+:is(#one,#shared):has(.rays) .rword{z-index:1}
 @keyframes sun{to{transform:rotate(1turn)}}
 
 /* Packs */
@@ -154,6 +154,9 @@
 @media (max-height:540px) and (min-aspect-ratio:1/1){.in :is(.pg-box,.pics){padding-left:var(--sl)}.in .halves button:first-child{padding-left:max(var(--sl),4px)}}
 /* one page of several: big arrows beside the button in the middle */
 .acts .ar{flex:0 0 76px}.acts .ar svg{width:18px;height:29px}.acts .ar:first-child:has(+.ar),.acts .ar+.ar{flex:1}
+@media (max-height:540px) and (min-aspect-ratio:1/1){.scr.has:has(>.acts .ar)>.slab{bottom:calc((var(--an) - 1)*(var(--act) + 2px) + var(--sb))}} /* the two arrows share a row */
+/* the first button stays the widest, whatever the others say */
+#one>.acts .go{min-width:40%}#shared>.acts .go{min-width:52%}
 .kard.named .band{flex-direction:column;justify-content:center;gap:2px}.kard.named .band>span:first-child{max-width:100%;padding:0 3px;font-size:15px;font-stretch:62%;line-height:1.1;text-overflow:ellipsis}
 .kard strong{position:absolute;left:-3px;top:-3px;z-index:2;background:var(--marigold);border:3px solid var(--k);padding:3px 7px;font-size:15px;font-weight:900;font-stretch:80%;line-height:1}
 .kard u,.pg-suit u{position:absolute;left:-3px;top:-3px;width:30px;height:30px;background:var(--k) var(--tick) center/20px no-repeat;z-index:2}
@@ -177,12 +180,12 @@
 .sec{background:conic-gradient(var(--pink) 25%,#ff6cae 0 50%,var(--pink) 0 75%,#ff6cae 0) 0 0/80px 80px}
 @container (min-aspect-ratio:1/1){.deal{top:calc(var(--st) + 18cqh);--cw:min(60cqw,calc((82cqh - var(--st) - 80px)*.75));--kb:38px}}
 /* on a small phone the card takes the place of the word */
-@container (max-height:620px){#one .rword{display:none}.deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:40px}.deal .band{font-size:16px;padding:0 7px}.deal .kard.no .band{justify-content:center}.deal .kard.no .band>span:first-child{display:none}.deal .kard{--pw:16px}}
+@container (max-height:620px){:is(#one,#shared) .rword{display:none}.deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:40px}.deal .band{font-size:16px;padding:0 7px}.deal .kard.no .band{justify-content:center}.deal .kard.no .band>span:first-child{display:none}.deal .kard{--pw:16px}}
 @container (max-height:620px) and (min-aspect-ratio:1/1){.deal{--cw:min(60cqw,calc((100cqh - var(--st) - 88px)*.735))}}
 @container (max-width:350px){#stars .kard.kard .band{padding:3px 1px}}
-@container (max-width:300px){.huge #wardrobe .acts button:not(.go){font-size:15px}:is(#one,#treats,#stars,#packs,#wardrobe) .slab b{font-size:41px}}
+@container (max-width:300px){.huge #wardrobe .acts button:not(.go){font-size:15px}:is(#one,#shared,#treats,#stars,#packs,#wardrobe) .slab b{font-size:41px}}
 /* twice the text on a narrow phone: the words below the card already say its name */
-@container (max-width:389px) and (max-aspect-ratio:1/1){.huge :is(#one,#haul) .rword{display:none}.huge .deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:38px}.huge .deal .band{justify-content:center}.huge .deal .band>span:first-child{display:none}.huge .haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 84px)/3.3)}.huge .new{font-size:16px;padding:2px 6px}}
+@container (max-width:389px) and (max-aspect-ratio:1/1){.huge :is(#one,#shared,#haul) .rword{display:none}.huge .deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:38px}.huge .deal .band{justify-content:center}.huge .deal .band>span:first-child{display:none}.huge .haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 84px)/3.3)}.huge .new{font-size:16px;padding:2px 6px}}
 
 /* Outfits */
 #wardrobe{touch-action:pan-y}

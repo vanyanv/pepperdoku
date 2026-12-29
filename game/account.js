@@ -13,7 +13,7 @@ import { BATCH, PRICE, SEED, bookOf, earned, favourite, hasSeeds } from './cards
 import { choose, chosen, noted } from './choices.js';
 import { packSteps, packsIn } from './packs.js';
 import * as purse from './purse.js';
-import { levelPoints } from './points.js';
+import { daySlips, dayTime, levelPoints } from './points.js';
 
 const meta = name => document.querySelector(`meta[name="${name}"]`)?.content || '';
 const ONLINE = 'That did not go through. Check your connection and try again.', GONE = 'You are signed out on this device. Your progress is still here.';
@@ -93,9 +93,11 @@ function createPeople() {
   }
   let begun = Promise.resolve(), posting = null;
   const begin = day => { if (API && !young()) begun = board({ do: 'start', day }).then(save, () => { }); };
+  /** The server's time of a daily is the one that counts, because it knows how long the board was left alone. It is kept with the day, so every screen says the same. */
+  const timed = (id, total) => { const d = S().daily[id]; if (!d || d.off || !Number.isInteger(total) || total === dayTime(id, d)) return; d.misses = daySlips(id, d); d.ms = Math.min(d.ms, total); d.added = total - d.ms; save(); changed(); E.emit('timed', id); };
   const post = () => posting ??= (async () => { // hands in the finished daily; kept until the server has answered
     const { id, ms, log, at } = S().post; if (young()) S().post = {}; if (!API || !id || young()) return; await begun; await telling; if (young()) return; // the age may be answered meanwhile
-    try { await board({ do: 'finish', day: id, ms, log, ago: at ? Math.max(0, Date.now() - at) : 0 }); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
+    try { timed(id, (await board({ do: 'finish', day: id, ms, log, ago: at ? Math.max(0, Date.now() - at) : 0 })).total); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
     if (S().post.id === id) S().post = {}; save();
   })().finally(() => { posting = null; });
 
@@ -135,7 +137,7 @@ function createPeople() {
   }
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); if (!s.set.picked && whole(k.lvl, 0) > s.lvl) s.set.near = k.near === true; /* a new phone does what the player is used to */ s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
-    s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
+    s.daily = join(s.daily, obj(k.daily), (a, b) => a?.ms === b?.ms && a?.added > (b?.added || 0) ? a : b); /* with the time away, when only one of them knows about it */ s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
     s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.rush.best = Math.max(s.rush.best, whole(k.rushBest, 0)); s.rush.runs = Math.max(s.rush.runs, whole(k.rushRuns, 0)); if (choose(s, k)) E.emit('chosen'); s.fast = join(s.fast, obj(k.fast), (a, b) => Math.min(whole(a, 1e12), whole(b, 1e12))); s.cards = books(s.cards, obj(k.cards));
     if (purse.absorb(s, k)) toast(TWICE, 6000);
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
@@ -198,7 +200,7 @@ function createPeople() {
   const all = () => { post(); refill(); repack(); if (on()) { count(); sync(); } };
 
   /* ---------- the leaderboards ---------- */
-  /** span: 'best' this week, 'day' today, 'all', or 'last' for how last week ended among friends. Answers { rows, me, of, near, ends }: me is null when not on it, and me.held when Pepper is double-checking.
+  /** span: 'best' this week, 'day' today, 'all', or 'last' for how last week ended among friends. Answers { rows, me, of, near, ends, day }: me is null when not on it, and me.held when Pepper is double-checking.
       Rows have points (which decide) and perfect. On a day they have total too, extra (what was added to it) and perfect as yes or no, and friends who haven't played have no total. rank is null for whoever has nothing yet.
       near: whoever is right above and below you, when the list ends before your place. ends: when the week is over. off: today's time stayed on this device. */
   async function standings(span = 'best', friends = false) {
@@ -208,7 +210,8 @@ function createPeople() {
     const j = await talk(`${API}?day=${day}&span=${span}&v=2${friends ? '&of=friends' : ''}`); if (my === mark()) know([...j.rows, ...j.near || []].filter(r => !r.me).map(r => [r.name, r.id])); const seen = r => r.me || !S().blocked.includes(r.name), rows = j.rows.filter(seen);
     if (on() && my === mark()) { if (!j.me) refresh(); if (span === 'all' && !friends) { S().acct.rank = j.me?.rank || 0; show(); } }
     if (span === 'best' && friends && on() && my === mark()) { const m = j.me || rows.find(r => r.me); wk = { who: S().acct.email, ends: j.ends || 0, held: !!m?.held, points: m?.points || 0, pals: rows.filter(r => !r.me) }; }
-    return { rows, me: j.me || null, of: j.of || 0, near: (j.near || []).filter(seen), ends: j.ends || 0, off: span === 'day' && !!S().daily[day]?.off };
+    if (span === 'day' && my === mark()) timed(day, (j.me || rows.find(r => r.me))?.total);
+    return { day, rows, me: j.me || null, of: j.of || 0, near: (j.near || []).filter(seen), ends: j.ends || 0, off: span === 'day' && !!S().daily[day]?.off };
   }
   let wk = null; /** Your week so far and your friends', as last heard: { points, pals, held, ends }, or null. */
   const week = () => on() && wk && wk.who === S().acct.email && (!wk.ends || Date.now() < wk.ends) ? wk : null;

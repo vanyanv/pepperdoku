@@ -9,11 +9,10 @@ import { join, num, owned, sure } from './signin.js';
 import { marks } from './album.js';
 import { native } from './native.js';
 import { postcard } from './postcard.js';
-import { dayTime } from './points.js';
+import { clock, dayTime } from './points.js';
 import * as ui from './ui.js';
 const { $, VIEW, INK, PAW, go, home, onShow, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf, tabs, tabbed } = ui;
 
-export const clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 const outfit = id => { const o = item(id); return o?.outfit ? o : PLAIN; }, CARD = id => { const c = item(String(id).replace('*', '')); return c?.outfit ? null : c; }, SUIT = id => !!item(id)?.outfit;
 export const wears = r => outfit(r?.wear).id, signedIn = () => people.on() && !!E.S.me.name;
 const here = id => ui.cur.id === id;
@@ -164,11 +163,17 @@ VIEW.paws = (m = null, back = () => go('who')) => {
 
 /* ---------- every size is a bed ---------- */
 const BEDS = ['The shoebox', 'The slipper', 'The cushion', 'The laundry basket', 'The armchair', 'The sofa', 'The double bed', 'The king-size bed'];
+/** The best of them as words and a picture, or null when there is nothing yet. */
+function trophies(quick, run, rush) {
+  const n = quick[8] ? 8 : Object.keys(quick).map(Number).sort((a, b) => b - a)[0], l = [n && [clock(quick[n]), `My fastest ${n} by ${n}`, `${n} by ${n} in ${clock(quick[n])}`], run.n > 1 && [num(run.n), 'Perfect boards in a row', `${num(run.n)} perfect boards in a row`], rush > 1 && [num(rush), 'Boards in one Rush', `${num(rush)} boards in one Rush`]].filter(Boolean); if (!l.length) return null;
+  const rest = l.slice(1).map(x => x[2]).join(', '), name = signedIn() ? E.S.me.name : '', card = postcard({ ink: 'pink', big: l[0][0], title: l[0][1], by: [name, rest].filter(Boolean).join(', ') || 'My record' }), many = l.length > 1;
+  return { ahead: card.ahead, send: () => card.send(`My PepperDoku record${many ? 's' : ''}: ${l.map(x => x[2]).join(', ')}. Can you beat ${many ? 'them' : 'it'}?`, 'endless') };
+}
 VIEW.records = (p = null, back = () => go('who')) => {
-  const quick = quickest(), run = flawless(), day = swiftest(), rush = E.S.rush.best;
+  const quick = quickest(), run = flawless(), day = swiftest(), rush = E.S.rush.best, card = people.young() ? null : trophies(quick, run, rush);
   return { ink: 'pink', cls: 'pf', title: 'Your records', back, note: 'Only you see this page.',
     body: tabs('records', [['By size', 'pink', `<section class="pf-s beds" style="--c:var(--pink)">${BEDS.map((b, i) => { const n = i + 5, v = quick[n]; return `<div class="pf-line bed ${v ? '' : 'no'}"><i aria-hidden="true" style="--s:${22 + i * 4.6}px;--n:${n}"></i><span><b>${b}</b>${n} by ${n}</span><strong>${v ? clock(v) : 'Not yet'}</strong></div>`; }).join('')}</section>`], ['The rest', 'sky', part('sky', 'And the rest', `${line('Naps found', num(E.S.naps), 'Every board, of every kind')}${line('Perfect in a row', num(run.n), run.n ? range(run) : 'No mistake, no hint, no Find Pepper')}${line('Best Rush', num(rush), 'Boards before the clock ran out')}${line('Fastest Daily', day ? clock(day[1].ms) : '–', day ? date(day[0]) : 'One new one every day')}${line('Endless boards', num(E.S.endless.won))}`)]]),
-    acts: [['Beat one', () => go('endless'), 'go'], ['Rush', () => home(2)]], wire: tabbed };
+    acts: [['Beat one', () => go('endless'), 'go'], ['Rush', () => home(2)], ...(card ? [['Share', card.send]] : [])], wire: s => { tabbed(s); card?.ahead(s.querySelector('.acts button:last-child')); } };
 };
 
 /* ---------- how you find her ---------- */
@@ -199,12 +204,18 @@ VIEW.sees = (back = () => go('who')) => {
 /* ---------- a picture to share ---------- */
 let held = ''; const drop = () => { if (held) URL.revokeObjectURL(held); held = ''; }; onShow((id, was) => { if (was === 'poster') drop(); });
 VIEW.poster = (back = () => go('who')) => {
-  const p = own(), named = !!E.S.me.name; let on = named, card, turn = 0; const make = () => postcard({ ink: outfit(p.wear).ink, big: on ? E.S.me.name : 'Pepper', title: TITLES[p.title].name, by: `${some(p.levels, 'level')}, ${num(p.perfect)} perfect, ${some(p.cards, 'card')}` });
+  const p = own(), named = !!E.S.me.name, T = TITLES[p.title].name, facts = `${some(p.levels, 'level')}, ${num(p.perfect)} perfect, ${some(p.cards, 'card')}`; let on = named, card, turn = 0;
   return { ink: 'k', cls: 'pf', title: 'Show her off', back, note: 'You choose who gets it.',
-    body: `<div class="pf-pic"><img alt="Pepper in what she wears, with your title and three numbers">${named ? '<button class="pf-switch" role="switch" aria-checked="true"><span><b>Show my nickname</b></span><em>On</em><span class="sw"></span></button>' : ''}</div>`,
-    acts: [['Share the picture', () => card.send('Look how I’m doing in PepperDoku.'), 'go'], ...(native.app ? [] : [['Save it', () => { if (held) Object.assign(document.createElement('a'), { href: held, download: 'pepperdoku.jpg' }).click(); }]])],
+    body: `<div class="pf-pic"><img alt="">${named ? '<button class="pf-switch" role="switch" aria-checked="true"><span><b>Show my nickname</b></span><em>On</em><span class="sw"></span></button>' : ''}</div>`,
+    acts: [['Share the picture', b => { if (!busy(b)) card.send(`${p.title === 4 ? 'I’m Chief Nap Inspector' : `I’m a ${T}`} in PepperDoku: ${some(p.levels, 'level')} done, ${num(p.perfect)} of my boards perfect.`); }, 'go'], ...(native.app ? [] : [['Save it', b => { if (!busy(b) && held) Object.assign(document.createElement('a'), { href: held, download: 'pepperdoku.jpg' }).click(); }]])],
     wire: s => {
-      const img = s.querySelector('.pf-pic img'), draw = async () => { const my = ++turn; card = make(); const b = await card.picture(); if (my !== turn || !img.isConnected) return; drop(); if (b) img.src = held = URL.createObjectURL(b); else toast('The picture didn’t come. The words can still be shared.', 4000); }; draw();
+      const img = s.querySelector('.pf-pic img'), [send, save] = s.querySelectorAll('.acts button'), note = t => { const i = s.querySelector('.slab i'); if (i.textContent !== t) { i.textContent = t; ui.roomy(s); } }, wait = (b, on) => b && (on ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'));
+      const draw = async () => { // the old picture goes at once, or somebody could still save it with the nickname they have just switched off
+        const my = ++turn, big = on ? E.S.me.name : 'Pepper'; drop(); img.removeAttribute('src'); img.alt = 'Pepper is posing…'; wait(send, true); wait(save, true); card = postcard({ ink: outfit(p.wear).ink, big, title: T, by: facts });
+        const b = await card.picture(); if (my !== turn || !img.isConnected) return; wait(send); if (!b) { img.alt = 'The picture didn’t come.'; feel('error', 1); return note('The picture didn’t come. You can still share the words.'); }
+        note('You choose who gets it.'); img.src = held = URL.createObjectURL(b); img.alt = `${big}: Pepper in ${p.wear === 'none' ? 'her own fur' : outfit(p.wear).name}. ${T}. ${facts}.`; wait(save);
+      }; draw();
       each(s, '.pf-switch', b => { on = !on; b.setAttribute('aria-checked', on); b.querySelector('em').textContent = on ? 'On' : 'Off'; feel('selection', 1); draw(); });
     } };
 };
+const busy = b => b.getAttribute('aria-disabled') === 'true';

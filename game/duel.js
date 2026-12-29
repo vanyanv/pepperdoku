@@ -7,14 +7,16 @@ import { cards } from './collection.js';
 import { people } from './account.js';
 import { audio } from './audio.js';
 import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
-import { duel, earned, styles } from './play.js';
+import { duel, earned, offer, signed, styles } from './play.js';
+import { clock } from './points.js';
+import { postcard } from './postcard.js';
 import { BOTS, practice } from './practice.js';
 import { night, onNight } from './night.js';
 import * as ui from './ui.js';
 const { $, VIEW, INK, FISH, calm, cat, cheer, closeSheet, each, end, esc, go, headOf, HIGH, home, pep, poseOf, row, sheet, some, still, toast } = ui;
 
 const now = () => performance.now(), here = id => ui.cur.id === id, WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], HARD = { 2: 'Gentle', 3: 'Tricky', 4: 'Fiendish' };
-const secs = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
+const secs = ms => clock(Math.max(0, Math.round(ms / 1000)) * 1000);
 const net = { raceask: b => people.race('raceask', b), race: b => people.race('race', b), raceleave: b => people.race('raceleave', b), raceanswer: b => people.race('raceanswer', b), runleave: b => people.race('runleave', b), runtake: b => people.race('runtake', b) };
 /** How long a run still waits. */
 const togo = ms => { const h = Math.max(1, Math.ceil(ms / 36e5)); return `${h > 24 ? some(Math.ceil(h / 24), 'day') : some(h, 'hour')} to go`; };
@@ -243,23 +245,28 @@ E.on('adopt', () => { if (X?.stage === 'race') X.fresh = true; }); // the save w
 
 /* ---------- after it ---------- */
 const gap = ms => ms < 1000 ? 'a whisker' : ms < 99500 ? some(Math.round(ms / 1000), 'second') : `${secs(ms)} minutes`;
+/** What Share sends after a race. The other one is always "a friend": their name is theirs to tell. */
+const news = (big, title, text, ink = 'marigold', by = '1v1') => { let card = null; const picture = () => card ??= postcard({ ink, big, title, by: signed(by) }); return { picture, tab: ['Share', () => picture().send(`PepperDoku 1v1: ${text}`, 'duel')] }; };
+const CLOSE = 10000; // a race lost by less was a good one, and only those are offered to share
 const YARN = () => ({ ink: 'paper', art: still(poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))' });
 /** A race in two halves: my run is saved, or I have raced theirs. */
 function solo(x, v) {
   const f = list?.friends.find(f => f.id === v.them.id), name = esc(v.them.name), l = v.log.at(-1) || {}, rivals = ['Rivals', () => go('rivals')], back = () => ready({ ...(f || {}), ...v.them, theirs: null });
   if (x.run === 'run') {
     if (f) f.mine = 3 * 864e5; const next = list?.friends.filter(o => o.id !== v.them.id && can(o)).sort((a, b) => !!b.theirs - !!a.theirs || b.awake - a.awake)[0]; audio.play('win'); ui.feel('success');
-    return end({ ink: 'leaf', art: still(poseOf('curl'), '1/1', 'min(112cqw,56cqh)', 'calc(50cqw - var(--w)*.5)', 'calc(var(--slab) - 6cqw)'), numb: HIGH, big: secs(l.me || 0), word: 'Run saved', note: `${name} has 3 days to beat it. We’ll tell you here.`, main: next ? `Race ${esc(next.name)}` : 'Rivals', go: next ? () => ready(next) : rivals[1], back: out, tabs: next ? [rivals, ['Home', out]] : [['Home', out]], extra: '<div class="extras"><span>A win brings 5 treats</span></div>' });
+    const mine = news(secs(l.me || 0), 'My run is in', `I found all ${v.n} in ${secs(l.me || 0)}. Now it’s a friend’s turn. Race me, too?`, 'leaf', `1v1, ${v.n} by ${v.n}`);
+    return offer(end({ ink: 'leaf', art: still(poseOf('curl'), '1/1', 'min(112cqw,56cqh)', 'calc(50cqw - var(--w)*.5)', 'calc(var(--slab) - 6cqw)'), numb: HIGH, big: secs(l.me || 0), word: 'Run saved', note: `${name} has 3 days to beat it. We’ll tell you here.`, main: next ? `Race ${esc(next.name)}` : 'Rivals', go: next ? () => ready(next) : rivals[1], back: out, tabs: next ? [mine.tab, rivals] : [mine.tab, ['Home', out]], extra: '<div class="extras"><span>A win brings 5 treats</span></div>' }), mine.picture);
   }
-  const won = v.won === 'me', by = l.me && l.them ? Math.abs(l.me - l.them) : 0, paid = won ? E.prize() : 0; if (f) { f.theirs = null; f[won ? 'won' : 'lost']++; } if (list) { waiting(); ui.posters(); } audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const tabs = [rivals, ['Home', out]], facts = f ? `<div class="extras"><span>${record(f).trim().replace(/\.$/, '')}</span></div>` : '';
-  if (won) end({ ink: 'marigold', art: cheer(), numb: HIGH, big: secs(l.me), word: 'You win', note: `${gap(by).replace('a w', 'A w')} faster than ${name}’s run.`, main: 'Race back', go: back, back: out, tabs, extra: earned(paid) + facts });
-  else end({ ...YARN(), big: secs(l.them || 0), word: 'So close', note: `That was ${name}’s time. ${by ? `You were ${gap(by)} behind.` : `You had found ${WORD[x.found || 0].toLowerCase()}.`}`, main: 'Race back', go: back, back: out, tabs, extra: facts });
+  const won = v.won === 'me', by = l.me && l.them ? Math.abs(l.me - l.them) : 0, paid = won ? E.prize() : 0; if (f) { f.theirs = null; f[won ? 'won' : 'lost']++; } if (list) { waiting(); ui.posters(); } audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const mine = won ? news(secs(l.me), 'I beat a friend’s run', `${secs(l.me)}${by ? `, ${gap(by)} faster than a friend` : ' beats a friend’s run'}. Who’s next?`) : by && by < CLOSE ? news(secs(l.me), 'So close', `${secs(l.me)}, only ${gap(by)} behind a friend. Who’s next?`) : null, tabs = [rivals, ...(mine ? [mine.tab] : []), ['Home', out]], facts = f ? `<div class="extras"><span>${record(f).trim().replace(/\.$/, '')}</span></div>` : '';
+  const s = won ? end({ ink: 'marigold', art: cheer(), numb: HIGH, big: secs(l.me), word: 'You win', note: `${gap(by).replace('a w', 'A w')} faster than ${name}’s run.`, main: 'Race back', go: back, back: out, tabs, extra: earned(paid) + facts })
+    : end({ ...YARN(), big: secs(l.them || 0), word: 'So close', note: `That was ${name}’s time. ${by ? `You were ${gap(by)} behind.` : `You had found ${WORD[x.found || 0].toLowerCase()}.`}`, main: 'Race back', go: back, back: out, tabs, extra: facts }); if (mine) offer(s, mine.picture);
 }
 function result(x, v) {
   if (x.run) x.found = E.G?.found; if (E.G) E.quit(); if (x.run) return solo(x, v); const won = v.won === 'me', name = esc(v.them.name), l = v.log, last = l.at(-1), by = last?.me && last?.them ? Math.abs(last.me - last.them) : 0, best = Math.min(...l.map(r => r.me || Infinity)), full = !v.why;
   const paid = won && full && !x.bot ? E.prize() : 0, again = () => challenge({ ...(x.f || {}), ...v.them, bot: x.bot }, v), away = out, facts = [best < Infinity && `Best round ${secs(best)}`, x.bot && 'Practice pays no treats'].filter(Boolean);
   const why = v.why === 'away' ? won ? `${name} lost the connection.` : 'Your connection was gone too long.' : v.why === 'left' ? won ? `${name} left the race.` : 'You left the race.' : '';
-  audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const tabs = [['Rivals', () => go('rivals')], ['Home', away]], score = `${v.wins[0]}–${v.wins[1]}`;
-  if (won) end({ ink: 'marigold', art: cheer(), numb: HIGH, big: score, word: 'You win', note: why || (by ? `By ${gap(by)} in the last round.` : `${name} was still looking.`), main: 'Rematch', go: again, back: away, tabs, extra: (full && !x.bot ? earned(paid) : '') + (facts.length ? `<div class="extras">${facts.map(t => `<span>${t}</span>`).join('')}</div>` : '') });
-  else end({ ...YARN(), big: score, word: 'So close', note: why || (by ? `${name} won the last round by ${gap(by)}.` : `${name} was faster this time.`), main: 'Rematch', go: again, back: away, tabs });
+  audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const score = `${v.wins[0]}–${v.wins[1]}`, mine = x.bot || !full ? null : won ? news(score, 'I beat a friend', `I won ${score} against a friend.${best < Infinity ? ` My best round took ${secs(best)}.` : ''} Who’s next?`) : by && by < CLOSE ? news(score, 'So close', `${score} against a friend, and only ${gap(by)} behind. Who’s next?`) : null;
+  const tabs = [['Rivals', () => go('rivals')], ...(mine ? [mine.tab] : []), ['Home', away]];
+  const s = won ? end({ ink: 'marigold', art: cheer(), numb: HIGH, big: score, word: 'You win', note: why || (by ? `By ${gap(by)} in the last round.` : `${name} was still looking.`), main: 'Rematch', go: again, back: away, tabs, extra: (full && !x.bot ? earned(paid) : '') + (facts.length ? `<div class="extras">${facts.map(t => `<span>${t}</span>`).join('')}</div>` : '') })
+    : end({ ...YARN(), big: score, word: 'So close', note: why || (by ? `${name} won the last round by ${gap(by)}.` : `${name} was faster this time.`), main: 'Rematch', go: again, back: away, tabs }); if (mine) offer(s, mine.picture);
 }

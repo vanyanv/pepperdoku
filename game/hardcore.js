@@ -6,7 +6,9 @@ import { people } from './account.js';
 import { audio } from './audio.js';
 import { byRun, step } from './ladder.js';
 import { colOf, solve } from './logic.js';
-import { earned, risk } from './play.js';
+import { earned, offer, risk, signed } from './play.js';
+import { clock } from './points.js';
+import { postcard } from './postcard.js';
 import { nth } from './ranks.js';
 import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
 import * as ui from './ui.js';
@@ -14,7 +16,7 @@ const { VIEW, HIGH, INK, cat, cheer, closeSheet, end, esc, go, headOf, home, row
 
 const now = () => performance.now(), here = id => ui.cur.id === id, H = () => E.S.hard, MODES = 2; // MODES: the poster it lives on
 /** Whole seconds that have passed, like the clock on the board: rounded, a run was a second longer between two boards than on them. */
-export const span = ms => { const s = Math.floor(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+export const span = clock;
 const listed = () => people.on() && !people.young() && !!E.S.me.name;
 const until = ends => { const d = new Date(ends - 1); return `${d.toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date(ends).getHours() || new Date(ends).getMinutes() ? new Date(ends).toLocaleTimeString('en-US', { hour: 'numeric' }) : 'midnight'}`; };
 
@@ -97,12 +99,15 @@ function dressed() { const s = ui.$('#hardcore'), [t, n] = words(); if (!here('h
 async function load() { try { await flush(); take(await dealer().look()); lost = ''; } catch (e) { if (known() && !e.no) lost = ''; else lost = e.told ? e.message : 'Hardcore needs a connection, because I deal every board myself.'; } dressed(); }
 E.on('people', () => { if (here('hardcore') && whose !== E.S.acct.email) load(); });
 
+/** How far a run came, to share: the number and the time, never a board. best: whether it is the best of this week. */
+function far(k, best) { best &&= k > 1; let card = null; const picture = () => card ??= postcard({ ink: 'leaf', big: String(k), title: `${k === 1 ? 'Board' : 'Boards'} on one life`, by: signed(best ? 'my best Hardcore run this week' : 'Hardcore') }); return { picture, send: ms => picture().send(`PepperDoku Hardcore: ${some(k, 'board')} on one life in ${span(ms)}${best ? ', my best this week' : ''}. Can you get further?`, `hardcore#${k}`) }; }
+
 /* ---------- a cleared board ---------- */
 const DOWN = ['', 'One down', 'Two down', 'Three down', 'Four down', 'Five down', 'Six down', 'Seven down', 'Eight down', 'Nine down', 'Ten down'];
 risk.safe = () => {
-  if (!X) return out(); const k = X.k + 1, sum = X.sum + E.elapsed(), was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore');
-  end({ ink: 'lime', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span data-sum>${span(sum)} so far</span></div>` });
-  flush().then(() => { const r = known()?.run, e = here('end') && ui.$('#end [data-sum]'); if (e && r?.boards === k) e.textContent = `${span(r.ms)} so far`; }, () => { }); // the server's clock counts, and it may have heard of the last guess a little later
+  if (!X) return out(); const k = X.k + 1; let sum = X.sum + E.elapsed(); const was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore'), run = !people.young() && far(k, first);
+  const s = end({ ink: 'lime', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: run ? [['Share', () => run.send(sum)], ['Rest', () => go('hardcore')]] : [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span data-sum>${span(sum)} so far</span></div>` }); if (run) { offer(s, run.picture); s.querySelector('.acts .go').style.minWidth = '58%'; } // under the middle, also while it is pressed: a quick tap where Start was must carry on, not share
+  flush().then(() => { const r = known()?.run, e = here('end') && ui.$('#end [data-sum]'); if (r?.boards === k) { sum = r.ms; if (e) e.textContent = `${span(sum)} so far`; } }, () => { }); // the server's clock counts, and it may have heard of the last guess a little later
 };
 
 /* ---------- the end of a run ---------- */
@@ -115,12 +120,12 @@ risk.fallen = () => {
   const g = E.G; if (!X || !g) return out(); const { n, r, s } = g, guess = [...g.bad].findIndex(Boolean), { at, text } = E.clash(guess), all = [...Array(n).keys()].map(y => y * n + colOf(s, y)), home = at >= 0 ? at : all.find(i => r[i] === r[guess]), found = all.filter(i => g.st[i] === 2);
   const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: !text ? 'She was in the same patch, on the lime square.' : text }; out(); go('fallen', d);
 };
-const result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next one starts just as small.' : !w || byRun(d, { ...w }) <= 0 ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
+const isBest = d => !d.was || byRun(d, { ...d.was }) <= 0, result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next one starts just as small.' : isBest(d) ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
 VIEW.fallen = d => {
-  if (!d) { setTimeout(() => go('hardcore')); return null; } d.boards = d.k; audio.play('lose'); const ask = people.api && !people.on() && !people.young();
-  return { ink: 'k', cls: 'fell', title: 'The run is over', note: esc(d.why), back: () => home(MODES), acts: [['Start again', () => begin(true), 'go'], ...(ask ? [['Sign up', () => ui.need('signin').then(m => m?.join(() => go('hardcore'), () => go('hardcore')))]] : people.api && !people.young() ? [['The list', list]] : []), ['Home', () => home(MODES)]],
+  if (!d) { setTimeout(() => go('hardcore')); return null; } d.boards = d.k; audio.play('lose'); const ask = people.api && !people.on() && !people.young(), run = d.k > 0 && !people.young() && far(d.k, isBest(d)); // nothing cleared is nothing to show off
+  return { ink: 'k', cls: 'fell', title: 'The run is over', note: esc(d.why), back: () => home(MODES), acts: [['Start again', () => begin(true), 'go'], ...(run ? [['Share', () => run.send(d.ms)]] : []), ...(ask ? [['Sign up', () => ui.need('signin').then(m => m?.join(() => go('hardcore'), () => go('hardcore')))]] : people.api && !people.young() ? [['The list', list]] : []), ...(run ? [] : [['Home', () => home(MODES)]])], // the corner leads home, too
     body: `<div class="sum"><b class="k">${d.k}</b><div><b>${d.k === 1 ? 'board' : 'boards'}${d.k ? ` in ${span(d.ms)}` : ' cleared'}</b><p role="status">${result(d)}${ask && d.k ? ' Sign up to be on the list.' : ''}</p></div></div><p class="keys"><span><i class="guess"></i>Your guess</span><span><i class="home"></i>She was here</span></p><div class="seat">${picture(d)}</div>`,
-    wire: async s => { if (!d.k || !listed() || !(people.me().pals > 0)) return; try { await flush(); const { rows } = await people.standings('hard', true), l = rows.filter(r => r.rank), me = l.find(r => r.me); if (here('fallen') && me && l.length > 1) s.querySelector('[role=status]').textContent = `${result(d)} ${me.rank === 1 ? 'You lead your friends.' : `${nth(me.rank)} among your friends.`}`; } catch { } } };
+    wire: async s => { if (run) s.querySelector('.acts button:nth-child(2)').onpointerdown = () => { run.picture().picture(); }; if (!d.k || !listed() || !(people.me().pals > 0)) return; try { await flush(); const { rows } = await people.standings('hard', true), l = rows.filter(r => r.rank), me = l.find(r => r.me); if (here('fallen') && me && l.length > 1) s.querySelector('[role=status]').textContent = `${result(d)} ${me.rank === 1 ? 'You lead your friends.' : `${nth(me.rank)} among your friends.`}`; } catch { } } };
 };
 risk.leave = () => { out(); home(MODES); };
 E.on('adopt', () => { X = null; V = null; });
