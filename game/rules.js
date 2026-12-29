@@ -29,6 +29,6 @@ export const ANYWHERE = 'On most boards a wrong guess costs one of your three li
 export function afterSlip(mode, { clash, lost, hints, added }) {
   const { over, help } = RULES[mode], what = clash || 'She isn’t napping there.';
   if (lost) return `${what} ${over}`;
-  if (added) return `${clash || 'She isn’t napping there, and no Pepper rules it out yet.'} ${inWords(added)[0].toUpperCase()}${inWords(added).slice(1)} added.`;
-  return clash || `${what} No found Pepper rules it out yet${help && hints ? ', so a hint may help' : ''}.`;
+  if (added) return `${clash || 'She isn’t napping there, and that was a guess.'} ${inWords(added)[0].toUpperCase()}${inWords(added).slice(1)} added.`;
+  return clash || `${what} That was a guess.${help && hints ? ' A hint shows a square you can be sure about.' : ' Look for a square you can be sure about.'}`;
 }

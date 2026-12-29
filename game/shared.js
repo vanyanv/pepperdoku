@@ -25,7 +25,7 @@ export function parse(to) {
 }
 
 /** The first level, started the way the hello does. The hello counts as read, or the letter would come after it. */
-const first = async () => { const m = await ui.need('tour'); if (!m) return; (await ui.lazy('news')).read(); m.start(); }, FIND = () => ['Find her first nap', first, 'go'];
+const first = async () => { const m = await ui.need('tour'); if (!m) return; (await ui.lazy('news')).read(); m.start(); }, FIND = () => ['Play', first, 'go'];
 /** The way out. Somebody new hasn't been greeted yet. */
 const leave = i => { if (!fresh()) return home(i); ui.lazy('news').then(m => { m.read(); go('hello'); }, () => home()); }, back = () => leave();
 const onward = () => [`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go'];
@@ -47,7 +47,7 @@ const DARE = {
   daily({ day, s }) {
     const now = day === today(), at = now ? 'today’s board' : `the board of ${said(day)}`, t = clock(s * 1000), what = s ? `${WHO()} found her in ${t} on ${at}.` : `${WHO()} sent you ${at}.`; if (day > today()) return { ink: 'cobalt', big: s ? t : 'Soon', title: 'Tomorrow', what, then: 'That one opens for you at midnight.', acts: [onward()] };
     const d = E.S.daily[day], ms = d ? dayTime(day, d) : E.S.late[day]?.ms, mine = Math.floor(ms / 1000);
-    if (ms > 0) return { ink: 'cobalt', big: clock(ms), title: !s ? 'Found her' : mine < s ? 'You win' : mine > s ? 'Not this time' : 'A tie', what: '', then: `You found her in ${clock(ms)} on ${at}.${s ? ` ${WHO()} took ${t}${mine === s ? ', too' : `, ${apart(mine, s)} ${mine < s ? 'more' : 'less'}`}.` : ''}`, acts: [onward(), now && people.api ? ['Ranking', () => go('table', 'day')] : ['Calendar', () => go('month', day.slice(0, 7))]] };
+    if (ms > 0) return { ink: 'cobalt', big: clock(ms), title: !s ? 'Found her' : mine < s ? 'You win' : mine > s ? 'Not this time' : 'A tie', what: '', then: `You found her in ${clock(ms)} on ${at}.${s ? ` ${WHO()} took ${t}${mine === s ? ', too' : `, ${apart(mine, s)} ${mine < s ? 'more' : 'less'}`}.` : ''}`, acts: [onward(), now && people.api ? ['Leaderboard', () => go('table', 'day')] : ['Calendar', () => go('month', day.slice(0, 7))]] };
     return { ink: 'cobalt', big: s ? t : 'Daily', title: s ? 'Beat that?' : 'Your turn', what, then: s ? 'Can you beat it?' : 'How fast are you?', acts: [[E.S.cur[now ? 'd' : 'l' + day]?.id === day ? 'Keep playing' : now ? 'Play today’s' : 'Play that day', () => now ? E.playDaily() : E.playLate(day), 'go']] };
   },
   level({ n, s }) {

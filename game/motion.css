@@ -18,8 +18,8 @@
 /* on a screen that is away, or under a sheet, nothing goes on: see .away in ui.js */
 .mx :is(.scr[inert],.away) :is(.cat,.crowd img,.k1,.k2,.w,.who,.kard.big),.mx :is(.scr[inert],.away) .in::before,.mx :is(.scr[inert],.away) .in::after,.mx :is(.scr[inert],.away) .art::after{animation-play-state:paused!important}
 /* a pressed button sinks, and springs back */
-.mx :is(.acts button,#index button,#mode button,#tools button>*,.corner,.row,.seg button,.rail button,.pick>[data-p],.line>.sw,#more,#letterTab,.kard.sm){transition:scale .38s var(--bouncy)}
-.mx :is(.acts button,#index button,#mode button,.corner,.seg button,.rail button,.pick>[data-p],#more,#letterTab,.kard.sm).down{scale:.92;transition-duration:0s}
+.mx :is(.acts button,#index button,#mode button,#tools button>*,.corner,.row,.seg button,.rail button,.pick>[data-p],.line>.sw,#more,.kard.sm){transition:scale .38s var(--bouncy)}
+.mx :is(.acts button,#index button,#mode button,.corner,.seg button,.rail button,.pick>[data-p],#more,.kard.sm).down{scale:.92;transition-duration:0s}
 .mx .sw::after{transition:transform .34s var(--bouncy)}.mx .sw{transition:background .12s}
 .mx #mode button[aria-pressed=true]>:first-child{animation:mxpick .4s var(--bouncy)}@keyframes mxpick{0%{transform:scale(.4) rotate(-30deg)}} /* transform: see go() in moves.js */
 /* posters have depth while they are swiped */
@@ -30,8 +30,8 @@
 @keyframes mxnum{0%{translate:46% 0}50%{translate:0 0}100%{translate:-46% 0}}
 @keyframes mxword{0%{translate:24% 0}50%{translate:0 0}100%{translate:-24% 0}}}
 /* the words of a poster that is swiped go behind News and More, not through them */
-.mx :is(#more,#letterTab):not(:active,.down)::before{content:"";position:absolute;inset:-12px 0 -160px;background:var(--k);z-index:-1}
-@media (max-height:540px) and (min-aspect-ratio:1/1){.mx :is(#more,#letterTab)::before{display:none}} /* on its side they stand above the words */
+.mx #more:not(:active,.down)::before{content:"";position:absolute;inset:-12px 0 -160px;background:var(--k);z-index:-1}
+@media (max-height:540px) and (min-aspect-ratio:1/1){.mx #more::before{display:none}} /* on its side they stand above the words */
 /* what stood still, or moved in jumps, breathes */
 .mx .on.p-daily .cat{animation:mxbreathe 3.4s ease-in-out infinite}@keyframes mxbreathe{50%{transform:scale(1.022,1.035)}}
 .mx .on .bd.duel .them{animation:mxcrowd 1.5s ease-in-out infinite alternate}
