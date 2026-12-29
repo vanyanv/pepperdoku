@@ -1,6 +1,7 @@
 // After a board, in the wardrobe and in a sheet.
 import * as ui from './ui.js';
 import { rig } from './alive.js';
+import { flourish } from './feel.js';
 import { $, $$, BOUNCY, SOFT, STAR, box, burst, fx, go, hold, later, mix, rnd } from './moves.js';
 const { moves } = ui;
 /* ---------- after a board ---------- */
@@ -56,12 +57,12 @@ export function ended(s) {
   rest = done; s.addEventListener('pointerdown', done); s.addEventListener('click', done, true); addEventListener('resize', done); document.addEventListener('visibilitychange', done); o.all.forEach(a => a.play()); o.all[0].onfinish = o.slots.length ? () => o.off() : done; if (o.slots.length) fly = later(() => { if (ui.cur !== s) return done(); two = treats(s, o); two.all.forEach(a => a.play()); two.all[0].onfinish = done; }, 360);
 }
 /** A new outfit: her plain picture is on in the same frame, with nothing measured or drawn for it. Then she shows it off. Somebody who taps through them fast sees only outfits; the one they stop at gets the rest. */
-let dressT = 0, dressAt = -1e4, dressN = 0; export function dress(e) {
+let dressT = 0, dressAt = -1e4, dressN = 0; export function dress(e, id) {
   if (!moves.on) return; const my = ++dressN, now = performance.now(), fast = now - dressAt < 750, still = () => my === dressN && moves.on && e.isConnected && ui.cur.contains(e); dressAt = now; clearTimeout(dressT); rig.stop(); fx.clear();
   go(e, [{ scale: '1.1 .84', translate: '0 3%' }, { scale: '.95 1.07', translate: '0 -3%', offset: .35 }, { scale: '1.02 .98', translate: '0 .5%', offset: .7 }, { scale: '1 1', translate: '0 0' }], fast ? 260 : 420, 'ease-out'); go($('#wardrobe .fit'), [{ scale: '1.12 .7' }, { scale: '1' }], 380, BOUNCY);
   const alive = n => { if (!still()) return; if (!('sharp' in e.dataset)) { if (n) dressT = later(() => alive(n - 1), 300); return; } rig.mount(e); rig.flick(.18); rig.squeeze(170); }; dressT = later(() => alive(30), 620); // never from the small picture that is there first
   if (fast) return; // unpacking a picture for the graphics chip takes a slow phone a frame or two: never between two swipes
-  ui.after(() => { if (!still()) return; const r = box(e); burst(r.x + r.w * .5, r.y + r.h * .44, { n: 10, d: STAR, colors: ['#fff', '#ffbe14', '#ff8cbe', '#8fc7ff'], size: 19, far: r.w * .4, ms: 560 }); });
+  ui.after(() => { if (!still()) return; if (id) return flourish(e, id); const r = box(e); burst(r.x + r.w * .5, r.y + r.h * .44, { n: 10, d: STAR, colors: ['#fff', '#ffbe14', '#ff8cbe', '#8fc7ff'], size: 19, far: r.w * .4, ms: 560 }); });
 }
 /** The rows of a sheet catch up with it from further and further below. After 200 ms all of them are where they stay, so none moves away under a finger. */
 export function sheet(p) { if (!moves.on) return; if (p.scrollHeight <= p.clientHeight) { p.classList.add('rising'); later(() => p.classList.remove('rising'), 320); } $$('h2,p,.row,.looks button', p).slice(0, 12).forEach((e, i) => go(e, [{ translate: `0 ${50 + i * 12}px` }, { translate: '0 0' }], 300, SOFT)); }

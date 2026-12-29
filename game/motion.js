@@ -3,6 +3,7 @@
 //   alive.js   Pepper breathes, blinks, looks where you touch, dozes off          arrive.js  from screen to screen, swipes, tabs
 //   sewn.js    the board: quilt, crosses, Pepper found, a slip, all found          prize.js   the poster after a board, outfits, sheets
 //   moves.js   springs, and the canvas for what flies                              motion.css what moves by itself
+//   feel.js    the album, one card, the wardrobe: what you own is a treat to go through
 import { E } from './engine.js';
 import * as ui from './ui.js';
 import { awake, mine, rig } from './alive.js';
@@ -10,9 +11,10 @@ import { enter, home, settle } from './arrive.js';
 import { hop, land } from './sewn.js';
 import { dress, ended, sheet } from './prize.js';
 import { $$, fx } from './moves.js';
+import { toss } from './feel.js';
 const { calm, moves } = ui;
 
-Object.assign(moves, { enter, land, hop, ended, dress, sheet, set, rest: rig.stop, wake: () => rig.mount(mine()) });
+Object.assign(moves, { enter, land, hop, ended, dress, sheet, set, toss, rest: rig.stop, wake: () => rig.mount(mine()) });
 /** On, or off with nothing left behind. */
 function set(on = !calm.matches) {
   moves.on = on; document.documentElement.classList.toggle('mx', on);
