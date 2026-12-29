@@ -7,6 +7,7 @@ import { audio } from './audio.js';
 import { byRun, step } from './ladder.js';
 import { colOf, solve } from './logic.js';
 import { earned, offer, risk, signed } from './play.js';
+import { wireTreats } from './journey.js';
 import { clock } from './points.js';
 import { postcard } from './postcard.js';
 import { nth } from './ranks.js';
@@ -105,9 +106,9 @@ function far(k, best) { best &&= k > 1; let card = null; const picture = () => c
 /* ---------- a cleared board ---------- */
 const DOWN = ['', 'One down', 'Two down', 'Three down', 'Four down', 'Five down', 'Six down', 'Seven down', 'Eight down', 'Nine down', 'Ten down'];
 risk.safe = () => {
-  if (!X) return out(); const k = X.k + 1; let sum = X.sum + E.elapsed(); const was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore'), run = !people.young() && far(k, first);
-  const s = end({ ink: 'hardcore', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: run ? [['Share', () => run.send(sum)], ['Rest', () => go('hardcore')]] : [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras">${first ? '<span>Your best this week</span>' : ''}<span data-sum>${span(sum)} so far</span></div>` }); if (run) { offer(s, run.picture); s.querySelector('.acts .go').style.minWidth = '58%'; } // under the middle, also while it is pressed: a quick tap where Start was must carry on, not share
-  flush().then(() => { const r = known()?.run, e = here('end') && ui.$('#end [data-sum]'); if (r?.boards === k) { sum = r.ms; if (e) e.textContent = `${span(sum)} so far`; } }, () => { }); // the server's clock counts, and it may have heard of the last guess a little later
+  if (!X) return out(); const k = X.k + 1; let sum = X.sum + E.elapsed(); const was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore'), run = !people.young() && far(k, first), so = () => first ? `Your best this week: ${span(sum)}` : `${span(sum)} so far`;
+  const s = end({ ink: 'hardcore', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: run ? [['Share', () => run.send(sum)], ['Rest', () => go('hardcore')]] : [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras"><span data-sum>${so()}</span></div>` }); wireTreats(s, ['Keep going', () => begin(false, true)]); if (run) { offer(s, run.picture); s.querySelector('.acts .go').style.minWidth = '58%'; } // under the middle, also while it is pressed: a quick tap where Start was must carry on, not share
+  flush().then(() => { const r = known()?.run, e = here('end') && ui.$('#end [data-sum]'); if (r?.boards === k) { sum = r.ms; if (e) e.textContent = so(); } }, () => { }); // the server's clock counts, and it may have heard of the last guess a little later
 };
 
 /* ---------- the end of a run ---------- */
