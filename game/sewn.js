@@ -1,9 +1,10 @@
-// The board: the quilt comes together, a cross is stitched in, Pepper lands, a slip hurts, and a win runs through all of them.
+// The board: the quilt comes together, a cross is stitched in, Pepper lands, a slip hurts, and a win runs through all of them: what comes after it is in moment.js.
 import { E } from './engine.js';
 import * as ui from './ui.js';
 import { rig } from './alive.js';
 import { colOf } from './logic.js';
-import { $, $$, BOUNCY, OK, box, fx, go, hold, later, rnd, thrower } from './moves.js';
+import { $, $$, BOUNCY, OK, OUT, box, fx, go, hold, later, rnd } from './moves.js';
+import { OPEN } from './moment.js';
 const { app, moves } = ui;
 /* ---------- the board ---------- */
 let sewing = null, spot = null; // spot: where the board is, read once a board and never in the middle of a move
@@ -94,8 +95,8 @@ E.on('cells', ({ list, why }) => {
   if (!moves.on || ui.cur.id !== 'play' || !list.length) return; look(list.at(-1)); if (list.length < 2 || why === 'undo') return;
   const l = why === 'fill' ? [] : list.filter(i => E.G.st[i] === 1); if (l.length) threads(l); // around a found Pepper the ripple says it
 });
-E.on('start', () => { spot = null; sweep(); waves.forEach(a => a.cancel()); waves = []; scraps.stop(); bag = null; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); const g = E.G; ui.after(() => { if (here(g)) sew(0, true); }); } /* the last color still covers the board in that picture */ });
-E.on('quit', () => { sewing?.(0); sweep(); scraps.stop(); bag = null; });
+E.on('start', () => { spot = null; sweep(); waves.forEach(a => a.cancel()); waves = []; if (moves.on && E.R?.n && ui.cur.id === 'play') { fx.clear(); const g = E.G; ui.after(() => { if (here(g)) sew(0, true); }); } /* the last color still covers the board in that picture */ });
+E.on('quit', () => { sewing?.(0); sweep(); });
 E.on('slip', i => { if (!here(E.G)) return; const g = E.G; again($('#play .spot'), [0, -9, 8, -6, 4, -2, 0].map(x => ({ translate: `${x}px 0` })), 300, 'linear'); rig.squeeze(420); rig.flick(-.2); body([{ rotate: '0deg' }, { rotate: '-3deg', translate: '-2% 4%' }, { rotate: '2.4deg', translate: '2% 4%' }, { rotate: '-1.4deg', translate: '0 3%' }, { rotate: '0deg', translate: '0 0' }], 520, '50% 70%');
   later(() => { const h = here(g) && $$('#lives svg')[Math.max(0, g.treats)]; if (h) torn(box(h), /tomato|ff5a36/.test($('#play').style.getPropertyValue('--ink')) ? '#fff' : '#ff5a36'); }, 20); });
 /** The lost heart falls down in two halves. */
@@ -106,21 +107,11 @@ let stock = 0; E.on('start', () => { clearTimeout(stock); stock = later(() => qu
 /** The heads on the board aren't stickers: now and then one of them moves. */
 setInterval(() => { if (!moves.on || ui.cur.id !== 'play' || document.hidden || !E.G || E.over || flight || !$('#sheet').hidden) return; const l = $$('#cells .c.p'); if (l.length) waves = [go(l[Math.random() * l.length | 0], [{ transform: 'none' }, { transform: 'translateY(-7%) rotate(-7deg)' }, { transform: 'translateY(-7%) rotate(7deg)' }, { transform: 'none' }], 620, 'ease-in-out')]; }, 1700);
 let waves = []; // what moves on the squares themselves: they are used again for the next board
-/** When the wave that starts at `o` reaches square i. */
-const reach = (g, i, o, mine) => { const n = g.n, quick = !!E.R; return mine ? 415 : (quick ? 40 : 125) + Math.hypot(i % n - o % n, (i / n | 0) - (o / n | 0)) * (quick ? 8 : 16); };
-/** The scraps of this very quilt. They are cut while the last Pepper is still being looked for, a few at a time, so at the win they only have to fly. */
-const scraps = thrower(() => $('#play')), START = 110; let bag = null; // START: they are set off this long after the win, all of them at once, each with its own wait
-const scrap = (g, o) => { const n = g.n, quick = !!E.R, col = $$('#art>path').slice(0, n).map(p => p.getAttribute('fill')), list = Array.from({ length: n }, (_, y) => y * n + colOf(g.s, y)), T = quick ? 520 : 1090; scraps.stop();
-  return { g, o, list, next() { const i = list.pop(), c = cell(i); scraps.add(c.x, c.y, T, { n: n > 8 ? 5 : 7, colors: col, size: 13, far: 95, up: 90, fall: 260, ms: quick ? 420 : 950, wait: quick ? 0 : Math.max(0, reach(g, i, o, i === o) + 90 - START) }); } }; };
-E.on('found', () => { const g = E.G; if (!here(g) || g.n - g.found !== 1) return; const y = Array.from({ length: g.n }, (_, y) => y).find(y => g.st[y * g.n + colOf(g.s, y)] !== 2); if (y == null) return; const o = y * g.n + colOf(g.s, y);
-  later(() => quiet(function more() { if (!here(g) || g.won || bag && bag.o !== o) return; bag ||= scrap(g, o); const t = performance.now(); while (bag.list.length && performance.now() - t < 3) bag.next(); if (bag.list.length) quiet(more); }), 600); });
-/** All found: once the last one has landed a wave runs from her through all the others, and the scraps fly. She jumps last. */
+/** All found. The others hop once, from top to bottom, as if they were counted, and she is the last: she stays in the air for the moment in which her square opens. If nothing opens (a race goes on, or the next board of a rush is waited for) she comes down again. */
 export function hop(cells) {
-  const g = E.G; if (!g) return; const quick = !!E.R, l = [...cells.keys()].filter(i => g.st[i] === 2), last = flight?.was === 2 ? flight.i : -1, o = last < 0 ? 0 : last, len = i => quick ? 280 : i === last ? 420 : 460;
-  if (last >= 0) { const f = flight; later(() => { if (flight === f) settle(); }, 412); } // she jumps on her own square
-  waves.forEach(a => a.cancel()); const T = Math.max(...l.map(i => reach(g, i, o, i === last) + len(i))); waves = []; // all of them start now and end together
-  for (const i of l) { const at = reach(g, i, o, i === last), ms = len(i); if (i !== last || !quick) waves.push(hold(cells[i], T, [{ transform: 'none', at, easing: 'ease-out' }, { transform: 'translateY(8%) scale(1.15,.8)', at: at + .25 * ms, easing: 'cubic-bezier(.3,0,.4,1)' }, { transform: 'translateY(-70%) scale(.92,1.16) rotate(-6deg)', at: at + .48 * ms, easing: 'cubic-bezier(.6,0,.8,.6)' }, { transform: 'translateY(4%) scale(1.14,.86)', at: at + .7 * ms, easing: 'ease-out' }, { transform: 'none', at: at + ms }])); }
+  const g = E.G; if (!g) return; const quick = !!E.R, last = flight?.was === 2 ? flight.i : -1, l = [...cells.keys()].filter(i => g.st[i] === 2 && i !== last), step = quick ? 16 : Math.min(50, 300 / Math.max(1, l.length)), up = OPEN - 130, T = quick ? 60 + l.length * step + 230 : up + 430; waves.forEach(a => a.cancel()); waves = []; // all of them start now and end together
+  l.forEach((i, k) => { const at = 40 + k * step; waves.push(hold(cells[i], T, [{ transform: 'none', at, easing: OUT }, { transform: 'translateY(-34%) scale(1.08)', at: at + 104, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: 'none', at: at + 230 }])); });
+  if (last >= 0 && !quick) { const f = flight; later(() => { if (flight === f) settle(); }, up); /* on her own square */ waves.push(hold(cells[last], T, [{ transform: 'none', at: up, easing: OUT }, { transform: 'translateY(-30%) scale(1.25)', at: OPEN }, { transform: 'translateY(-30%) scale(1.25)', at: OPEN + 160, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: 'none', at: T }])); }
   waves.forEach(a => a.play());
-  later(() => { if (!here(g)) return; if (bag?.g !== g || bag.o !== o) bag = scrap(g, o); while (bag.list.length) bag.next(); bag = null; scraps.play(); }, quick ? 60 : START);
   rig.st.happy = true; later(() => { rig.st.happy = false; }, 900); body([{ translate: '0 0' }, { translate: '0 -5.5%', scale: '.97 1.05' }, { translate: '0 0' }, { translate: '0 -3.5%' }, { translate: '0 0' }], 700);
 }

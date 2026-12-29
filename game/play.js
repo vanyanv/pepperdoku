@@ -95,7 +95,7 @@ const ownInk = () => sewn(look()) && ui.worn() === 'none' ? '#35a3b5' : cards.in
 const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'mermaid']); // wide hats: the words move over
 /** The board may use the whole window; every other screen keeps its column. Changed before a screen is measured, never after. */
 const wide = on => { if (app.classList.contains('field') !== on && (!on || innerWidth > 480)) app.classList.toggle('field', on); };
-ui.onShow(id => { if (id !== 'play' && app.classList.contains('field')) { wide(false); ui.refit(); } }, true);
+ui.onShow(id => { if (id !== 'play' && app.classList.contains('field') && !ui.moves.opening?.()) { wide(false); ui.refit(); } }, true);
 export function open(g = E.G) {
   if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); unask(); play.classList.toggle('hc', brave()); newbie(); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
   wide(true); ui.closeSheet(); const ink = INK(ground()); if (inkWas !== ink) play.style.setProperty('--ink', ink); /* everything on the board hears of it, even when it is the same */ squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0;
@@ -414,14 +414,16 @@ const stopEnd = () => { clearTimeout(endT); endT = 0; stamp.hidden = true; if (s
 function hop() { if (calm.matches) return; if (ui.moves.on) return ui.moves.hop(cells); let k = 0; for (let i = 0; i < n * n; i++) if (G.st[i] === PEPPER) cells[i].animate([{ transform: 'none' }, { transform: 'translateY(-34%) scale(1.12)' }, { transform: 'scale(1.06,.94)' }, { transform: 'none' }], { duration: 340, delay: k++ * 45, easing: 'steps(5)' }); }
 /** Shows `fn` after a moment on the board, or at the first tap. */
 function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G === g && E.G === g && ui.cur === play) fn(); }; endT = wait(run, calm.matches ? Math.min(ms, 500) : ms); wait(() => { if (endT && G === g) addEventListener('pointerdown', skip = e => { if (ui.cur === play) ui.meant(e); run(); }, true); }, 380); }
+/** When the poster comes: moment.js opens it out of her square, and with less motion there is nothing to wait for. */
+const opensIn = ms => calm.matches ? 0 : ui.moves.on ? ui.moves.win : ms;
 E.on('win', d => {
   if (!G) return; letGo(); plain(); found(); hop(); time(true); say(d.perfect && (d.mode !== 'j' || d.id) ? 'Perfect paws! No mistakes, no hints.' : 'That’s all of them.', true); ui.feel('success'); wait(() => d.perfect ? audio.finish() : audio.play('win'), 140);
-  after(d.perfect ? 1250 : 850, () => won(d));
+  after(opensIn(d.perfect ? 1250 : 850), () => won(d));
 });
 /** A round of a race is done. What comes next is up to both, so duel.js says it. */
 E.on('raced', () => { if (!G) return; letGo(); plain(); found(); hop(); time(true); ui.feel('success'); wait(() => audio.play('win'), 140); });
 /** Hardcore: the board is cleared, or the one life is gone. */
-E.on('safe', () => { if (!G) return; letGo(); plain(); found(); hop(); time(true); say('That’s all of them.', true); ui.feel('success'); wait(() => audio.play('win'), 140); after(850, () => risk.safe()); });
+E.on('safe', () => { if (!G) return; letGo(); plain(); found(); hop(); time(true); say('That’s all of them.', true); ui.feel('success'); wait(() => audio.play('win'), 140); after(opensIn(850), () => risk.safe()); });
 E.on('fallen', () => { if (!G) return; letGo(); after(500, () => risk.fallen()); });
 E.on('lose', () => { if (!G) return; letGo(); after(0, lost); });
 E.on('rushend', d => { letGo(); if (G) { if (d.why === 'time') ticks.nodeValue = '0:00'; } after(0, () => rushed(d)); });
@@ -462,7 +464,7 @@ function won(d) {
   const lasted = () => day && !d.again ? ran(d).time : d.time ?? d.ms, took = () => clock(lasted()); // the time that counts. The server may add to it a moment later
   /** How it came about, or which one counts when this wasn't the first. */
   const extra = () => { if (d.again && (day || d.mode === 'l' && S().daily[d.id])) return `Your first try counts: ${clock(ran(d).time)}.`; const add = d.added || 0, off = Math.floor(lasted() / 1000) - Math.floor((d.ms + add) / 1000), l = [`${clock(d.ms)} played`, add && `${clock(add)} added`, off > 0 && `${clock(off * 1000)} away`].filter(Boolean); return l.length > 1 ? `${l.join(', ')}.` : ''; };
-  wide(false); if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: S().intro ? 'Yay' : clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
+  if (!ui.moves.on || !ui.wide.matches) wide(false); /* else the window stays wide until the next screen: moment.js */ if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: S().intro ? 'Yay' : clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
@@ -487,7 +489,7 @@ function won(d) {
   const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note = () => calmly && lvl < 3 ? lvl === 1 ? 'You know every rule now. Try the next one alone.' : 'One more level, and Pepper has a present for you.' : `${hidden() && !calmly ? `${took()}. ` : ''}${bits().join(' ') || 'Every Pepper is awake.'}`; let card = null; const picture = () => card ??= postcard(cardOf(d, ink, hit));
   const s = end({ ink, art: cheer(), numb: HIGH, big: calmly ? 'Yay' : took(), word: calmly ? 'You found them all' : cheers, note: note(), main, extra: calmly && lvl < 3 ? '' : (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: calmly ? [['Home', away]] : [...(packReady() ? [['Pack', shop]] : []), ['Share', () => picture().send(result(d, hit), linkOf(d))], ['Home', away]] }); if (!calmly) offer(s, picture);
   const poster = s.firstChild; retime = id => { // the server has added the time away: the poster and what is shared say it, too
-    if (id !== d.id || !day || s.firstChild !== poster) return; card = null; if (d.again) return; const f = poster.querySelector('.fit'); if (f.classList.contains('runs')) return void wait(() => retime?.(id), 150); /* its digits are still rolling */ const was = f.textContent, b = s.querySelector('.poster'), l = [...s.querySelectorAll('.extras span')].find(e => /your usual/i.test(e.textContent)), i = s.querySelector('.slab i'), old = i.textContent;
+    if (id !== d.id || !day || s.firstChild !== poster) return; card = null; if (d.again) return; const f = poster.querySelector('.fit'); const was = f.textContent, b = s.querySelector('.poster'), l = [...s.querySelectorAll('.extras span')].find(e => /your usual/i.test(e.textContent)), i = s.querySelector('.slab i'), old = i.textContent;
     ui.fit(f, took()); i.textContent = note(); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(was, took()).replace(old, i.textContent)); if (l) l.textContent = than(); ui.roomy(s);
   };
   if (way) heard(way);
