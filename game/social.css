@@ -31,7 +31,7 @@
 .keep{flex:none;margin:0;display:flex;background:var(--paper);border-top:var(--line) solid var(--k)}
 .keep div{flex:1;min-width:0;padding:12px 12px 14px;display:flex;flex-direction:column-reverse;justify-content:flex-end}.keep div+div{border-left:var(--line) solid var(--k)}
 .keep dd{margin:0;font-weight:900;font-size:46px;line-height:1}.keep dt{font-size:min(calc(15px*var(--tx)),22px);line-height:1.1;font-weight:800;margin-top:5px;font-stretch:80%}
-.present{position:absolute;left:50%;top:calc(17cqh + 14px);height:calc(83cqh - 26px);max-width:92cqw;object-fit:contain;transform:translateX(-50%) rotate(-5deg)}
+.present{position:absolute;left:50%;top:calc(17cqh + 14px);height:calc(83cqh - 26px);max-width:92cqw;object-fit:contain;transform:translateX(-50%) rotate(-5deg)}.present{z-index:-1}
 
 #guard .pep{--w:min(205cqw,var(--free)*1.2)}
 #guard .deal{top:calc(var(--st) + 20cqh);--cw:min(84cqw,calc((80cqh - var(--slab) - var(--st) - 76px)*.72))}

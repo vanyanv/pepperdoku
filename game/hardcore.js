@@ -81,7 +81,7 @@ const EYES = '<svg viewBox="0 0 34 34" aria-hidden="true"><path fill="#0f0d0e" d
 const RULES = [
   [EYES, 'One wrong guess ends it', 'No time limit. Think as long as you like.'],
   ['<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M11 12a6.4 6.4 0 1 1 8 6.2V22M19 26v4" fill="none" stroke="#0f0d0e" stroke-width="5"/><path d="M4 31L31 4" stroke="#ff5a36" stroke-width="5"/></svg>', 'No help at all', 'No hints, no Find Pepper, no automatic crosses.'],
-  ['<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 18l9 9L30 7" fill="none" stroke="#0f0d0e" stroke-width="6.5"/></svg>', 'Never down to luck', 'Every board can be solved by thinking.'],
+  ['<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 18l9 9L30 7" fill="none" stroke="#0f0d0e" stroke-width="6.5"/></svg>', 'You never have to guess', 'Every board can be solved by thinking.'],
 ];
 const best = v => v?.week ? `Your best this week: ${some(v.week.boards, 'board')} in ${span(v.week.ms)}.` : v?.ever ? `Your best ever: ${some(v.ever.boards, 'board')} in ${span(v.ever.ms)}.` : 'Every board is a bit harder than the last.';
 let lost = ''; // why it can't be looked up
@@ -90,8 +90,8 @@ function words() {
   if (!r) return ['Hardcore', `How many boards can you clear?\n${best(v)}`];
   return r.r ? [`Board ${r.boards + 1} is open`, `Its clock is running. ${r.have ? `${r.have} of ${r.n} found.` : ''}`] : ['Your run waits', `${some(r.boards, 'board')} in ${span(r.ms)}. Board ${r.boards + 1} is ${r.n} by ${r.n}.\nThe clock stands still, until ${until(v.ends)}.`];
 }
-const anew = () => { const r = known()?.run; if (!r?.boards) return begin(true); sheet(`<h2 class="ask2">Start over?</h2><p>This run ends with ${some(r.boards, 'board')}. ${listed() ? 'It stays on the list.' : 'Your best stays.'}</p>${row('y', 'Start a new run')}${row('n', 'Keep this one', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); begin(true); } }); };
-const acts = () => { const r = known()?.run, b = people.api && !people.young() ? [['The list', list]] : []; return lost ? [['Try again', () => load(), 'go'], ...b] : r ? [['Carry on', () => begin(false, true), 'go'], ['New run', anew], ...b] : [['Start', () => begin(), 'go'], ...b]; };
+const anew = () => { const r = known()?.run; if (!r?.boards) return begin(true); sheet(`<h2 class="ask2">Start over?</h2><p>This run ends with ${some(r.boards, 'board')}. ${listed() ? 'It stays on the leaderboard.' : 'Your best stays.'}</p>${row('y', 'Start a new run')}${row('n', 'Keep this one', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); begin(true); } }); };
+const acts = () => { const r = known()?.run, b = people.api && !people.young() ? [['Leaderboard', list]] : []; return lost ? [['Try again', () => load(), 'go'], ...b] : r ? [['Carry on', () => begin(false, true), 'go'], ['New run', anew], ...b] : [['Start', () => begin(), 'go'], ...b]; };
 VIEW.hardcore = () => { out(); lost = ''; const [title, note] = words(); return { ink: 'lime', cls: 'sign hcp', title, note: esc(note), back: () => home(MODES), acts: (shown = acts().map(b => b[0]).join(), acts()),
   body: `<div class="list"><div class="acchead" style="--c:var(--k)"><span class="fit"><span>One life</span></span>${cat('sit', 104, -20)}</div>${RULES.map(([i, a, b]) => `<div class="rule">${i}<span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div>`, wire: () => load() }; };
 let shown = ''; // the buttons that are on the page
@@ -118,13 +118,13 @@ function picture({ n, r, found, guess, home }) {
 }
 risk.fallen = () => {
   const g = E.G; if (!X || !g) return out(); const { n, r, s } = g, guess = [...g.bad].findIndex(Boolean), { at, text } = E.clash(guess), all = [...Array(n).keys()].map(y => y * n + colOf(s, y)), home = at >= 0 ? at : all.find(i => r[i] === r[guess]), found = all.filter(i => g.st[i] === 2);
-  const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: !text ? 'She was in the same patch, on the lime square.' : text }; out(); go('fallen', d);
+  const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: !text ? 'She was in the same color, on the green square.' : text }; out(); go('fallen', d);
 };
-const isBest = d => !d.was || byRun(d, { ...d.was }) <= 0, result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next one starts just as small.' : isBest(d) ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
+const isBest = d => !d.was || byRun(d, { ...d.was }) <= 0, result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next run starts with a small board again.' : isBest(d) ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
 VIEW.fallen = d => {
   if (!d) { setTimeout(() => go('hardcore')); return null; } d.boards = d.k; audio.play('lose'); const ask = people.api && !people.on() && !people.young(), run = d.k > 0 && !people.young() && far(d.k, isBest(d)); // nothing cleared is nothing to show off
-  return { ink: 'k', cls: 'fell', title: 'The run is over', note: esc(d.why), back: () => home(MODES), acts: [['Start again', () => begin(true), 'go'], ...(run ? [['Share', () => run.send(d.ms)]] : []), ...(ask ? [['Sign up', () => ui.need('signin').then(m => m?.join(() => go('hardcore'), () => go('hardcore')))]] : people.api && !people.young() ? [['The list', list]] : []), ...(run ? [] : [['Home', () => home(MODES)]])], // the corner leads home, too
-    body: `<div class="sum"><b class="k">${d.k}</b><div><b>${d.k === 1 ? 'board' : 'boards'}${d.k ? ` in ${span(d.ms)}` : ' cleared'}</b><p role="status">${result(d)}${ask && d.k ? ' Sign up to be on the list.' : ''}</p></div></div><p class="keys"><span><i class="guess"></i>Your guess</span><span><i class="home"></i>She was here</span></p><div class="seat">${picture(d)}</div>`,
+  return { ink: 'k', cls: 'fell', title: 'The run is over', note: esc(d.why), back: () => home(MODES), acts: [['Start again', () => begin(true), 'go'], ...(run ? [['Share', () => run.send(d.ms)]] : []), ...(ask ? [['Sign up', () => ui.need('signin').then(m => m?.join(() => go('hardcore'), () => go('hardcore')))]] : people.api && !people.young() ? [['Leaderboard', list]] : []), ...(run ? [] : [['Home', () => home(MODES)]])], // the corner leads home, too
+    body: `<div class="sum"><b class="k">${d.k}</b><div><b>${d.k === 1 ? 'board' : 'boards'}${d.k ? ` in ${span(d.ms)}` : ' cleared'}</b><p role="status">${result(d)}${ask && d.k ? ' Sign up to be on the leaderboard.' : ''}</p></div></div><p class="keys"><span><i class="guess"></i>Your guess</span><span><i class="home"></i>She was here</span></p><div class="seat">${picture(d)}</div>`,
     wire: async s => { if (run) s.querySelector('.acts button:nth-child(2)').onpointerdown = () => { run.picture().picture(); }; if (!d.k || !listed() || !(people.me().pals > 0)) return; try { await flush(); const { rows } = await people.standings('hard', true), l = rows.filter(r => r.rank), me = l.find(r => r.me); if (here('fallen') && me && l.length > 1) s.querySelector('[role=status]').textContent = `${result(d)} ${me.rank === 1 ? 'You lead your friends.' : `${nth(me.rank)} among your friends.`}`; } catch { } } };
 };
 risk.leave = () => { out(); home(MODES); };

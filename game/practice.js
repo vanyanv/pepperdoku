@@ -5,8 +5,8 @@ import { colOf } from './logic.js';
 
 /** pace: how long she takes, next to somebody who plays every day. */
 export const BOTS = [
-  { id: 'p-sleepy', name: 'Sleepy Pepper', wear: 'pyjamas', pace: 1.9, note: 'Practice. Takes her time.' },
-  { id: 'p-awake', name: 'Awake Pepper', wear: 'bee', pace: 1.1, note: 'Practice. Keeps you honest.' },
+  { id: 'p-sleepy', name: 'Sleepy Pepper', wear: 'pyjamas', pace: 1.9, note: 'Practice. Slow. Good for a first race.' },
+  { id: 'p-awake', name: 'Awake Pepper', wear: 'bee', pace: 1.1, note: 'Practice. Medium speed.' },
   { id: 'p-zoomy', name: 'Zoomy Pepper', wear: 'racer', pace: .6, note: 'Practice. Very hard to beat.' },
 ];
 const EACH = { 2: 4500, 3: 8000, 4: 13000 }, COUNT = 3000, REST = 5000, STUCK = 5000, now = () => performance.now(); // EACH: milliseconds for one Pepper on 8 by 8, by how hard the board is

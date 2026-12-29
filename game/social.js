@@ -52,7 +52,7 @@ export function invite() {
 }
 VIEW.seek = () => {
   const send = () => { const s = $('#seek'), i = s.querySelector('input'), n = i.value.trim(); if (!n) return oops(s, 'Type their nickname first.', i); wait(s, 'One moment…', async () => { const j = await people.ask(n); if (here('seek')) go('table'); met(j); }, i); };
-  return { ink: 'pink', cls: 'sign', title: 'Who is it?', note: 'Pepper asks them first. After a yes, you share a table.', back: () => go('table'),
+  return { ink: 'pink', cls: 'sign', title: 'Add a friend', note: 'Type their nickname. When they say yes, you see each other’s points.', back: () => go('table'),
     body: frame('Ask away', cat('wave', 108, -52), '<label class="big"><span class="vh">Their nickname</span><input name="friend" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Their nickname"></label>'),
     acts: [['Ask them', send, 'go']], wire: s => { typed(s, send); } };
 };

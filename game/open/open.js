@@ -321,7 +321,7 @@ const poly=(pts,X,Y,ax,ay,az,o={})=>{const cx=pts.reduce((a,p)=>a+p[0],0)/pts.le
 const SC=[];
 
 /* Snowed In: frozen solid. Knock on it three times */
-SC[0]={verb:'Crack the ice',say:'Knock on the ice, three times',bits:['flake','dot','spark'],cols:[[1,1,1],[.75,.92,1]],
+SC[0]={verb:'Crack the ice',say:'Tap the ice three times',bits:['flake','dot','spark'],cols:[[1,1,1],[.75,.92,1]],
 init(){S.hits=[];S.cr=[];S.need=3;const g=[],nx=6,ny=9;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)g.push([i/nx+(i%nx?R1(.07,-.07):0),j/ny+(j%ny?R1(.05,-.05):0)]);S.tri=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,q=[g[a],g[a+1],g[a+nx+2],g[a+nx+1]];S.tri.push(...((i+j)%2?[[q[0],q[1],q[2]],[q[0],q[2],q[3]]]:[[q[0],q[1],q[3]],[q[1],q[2],q[3]]]))}
 S.tri=S.tri.map(p=>({p,x:(p[0][0]+p[1][0]+p[2][0])/3-.5,y:(p[0][1]+p[1][1]+p[2][1])/3-.5,a:R1(3,-3),b:R1(3,-3),c:R1(2,-2),d:R1(.12),v:R1(1.25,.7)}))},
 down(x,y){if(S.go)return;const b=S.b;x=cl(x,b.x-b.w*.45,b.x+b.w*.45);y=cl(y,b.y-b.h*.45,b.y+b.h*.45);S.hits.push([x,y,S.t]);S.p=S.hits.length/S.need;shake(8+S.hits.length*5);SND.crack(S.hits.length);SND.thud();
