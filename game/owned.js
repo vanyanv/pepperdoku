@@ -2,7 +2,7 @@
 //   const m = mountOwned(canvas, 'soup', { pics: './l/', depth: './d/', lines, font: './anybody.woff2' });  await m.ready;  m.size(w, h);  each frame: m.render(now)
 // Everything mountCard has is here too: tilt, press, flip, film, window, light, set, draw, dispose.
 // Loads: <id>-b.webp, <id>-f.webp where she is cut out (outfits: o_<id>-…), and <depth><id>.webp (2 KB). The print is drawn (print.js), the etching is worked out by the graphics chip.
-import { mountCard, shared } from './foil.js'; import { owned } from './current.js'; import { living } from './living.js'; import { NINE } from './nine.js'; import { SIN } from './sin.js'; import { item } from './data.js'; import { print, font, outline } from './print.js';
+import { mountCard, shared } from './foil.js'; import { owned } from './current.js'; import { living } from './living.js'; import { NINE } from './nine.js'; import { SIN } from './sin.js'; import { item } from './data.js'; import { print, font, outline } from './print.js'; import { lay, plates } from './lay.js';
 const VS = `#version 300 es
 layout(location=0) in vec2 p;out vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
 const HEAD = `#version 300 es
@@ -33,41 +33,10 @@ function pass(g, p, out, w, h, rgba, [a, b, c], s) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(g.p); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(T, out); wrap(gl, true);
 }
 const canvas = (w, h, read) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: !!read })]; };
-/** fills what is not known from its surroundings, softly: halve it until nothing is empty, then go back up */
-function fill(px, n, ok, w, h) {
-  const L = [{ c: Float32Array.from(px, (v, i) => v * ok[i / n | 0]), k: Float32Array.from(ok), w, h }];
-  while (L.at(-1).w > 4 && L.at(-1).h > 4) { const a = L.at(-1), W = a.w >> 1, H = a.h >> 1, c = new Float32Array(W * H * n), k = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; for (const j of [2 * y * a.w + 2 * x, 2 * y * a.w + 2 * x + 1, (2 * y + 1) * a.w + 2 * x, (2 * y + 1) * a.w + 2 * x + 1]) { k[i] += a.k[j] / 4; for (let q = 0; q < n; q++) c[i * n + q] += a.c[j * n + q] / 4; } } L.push({ c, k, w: W, h: H }); }
-  let up = null; for (const a of L.reverse()) { const o = new Float32Array(a.w * a.h * n); for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const i = y * a.w + x, k = a.k[i], t = up ? Math.min(1, k * 4) : 1; let x0, y0, fx, fy; if (t < 1) { const X = Math.max(0, Math.min(up.w - 1.001, (x + .5) / 2 - .5)), Y = Math.max(0, Math.min(up.h - 1.001, (y + .5) / 2 - .5)); x0 = X | 0; y0 = Y | 0; fx = X - x0; fy = Y - y0; }
-    for (let q = 0; q < n; q++) { let v = k > 1e-4 ? a.c[i * n + q] / k : 0; if (t < 1) { const b = (y0 * up.w + x0) * n + q, d = up.w * n, u = (up.o[b] * (1 - fx) + up.o[b + n] * fx) * (1 - fy) + (up.o[b + d] * (1 - fx) + up.o[b + d + n] * fx) * fy; v = v * t + u * (1 - t); } o[i * n + q] = v; } } up = { o, w: a.w, h: a.h }; }
-  return up.o;
-}
-const S = [200, 280];
-/** the picture laid out on the card, what is behind her, and the two sheets of depth */
-async function lay(c, pics, depth, pause) {
-  const f = pics + (c.outfit ? 'o_' : '') + c.id, room = !c.outfit || c.step > 1, get = u => shared.bitmap(u).catch(e => { if (!u.startsWith(depth)) throw e; /* a card without its picture is none: then the printed one stays */ return null; }), [b, her, d] = await Promise.all([room ? get(f + '-b.webp') : null, c.cut ? get(f + '-f.webp') : null, get(depth + c.id + '.webp')]);
-  const wide = c.place[0][2] > 950 && c.place.length < 2, A = wide ? 840 : 940, [art, x] = canvas(A, A * 1.4), k = A / 1000, put = (x, im, [X, Y, w], k) => im && x.drawImage(im, X * k, Y * k, w * k, w * 4 / 3 * k), P = c.place[0], Q = c.place[1] || P;
-  x.imageSmoothingQuality = 'high'; if (!b) backdrop(x, c, k); put(x, b, P, k); const [far, y] = canvas(500, 700); y.drawImage(art, 0, 0, 500, 700); if (her) { if (!b || c.outfit) { x.save(); x.shadowColor = 'rgba(15,13,14,.5)'; x.shadowBlur = 26 * k; x.shadowOffsetY = 14 * k; put(x, her, Q, k); x.restore(); } else put(x, her, Q, k); }
-  await pause(); // small copies to count with
-  const small = f => { const [q, z] = canvas(...S, true); f(z, S[0] / 1000); return z.getImageData(0, 0, ...S).data; }, N = S[0] * S[1], dn = small((z, k) => put(z, d, Q, k)), df = her ? small((z, k) => put(z, d, P, k)) : dn, v = i => dn[i * 4] / 255, w = i => df[i * 4] / 255, near = new Float32Array(N), nf = new Float32Array(N); let m;
-  if (her) { const al = small((z, k) => put(z, her, Q, k)); m = i => al[i * 4 + 3] / 255; } else m = d ? i => { const t = Math.max(0, Math.min(1, (v(i) - .40) / .20)); return t * t * (3 - 2 * t); } : () => 0;
-  for (let i = 0; i < N; i++) { near[i] = m(i); nf[i] = her ? Math.max(0, Math.min(1, (w(i) - .42) / .14)) : near[i]; }
-  const grow = (a, up, r) => { const o = new Float32Array(N); for (let y = 0; y < S[1]; y++) for (let x = 0; x < S[0]; x++) { let q = a[y * S[0] + x]; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const X = Math.max(0, Math.min(S[0] - 1, x + i)), Y = Math.max(0, Math.min(S[1] - 1, y + j)), t = a[Y * S[0] + X]; q = up ? Math.max(q, t) : Math.min(q, t); } o[y * S[0] + x] = q; } return o; };
-  await pause(); const inn = grow(near, false, 1); await pause(); const out = grow(nf, true, 2); await pause(); const F = fill(Float32Array.from({ length: N }, (_, i) => Math.max(0, Math.min(1, (v(i) - .56) / .44))), 1, inn.map((x, i) => +(x > .9 && dn[i * 4 + 3] > 250)), ...S); await pause(); const G = d ? fill(Float32Array.from({ length: N }, (_, i) => Math.min(1, w(i) / .44)), 1, out.map((x, i) => +(x < .1 && df[i * 4 + 3] > 250)), ...S) : new Float32Array(N).fill(.3);
-  await pause(); const [low, l] = canvas(...S), id = l.createImageData(...S); for (let i = 0; i < N; i++) { id.data[i * 4] = (.08 + .92 * F[i]) * 255; id.data[i * 4 + 1] = (.08 + .92 * G[i]) * 255; id.data[i * 4 + 2] = near[i] * 255; id.data[i * 4 + 3] = 255; } l.putImageData(id, 0, 0);
-  let bg = far; await pause(); if (!her) { const px = small(z => z.drawImage(art, 0, 0, ...S)), q = new Float32Array(N * 3); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) q[i * 3 + j] = px[i * 4 + j]; const wider = grow(near, true, 2); await pause(); const r = fill(q, 3, wider.map((x, i) => +(x < .08 && (!d || df[i * 4 + 3] > 250))), ...S); await pause(); const [e, z] = canvas(...S), im = z.createImageData(...S); for (let i = 0; i < N; i++) { for (let j = 0; j < 3; j++) im.data[i * 4 + j] = r[i * 3 + j]; im.data[i * 4 + 3] = 255; } z.putImageData(im, 0, 0); bg = e; }
-  await pause(); let hi = null; if (her) { const [e, z] = canvas(500, 700); put(z, her, Q, .5); hi = e; }
-  b?.close?.(); her?.close?.(); d?.close?.(); return { art, bg, low, hi };
-}
-/** the plain outfits have no room: their own ink, with a pattern in it */
-function backdrop(x, c, k) {
-  x.save(); x.scale(k, k); x.fillStyle = c.ink; x.fillRect(0, 0, 1000, 1400); x.fillStyle = 'rgba(255,255,255,.26)'; const H = new Path2D('M-70 6C-72 -14 -68 -28 -66 -36L-62 -82L-22 -56Q0 -61 22 -56L62 -82L66 -36C68 -28 72 -14 70 6C66 48 36 66 0 66S-66 48 -70 6Z');
-  if (c.step) { x.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.2832, b = a + .1428; x.moveTo(500, 600); x.lineTo(500 + Math.sin(a) * 1500, 600 - Math.cos(a) * 1500); x.lineTo(500 + Math.sin(b) * 1500, 600 - Math.cos(b) * 1500); } x.fill(); }
-  else for (let r = 0; r < 10; r++) for (let i = 0; i < 7; i++) { x.save(); x.translate(80 + i * 165 + (r % 2 ? 82 : 0), 70 + r * 142); x.scale(.52, .52); x.fill(H); x.restore(); } x.restore();
-}
 const breath = () => new Promise(r => setTimeout(r, 0));
 /** what a card is made of, for card.js */
 function parts(c, { pics, depth, dots, pause }) {
-  let laid, plates; const own = x => pause().then(() => x) /* every picture goes to the chip in a moment of its own */, L = () => laid ||= lay(c, pics, depth, pause), P = () => plates ||= font(c.font).then(() => pause()).then(() => print(c, dots)), key = `own:${c.id}:${dots}:${c.line}:`, back = `own:back:${c.shape}:`; let bk; const B = () => bk ||= font(c.font).then(() => pause()).then(() => print({ print: 'back', shape: c.shape }, .8));
+  let laid, inked; const own = x => pause().then(() => x) /* every picture goes to the chip in a moment of its own */, L = () => laid ||= lay(c, pics, depth, pause), P = () => inked ||= plates(c, dots, c.font, pause), key = `own:${c.id}:${dots}:${c.line}:`, back = `own:back:${c.shape}:`; let bk; const B = () => bk ||= plates({ print: 'back', shape: c.shape }, .8, c.font, pause);
   return g => {
     const { gl } = g, T = gl.TEXTURE_2D, up = (id, im, mips) => { gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(T, id); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(T, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); wrap(gl, mips); }; let sheets, geo;
     const gone = t => !t.n || g.lost, made = async () => { const l = await L(), a = g.tex.get(key + 'art'); await a?.done; await pause(); if (!a || gone(a)) return null; sheets ||= (() => { const s = gl.createTexture(); up(s, l.low, false); return s; })(); return { l, a: a.id, sheets }; };

@@ -160,8 +160,8 @@ function fur(e, r, R, n, one) { const L = e.getTotalLength(); let s = ''; for (l
 
 const FONT = "900 40px Anybody"; let ready = null;
 /** the font has to be there first: the game has it already, a page on its own gives its address */
-export const font = url => ready ||= (async () => { try { if (url && ![...document.fonts].some(f => /anybody/i.test(f.family))) document.fonts.add(new FontFace('Anybody', `url(${url}) format('woff2')`, { weight: '100 900', stretch: '50% 150%' })); await Promise.all(WD.map(w => document.fonts.load(`900 ${w[0]} 40px Anybody`, 'Pepper'))); } catch { } })();
+export const font = url => ready ||= (async () => { const all = self.fonts || document.fonts; /* in a worker, or on the page */ try { if (url && ![...all].some(f => /anybody/i.test(f.family))) all.add(new FontFace('Anybody', `url(${url}) format('woff2')`, { weight: '100 900', stretch: '50% 150%' })); await Promise.all(WD.map(w => all.load(`900 ${w[0]} 40px Anybody`, 'Pepper'))); } catch { } })();
 /** both plates of a card. k = dots for each unit */
 export function print(c, k = 1) {
-  const mk = s => { const e = document.createElement('canvas'); e.width = Math.round(1000 * s); e.height = Math.round(1400 * s); const x = e.getContext('2d'); x.scale(s, s); x.lineJoin = 'round'; return [e, x]; }, [ink, I] = mk(k), [mask, M] = mk(k * .72); M.fillStyle = '#000'; M.fillRect(0, 0, 1000, 1400); KINDS[c.print](pen(I, M), c); return { ink, mask };
+  const mk = s => { const w = Math.round(1000 * s), h = Math.round(1400 * s), e = self.document ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h); const x = e.getContext('2d'); x.scale(s, s); x.lineJoin = 'round'; return [e, x]; }, [ink, I] = mk(k), [mask, M] = mk(k * .72); M.fillStyle = '#000'; M.fillRect(0, 0, 1000, 1400); KINDS[c.print](pen(I, M), c); return { ink, mask };
 }

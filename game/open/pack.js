@@ -71,11 +71,11 @@ export function stage(cv, pace) {
     begin() { g.viewport(0, 0, cv.width, cv.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); },
     /** everything between these two is a flat shape */
     flat(f) { use('fly'); g.uniform2f(U.fly.s, W, H); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, T.at); f(); flush(); }, run,
-    /** the back of the bag is made from its front: the same foil, and Pepper from behind */
-    dress(img, back, name) {
+    /** the back of the bag is made from its front: the same foil, and Pepper from behind. rest: a quiet moment, between two steps */
+    async dress(img, back, name, rest = async () => { }) {
       const w = img.width, h = img.height, c = document.createElement('canvas'), s = document.createElement('canvas'); c.width = w; c.height = h; s.width = 14; s.height = 22; s.getContext('2d').drawImage(img, 0, 0, 14, 22); const x = c.getContext('2d'); x.save(); x.translate(w, 0); x.scale(-1, 1); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .97; x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, h * .1, w, h * .8); x.globalAlpha = 1; x.fillStyle = 'rgba(10,8,18,.30)'; x.fillRect(0, h * .1, w, h * .8); x.restore();
-      const q = w * .64, z = q * 1.4, X = (w - q) / 2, Y = h * .47 - z / 2; x.save(); x.beginPath(); x.roundRect(X, Y, q, z, 26); x.clip(); x.drawImage(back, back.width * .045, back.height * .034, back.width * .91, back.height * .932, X, Y, q, z); x.restore(); x.lineWidth = 7; x.strokeStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.roundRect(X, Y, q, z, 26); x.stroke();
-      x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 38px Anybody, sans-serif'; x.fillText('Five cards inside', w / 2, h * .855); x.font = '600 25px Anybody, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText(`PepperDoku, ${name}`, w / 2, h * .885); tex('front', img); tex('rear', c); return w / h;
+      const q = w * .64, z = q * 1.4, X = (w - q) / 2, Y = h * .47 - z / 2; x.save(); x.beginPath(); x.roundRect(X, Y, q, z, 26); x.clip(); x.drawImage(back, back.width * .045, back.height * .034, back.width * .91, back.height * .932, X, Y, q, z); x.restore(); await rest(); x.lineWidth = 7; x.strokeStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.roundRect(X, Y, q, z, 26); x.stroke();
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 38px Anybody, sans-serif'; x.fillText('Five cards inside', w / 2, h * .855); x.font = '600 25px Anybody, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText(`PepperDoku, ${name}`, w / 2, h * .885); await rest(); tex('front', img); await rest(); const r = self.createImageBitmap ? await createImageBitmap(c) : c; await rest(); tex('rear', r); r.close?.(); return w / h;
     },
     free() { g.getExtension('WEBGL_lose_context')?.loseContext(); }
   };
