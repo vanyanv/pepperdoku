@@ -270,6 +270,8 @@ export function mountCard(canvas, card, { assets = './a/', still = false, sway =
     tilt(x, y) { if (x == null) { held = false; tx = ty = 0; return; } held = true; const k = calm() ? .35 : 1; tx = clamp(x, -1, 1) * k; ty = clamp(-y, -1, 1) * k; },
     press(x, y, down) { lampTo = down ? 1 : 0; const v = Math.max(1 / room, 1.4 / room * W / H); if (down) { kX = clamp((x - .5) * v, -.6, .6); kY = clamp((.5 - y) * v * H / W, -.8, .8); } else { kX = -.24; kY = .42; } },
     flip(to) { const now = Math.round(s.to / Math.PI) & 1; if (to === undefined || !!to !== !!now) s.to += Math.PI; if (calm()) { s.f = s.to; s.vf = 0; } },
+    /** by hand: the card turns after the finger, to this many radians. where: how far it really is */
+    turn(a) { s.to = a; if (calm()) { s.f = a; s.vf = 0; } }, get where() { return s.f; },
     film(v, amt = 0) { film = v; fAmt = clamp(amt, 0, 1); }, window(on) { cut = !!on; },
     /** moves the lamp that is always on, in card widths from the middle: for photographs */
     light(x, y) { kx = kX = x; ky = kY = y; },
