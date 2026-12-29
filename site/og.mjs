@@ -26,9 +26,9 @@ export const FIXED = {
   play: { ink: 'tomato', pic: 'b-box.webp', big: 'Where is Pepper?', sub: 'A free cat puzzle', title: 'Where is Pepper napping?', text: 'A cat logic puzzle with more than 15,000 levels. Free, and no ads.' },
 };
 /** Everything that gets a page and a picture: id -> { ink, pic, card, big, sub, title, text }. rules: what packs.js and data.js export. */
-export function things({ LIST, PRIZES, LOOKS, KIND, secret }) {
+export function things({ LIST, PRIZES, WINNABLE, LOOKS, KIND, secret }) {
   const all = new Map();
-  for (const c of [...LIST, ...PRIZES]) if (!secret(c)) {
+  for (const c of [...LIST, ...WINNABLE ? PRIZES : []]) if (!secret(c)) {
     if (!/^\w+$/.test(c.id) || FIXED[c.id] || all.has(c.id)) throw new Error(`${c.id} can't be the name of a page`);
     const pack = LOOKS[c.pack], kind = KIND[c.kind], from = pack ? `From the ${pack.name} pack.` : `To earn, never in a pack: ${c.by[0].toLowerCase()}${c.by.slice(1)}.`;
     all.set(c.id, { ink: c.outfit ? c.ink : pack?.ink || 'marigold', card: !c.outfit, pic: c.outfit ? `fit/${c.id}.webp` : `m/${c.id}.webp`, big: c.name, kind, sub: c.outfit ? kind : `${kind} card`, by: pack?.name || c.by,
@@ -81,8 +81,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'), b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] }), p = await b.newPage(), data = (n, type) => `data:${type};base64,${readFileSync(join(GAME, n)).toString('base64')}`;
     await p.setContent(`<style>@font-face{font-family:Anybody;font-weight:400 900;font-stretch:50% 150%;src:url(${data('anybody.woff2', 'font/woff2')})}</style>`); if (!await p.evaluate(async () => (await document.fonts.load('900 40px Anybody')).length)) throw new Error('The letters did not load');
     for (const id of todo) { const t = all.get(id); execFileSync('convert', ['png:-', ...JPG, join(OUT, id + '.jpg')], { input: Buffer.from(await p.evaluate(draw, { ...t, ink: DAY[t.ink], src: data(t.pic, 'image/webp') }), 'base64') }); made[id] = from(t, GAME, how); }
-    await b.close(); writeFileSync(NOTE, JSON.stringify(Object.fromEntries(Object.entries(made).sort(([a], [b]) => a < b ? -1 : 1)), null, 1) + '\n');
+    await b.close();
   }
+  writeFileSync(NOTE, JSON.stringify(Object.fromEntries(Object.entries(made).sort(([a], [b]) => a < b ? -1 : 1)), null, 1) + '\n');
   const sizes = [...all.keys()].map(id => readFileSync(join(OUT, id + '.jpg')).length); console.log(`${todo.length} made, ${all.size} in all: ${(sizes.reduce((a, b) => a + b, 0) / 1048576).toFixed(1)} MB, the biggest ${(Math.max(...sizes) / 1024).toFixed(0)} KB`);
   if (process.env.SHEET) execFileSync('montage', [...[...all.keys()].map(id => join(OUT, id + '.jpg')), '-resize', '300x', '-geometry', '+4+4', '-tile', '10x', '-quality', '82', process.env.SHEET]);
 }

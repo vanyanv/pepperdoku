@@ -12,6 +12,9 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Easier to get around: one Menu button instead of News and More, with How to play, Settings and News first. The Cards page says how many treats you have, and closing the treats or stars page leads back to the packs.
 - Who played before, or signs in, keeps every page and tool. Only a save that began with the new Hello has `intro`. The steps are in `game/steps.js`, the test is `tests/first.cjs`. No server or database change.
 
+## 2.25.1 (2026-12-29)
+- The 18 cards and outfits that are won by playing have no shared page any more until somebody can win them: 203 pages instead of 221. `WINNABLE` in `game/data.js` turns them on; run `node site/og.mjs` after that. No database step.
+
 ## 2.25.0 (2026-12-29)
 - Sharing, all of it. A card, an outfit, a finished set or the best new card of a pack goes out with its picture; until now only words went. Secret cards stay secret.
 - Every shared link has a page of its own, `/s/<what>`, with its own preview for chat apps, and opens the game right there: the card, the outfit, that day's daily puzzle with the time to beat, the level, Rush, Hardcore, 1v1. Somebody new sees it first and then starts with level 1. Friend links are `/s/friend#code` now; the old ones keep working.

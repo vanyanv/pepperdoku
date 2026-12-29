@@ -21,7 +21,7 @@ export function parse(to) {
   if (id === 'daily' && l.length < 3) { const day = l[0] ?? today(); return real(day) && day >= FIRST && day <= E.dayKey(new Date(Date.now() + 864e5)) ? out({ day, s: n(l[1], DAY) }) : null; }
   if (id === 'level' && l.length && l.length < 3) return out({ n: n(l[0], 99999), s: n(l[1], DAY) }); if (/^(rush|hardcore)$/.test(id) && l.length < 2) return out({ n: n(l[0], 999) });
   if (l.length) return null; if (/^(endless|secret)$/.test(id)) return { id }; if (id === 'duel') return people.duels && !people.young() ? { id } : null; if (/^(week|month)$/.test(id)) return people.api && !people.young() ? { id } : null;
-  const t = item(id); return !t || t.pack < 0 && !t.by ? null : secret(t) ? { id: 'secret' } : { id, thing: t };
+  const t = item(id); return !t || t.pack < 0 && !(t.by && (cards.prizes || cards.own(id))) ? null : secret(t) ? { id: 'secret' } : { id, thing: t };
 }
 
 /** The first level, started the way the hello does. The hello counts as read, or the letter would come after it. */
