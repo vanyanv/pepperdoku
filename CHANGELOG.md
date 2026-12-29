@@ -2,6 +2,17 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.27.0 (2026-12-29)
+- Two new packs of 15 treats: **Nine Lives** (66 pieces: 58 cards, nine of them films, and 8 outfits) and **The Sin Pack** (55 pieces: 51 cards, three of them films, and 4 outfits). The other packs keep their lists and their odds. (2.26.0 is the easier start, which is not out.)
+- Every card has a new frame without a white border, and 102 rare ones a new painting. How rare a card is, is in what it is made of; no card says it in words any more. Cards tilt, shine and have depth (`game/foil.js`, `owned.js`, `print.js`).
+- A film card that is pulled fills the whole screen, with its sound, and settles back into the card. A tap skips it. "Watch" on the card's own page shows it again (`game/cinema.js`).
+- Outfits move: light, weather and a place of their own (`game/stage.js`).
+- A new way to open packs: tear it with the finger, push the cards away one by one, turn the best one over yourself (`game/open/`).
+- Faster: what a card or an outfit needs is counted and printed in a worker (`game/laying.js`), pictures reach the graphics chip in strips, and a film is only sent when it has a new picture.
+- The grid of packs and the list in "My cards" fit nine packs on every screen.
+- New tools: `tools/nine.py` and `tools/sin.py` lay out the cards of a new pack, `tools/print.cjs` makes the small pictures. After a new card: `node tools/print.cjs`, then `node site/og.mjs`.
+- Release: no database step, but the site and the server go out together, because the server opens the packs.
+
 ## 2.25.1 (2026-12-29)
 - The 18 cards and outfits that are won by playing have no shared page any more until somebody can win them: 203 pages instead of 221. `WINNABLE` in `game/data.js` turns them on; run `node site/og.mjs` after that. No database step.
 
