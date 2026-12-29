@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { CARDS, EDITIONS, LEGEND_BY, MAKE, PRICE, SHINY_BY, bookOf, earned, favourite, makeStep, newSeed, onSale, setOf, take } from '../game/cards.js';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); }, here = p => existsSync(new URL('../game/' + p, import.meta.url));
 ok('32 cards, 24 Classic and 8 Christmas', CARDS.length === 32 && setOf('c').length === 24 && setOf('x').length === 8); ok('every id once', new Set(CARDS.map(c => c.id)).size === 32);
-ok('every scene and every Pepper is there', CARDS.every(c => here(`cards/${c.id}.webp`) && here(`art/${c.pose}.webp`) && here(`art/${c.pose}-loop.webp`)));
+ok('every scene and every Pepper is there', CARDS.every(c => ['t', 'm'].every(d => here(`${d}/${c.id}.webp`)) && here(`l/${c.id}-b.webp`)));
 ok('the Christmas chest keeps to its dates', onSale('2026-11-30') === 'c' && onSale('2026-12-24') === 'x' && onSale('2027-01-06') === 'x' && onSale('2027-01-07') === 'c');
 const S = '0123456789abcdef'; ok('the same log always gives the same cards', JSON.stringify(bookOf({ seed: S, log: 'xxcxm05' })) === JSON.stringify(bookOf({ seed: S, log: 'xxcxm05' })));
 // Printed cards must never change: a new edition or new odds may not shuffle what players already own. If this fails, find another way.

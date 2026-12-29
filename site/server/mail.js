@@ -1,31 +1,30 @@
 // The sign-in email. Neon Auth makes the code and hands it over here, signed; this sends it in Pepper's own design.
 import { createPublicKey, verify } from 'node:crypto';
-import { DAY, MINUTE, Refuse, hash, limiter } from './shared.js';
+import { DAY, MAILS, MINUTE, Refuse, hash, limiter } from './shared.js';
 
 const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const FACE = "Gabarito,'Trebuchet MS','Avenir Next',Verdana,sans-serif";
+const INK = '#0f0d0e', FACE = "Anybody,'Arial Black','Helvetica Neue',Arial,sans-serif", TEXT = "Anybody,'Helvetica Neue',Arial,sans-serif";
 
 /** The email for one code. Tables and inline styles, because mail apps drop most else. The code is one piece of text, so it copies whole. */
 export function letter({ code, minutes, site }) {
   const time = `${minutes} minute${minutes === 1 ? '' : 's'}`, host = site.replace(/^https:\/\//, '');
-  const cell = (style, inside, cls = '') => `<tr><td align="center"${cls && ` class="${cls}"`} style="${style}">${inside}</td></tr>`;
+  const row = (style, inside, cls = '') => `<tr><td align="left"${cls && ` class="${cls}"`} style="${style}">${inside}</td></tr>`;
   return {
     subject: `${code} is your PepperDoku code`,
-    text: `Pepper brought your code:\n\n${code}\n\nType it on the sign-in screen. It works for ${time}.\n\nDidn't ask for this? You can ignore this email.\n\nPepperDoku\n${site}\n`,
+    text: `Pepper brought your code:\n\n${code}\n\nType it on the sign-in screen. It works for ${time}.\n\nDidn't ask for this? You can ignore this email. Nobody gets in without the digits.\n\nPepperDoku\n${site}\n`,
     html: `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your PepperDoku code</title>
-<style>:root{color-scheme:light dark;supported-color-schemes:light dark}a{color:inherit}@media (prefers-color-scheme:dark){.out{background:#1b1019!important}.card{background:#2f1c29!important}.ink{color:#fff6e0!important}.soft{color:#d9c8c4!important}}[data-ogsc] .ink{color:#fff6e0!important}[data-ogsc] .soft{color:#d9c8c4!important}@media (max-width:420px){.code{font-size:44px!important;letter-spacing:5px!important}}</style></head>
-<body class="out" style="margin:0;padding:0;background:#fff6e0">
+<style>:root{color-scheme:light dark;supported-color-schemes:light dark}@media (prefers-color-scheme:dark){.out{background:#000000!important}.soft{color:#c9c4c5!important}}[data-ogsc] .soft{color:#c9c4c5!important}@media (max-width:360px){.code{font-size:44px!important;letter-spacing:2px!important}}</style><!--[if mso]><style>td,div,a{font-family:Arial,sans-serif!important}</style><![endif]--></head>
+<body class="out" style="margin:0;padding:0;background:#ffffff">
 <div style="display:none;max-height:0;overflow:hidden">It works for ${time}.</div>
-<table role="presentation" class="out" width="100%" cellpadding="0" cellspacing="0" style="background:#fff6e0"><tr><td align="center" style="padding:20px 12px 32px">
-<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden">
-${cell(`background:#35a3b5;font:400 40px/1.3 'Bagel Fat One',${FACE};color:#24121f`, `<img src="${site}/mail/pepper.gif" width="560" alt="PepperDoku" style="display:block;width:100%;max-width:560px;height:auto;border:0">`)}
-${cell(`padding:28px 16px 0;font:700 25px/1.25 ${FACE};color:#24121f`, 'Pepper brought your code', 'ink')}
-${cell('padding:20px 24px 0', `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#f9d44c" style="background:#f9d44c;border-radius:14px;padding:7px"><div class="code" style="border:2px dashed #7a5a1c;border-radius:9px;padding:12px 16px 12px 24px;font:700 52px/1.15 ${FACE};letter-spacing:8px;color:#24121f;white-space:nowrap">${esc(code)}</div></td></tr></table>`)}
-${cell(`padding:20px 24px 0;font:500 18px/1.5 ${FACE};color:#24121f`, `Type it on the sign-in screen.<br>It works for ${time}.`, 'ink')}
-${cell(`padding:22px 32px 30px;font:400 15px/1.5 ${FACE};color:#6b5562`, 'Didn’t ask for this? You can ignore this email.', 'soft')}
+<table role="presentation" class="out" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:12px 12px 28px">
+<!--[if mso]><table width="560" align="center"><tr><td><![endif]--><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${INK};border:5px solid ${INK}">
+${row(`background:#4f7dff;font:900 40px/1.2 ${FACE};color:${INK}`, `<img src="${site}/mail/code.jpg" width="550" alt="You’ve got mail" style="display:block;width:100%;height:auto;border:0">`)}
+${row(`background:#ffffff;border-top:5px solid ${INK};padding:16px 8px 14px;text-align:center`, `<div class="code" style="font:900 52px/1.1 ${FACE};letter-spacing:4px;color:${INK};white-space:nowrap">${esc(code)}</div>`)}
+${row(`background:${INK};padding:18px 18px 4px;font:900 34px/1.05 ${FACE};color:#ffffff`, 'Six digits, by cat')}
+${row(`background:${INK};padding:4px 18px 20px;font:600 17px/1.45 ${TEXT};color:#ffffff`, `Type them on the sign-in screen. They work for ${time}.`)}
 </table>
-<p class="soft" style="margin:18px 0 0;font:400 14px/1.5 ${FACE};color:#6b5562">Play at <a href="${site}" style="color:inherit">${host}</a></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">${row(`padding:16px 6px 0;font:500 15px/1.5 ${TEXT};color:#4c4648`, `Didn’t ask for this? You can ignore this email. Nobody gets in without the digits.<br><a href="${site}" style="color:inherit">${host}</a>`, 'soft')}</table><!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`,
   };
 }
@@ -48,7 +47,7 @@ export const neonKeys = base => {
 
 export const troubleKey = (email, salt) => hash(`${salt}:mail trouble:${email}`).slice(0, 32);
 
-export function mailer({ sql, keys, send, site, salt = '', now = () => Date.now(), daily = 80 }) {
+export function mailer({ sql, keys, send, site, salt = '', now = () => Date.now(), daily = MAILS.all }) {
   const limit = limiter({ sql, salt, now }), b64 = t => Buffer.from(t).toString('base64url'), done = (status = 200) => new Response(null, { status });
   /** Checks that Neon Auth signed exactly this body, a moment ago. */
   async function genuine(raw, h) {

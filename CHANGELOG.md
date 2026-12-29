@@ -2,6 +2,295 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.25.1 (2026-12-29)
+- The 18 cards and outfits that are won by playing have no shared page any more until somebody can win them: 203 pages instead of 221. `WINNABLE` in `game/data.js` turns them on; run `node site/og.mjs` after that. No database step.
+
+## 2.25.0 (2026-12-29)
+- Sharing, all of it. A card, an outfit, a finished set or the best new card of a pack goes out with its picture; until now only words went. Secret cards stay secret.
+- Every shared link has a page of its own, `/s/<what>`, with its own preview for chat apps, and opens the game right there: the card, the outfit, that day's daily puzzle with the time to beat, the level, Rush, Hardcore, 1v1. Somebody new sees it first and then starts with level 1. Friend links are `/s/friend#code` now; the old ones keep working.
+- Share is also in Hardcore, 1v1, "All dressed", the streak, the records and every leaderboard. No picture or text names another player or shows where she was.
+- Where a device has no share menu, a sheet of our own shows the picture and the words, to copy or save.
+- What is shared is true: a daily played again sends the first try, mistakes are counted, time away from the daily puzzle is the same on every screen, times over an hour look the same everywhere, and a score that is being checked sends no place.
+- Fixed: Share on "Today" before the list was there, an error after a double tap, a picture saved with the nickname right after it was switched off, tall hats over the words, and links that threw a running game back a page.
+- Release: no database step. `node site/og.mjs` makes the preview pictures again after a card's name, kind or picture changed. Tests: `tests/share-cards.cjs`, `tests/share-scores.cjs`.
+
+## 2.23.4 (2026-12-28)
+- What the server asks the database at the same moment now goes there in one request. In 2.23.3 each question opened a connection of its own, and on the live server opening one takes about 6 ms of computing, so after a pause the look at which friends are awake took longer than before (about 59 ms instead of 46).
+- New test, `node site/server/together.test.mjs`. No database step.
+
+## 2.23.3 (2026-12-28)
+- New boards are made two to eight times faster, and the biggest gain is where it took longest: a 12 by 12 board. They are the same boards as before, square by square.
+- The server asks the database for several things at once instead of one after another, so 1v1, hardcore, the daily, packs, friends and finishing a level answer sooner.
+- Saving a level no longer gets slower with every level a player has: with 5,000 levels it takes the database about 3 ms instead of 41.
+- Release: run the two functions `points_of` and `add_week` from "New prices" in `site/server/schema.sql` on the live database. They give the same numbers as before, so it doesn't matter whether that or the site goes first, and nothing has to be worked out again.
+
+## 2.23.2 (2026-12-28)
+- Every mode explains its own rules. "How to play" in Rush spoke of three lives, and a wrong guess that ended a Rush or a Hardcore run recommended a hint, which those modes don't have. Lives, help, prices and these words now come from one table, `game/rules.js`, and the engine plays by the same table.
+- The Daily shows the time that counts. Two minutes for a hint or a wrong guess and four for Find Pepper were only added on the leaderboard. Now they are on the clock the moment they are spent, and on the poster, in the calendar, in the records and in what is shared. Days from before count their hints and finds, too. What help costs is as it was, and playing a day again is free.
+- No quick tap is lost any more: Start on a page that is still sliding in, "Keep going" right after a tap that brought it up, and "Do it" right after Hint. A double tap still counts as one, and a poster that comes by itself still ignores the first fifth of a second, because that tap was meant for the board.
+- Hardcore: the board, the page between two boards and the next board show the same time. The page rounded, so it could be a second ahead.
+- New test, `node tests/rules.cjs`.
+
+## 2.23.1 (2026-12-28)
+- The Friends poster has two buttons, "Leaderboard" and "1v1", so the leaderboard is always one tap from home. Until now the poster opened 1v1 instead while a friend was awake or had left a race. The poster itself still opens what its note talks about. Children only see "Leaderboard".
+- In 1v1, the button "Add a friend" opened the leaderboard. It is called "Leaderboard" now, and "Add a friend" is under More and really asks a friend. Somebody without friends has it the other way round.
+- 1v1: without any friend yet, the page says how to add one, instead of "Looking who is up" for ever.
+
+## 2.23.0 (2026-12-28)
+- Points decide the leaderboard, with new prices that go by how hard a board is and no longer by its size. A perfect board pays 10 points on levels 1 to 20, 20 up to level 100, 40 up to 1,000 and 60 after that; hard levels pay double, Big quilts three times as much, a daily 40. One wrong guess or one hint leaves half, more leaves nothing. Everything solved before is counted the new way too. The same points share the place.
+- A gold paw stays what it was, a perfect board. How many somebody has stands under the name, and Pepper's titles still go by them.
+- The home screen says what the next level can bring.
+- Release: the last part of `site/server/schema.sql` ("New prices") on the live database first, then the site.
+
+## 2.22.0 (2026-12-28)
+- Night mode, on every screen. A phone or computer set to dark shows it by itself, from the first moment. Settings has "Off", "On" and "Like my phone", and Pause has a switch. In Settings, night mode, board styles, bigger text and less motion have a tab of their own, "Look". Each device keeps its own choice.
+- The colors of every page go dark, and Pepper sits in front of a round moon in that color, so a black cat still shows at night.
+- All six board styles have night colors. For color-blind eyes, patches side by side are at least as far apart as by day (levels 1 to 200). On the quilt, the square of a found Pepper lights up like a window.
+- Pictures you share stay in day colors.
+- A lost heart stays in its row. Until now its outline jumped to the corner of the screen, black on black.
+- New test, `node tests/night.cjs`: both switches, and whether every word on every screen can be read. New screens need their colors in `game/night.css`; the rule is at its top.
+
+## 2.21.0 (2026-12-28)
+- Pages instead of long scrolling, on every screen that had it. Tabs on top say what a screen is about, what is under them fits the screen, and a longer list has pages: big arrows at the bottom, or a swipe. How many fit depends on the screen, and nothing gets smaller than a finger or than 15 px. The tab and page you were on stay until you go home.
+- My cards: Mine and Missing as before. Newest and Rarest show one page, and Packs is a shelf with every pack, how many you have and how many you still have to find. A pack opens in pages. After an opening, "My cards" shows the new ones first.
+- A friend's cards have the same shelf, and tabs for the cards that are new to you and for their outfits.
+- Endless fits the screen, too: Pepper makes room for the choices.
+- Levels: 50 on a page, fewer on a small phone. The pictures are all on one screen. News shows one update at a time.
+- Settings in three tabs: Board, Sound and Help.
+- Friend requests are one line each, with Yes and No beside the name. "Who's up?" has tabs, too; without friends it is only practice.
+- Not in this update: treats, stars and what is under Account.
+- 1v1's list has the friends who can race right now on its first tab: those awake, those who left you a race, and how your own runs ended. The next tab has everybody asleep, to race first.
+
+## 2.20.1 (2026-12-28)
+- 1v1: whoever has the game open counts as awake on every page, not only at home, in Friends and on a level. Before, a friend could look asleep while looking at cards or settings, and then no invite was sent.
+- An invite arrives within ten seconds instead of twenty.
+- A run that a friend has left comes up as an invite, once, on any page but a board. While they are still racing it, a line says so.
+- One rule for who is awake, for the list, "Ready?" and Race: whoever was shown as awake gets the invite, also when their phone has just gone dark. Before, Race looked once more and could turn it into a run for later.
+- Somebody who wakes up while a friend is on "Ready?" is raced live.
+
+## 2.20.0 (2026-12-28)
+- Hardcore: a run of boards that get bigger and harder, on one life. No hints, no Find Pepper, no automatic crosses. The first wrong guess ends the run, and every board can be solved by thinking alone.
+- A double tap, a hold and the Pepper tool only pick a square there. "Is she here?" asks once more before it counts, so a slip of the finger never ends a run.
+- The clock runs while a board is open and stands still between two boards. A run can wait there until the week ends.
+- Hardcore is the fourth entry on the leaderboard: the most boards in one run this week, then the shorter time, with everybody's longest run beside it.
+- The server deals every board, keeps the clock and checks each guess. Without an account the same run is played on the device and isn't on the list.
+- It has its own band on the Modes page, with the best run so far. From level 35 on, Pepper brings it up after three perfect boards in a row. Each board pays 2 treats, within the daily limit.
+- For the release: run the last part of schema.sql (table hardcore) on the live database before the new server goes live.
+
+## 2.19.0 (2026-12-28)
+- Every way to play is on one page: Modes, in Rush's place on the home screen. Rush, Endless and 1v1 are a tap each, with your best, your boards, or the name of a friend who is awake. Endless is no longer under More.
+- Pepper brings up a mode when a player is ready for it, with one small button after a win: Rush from level 12, Endless from 18, 1v1 from 25 or with the first friend. One a day at most, each no more than twice, and never one that has been tried.
+- The first Rush opens with what it is, and the clock waits for Start.
+- Leaving an Endless board leads back to Modes, and so does the way back from a 1v1 opened there.
+
+## 2.17.0 (2026-12-28)
+- 1v1 with a friend who is asleep. You race first, alone, on one board. When they're back they get the same board and race your run, which comes back guess by guess. The faster one wins, it counts in "You lead 3 to 1", and a win pays 5 treats inside the 60 a day.
+- A run waits three days for its answer. After that nobody has won or lost. One run waits for each friend at a time, and its board opens only once.
+- The Friends poster says when a friend has left you a race and how your own run ended. Nothing about it shows over a board, and "Not today" hides it.
+- Live races are as they were. A friend who has left you a run and is awake can also be raced live.
+- The server keeps the runs in a new table, `turns`, which has to be there before the site (last block of `site/server/schema.sql`). A run's time and board stay on the server until the friend's own turn.
+- The board of a round is laid out after the page has come to rest, so the countdown starts more smoothly.
+
+## 2.16.0 (2026-12-28)
+- Endless goes up to 11 by 11 and 12 by 12. The next board is made while the player still picks, so a big one doesn't keep them waiting.
+- "Less motion" in Settings: Pepper and the screens hold still, also in the opening of a pack. Until now only the phone's own setting did that. It goes along with the account.
+- A new player's first screen, and links to the game on Google and in messages, say what sets it apart: "No ads. Real players only. Levels that never repeat."
+- The name above a 10 by 10 board or bigger is no longer cut off on a phone.
+- "How it counts": the headings have their distance to the edge back.
+- Last week's result opens from the Friends poster also while a friend is awake.
+
+## 2.15.0 (2026-12-28)
+- A new leaderboard. Perfect boards decide: levels and dailies without a wrong guess, a hint or a find. Points stand under each name and break ties. The week's points are the plain sum of every board now, no longer the best 40 levels.
+- It says in words how far the next player is ahead and how long the week goes on. Friends have a bar to compare, and those with nothing yet are on the list, too.
+- Today shows what was added to a time, and which friends haven't played yet.
+- No long scrolling: a page has as many rows as fit, with the best players and those around you first. Arrows lead to the rest.
+- "How it counts" is a page of its own, with what each board pays.
+- After a board, the poster shows your perfect boards this week and who is next.
+- How last week ended among friends, once a week from the Friends poster and any time from the list.
+- "Who sees what" and the privacy page say that everybody sees the number of perfect boards on the leaderboard.
+- Before the release, run the last part of schema.sql ("Perfect boards decide") on the live database.
+
+## 2.14.0 (2026-12-28)
+- A new page for every player. It has five tabs instead of one long page, and a tab fits the screen: You (Pepper in her outfit, three numbers, how far the next title is), Days (the last weeks in paws), Records, Cards (her shelf with cards and outfits) and Friends (your 1v1 scores). Tap a tab, or swipe sideways. The month, every record, and how you find her are one tap further, in tabs too.
+- A friend's page has three tabs: their page, the 1v1s between you two with who won the last five, and your numbers side by side.
+- Somebody who isn't your friend gets a short page: nickname, outfit, title, levels solved and three favorite cards. Until now everybody saw as much as friends do.
+- New: "Who sees what", with a switch so only friends can open your page, and a look at it the way others get it. The privacy page says the same.
+- A picture of her to share or save, with your title and numbers, and your nickname only if you want.
+- New players see what will fill the page, not a row of zeros. On a computer Pepper stays beside the tabs.
+- For the release: run the last line of schema.sql (players.closed) before the new server goes live.
+
+## 2.13.0 (2026-12-28)
+- A 1v1 starts with two taps: a friend, then Race. The board you used last is already there, between the two of you. "Change" opens size, difficulty and style with a picture that follows; "Surprise us" shuffles to a random board that you see before you race.
+- Ready, asking and the countdown are one page. The board of a round is laid out behind the countdown, so the race begins without a hitch.
+- "Who's up?" shows the friends who are awake. Those asleep and the three practice Peppers fold into a line each. Rules and "Not today" are under More.
+- The Friends poster leads straight there while a friend is awake.
+- Zooming into a pack is smoother: the opening gets ready in smaller steps.
+
+## 2.12.1 (2026-12-28)
+- Smoother on screens with 120 pictures a second. Opening a pack, the way back home, the cards, a tap on the board and the end of a board leave the page less to do while something moves. Not every page holds 120 on a slow phone yet.
+- From a card back to the album, the card shrinks into its own place.
+- The five cards of a pack glide into their places. The time at the end of a board rolls up digit by digit, and petting Pepper, slips, hints and the arrow of the tour glide, too.
+- The opening of a pack draws less finely where a fast screen would otherwise stutter.
+- The speed test judges each action by itself, no longer together with the page before it.
+- A card's film is here before the tap on Next, and a long wardrobe loads only the outfits near the screen.
+- Leaderboards that come at once, however many players there are. The database adds up each player's week by itself, in the new table `weeks`. What is the same for everybody is asked for once in ten seconds; the player who looks always sees their own newest points.
+- Signing in and other players' pages no longer count through all players to find a place.
+- The week's list is the week that is on now, everywhere. Until now, a level finished on Sunday evening in America was missing from it until Monday.
+
+## 2.12.0 (2026-12-28)
+- Her outfit shows in more places: on friend requests, each asker's own; on the question when a friend's link is opened; and at the top of Treats, News and Endless.
+- Sharing a win, a Rush or your friend link sends a picture along: Pepper in what she wears, with the time or the count and your nickname. It is drawn on the device once a finger is on the button, nothing is uploaded, and it never shows where she was. Where a picture can't be shared the words go alone, as before.
+- Some apps keep only the picture, so your friend link is copied as well when it is sent.
+
+## 2.11.0 (2026-12-28)
+- With an account, the server opens the packs, makes the cards and grants the wishes, and writes down what was in them before anybody sees it. A phone only has a copy. Nothing a phone sends can take a card or an outfit away, and two phones can't get in each other's way. Opening a pack needs a connection now; without an account packs still open offline.
+- A list of everything a player owns, one row for each card and outfit, and a way to give somebody something: a row in `gifts`. It arrives with the next visit, on every device.
+- A saved game that has lost levels, best times, dailies or treats never replaces the one on the account. The phone gets back what it lost. An older copy stays for each of the last seven days somebody played.
+- Cards stay even if the treats that paid for them went missing.
+- The account keeps the board style, the settings of the board, bigger text, the sizes picked for endless and 1v1, and the hidden players. Sound, music and vibration stay with the phone.
+- A saved game can be twice as big, enough for about 27,000 levels.
+- Signing in and coming back ask the database everything at once instead of one after another.
+- After an update, a game that was still open finds its pictures again: an old picture address gives the picture of today.
+- New tables `books`, `owned`, `gifts` and `copies`, see the end of site/server/schema.sql: run it on the live database, with its grants, before the release.
+
+## 2.10.1 (2026-12-28)
+- An account that looks after the leaderboard can try on every outfit, also the ones that can't be won yet. The switch is on the account page. What it has found, its treats and its stars stay as they are.
+
+## 2.10.0 (2026-12-28)
+- A missed day can join the streak again: find it in the calendar, once in seven days. It brings no treats and no place on a list. The calendar marks the day.
+- After the daily: days in a row, how the time compares with your usual one, and your place among your friends today.
+- The Daily poster says how big today's board is and what kind.
+- Finding the last card of a set gets a moment of its own, and packs with every card found say so.
+- Dots on the buttons below: today's nap, a pack that is ready, a friend request.
+- Everything that is shared carries the link to the game.
+- A switch in Settings: only the Pepper button places her.
+- The game can go on the home screen, from More, and offers it once to players with an account. It asks the browser to keep the saved game.
+- "Something's wrong?" in Settings. It lands on the page that looks after the leaderboard. New table `troubles`, see the end of site/server/schema.sql: run it on the live database before the release.
+- "The table" on a friend's page always opens the friends' side.
+
+## 2.9.0 (2026-12-27)
+- Levels 201 to 15,200 are new. They come in waves of ten: up to a hard one, a rest, up to a harder one, a rest. The waves rise slowly, from 1.3 times the work of an ordinary 8 by 8 at level 201 to 1.8 at 2,000 and 2 at 5,000, and stay there. Before, they hardly changed up to level 1,700, and the last ones were close to guessing.
+- Small boards are back after level 200, and a gentle 11 by 11 comes along about every twenty levels. Only hard levels and the biggest boards need a "what if" step.
+- Big quilts: 12 by 12, every fifty levels from level 500 on.
+- Treats follow the difficulty. A hard level pays 5 and a Big quilt 12, however it goes and all day long. Other levels pay 1, or 2 without a slip or hint; after ten levels a day they pay 1, and only without a slip or hint. The daily, the 60 a day and everything already earned stay as they are.
+- A level solved on the old boards still counts, also when it is sent in later.
+
+## 2.8.1 (2026-12-27)
+- A square that is crossed off can't cost a life. A double tap, a hold, the Pepper tool and Enter clear the cross first, and the board says how to place her then.
+- Hint and Find Pepper act when the finger lifts. Sliding off the button calls them off.
+- Two fingers that move across the board are a pinch and leave no crosses. Tapping fast with two thumbs works as before.
+- The right mouse button leaves a paw print and never guesses.
+- The first lesson always names the main rule: one in every row, column and color.
+- A hint that only repeats what a found Pepper rules out is free, and the hint for the last square says why it is the last one.
+- Undo no longer takes away a Pepper that Find Pepper found.
+- Who clears the browser but is still signed in gets their game back by itself.
+- Signing in with packs opened as a guest says beforehand what happens to them, and the message about packs from two places names the free packs, too.
+- The tour's words are whole, the message about seven naps comes when the 60 treats do, and the tile of the next level is there at levels 100, 200, 300 and so on.
+- The quickest times count first finds without help only. Secret cards keep their names on the Stars page. The leaderboard starts with Friends for whoever has some.
+- Search engines may list the game: a title that says what it is, robots.txt, a site map, and a few words for browsers without scripts. The pictures stay out of image search.
+
+## 2.8.0 (2026-12-27)
+- What you own is plain to see. On the home screen, Cards shows your own number and your own cards, and Outfits what she has. Each has a button to look at them and one to find more.
+- My cards (the album) has two tabs: Mine, in full color, sorted by newest, rarest or pack, and Missing, with an empty numbered place for every card, what it costs to make and which pack it hides in.
+- All outfits: hers are large and in color, those still to find are small shapes below. Trying one on that isn't hers turns the page gray and says so.
+- A friend's page opens their cards and outfits, with a tick on what you have too and a tab for what is new to you. Secret cards stay secret.
+- Cards that come later into the album no longer load while it slides in, and the row of heads waits until the zoom is over.
+
+## 2.7.1 (2026-12-27)
+- A rematch has the same size and difficulty as the race before it, whoever asks.
+- A 1v1 ask also reaches a friend who is on a level or an endless board. The board stops and is kept for later. Dailies and Rush are left in peace.
+- When a friend says yes, the one who asked hears it and can race them right away.
+- Opening the free packs right after signing up through a friend's link no longer loses the friend request.
+
+## 2.7.0 (2026-12-27)
+- 1v1: race a friend on the same board at the same moment, best of three. Whoever asks picks the size and how hard it is, and everybody keeps their own board style. A wrong guess stops you for 5 seconds. The winner gets 5 treats, inside the daily limit.
+- Practice against Pepper in three moods, without an account.
+- "No 1v1s today" keeps the asks away for a day.
+
+## 2.6.0 (2026-12-27)
+- Hard levels say so: on the home screen, in the list of levels and on the board. About one level in five is hard, and it pays 3 extra treats, within the 60 a day.
+- The first wrong guess takes a fifth of a level's points instead of half. Each one after that halves them, as before. Hints, Find Pepper and the daily cost what they did.
+- The rule that two Peppers never touch is on the board at the start of a level, in turn with the one about rows, columns and patches.
+- When Pepper is found, the squares touching her can be crossed off by themselves. New players start with it on. For everybody else it stays off until they pick it in Settings, where her row, column and patch can be added, too.
+- Undo still works after going Home and coming back to a board, and after closing the game. The tool you picked (Cross, Maybe or Pepper) is still picked, too.
+- A double tap or a hold right after a wrong guess always counts. Only a single tap in Pepper mode is still ignored for a moment (0.3 seconds instead of 0.6), so a burst of taps can't cost two lives, and now the board says so.
+- Screen readers no longer find the last move of the board before on a new one.
+
+## 2.5.0 (2026-12-27)
+- Pepper announces 1v1 races between friends: a screen of its own that shows once, and a line under News. The races themselves come later.
+
+## 2.4.0 (2026-12-27)
+- Outfits opens on all of them at once, on one screen: what Pepper wears first, then yours, then those still to find. Tap one and it grows into the big Pepper, and All outfits leads back.
+- The grid is whole in its first frame, and while it zooms the page has nothing else to do, so it stays smooth on screens with 120 pictures a second.
+
+## 2.3.1 (2026-12-27)
+- Boards and the win screen drop fewer frames on devices without a graphics chip.
+
+## 2.3.0 (2026-12-27)
+- The whole game moves now. Pepper breathes, blinks, twitches her ears, watches your finger and dozes off, in every outfit.
+- A board sews itself together. A found Pepper jumps into her square and the squares around her light up; a slip breaks a heart; the last one makes them all hop.
+- Posters follow your finger, pages arrive piece by piece, cards flip out of the album from where you tapped, and treats fly into their slots.
+- A new outfit bounces on, in the same moment as before.
+- None of it holds up a tap. With reduced motion switched on, everything stays still, and without a graphics chip Pepper stays a picture.
+
+## 2.2.3 (2026-12-27)
+- If part of the game doesn't load at the start, it is fetched again by itself, and after that there is a button to try again.
+- Board styles and the next level come up sooner, sound no longer holds up the start, and saving is quicker for players with very many levels.
+- The board is a little larger in small windows that are almost square.
+
+## 2.2.2 (2026-12-27)
+- A new outfit shows, and moves, right after the tap. The album, levels and calendar open more smoothly, cards and packs sooner.
+- The Hint button works again after leaving a board with a hint open.
+
+## 2.2.1 (2026-12-27)
+- Smoother on slow phones: the packs, opening one, treats, stars, a single card, outfits that move, and the leaderboard.
+- An opening lowers its sharpness when a phone can't keep up, and gets it back once it can.
+
+## 2.2.0 (2026-12-27)
+- All packs stand in one grid, by price, with how many of their cards you have. A tap zooms in on one, and "All packs" zooms back out.
+- The X on a pack leads back to the card, album page or outfit you came from.
+
+## 2.1.0 (2026-12-27)
+- The board is colorful again. Quilt, the new standard board, brings back version 1's fabrics, round patches, plum seams and white crosses. A crossed square keeps its color. The colors moved a little so that neighbours are as far apart for color-blind players as on Clear, and every patch keeps its print.
+- Candy, a second new board: the same quilt in louder colors.
+- On both, the room around a level is version 1's teal while Pepper wears no outfit.
+- Clear, Lights out, Soft and Bright are still there. Players who picked one of the last three keep it. 2.0 saved Clear for everybody, picked or not, so everybody on Clear gets the quilt once and can pick Clear again.
+
+## 2.0.1 (2026-12-27)
+- A double tap places Pepper again. It is one step for Undo.
+- Sliding across squares crosses them off in every mode, also when the slide starts on Pepper or after a short wait.
+
+## 2.0.0 (2026-12-27)
+- The whole game looks new: six posters on the home screen, one swipe apart, and every screen in the same style.
+- A new icon for home screens and browser tabs: Pepper's face on orange.
+- Four boards to pick from. The new standard one, Clear, has a pattern on every patch, thick borders and colors chosen for color-blind players.
+- Packs hold five cards now. There are seven packs, each with its own way to open it, and 172 cards.
+- 28 outfits for Pepper, from packs or for stars.
+- Treats pay by the day: 15 for the daily nap, 60 more for every seventh one, and up to 60 from levels, endless quilts and Rush. Treats and cards from before stay.
+- Every pack brings stars, to pick the outfit or card you want.
+- 10 free packs for every account made by January 1, 2027 (Pacific).
+- A short tour for players who already know the game, and a letter from Pepper.
+- Everything works without a mouse, with a screen reader, with large text and with reduced motion.
+- A daily nap that used a hint or the 8-ball counts on the leaderboard again.
+- Code: the rules live in engine.js without any page, and each screen has its own file.
+
+## 1.21.0 (2026-12-27)
+- PepperDoku can now be built as an iPhone app. It holds the whole game, so levels open without a connection, and it has real taps you can feel, the iPhone's own share sheet, a daily nap reminder you can switch on, and a second copy of your progress in case iOS clears the first. Deleting the app deletes both, so sign up to keep it.
+- Report a nickname, or hide a player from your leaderboard. Tap a name to do either. Hidden players can be brought back in Settings.
+- The chance of each kind of card is shown next to the chest.
+- Before signing up, players say which month and year they were born. Under 13 there is no account and nothing goes on the leaderboard, and the whole game stays open. The month and year are never kept.
+- New players pick plain or patterned quilts. The patterns help when some colors look alike.
+- In the iPhone app: Game Center, with two leaderboards and 12 achievements.
+- Privacy and Support pages, linked from Settings.
+- Hiding a player also takes them off your friends, and turns down what they ask.
+- A nickname that was taken away can't be picked again.
+- Saving a card as a picture no longer says it worked when it didn't.
+## 1.20.2 (2026-12-26)
+- A letter from Pepper: everyone with an account by the end of January 1 (Pacific time) gets 10 free packs when the new cards come out. She also says so when she asks a new player to join. Both stop by themselves after that day.
+
+## 1.20.1 (2026-12-26)
+- A letter from Pepper with a sneak peek of what's coming: a new look, a board that is easier to see with styles to pick from, and packs with new cards and outfits. It only shows pictures. Nothing in the game itself changes yet.
+
 ## 1.20.0 (2026-12-26)
 - Friends: send somebody your own link, or ask them by nickname or from their page. Nobody gets on your list without your yes, also not by opening your link.
 - You can let only people with your link ask, and get a new link when the old one got around.

@@ -12,7 +12,7 @@ function checkBoard({ n, r, s }) {
   assert.equal(s.length, n);
   const cells = {};
   [...r].forEach((p, i) => (cells[p] ||= []).push(i));
-  assert.deepEqual(Object.keys(cells).sort(), [...'abcdefghijk'].slice(0, n));
+  assert.deepEqual(Object.keys(cells).sort(), [...'abcdefghijkl'].slice(0, n));
   let singles = 0;
   for (const [p, list] of Object.entries(cells)) {
     if (list.length === 1) singles++;
@@ -131,7 +131,7 @@ for (let k = 0; k < 400; k++) {
 console.log(`ok  countSolutions agrees with a naive solver (${many} boards had several solutions)`);
 
 // 4. Fresh puzzles: deterministic and valid.
-for (let n = 5; n <= 11; n++) {
+for (let n = 5; n <= 12; n++) {
   for (let tier = 1; tier <= 4; tier++) {
     const a = generate({ n, seed: 7, tier });
     assert.deepEqual(a, generate({ n, seed: 7, tier }));

@@ -1,181 +1,117 @@
-// Letters from Pepper: after an update, returning players get the news once.
-// She pops up on the home screen with a letter in her mouth. Tap it, and it opens into a real one.
-const $ = id => document.getElementById(id);
+// What each version brought, in Pepper's words, and the page that lists it. She says it herself, so "me" is Pepper.
+import { E } from './engine.js';
+import { cards } from './collection.js';
+import { people } from './account.js';
+import * as ui from './ui.js';
+const { VIEW, INK, go, home, each, topper } = ui;
 
-/* What each version brought, newest first. For a new version, add an entry on top: the button is what "try it" presses on the
-   home screen, and pic is a name from PICS below or a file in art/. She says it herself, so "me" is Pepper. */
+/** The end of January 1 in California: an account made before this gets 10 free packs. The server decides, see freePacks in packs.js. */
+export const GIFT_UNTIL = Date.UTC(2027, 0, 2, 8);
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+/** Small numbers as words: "Ten". */
+export const word = n => WORDS[n] || String(n);
+
+/* Newest first. For a new version, add an entry on top. go: what a tap opens. when: only shown while this is true. tour: in the letter it starts the tour. In a getter, a text can say what is so right now.
+   tease: a screen that shows itself once, to players who have read the last letter. In that letter it is one more line.
+   letter: how she tells players who already play. Without it, the version only shows up in this list. */
+const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
-  { v: '1.20.0', title: 'Bring your friends!', items: [
-    { name: 'Friends', text: 'Send your link, or ask by nickname. Once you both say yes, you get a leaderboard of your own.', go: 'Find my friends', button: 'bLead', color: '#f7aecb', pic: 'party.webp' }] },
-  { v: '1.16.0', title: 'No peeking!', items: [
-    { name: 'A new race every week', text: 'Your best 40 levels and your dailies count, from Monday to Sunday. Bigger beds pay more. Hints and wrong guesses halve the points.', go: 'See the leaderboard', button: 'bLead', color: '#f7b32f', pic: 'trophy.webp' }] },
-  { v: '1.15.0', title: 'Stay in touch, will you?', items: [
-    { name: 'Points need a connection', text: 'From December 29, open a level online and it earns points. Offline I’m still there, just not counting.', go: 'Play a level', button: 'bPlay', color: '#7fcbed', pic: 'quilt' }] },
-  { v: '1.13.0', title: 'I’ve been keeping score', items: [
-    { name: 'How you’re doing', text: 'I have a title for you, and a paw that fills up when you find me without help.', go: 'See my page', button: 'bStats', color: '#ab9df0', pic: 'trophy.webp' }] },
-  { v: '1.9.0', title: 'I found bigger beds', items: [
-    { name: 'New levels 50 to 200', text: 'Small quilts, then big ones, up to 11 by 11 at level 200. Harder, too.', go: 'Play a level', button: 'bPlay', color: '#7fcbed', pic: 'quilt' }] },
-  { v: '1.7.0', title: 'I’m on cards now', items: [
-    { name: 'Pepper cards', text: `15 treats open a chest with 3 cards of me, some shiny.${Date.now() < new Date(2027, 0, 7) ? ' Christmas ones until January 6!' : ''}`, go: 'Open my cards', button: 'bCards', color: '#c9b3f0', pic: 'cards' }] },
-  { v: '1.5.0', title: 'Pepper has been busy', items: [
-    { name: 'Pepper Rush', text: 'Clear as many quilts as you can in 3 minutes. I’ll time you.', go: 'Play Rush', button: 'bRush', color: '#7ed6a5', pic: 'rush' },
-    { name: 'Pet Pepper', text: 'Stroke me on the home screen. Careful with the belly.', go: 'Pet me', button: 'hero1', color: '#f7aecb', pic: 'pet' },
-    { name: 'Perfect Paws', text: 'Find all of me with no misses and no help, and every paw lights up.', go: 'Play a level', button: 'bPlay', color: '#f7b32f', pic: 'paws' }] },
+  { v: '2.25.0', items: [
+    { name: 'Show me off', text: 'Share a card or an outfit, and my picture goes along. The link opens the very same one.', go: () => go('album', -2) },
+    { name: 'Beat my time?', text: 'Share your daily puzzle, and your friend lands on the same board with your time to beat.', go: () => play(1) },
+  ] },
+  { v: '2.23.1', items: [{ when: () => people.api, name: 'Leaderboard, one tap', text: 'It has its own button now, on the Friends page.', go: () => play(5) }] },
+  { v: '2.23.0', items: [
+    { when: () => people.api, name: 'Harder boards pay more', text: 'Points decide the leaderboard: more the further you get, double for hard ones.', go: () => go('how') },
+  ] },
+  { v: '2.22.0', items: [
+    { name: 'Night mode', text: 'If your phone is dark, so is the game, and I get a moon. Settings can turn it on or off.', go: () => go('settings', undefined, 0) },
+  ] },
+  { v: '2.21.0', items: [
+    { name: 'No more long scrolling', text: 'Tabs on top, pages below. Tap an arrow or swipe, and everything fits your screen.', go: () => go('settings', undefined, 0) },
+    { name: 'A shelf for my packs', text: 'My cards has every pack on one screen. Open one to see what you have, or what’s missing.', go: () => go('album', -3) },
+  ] },
+  { v: '2.20.0', items: [
+    { name: 'Hardcore', text: 'No hints, no help, and one wrong guess ends it. Every board is a bit harder.', go: () => go('hardcore') },
+    { when: () => people.on() && !people.young(), name: 'A list for the brave', text: 'The most boards on one life this week, among friends and everyone.', go: () => go('table', 'hard') },
+  ] },
+  { v: '2.19.0', items: [{ name: 'More ways to find me', get text() { return `Rush${people.duels && !people.young() ? ', Endless and 1v1' : ' and Endless'} share one page now. Look for Modes at the bottom.`; }, go: () => play(2) }] },
+  { v: '2.17.0', items: [{ when: () => people.api && !people.young() && people.duels, name: 'Asleep? Race anyway', text: 'You go first. Your friend gets the same board when they’re back.', go: () => go('rivals') }] },
+  { v: '2.16.0', items: [
+    { name: 'Boards up to 12 by 12', text: 'Endless has bigger boards now, as hard as you like.', go: () => go('endless') },
+    { name: 'Less motion', text: 'Rather have me sit still? There’s a switch under Settings.', go: () => go('settings', undefined, 0) },
+  ] },
+  { v: '2.15.0', items: [
+    { when: () => people.api, name: 'A clearer leaderboard', text: 'It says who’s next, how far ahead they are, and how last week ended.', go: () => table(!people.on()) },
+    { when: () => people.on() && !people.young(), name: 'Today, among friends', text: 'See everybody’s time, what was added to it, and who hasn’t played.', go: () => go('table', 'day', 'friends') },
+  ] },
+  { v: '2.14.0', items: [
+    { name: 'Your own page', text: 'Your days in paws, your records, and how far the next title is.', go: () => go('who') },
+    { when: () => people.on() && !!E.S.me.name, name: 'Who sees what', text: 'Strangers see less of you now, and you can keep your page for friends.', go: () => go('sees') },
+    { name: 'Show me off', text: 'A picture of me with your title on it. Share it or save it.', go: () => go('poster') },
+  ] },
+  { v: '2.12.0', items: [
+    { name: 'Show off my outfit', text: 'Share a win and your friends get a picture of me, in what I’m wearing.', go: () => go('wardrobe') },
+    { when: () => people.on() && !people.young(), name: 'Look who’s asking', text: 'Friend requests and friend links show how their Pepper is dressed.', go: () => table(false) },
+  ] },
+  { v: '2.11.0', items: [{ when: () => people.on(), name: 'Your things are safe', text: 'Cards and outfits are on your account the moment you see them. Your board style comes along to a new phone, too.', go: () => go('album') }] },
+  { v: '2.10.0', items: [
+    { name: 'Mend a streak', text: 'Missed a day? Find me in the calendar and your days in a row live on. Once a week.', go: () => go('month') },
+    { name: 'Only my button', text: 'If a double tap places me by accident, switch it off under Settings.', go: () => go('settings', undefined, 1) },
+    { when: () => people.api && !people.young(), name: 'Tell me what’s wrong', text: 'Something broken? Settings has a button for it now.', go: () => go('settings', undefined, 3) },
+  ] },
+  { v: '2.9.0', items: [
+    { name: 'New levels from 201 on', text: 'They come in waves: two hard ones in every ten, and a rest after each.', go: () => go('levels') },
+    { name: 'Big quilts', text: '12 by 12, every fifty levels from level 500 on. Each one pays 12 treats.', go: () => play(0) },
+    { name: 'Hard levels pay 5 treats', text: 'However it goes, all day long. Other levels pay 1, or 2 without a slip or hint.', go: () => go('treats') }] },
+  { v: '2.8.0', items: [
+    { name: 'See what’s yours', text: 'My cards shows only the ones you have. What’s missing waits in its own tab.', go: () => go('album') },
+    { name: 'Her outfits', text: 'Hers are big and bright. The rest are shapes until you find them.', go: () => go('wardrobe') },
+  ] },
+  { v: '2.7.0', tease: 'duel', items: [{ when: () => people.api && !people.young() && people.duels, name: '1v1 is here', text: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.', go: () => go('rivals') }] },
+  { v: '2.6.0', items: [
+    { name: 'Hard levels', text: 'About one in five is a tough one. It says so, and it pays extra treats.', go: () => go('levels') },
+    { name: 'I can tidy up', text: 'Find me, and I cross off the squares touching me. Switch it on under “Cross off for me”.', go: () => go('settings', undefined, 1) },
+    { name: 'One slip hurts less', text: 'The first wrong guess takes a fifth of a level’s points, not half.', go: () => table(true) }] },
+  { v: '2.3.0', items: [{ name: 'I can’t sit still', text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.', go: () => play(0) }] },
+  { v: '2.1.0', items: [{ name: 'My quilt is back', text: 'The colorful board, as it always was. Candy is a louder one. Pick yours under Board style.', go: boards }] },
+  { v: '2.0.0', letter: { title: 'I redecorated', word: 'New!' }, items: [
+    { when: () => cards.free > 0, get name() { return `${word(cards.free)} ${cards.free === 1 ? 'pack' : 'packs'} on me`; }, text: 'A thank-you for being here early. Tap to open one.', go: () => go('gift') }, // only for whoever really has them
+    { tour: true, name: 'The whole game looks new', text: 'Six posters, one swipe apart.', go: () => go('update') },
+    { name: 'Boards to pick from', text: 'Six styles. One is made to be extra easy to see.', go: boards },
+    { name: 'Five cards in every pack', text: 'And seven ways to open one.', go: () => go('packs') },
+    { name: 'Outfits', text: 'I dress up now. Look for them in packs.', go: () => go('wardrobe') },
+    { name: 'Stars', text: 'Packs give you some. Trade them for the one you want.', go: () => go('stars') }] },
+  { v: '1.21.0', items: [{ name: 'Hide or report a name', text: 'Seen a nickname that hisses? Tap it on the leaderboard.', go: () => table(true) }] },
+  { v: '1.20.0', items: [{ name: 'Friends', text: 'Send your link, or ask by nickname. You both have to say yes.', go: () => table(false) }] },
+  { v: '1.16.0', items: [{ name: 'A new race every week', text: 'Your best 40 levels and your dailies count, from Monday to Sunday.', go: () => table(true) }] },
+  { v: '1.15.0', items: [{ name: 'Points need a connection', text: 'From December 29, open a level online and it earns points. Offline I’m still there, just not counting.', go: () => play(0) }] },
+  { v: '1.13.0', items: [{ name: 'How you’re doing', text: 'A title for you, and everything I’ve counted.', go: () => go('who') }] },
+  { v: '1.9.0', items: [{ name: 'Levels 50 to 200', text: 'Small boards, then big ones, up to 11 by 11.', go: () => play(0) }] },
+  { v: '1.7.0', items: [{ name: 'Pepper cards', text: 'Treats open packs with cards of me.', go: () => go('album') }] },
+  { v: '1.5.0', items: [
+    { name: 'Pepper Rush', text: 'Clear as many boards as you can in 3 minutes. I’ll time you.', go: () => play(2) },
+    { name: 'Pet Pepper', text: 'Stroke me on the home screen. Careful with the belly.', go: () => play(0) },
+    { name: 'Perfect boards', text: 'Find all of me with no misses and no help.', go: () => play(0) }] },
 ];
-const MOST = 4; // more than this and the letter gets long
+/** The items of a version that are true for this player right now. */
+export const items = n => n.items.filter(i => !i.when || i.when());
 const newer = (a, b) => { const x = a.split('.'), y = b.split('.'); for (let i = 0; i < 3; i++) if (+x[i] !== +y[i]) return (+x[i] || 0) > (+y[i] || 0); return false; };
-/** The news since `seen`, as one letter, or null. Somebody who has been away for several versions gets the newest things first. */
-export function since(seen, list = NEWS) { const l = list.filter(n => newer(n.v, seen || '0')); return l.length ? { title: l[0].title, items: l.flatMap(n => n.items).slice(0, MOST) } : null; }
+/** The versions somebody hasn't read about yet, newest first. */
+export const since = (seen, list = NEWS) => list.filter(n => newer(n.v, seen || '0'));
 
-const toes = '<ellipse cy="9" rx="14" ry="11"/><ellipse cx="-17" cy="-5" rx="5.5" ry="7.5" transform="rotate(-23 -17 -5)"/><ellipse cx="-6.500" cy="-15" rx="5.5" ry="8" transform="rotate(-6 -6.5 -15)"/><ellipse cx="6.5" cy="-15" rx="5.5" ry="8" transform="rotate(6 6.5 -15)"/><ellipse cx="17" cy="-5" rx="5.5" ry="7.5" transform="rotate(23 17 -5)"/>';
-const paw = (x, y, k, fill = '#24121f', r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})" fill="${fill}">${toes}</g>`;
-const svg = (box, inner, cls = '') => `<svg viewBox="${box}" class="${cls}" aria-hidden="true">${inner}</svg>`;
-const HEART = 'M0 13C-24-4-9-18 0-7 9-18 24-4 0 13z', cross = svg('0 0 24 24', '<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>');
+const played = () => { const s = E.S; return !!(s.lvl || s.naps || s.endless.won || s.rush.runs || s.cards.log || Object.keys(s.daily).length || Object.keys(s.cur).length || s.acct.on); };
+export const newcomer = () => !E.S.seen && !played();
+/** News this player hasn't read, for the dot on the News button. A new player has none: old news is not news to them. */
+export const unread = () => newcomer() ? [] : since(E.S.seen);
+export const read = () => { if (E.S.seen !== E.VERSION) { E.S.seen = E.VERSION; E.saveNow(); } E.emit('news'); };
 
-// One small picture per kind of news. Anything unknown gets the letter's own heart.
-const PICS = {
-  rush: '<path d="M27 5h10v9H27zM48 13l6 6" fill="#24121f" stroke="#24121f" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="36" r="22" fill="#fff6e0" stroke="#24121f" stroke-width="5"/><path d="M32 36V20a16 16 0 0 1 13.900 24z" fill="#dc2f45"/><circle cx="32" cy="36" r="3.500" fill="#24121f"/>',
-  pet: `<path d="M12 40c-5-9-1-14 4-10l6 6V15c0-6 8-6 8 0v13-17c0-6 8-6 8 0v17-14c0-6 8-6 8 0v16-9c0-5 7-5 7 0v16c0 12-7 21-19 21-10 0-16-6-22-18z" fill="#fff6e0" stroke="#24121f" stroke-width="4" stroke-linejoin="round"/><path d="${HEART}" transform="translate(36 42) scale(.72)" fill="#dc2f45"/>`,
-  paws: paw(19, 43, .52, '#fff6e0', -14) + paw(44, 41, .52, '#fff6e0', 12) + paw(32, 18, .52, '#fff6e0'),
-  quilt: `<g stroke="#24121f" stroke-width="4" stroke-linejoin="round"><rect x="8" y="8" width="48" height="48" rx="6" fill="#fff6e0"/><path d="M8 24h16v32H14q-6 0-6-6z" fill="#dc2f45"/><path d="M40 8h10q6 0 6 6v26H40z" fill="#f7b32f"/><path d="M24 8v48M40 8v48M8 24h48M8 40h48" fill="none"/></g>`,
-  cards: `<g stroke="#24121f" stroke-width="4"><rect x="9" y="12" width="29" height="41" rx="5" transform="rotate(-12 23 32)" fill="#dc2f45"/><rect x="25" y="11" width="30" height="43" rx="5" transform="rotate(9 40 32)" fill="#fff6e0"/></g>${paw(40, 34, .5, '#24121f', 9)}`,
-  '': `<path d="${HEART}" transform="translate(32 34) scale(1.700)" fill="#dc2f45" stroke="#fff6e0" stroke-width="2"/>`
+/** One update on a page, the newest first. The one that was open stays open until home. */
+let at = 0, fresh = new Set(); ui.onShow(id => { if (id === 'home') { at = 0; fresh = new Set(); } });
+VIEW.news = (back = () => home()) => {
+  unread().flatMap(items).forEach(i => fresh.add(i)); const all = NEWS.filter(n => items(n).length); at = Math.min(at, all.length - 1); const n = all[at], l = items(n), to = i => { at = i; go('news', back); };
+  return { ink: 'cobalt', cls: 'sign news snug', title: `New in ${n.v.replace(/\.0$/, '')}`, note: `${at ? 'Update' : 'The newest update.'} ${at + 1} of ${all.length}.`, back,
+    body: `<div class="page pg" style="--c:${INK('cobalt')}"><div class="hero pose"><span class="fit"><span>News</span></span>${topper('mail', 112, -30, 58)}</div>${l.map(i => `<button class="line two2"><span>${i.name}<small>${i.text}</small></span>${fresh.has(i) ? '<em>New</em>' : ''}</button>`).join('')}</div>`,
+    acts: [['Newer', () => at && ui.turnTo(() => to(at - 1), -1), at ? '' : 'off'], ['Older', () => at < all.length - 1 && ui.turnTo(() => to(at + 1), 1), at < all.length - 1 ? 'go' : 'go off']],
+    wire: s => { each(s, '.line', (e, i) => l[i].go()); ui.leaf(s, at, all.length, to); read(); } };
 };
-
-let live = null; // only one letter at a time
-
-// With `now`, the letter opens straight away, without her carrying it in first. `read` runs once the player has opened it: a letter only put away comes back next visit.
-function deliver(ctx, { call, label, letter, now, read = () => { } }) {
-  live?.();
-  const { audio } = ctx, home = $('home'), pet = $('pet'), lean = $('lean1'), menu = $('menu'), still = ctx.calm || ctx.slow > 1;
-  const play = (...a) => audio.play(...a), on = new AbortController(), listen = (t, e, f, o) => t.addEventListener(e, f, { signal: on.signal, ...o });
-  let dlg = null, over = false, box = null;
-
-  // She ducks behind the edge of the quilt, or comes back up from it. Her sleeping spot is only covered, never changed.
-  const duck = up => {
-    const box = pet.getBoundingClientRect(), edge = Math.max(0, box.bottom - menu.getBoundingClientRect().top);
-    if (still) { pet.style.visibility = up ? '' : 'hidden'; return; }
-    pet.style.visibility = ''; pet.style.clipPath = `inset(-20% -20% ${edge}px -20%)`;
-    const a = lean.animate(up ? [{ transform: 'translateY(100%)' }, { transform: 'translateY(-4%) scale(.985,1.03)', offset: .65 }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translateY(-3%)', offset: .25 }, { transform: 'translateY(100%)' }], { duration: up ? 300 : 170, easing: up ? 'ease-out' : 'ease-in' });
-    a.onfinish = () => { if (pet.dataset.a !== id) return; pet.style.clipPath = ''; if (!up) pet.style.visibility = 'hidden'; else delete pet.dataset.a; };
-  };
-  const id = pet.dataset.a = String(Math.random());
-  const place = () => {
-    const shelf = menu.getBoundingClientRect().top, logo = $('logo').getBoundingClientRect().bottom, full = home.getBoundingClientRect();
-    box.style.setProperty('--shelf', `${full.bottom - shelf - 9}px`); box.style.setProperty('--s', `${Math.max(120, Math.min(250, shelf - logo + 6))}px`);
-  };
-  // Put everything back. Safe to call twice.
-  function stop(back) {
-    if (over) return; over = true; live = null; on.abort(); box?.remove(); dlg?.close(); dlg?.remove();
-    if (back === true && !still) duck(true); else { pet.style.clipPath = pet.style.visibility = ''; delete pet.dataset.a; }
-  }
-  live = stop;
-
-  if (now) open(null, false); else (async () => {
-    const load = n => { const i = new Image(); i.src = `art/${n}.webp`; return i.decode().then(() => true, () => false); };
-    load('peek'); const ok = await Promise.race([load('mail'), new Promise(r => setTimeout(r, 4000, false))]);
-    if (over) return; if (!home.classList.contains('on') || document.querySelector('dialog[open]')) return stop();
-    box = document.createElement('div'); box.id = 'awcall'; box.className = ok ? '' : 'a-nocat';
-    box.innerHTML = `<button class="a-open" aria-label="${label}"><span class="a-clip"><img alt="" draggable="false"></span><span class="a-say"><b>${call[0]}</b>${call[1]}</span></button>`;
-    const say = box.querySelector('.a-say'), cat = box.querySelector('img'), x = document.createElement('button'); x.className = 'a-later'; x.setAttribute('aria-label', 'Not now'); x.innerHTML = cross;
-    home.append(box); place(); $('say').textContent = `${call[0]} ${call[1].replace('<br>', ' ')}`;
-    // The little close sits on the note's corner, but beside the big button rather than inside it.
-    const pin = () => { place(); const b = box.getBoundingClientRect(), s = say.getBoundingClientRect(); x.style.left = `${s.right - b.left - 44}px`; x.style.top = `${s.top - b.top}px`; x.style.right = 'auto'; };
-    x.style.pointerEvents = 'auto'; box.append(x); pin(); listen(window, 'resize', pin);
-    if (ok) { ctx.pose(cat, 'mail'); duck(false); }
-    if (!still) {
-      if (ok) cat.animate([{ transform: 'translateY(102%)' }, { transform: 'translateY(-9%) scale(.95,1.07)', offset: .5, easing: 'ease-in' }, { transform: 'scale(1.06,.93)', offset: .74, easing: 'ease-out' }, { transform: 'none' }], { duration: 430, delay: 150, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.4,1)' });
-      say.animate([{ transform: 'scale(0) rotate(-14deg)' }, { transform: 'none' }], { duration: 300, delay: 480, fill: 'backwards', easing: 'cubic-bezier(.2,1.7,.4,1)' });
-      x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 700, fill: 'backwards' });
-    }
-    box.querySelector('.a-open').onclick = () => open(cat, ok);
-    x.onclick = () => { play('tap'); stop(true); };
-    listen(document, 'keydown', e => { if (e.key === 'Escape' && !dlg && !document.querySelector('dialog[open]')) stop(true); });
-    for (const el of [menu, $('bMe')]) listen(el, 'click', () => { if (!dlg) stop(); }, { capture: true }); // picked something else: she lets them go
-  })();
-
-  function open(cat, ok) {
-    if (dlg || over) return; play('button'); read();
-    const from = cat?.getBoundingClientRect() || { left: 0, top: 0, width: 0, height: 0 }; dlg = document.createElement('dialog'); dlg.id = 'aw'; dlg.setAttribute('aria-labelledby', 'awh');
-    const face = (html, extra = '') => `<div class="a-fold"><div class="a-face">${html}<i class="a-shade"></i></div>${extra}</div>`, back = '<div class="a-back"></div>';
-    dlg.innerHTML = `<div class="a-dim"></div><div class="a-scroll"><div class="a-col"><img class="a-peek" src="art/peek.webp" alt="" draggable="false">
-      <button class="round a-x" aria-label="Close the letter">${cross}</button>
-      <div class="a-paper">${face(svg('0 0 66 26', '<path d="M8 0l4 8 5-8zM42 0l5 8 4-8z" fill="#2c5261"/><path d="M10 9l-6 13M13 9l5 8M45 9l-5 9M48 9l7 14" fill="none" stroke="#dcc79a" stroke-width="1.800" stroke-linecap="round"/>', 'a-teeth') + letter[0], back)}${face(letter[1])}${face(letter[2] + '<i class="a-ear"></i>', back)}</div>
-      <img class="a-peek a-toes" src="art/peek.webp" alt="" draggable="false"></div></div>`;
-    document.body.append(dlg); dlg.showModal();
-    const q = s => dlg.querySelector(s), all = s => [...dlg.querySelectorAll(s)], paper = q('.a-paper'), folds = all('.a-fold');
-    let anims = [], timers = [], busy = false, leaving = false;
-    const leave = to => { // 'home', or the id of the home button to press
-      if (leaving) return; leaving = true; settle();
-      const go = () => { stop(to === 'home' || to === 'hero1'); if (to === 'hero1') setTimeout(() => $(to).click(), still ? 0 : 320); else if (to !== 'home') $(to)?.click(); };
-      if (still || to !== 'home') return go(); play('tap');
-      const o = { duration: 190, easing: 'ease-in', fill: 'forwards' };
-      q('.a-col').animate([{ transform: 'none' }, { transform: 'translateY(-10px)', offset: .25 }, { transform: 'translateY(105vh) rotate(5deg)' }], o); q('.a-dim').animate([{ opacity: 1 }, { opacity: 0 }], o).onfinish = go;
-    };
-    const settle = () => { timers.forEach(clearTimeout); anims.forEach(a => a.finish()); anims = []; busy = false; q('.a-env')?.remove(); };
-    listen(dlg, 'cancel', e => { e.preventDefault(); leave('home'); }); listen(dlg, 'close', () => { if (!leaving) stop(); });
-    q('.a-x').onclick = () => leave('home'); all('[data-go]').forEach(b => b.onclick = () => { play('button'); leave(b.dataset.go); });
-    listen(q('.a-scroll'), 'click', e => { if (e.target === e.currentTarget || e.target === q('.a-col')) leave('home'); });
-    // A tap while it is still unfolding opens it at once, and does nothing else.
-    let eat = false;
-    listen(dlg, 'pointerdown', e => { eat = busy && !e.target.closest('.a-x'); if (eat) settle(); }, { capture: true });
-    listen(dlg, 'click', e => { if (eat && e.detail) { e.stopPropagation(); e.preventDefault(); } eat = false; }, { capture: true });
-    listen(dlg, 'keydown', e => { if (busy && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('.a-x')) { e.preventDefault(); settle(); } }, { capture: true });
-    if (box) box.style.visibility = 'hidden';
-    if (still) return;
-
-    /* The envelope: out of her mouth, open, letter up, and away while the paper unfolds. */
-    const env = document.createElement('div'); env.className = 'a-env'; env.setAttribute('aria-hidden', 'true');
-    const line = 'fill="none" stroke="#d9bd8e" stroke-width="3" stroke-linejoin="round"';
-    env.innerHTML = svg('0 0 330 198', '<rect width="330" height="198" rx="7" fill="#dcc598"/>') + svg('0 0 330 123', '<path d="M3 123 157 5q8-6 16 0l154 118z" fill="#ead7ae"/>', 'a-up') + '<div class="a-slip"></div>'
-      + svg('0 0 330 198', `<path d="M0 6 165 116 330 6v185q0 7-7 7H7q-7 0-7-7z" fill="#f8ecd3"/><path d="M4 195 132 95M326 195 198 95" ${line}/>`)
-      + svg('0 0 330 123', `<path d="M7 0h316q7 0 7 6L174 117q-9 7-18 0L0 6q0-6 7-6z" fill="#fdf3df"/><path d="M1 6 156 117q9 7 18 0L329 6" ${line.replace('"3"', '"6"')}/><path d="M66 0l7 13 8-13zM118 0l8 13 7-13z" fill="#5b4a3f"/><g class="a-seal"><path d="${HEART}" transform="translate(165 108) scale(2.100)" fill="#dc2f45" stroke="#fff6e0" stroke-width="1.500"/></g>`, 'a-down');
-    q('.a-dim').after(env); const [, up, slip, , down] = env.children;
-    const A = (el, frames, delay, duration, easing = 'ease-out', fill = 'both') => { if (!el) return; const a = el.animate(frames, { delay, duration, easing, fill }); anims.push(a); return a; };
-    const er = env.getBoundingClientRect(), mid = folds[1].getBoundingClientRect(), pr = paper.getBoundingClientRect(), side = folds[0].getBoundingClientRect().right <= mid.left + 1;
-    const dx = from.left + from.width * .453 - er.left - er.width / 2, dy = from.top + from.height * .585 - er.top - er.height / 2, k = ok ? from.width * .307 / er.width : .3;
-    const inFrom = `translate(${ok ? dx : 0}px,${ok ? dy : innerHeight / 2}px) rotate(-10.300deg) scale(${k})`;
-    busy = true;
-    A(q('.a-dim'), [{ opacity: 0 }, { opacity: 1 }], 0, 200);
-    A(env, [{ transform: inFrom, easing: 'cubic-bezier(.3,.7,.4,1)' }, { transform: 'rotate(2.500deg) scale(1.050)', offset: .72 }, { transform: 'none' }], 0, 310);
-    A(q('.a-seal'), [{ transform: 'none' }, { transform: 'scale(.8)' }, { transform: 'scale(1.250)' }, { transform: 'none' }], 250, 150);
-    A(down, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }], 360, 90, 'ease-in');
-    A(up, [{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(8deg)', offset: .7 }, { transform: 'none' }], 450, 130);
-    A(slip, [{ transform: 'none' }, { transform: 'translateY(-106%)', offset: .8 }, { transform: 'translateY(-100%)' }], 480, 210, 'cubic-bezier(.3,.6,.4,1)');
-    // The real letter takes over from the folded sheet, in the very same spot, and opens along its own creases.
-    const sx = er.width * .9 / mid.width, sy = er.height * .9 / mid.height, mx = mid.left + mid.width / 2, my = mid.top + mid.height / 2;
-    paper.style.transformOrigin = `${mx - pr.left}px ${my - pr.top}px`;
-    A(paper, [{ opacity: 0 }, { opacity: 1 }], 688, 1, 'linear'); A(slip, [{ opacity: 1 }, { opacity: 0 }], 690, 1, 'linear');
-    A(paper, [{ transform: `translate(${er.left + er.width / 2 - mx}px,${er.top - er.height * .4 - my}px) scale(${sx},${sy})` }, { transform: 'none' }], 690, 300, 'cubic-bezier(.3,1.250,.5,1)', 'backwards');
-    A(env, [{ transform: 'none' }, { transform: `translateY(${innerHeight * .5 + er.height * 1.5}px) rotate(9deg)` }], 700, 280, 'cubic-bezier(.5,0,.9,.6)', 'forwards');
-    const turn = side ? 'rotateY' : 'rotateX', sign = side ? 1 : -1;
-    [[folds[0], 177 * sign, 770], [folds[2], -177 * sign, 880]].forEach(([el, deg, at]) => {
-      A(el, [{ transform: `${turn}(${deg}deg)` }, { transform: `${turn}(${-deg * .06}deg)`, offset: .74 }, { transform: `${turn}(0deg)` }], at, 330, 'cubic-bezier(.4,.1,.4,1)', 'backwards');
-      A(el.querySelector('.a-shade'), [{ opacity: .3 }, { opacity: 0 }], at + 130, 200, 'ease-out', 'backwards');
-    });
-    all('.a-news li').forEach((el, i) => { const r = getComputedStyle(el).transform; A(el, [{ transform: 'scale(0) rotate(-12deg)' }, { transform: r === 'none' ? 'none' : r }], 960 + Math.min(i, 5) * 55, 250, 'cubic-bezier(.2,1.6,.4,1)', 'backwards'); });
-    for (const [el, t, a, b] of [[q('.a-peek'), 1080, 0, 1], [q('.a-toes'), 1270, 0, 1], [down, 449, 1, 0], [up, 449, 0, 1]]) A(el, [{ opacity: a }, { opacity: b }], t, 1, 'linear'); // each only while it has a part to play
-    A(q('.a-peek'), [{ transform: 'translateY(90%)' }, { transform: 'translateY(-4%)', offset: .7 }, { transform: 'none' }], 1080, 260, 'ease-out', 'backwards');
-    A(q('.a-toes'), [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1.150)', offset: .7 }, { transform: 'none' }], 1270, 140, 'ease-out', 'backwards');
-    A(q('.a-sign svg'), [{ transform: 'scale(2.400)', opacity: 0 }, { transform: 'scale(.86)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], 1240, 190, 'ease-in', 'backwards');
-    A(q('.a-x'), [{ opacity: 0 }, { opacity: 1 }], 100, 150);
-    for (const [t, s] of [[360, 'tap'], [700, 'zoom'], [1370, 'place']]) timers.push(setTimeout(play, t, s));
-    timers.push(setTimeout(settle, 1460));
-  }
-}
-
-const sign = `<div class="a-sign"><span>Love, Pepper</span>${svg('-28 -28 56 56', toes.replace(/<ellipse/g, '<ellipse fill="#24121f"'))}</div>`;
-const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
-
-const picture = p => /\.webp$/.test(p) ? `<img src="art/${esc(p.slice(0, -5))}.webp" alt="">` : svg('0 0 64 64', PICS[p] || PICS['']);
-
-export const putAway = () => live?.();
-export function news(ctx, { title, items }, how) {
-  deliver(ctx, {
-    ...how, label: 'Open the letter from Pepper', call: ['You have mail.', 'Open it.<br>My mouth is full.'],
-    letter: [
-      `<h2 id="awh" tabindex="-1" autofocus>${esc(title)}</h2><p>You nap, I work. ${items.length === 1 ? 'Tap it and try it.' : 'Tap one and try it.'}</p>`,
-      `<ul class="a-news">${items.map((it, i) => `<li style="--r:${[-.8, .7, -.5][i % 3]}deg"><button class="a-item" data-go="${esc(it.button)}" style="--f:${esc(it.color)}">${picture(it.pic || '')}<span><b>${esc(it.name)}</b>${esc(it.text)}</span><span class="a-tag">${esc(it.go)}</span></button></li>`).join('')}</ul>`,
-      `${sign}<button class="btn" data-go="home">Thanks, Pepper</button>`]
-  });
-}

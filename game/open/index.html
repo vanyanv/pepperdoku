@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening a pack</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="open.css">
+</head>
+<body>
+<main id="dlg" aria-label="Opening a pack">
+  <div id="st">
+    <div id="bg"></div>
+    <div id="t" aria-live="polite"><h1></h1><p></p></div>
+    <button id="snd" aria-pressed="true" aria-label="Sound is on"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path fill="currentColor" d="M4 10h5l6-6v20l-6-6H4z"/><path class="w" d="M19 9.500q4 4.500 0 9M22.500 6q7 8 0 16"/><path class="m" d="M19 10l7 8M26 10l-7 8"/></svg></button>
+    <button id="x" aria-label="Skip to your cards"><svg viewBox="0 0 28 28" stroke="currentColor" stroke-width="5" aria-hidden="true"><path d="M4 4l20 20M24 4L4 24"/></svg></button>
+    <div id="mid"><div id="pile" aria-hidden="true"></div><canvas id="gl" hidden></canvas></div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div id="slam" aria-hidden="true"></div>
+    <div id="bar"></div>
+  </div>
+</main>
+<script type="module" src="open.js"></script>
+</body>
+</html>

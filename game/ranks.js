@@ -1,6 +1,6 @@
 // Pepper's titles, and how a streak is counted. No page or browser in here, because the server uses the same rules.
 
-/** Titles go by levels solved perfectly, so they can only go up. pose is Pepper's animation, f the colour of her patch. */
+/** Titles go by perfect boards, levels and dailies, so they can only go up. pose is Pepper's animation, f the colour of her patch. */
 export const TITLES = [
   { at: 0, name: 'Curious Kitten', pose: 'peek', f: '#f7aecb' },
   { at: 10, name: 'Nap Spotter', pose: 'wave', f: '#7fcbed' },
@@ -10,6 +10,27 @@ export const TITLES = [
 ];
 export const titleOf = perfect => TITLES.filter(t => perfect >= t.at).at(-1);
 export const nextTitle = perfect => TITLES.find(t => perfect < t.at) || null;
+
+/**
+ * The days in a row up to today, where a day that was missed counts too once it was found in the calendar, at most one in seven.
+ * today and the answer's gap are day numbers. mend: how long the streak gets when the missed day `gap` is found, or 0 when that isn't possible.
+ */
+export function running(today, daily, late) {
+  const key = d => new Date(d * 864e5).toISOString().slice(0, 10), walk = as => { let d = daily[key(today)] ? today : today - 1, days = 0, last = Infinity; for (; ; d--, days++) { if (daily[key(d)]) continue; if ((late[key(d)] || d === as) && last - d > 6) { last = d; continue; } return { days, gap: d, free: last - d > 6 }; } };
+  const { days, gap, free } = walk(), more = free && !late[key(gap)] && today - gap < 8 ? walk(gap).days : 0; return { days, gap: key(gap), mend: more > days + 1 && more > 2 ? more : 0 };
+}
+
+/** 1st, 2nd, 3rd: a place in words. */
+export const nth = n => `${n.toLocaleString('en-US')}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+
+/** The order of the lists for a week and for all time. Who has the same shares the place. */
+export const byPoints = (a, b) => b.points - a.points;
+/** Where somebody stands among these others: { at, up, down, even }. up is the one to catch, down the first one behind, even somebody on the same place. */
+export function chase(me, others) {
+  const l = others.filter(r => r.points).sort(byPoints), up = l.filter(r => byPoints(r, me) < 0); return { at: up.length + 1, up: up.at(-1) || null, even: l.find(r => !byPoints(r, me)) || null, down: l.find(r => byPoints(r, me) > 0) || null };
+}
+/** How far two are apart. */
+export const apart = (a, b) => { const n = Math.abs(a.points - b.points); return `${n.toLocaleString('en-US')} point${n === 1 ? '' : 's'}`; };
 
 /** The most days in a row, from days written as 2026-12-24. */
 export function longest(days) {
