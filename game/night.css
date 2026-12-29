@@ -15,6 +15,7 @@ body .poster,body .scr,body .nothing,.side>div{background-image:radial-gradient(
 #pager .poster,.hello .poster{--mr:min(49cqw,calc((100cqh - var(--slab))*.42));--my:min(50cqw,calc((100cqh - var(--slab))*.4))}
 #pager .p-daily{--mr:min(56cqw,calc((100cqh - var(--slab))*.44))}#pager .p-rush{--my:min(30cqw,calc((100cqh - var(--slab))*.3));--mx:62%;--mr:min(40cqw,calc((100cqh - var(--slab))*.4))}
 #pager .p-friends{--my:min(56cqw,calc((100cqh - var(--slab))*.44));--mr:min(60cqw,calc((100cqh - var(--slab))*.5))}#pager .p-cards{--my:min(70cqw,calc((100cqh - var(--slab))*.45))}#pager .p-outfits{--my:min(66cqw,calc((100cqh - var(--slab))*.48))}
+@media (max-height:540px) and (min-aspect-ratio:1/1){#pager .poster:not(.p-modes){--mx:calc(50% - var(--side)/2);--my:calc(46cqh - var(--slab));--mr:min(40cqh,34cqw)}}
 .top{background-color:var(--ink);background-image:radial-gradient(circle at 50% 74%,transparent min(46cqw,40cqh),var(--dusk) calc(min(46cqw,40cqh) + 1px))}
 .hero{background-image:radial-gradient(circle at 50% 66%,transparent min(44cqw,42cqh),var(--dusk) calc(min(44cqw,42cqh) + 1px))}
 .acchead{background-image:radial-gradient(circle at 50% 92%,transparent calc(27*var(--u)),var(--dusk) calc(27*var(--u) + 1px))}
