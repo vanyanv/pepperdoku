@@ -40,3 +40,7 @@ button.treats:is(:active,.down){background:var(--press)}
 
 /* The pack up close, in large text: its buttons stay on one line */
 .large #packs .acts button{white-space:nowrap;font-stretch:58%}.huge #packs .acts button{white-space:normal}
+
+/* Beside the picture on a narrow page, and no room at all for a second row */
+@media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){.in .treats,.in .treats .what{gap:6px}.in .treats{padding-right:8px}.in .treats .cells{gap:1px}.in .treats b{font-size:18px}.in .treats .fish{width:24px;height:18px}.in .treats small{font-stretch:62%}.in .treats.ready small{white-space:normal;max-width:52px}.in .treats .btn{min-width:56px;padding:0 6px}}
+@media (max-height:520px) and (max-aspect-ratio:1/1){.huge .p-level.fed{--tr:0px}.huge .p-level .treats{display:none}}
