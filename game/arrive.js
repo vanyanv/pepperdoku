@@ -4,6 +4,7 @@ import * as ui from './ui.js';
 import { awake, mine, rig } from './alive.js';
 import { rowIn } from './prize.js';
 import { sew } from './sewn.js';
+import { deal, hang, shine } from './feel.js';
 import { $, $$, BOUNCY, OUT, SOFT, box, clamp, fx, go, later, rnd } from './moves.js';
 const { app, moves } = ui;
 /* ---------- from screen to screen ---------- */
@@ -35,8 +36,8 @@ function parts(b) {
   if (id === 'month') { const l = [...b.querySelector('.cal').children].slice(8), n = l.findIndex(e => e.classList.contains('t')); l.forEach((e, i) => { if (!e.matches('button')) return; const d = n < 0 ? i / 7 : Math.hypot(i % 7 - n % 7, (i / 7 | 0) - (n / 7 | 0)); for (const c of e.children) go(c, [{ scale: '.2' }, { scale: '1' }], 320, BOUNCY, 60 + d * 22); }); return; }
   if (id === 'levels') { const c = b.querySelector('.cur'), r = c?.getBoundingClientRect(); inView($$('.nums button', b), 60).filter(([e]) => e !== c).map(([e, q]) => [e, r ? Math.hypot(q.left - r.left, q.top - r.top) * .28 : 0]).sort((x, y) => x[1] - y[1]).slice(0, 24).forEach(([e, far]) => go(e.querySelector('span'), [{ scale: '.1' }, { scale: '1' }], 300, BOUNCY, 50 + Math.min(200, far))); /* the nearest: with all sixty, every picture the page draws meanwhile took twice as long */ if (c) { go(c.querySelector('img'), [{ translate: '0 80%' }, { translate: '0 0' }], 520, BOUNCY, 160); go(c.querySelector('span'), [{ scale: '2' }, { scale: '1' }], 380, BOUNCY, 120); } return; }
   if (id === 'treats' || id === 'stars' || id === 'endless') { inView($$('.line,.wish,.three .kard,.seg,.cap', b), 16).forEach(([e], i) => e.matches('.kard') ? [...e.children].forEach(c => go(c, [{ scale: '.6' }, { scale: '1' }], 340, BOUNCY, 40 + i * 14)) : go(e, [{ translate: e.matches('.seg') ? '0 40%' : '60% 0' }, { translate: '0 0' }], e.matches('.seg') ? 240 : 280, SOFT, e.matches('.seg') ? 0 : 20 + i * 12)); return; }
-  if (id === 'album') { inView($$('.pg-grid>*,.pg-shelf>button', b), 20).forEach(([e], i) => e.dataset.pack ? go(e.firstChild, [{ translate: '0 105%', rotate: '14deg' }, { translate: '0 0', rotate: '0deg' }], 460, BOUNCY, 60 + i * 30) : go(e, [{ translate: `${(1 - i % 3) * 70}% 130%`, rotate: `${rnd(-16, 16)}deg` }, { translate: '0 0', rotate: '0deg' }], 460, SOFT, 50 + i * 24)); return; }
-  if (id === 'wardrobe') { $$('.rail button', b).slice(0, 8).forEach((e, i) => go(e, [{ translate: '0 110%' }, { translate: '0 0' }], 360, BOUNCY, 90 + i * 28)); return; }
+  if (id === 'album') { const l = inView($$('.pg-grid>*,.pg-shelf>button', b), 24); if (l[0]?.[0].dataset.pack) l.forEach(([e], i) => go(e.firstChild, [{ translate: '0 105%', rotate: '14deg' }, { translate: '0 0', rotate: '0deg' }], 460, BOUNCY, 60 + i * 30)); else deal(b, l); return; }
+  if (id === 'wardrobe') { hang(b); $$('.rail button', b).slice(0, 8).forEach((e, i) => go(e, [{ translate: '0 110%' }, { translate: '0 0' }], 360, BOUNCY, 90 + i * 28)); return; }
   // What can be tapped is in its place from the start, only what is in it moves: a tap in the first moment finds the right row.
   const from = `${b.clientWidth * .6}px 0`; inView($$('.line,.wish,.rq,.table li,.pics>*,.fine,.cap,.part-h,.pf-quip,.pf-facts>div', b), 16).forEach(([e], i) => { const row = e.matches('li') ? e.firstElementChild || e : e; const pic = e.parentNode.matches('.pics'); for (const c of pic || row.matches('button,.line,.ask') ? row.children : [row]) if (!c.querySelector('button')) go(c, [pic ? { scale: '.6' } : { translate: from }, pic ? { scale: '1' } : { translate: '0 0' }], 340, SOFT, 30 + i * 11); });
 }
@@ -70,7 +71,7 @@ function over(b, from) {
     const k = b.querySelector('.deal .kard'); if (!k) return; k.classList.add('came'); const q = box(k), no = k.matches('.no'), at = (x, y, s, t, o, u) => `translate(${x}px,${y}px) rotate(${o}deg) scale(${s},${t}) rotateY(${u}deg)`;
     const s = no ? 0 : Math.min(w / k.offsetWidth, h / k.offsetHeight); /* a card keeps its shape in a place of another one */ go(k, [{ transform: at(r.cx - q.cx, r.cy - q.cy, s || w / k.offsetWidth, s || h / k.offsetHeight, z, no ? 0 : -360) }, { transform: at(0, 0, 1, 1, 0, 0) }], 520, SOFT); if (no) return;
     const e = document.createElement('i'), half = (v, o) => [{ opacity: v }, { opacity: v, offset: .25 }, { opacity: o, offset: .25 }, { opacity: o, offset: .75 }, { opacity: v, offset: .75 }, { opacity: v }]; e.className = 'over'; e.innerHTML = '<img src="t/back.webp" alt="">'; k.append(e); // the same easing on all three, so the sides change when it stands on edge
-    const an = go(e, half(0, 1), 520, SOFT); an.onfinish = an.oncancel = () => e.remove(); go(k.querySelector('.face'), half(1, 0), 520, SOFT);
+    const an = go(e, half(0, 1), 520, SOFT); an.onfinish = an.oncancel = () => e.remove(); go(k.querySelector('.face'), half(1, 0), 520, SOFT); shine(b, k.of, 200);
 }
 /** The album stays drawn under a card that was opened from it (.kept, which ui.js then leaves alone), so that coming back has nothing to build: it was 60 ms on a slow phone. Once somebody goes elsewhere it is moved aside at once, and put away when that page has arrived. */
 let shelf = 0; const aside = b => { const l = $('#album.kept'); if (!l) return; clearTimeout(shelf); if (b === l) l.ariaHidden = null; l.style.transform = /^(one|album)$/.test(b.id) ? '' : 'translateX(-102%)'; if (b.id !== 'one') shelf = later(() => { l.classList.remove('kept'); if (ui.cur !== l) l.hidden = true; l.style.transform = ''; l.ariaHidden = null; }, 700); };
