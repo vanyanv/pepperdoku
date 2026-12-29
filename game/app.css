@@ -319,3 +319,6 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 @media (prefers-contrast:more){.slab i{font-weight:800}.acts,.acts button+button{border-color:#fff}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 .calm *,.calm *::before,.calm *::after{animation:none!important}
+
+/* A new player starts with one page, so there is nothing to choose from yet: see steps.js. */
+#home.alone #index button{visibility:hidden}

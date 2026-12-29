@@ -113,7 +113,7 @@ function picture({ n, r, found, guess, home }) {
 }
 risk.fallen = () => {
   const g = E.G; if (!X || !g) return out(); const { n, r, s } = g, guess = [...g.bad].findIndex(Boolean), { at, text } = E.clash(guess), all = [...Array(n).keys()].map(y => y * n + colOf(s, y)), home = at >= 0 ? at : all.find(i => r[i] === r[guess]), found = all.filter(i => g.st[i] === 2);
-  const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: !text ? 'She was in the same patch, on the lime square.' : text }; out(); go('fallen', d);
+  const d = { k: X.k, ms: X.sum, was: known()?.week, n, r, found, guess, home, why: !text ? 'She was in the same color, on the lime square.' : text }; out(); go('fallen', d);
 };
 const result = d => { const w = d.was; return !d.k ? w ? `Your best this week is ${some(w.boards, 'board')} in ${span(w.ms)}.` : 'The next one starts just as small.' : !w || byRun(d, { ...w }) <= 0 ? 'Your best this week.' : `Your best this week is still ${some(w.boards, 'board')} in ${span(w.ms)}.`; };
 VIEW.fallen = d => {

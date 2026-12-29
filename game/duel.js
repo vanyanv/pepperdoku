@@ -228,9 +228,9 @@ function lanes() {
 /** One line about how it stands. */
 function words2() {
   const x = X, g = E.G; if (!x || x.stage !== 'race' || g?.mode !== 'v') return; if (g.won) return put(x.fails > 1 ? 'All found! Reaching for the connection…' : x.run === 'run' ? 'All found! Saving your run…' : 'All found! Checking who was first…'); if (x.fails > 1) return put('Your connection is gone. Trying again…'); if (E.stuck()) return put('Not there. Five seconds in the yarn.');
-  if (x.run === 'run') return put(g.found ? `${WORD[g.found]} found. ${WORD[g.n - g.found]} to go.` : 'Go! One in each row, column and patch.');
+  if (x.run === 'run') return put(g.found ? `${WORD[g.found]} found. ${WORD[g.n - g.found]} to go.` : 'Go! One in each row, column and color.');
   if (x.v.away > 5000) return put(`They lost the connection. Waiting ${Math.max(0, Math.ceil((20000 - x.v.away) / 1000))} s.`); if (x.v.stuck) return put('They’re stuck in the yarn. Go!');
-  const me = g.found, they = x.v.found || 0, d = me - they, left = g.n - me, to = `${WORD[left]} to go.`; put(!me && !they ? 'Go! One in each row, column and patch.' : d ? d > 0 ? `You’re ${WORD[d].toLowerCase()} ahead. ${to}` : `${WORD[-d]} behind. ${to}` : `Neck and neck. ${to}`);
+  const me = g.found, they = x.v.found || 0, d = me - they, left = g.n - me, to = `${WORD[left]} to go.`; put(!me && !they ? 'Go! One in each row, column and color.' : d ? d > 0 ? `You’re ${WORD[d].toLowerCase()} ahead. ${to}` : `${WORD[-d]} behind. ${to}` : `Neck and neck. ${to}`);
 }
 let bubbles = {}; function bubble(k, what) { const e = $(`#track .${k} .says`); if (!e) return; clearTimeout(bubbles[k]); e.textContent = what === 'hiss' ? 'Hiss!' : 'Meow!'; e.hidden = false; bubbles[k] = setTimeout(() => { e.hidden = true; }, 2200); }
 duel.word = words2;

@@ -236,3 +236,11 @@
 @media (max-width:350px){.rule b{font-size:min(calc(20px*var(--tx)),30px);font-stretch:70%}.rule small{font-size:min(calc(15px*var(--tx)),23px);font-stretch:62%}}
 @media (max-height:540px) and (min-aspect-ratio:1/1){.fell .in>*{--P:min(100cqh,62cqw)}.fell .seat{left:var(--sl);bottom:auto;top:calc(50cqh - var(--P)/2);transform:none}.fell .sum{left:calc(var(--sl) + var(--P) + 14px);right:10px;top:12px;height:calc(100cqh - 100px);flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}.fell .k{font-size:min(22cqw,30cqh)}.fell .sum div b{font-size:min(calc(22px*var(--tx)),28px)}.fell .keys{left:calc(var(--sl) + var(--P) + 14px);right:6px;bottom:8px;height:68px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}}
 @media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){.fell .in>*{--P:min(100cqh,56cqw)}.fell .keys{font-stretch:70%}}
+
+/* A new player's first levels, see steps.js: less on the screen, and one button instead of the tools while Pepper explains. */
+#play.taught #mode{opacity:0;pointer-events:none}#play.taught:not([hidden]) :is(#mode *,#tools,#tools *,#time,#lives){visibility:hidden}.nofind #find{display:none}
+#mode:has([data-m=maybe][hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#lead{position:absolute;inset:0 0 var(--sb);display:flex}#lead button{flex:1;text-align:center;font-weight:900;font-size:min(calc(24px*var(--tx)),30px);line-height:1;font-stretch:84%;background:var(--paper);color:var(--k)}#lead button:is(:active,.down){background:var(--marigold)}
+.bar #ask{width:44px;height:44px;align-self:center;margin:0 10px 0 0;font-weight:900;font-size:26px;line-height:1}
+.c.want{z-index:2;outline:5px solid var(--k);outline-offset:-5px}.c.want::before{animation:none}
+.taught #msg{font-size:min(calc(18px*var(--tx)),max(15px,min(17cqh,7.4cqw)))}

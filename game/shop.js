@@ -12,6 +12,7 @@ import { LIST, LOOKS, item, secret } from './data.js';
 import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH } from './packs.js';
 import { alive, face, kindOf, look, opens, tight } from './album.js';
 import { night } from './night.js';
+import { early } from './steps.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, VIEW, app, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast, topper } = ui;
 
@@ -154,7 +155,7 @@ function odds(p) {
 
 /* ---------- the frame a pack is opened in ---------- */
 let frame = null, state = 'off', readyFor = '', due = 0, late = 0, opening = null; // state: off, coming, ready, or plain when this phone can't draw it
-const NEAR = new Set(['packs', 'open', 'haul', 'treats', 'stars', 'one']), SHOP = new Set(['packs', 'haul']), HEX = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b' };
+const NEAR = new Set(['gift', 'packs', 'open', 'haul', 'treats', 'stars', 'one']), SHOP = new Set(['packs', 'haul']), HEX = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8cbe', leaf: '#2fbf6b' };
 const at = p => new URL(p, document.baseURI).href, post = m => { frame?.contentWindow?.postMessage(m, location.origin); }; // in braces: Safari takes a last call in place of its caller, and then the message seems to come from the frame itself
 /** Everything the frame has to know about a card. */
 const told = ({ id, outfit }) => {
@@ -183,6 +184,8 @@ addEventListener('message', e => {
 const far = {}; ui.onResize(() => { for (const k in far) delete far[k]; }); const px = k => far[k] ??= tall(k), tall = k => { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(${k})`; app.append(e); const h = e.offsetHeight; e.remove(); return h; };
 const begin = () => { const { p, got } = opening; opening.sent = true; clearTimeout(late); late = setTimeout(haul, 2500); post({ do: 'open', p, cards: got.map(told), st: px('--st'), sb: px('--sb'), tx: +app.style.getPropertyValue('--tx') || 1, mute: !E.S.set.sound, night: night(), buzz: E.S.set.buzz !== false }); ui.after(() => { if (ui.cur.id === 'open') frame?.focus(); }); };
 const DEEP = { sky: '#35c3d8', violet: '#a06bff' }; // these two are deeper in there, see open.css
+/** The present after the third level: the frame is made ready while it is on the screen, and one tap opens the pack, without the shelf in between. */
+export const wrap = () => { if (state === 'off') boot(); }, present = () => cards.can(0) ? tear(0) : press(0);
 let tearing = false; // the pack screen doesn't count again while it is being left
 let deck = null; // the last pack: { p, got, stars, back }
 /** Opens a pack. It is paid and written down first. */
@@ -214,7 +217,7 @@ VIEW.haul = () => {
   return {
     ink: LOOKS[p].ink, title: whole ? 'Set complete' : `${set.have} of ${set.all}`, note: `${whole ? `All ${set.all} of ${LOOKS[p].name} are yours.` : fresh.length ? `${fresh.length} new.` : 'Nothing new.'} ${some(stars, 'star')} for the pack${back ? `, ${some(back, 'treat')} back for repeats` : ''}.`, back: () => { if (!(best && asks?.guardCard(best.id, out))) out(); },
     body: `<span class="fit rword"><span>${whole ? 'All yours' : 'Yours'}</span></span><div class="haul">${got.map((d, i) => { const t = item(d.id); return `<button class="kard ${look(t)}" style="--i:${i}" aria-label="${t.name}, ${kindOf(t)}${d.fresh ? ', new' : `, ${some(d.back, 'treat')} back`}">${face(t)}<span class="new ${d.fresh ? '' : 'back2'}">${d.fresh ? 'New' : `${FISH}+${d.back}`}</span></button>`; }).join('')}</div>`,
-    acts: guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['My cards', () => go('album', -2)]]
+    acts: early(8) ? [[`Play level ${E.S.lvl + 1}`, () => E.play(), 'go'], ['My cards', () => go('album', -2)]] : guest ? [['Keep them safe', () => ui.need('signin').then(m => m?.join(out, () => go('haul'))), 'go'], ['My cards', () => go('album', -2)]]
       : [[w === 'free' ? `Next free one, ${cards.free} left` : w === 'yes' ? 'Open another' : w === 'empty' ? 'Earn treats' : offer(p)[0], () => can ? tear(p) : press(p), 'go'], ['All packs', () => go('packs')], ['My cards', () => go('album', -2)]],
     wire: s => { each(s, '.haul .kard', (e, i) => go('one', got[i].id, () => go('haul'))); tight(s); lively(s, got); if (whole && !deck.sung) { deck.sung = true; setTimeout(() => { audio.play('unlock'); feel('success'); }, 500); } },
   };

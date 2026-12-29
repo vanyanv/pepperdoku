@@ -5,6 +5,7 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { item } from './data.js';
 import { GIFT_UNTIL, word } from './news.js';
+import { early } from './steps.js';
 import * as ui from './ui.js';
 const { $, app, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, refit, esc, pep, cat, some, calm, onShow, poseOf } = ui;
 
@@ -124,11 +125,11 @@ VIEW.gone = () => ({ ink: 'marigold', cls: 'sign', title: 'All deleted', note: '
 const LEVELS = 3, RARE = 3; // from this many levels on she asks, and this many rare finds at most, one a day
 const J = () => E.S.join, can = () => people.api && !people.on() && !people.young() && navigator.onLine !== false && J().day !== E.dayKey();
 /** Whether leaving a finished level is the moment for the one ask about levels. Never on the same day as one about a card. */
-export const due = () => can() && !J().lvl && E.S.lvl >= LEVELS;
+export const due = () => can() && !J().lvl && E.S.lvl >= (E.S.intro ? 8 : LEVELS); // somebody new learns the game first, see steps.js
 /** True when she asks. `next` runs once the player is done with her, signed in or not. */
 export function guardLevel(next) { if (!due()) return false; J().lvl = true; E.saveNow(); go('guard', 'level', next); return true; }
 /** The same for a card or outfit worth keeping: rare or better, by the numbers in data.js. */
-export function guardCard(id, next) { const c = item(id); if (!c || c.r < 1 || !can() || J().rare >= RARE) return false; J().rare++; J().day = E.dayKey(); E.saveNow(); go('guard', c, next); return true; }
+export function guardCard(id, next) { const c = item(id); if (!c || c.r < 1 || !can() || early(8) || J().rare >= RARE) return false; J().rare++; J().day = E.dayKey(); E.saveNow(); go('guard', c, next); return true; }
 VIEW.guard = (what = 'level', next) => {
   const card = typeof what === 'object', done = () => next ? next() : home(card ? 3 : 0), facts = [[num(E.S.lvl + 1), 'your level'], E.streak() > 1 && [num(E.streak()), 'day streak'], owned() > 0 && [num(owned()), owned() === 1 ? 'card' : 'cards']].filter(Boolean);
   return { ink: card ? 'cobalt' : 'marigold', cls: 'sign', title: card ? 'Keep her safe?' : 'Shall I guard it?', note: card ? `${what.name} only lives on this device. Sign up and she’s safe on any phone.` : `Right now this only lives on this device. Sign up and I’ll sit on it.${Date.now() < GIFT_UNTIL ? ' Join by January 1 and get 10 free packs.' : ''}`, back: null,

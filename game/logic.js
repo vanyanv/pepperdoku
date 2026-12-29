@@ -16,7 +16,7 @@ export const answerText = (cols) => Array.from(cols, (c) => c.toString(36)).join
 export const TECHNIQUES = {
   'wrong-pepper':   { tier: 1, weight: 0 },
   'wrong-cross':    { tier: 1, weight: 0 },
-  'last-in-patch':  { tier: 1, weight: 1 },
+  'last-in-color':  { tier: 1, weight: 1 },
   'last-in-row':    { tier: 1, weight: 2 },
   'last-in-column': { tier: 1, weight: 2 },
   'seen-by-pepper': { tier: 1, weight: 0 },
@@ -222,7 +222,7 @@ function sees(board, a, b) {
     patch[a] === patch[b] || touches(board, a, b);
 }
 
-const unitName = (n, u) => (u < n ? 'patch' : u < 2 * n ? 'row' : 'column');
+const unitName = (n, u) => (u < n ? 'color' : u < 2 * n ? 'row' : 'column');
 const popcount = (m) => { let c = 0; for (; m; m &= m - 1) c++; return c; };
 const WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
 
@@ -266,8 +266,8 @@ function singleCandidate(board, state, open, peppers) {
     const blockers = peppers.filter((p) => unmarked.some((i) => sees(board, p, i)));
     return step('place', `last-in-${name}`, [cell], [...units[u], ...blockers],
       units[u].length === 1
-        ? 'This patch is just one square, so Pepper must nap right here.'
-        : unmarked.length ? `Pepper goes here. Every other open square in this ${name} is ruled out by a Pepper you found.`
+        ? 'This color has just one square, so Pepper must nap right here.'
+        : unmarked.length ? `Only this square is left in this ${name}. The Peppers you found rule out the others.`
           : `Only one square is still free in this ${name}, so Pepper goes here.`);
   }
   return null;
@@ -279,7 +279,7 @@ function seenByPepper(board, state, peppers) {
     for (let i = 0; i < state.length; i++) if (state[i] === EMPTY && sees(board, p, i)) cells.push(i);
     if (cells.length) {
       return step('mark', 'seen-by-pepper', cells, [p],
-        'Pepper likes her space: cross out her row, column, patch and every touching square.');
+        'Pepper likes her space: cross out her row, column, color and every touching square.');
     }
   }
   return null;
@@ -298,7 +298,7 @@ function patchInLine(board, open) {
       const name = unitName(n, line);
       if (cells.length) {
         return step('mark', 'patch-in-line', cells, open[p],
-          `This patch only has room in one ${name}, so the rest of that ${name} is out.`);
+          `This color only fits in one ${name}. Its Pepper takes that ${name}, so no other color can use it.`);
       }
     }
   }
@@ -316,7 +316,7 @@ function lineInPatch(board, open) {
     const name = unitName(n, line);
     if (cells.length) {
       return step('mark', 'line-in-patch', cells, open[line],
-        `This ${name} can only use this patch, so the patch's other squares are out.`);
+        `This ${name} has only one color left. Its Pepper goes here, so cross that color off everywhere else.`);
     }
   }
   return null;
@@ -362,13 +362,13 @@ function confinedSets(board, open, k) {
       unitsIn(lines).flatMap((l) => open[offset + l].filter((i) => !(set >> patch[i] & 1))));
     if (byPatch) {
       return step('mark', `patches-${suffix}`, byPatch.cells, unitsIn(byPatch.set).flatMap((p) => open[p]),
-        `These ${WORDS[k]} patches need these ${WORDS[k]} ${name}s, so other patches can't use them.`);
+        `These ${WORDS[k]} colors need these ${WORDS[k]} ${name}s, so no other color can use them.`);
     }
     const byLine = findSet(n, k, (l) => maskOf(open[offset + l], (i) => patch[i]), (set, patches) =>
       unitsIn(patches).flatMap((p) => open[p].filter((i) => !(set >> lineOf(i) & 1))));
     if (byLine) {
       return step('mark', `lines-${suffix}`, byLine.cells, unitsIn(byLine.set).flatMap((l) => open[offset + l]),
-        `These ${WORDS[k]} ${name}s fill these ${WORDS[k]} patches, so the patches' other squares are out.`);
+        `These ${WORDS[k]} ${name}s hold only these ${WORDS[k]} colors, so cross those colors off everywhere else.`);
     }
   }
   return null;
