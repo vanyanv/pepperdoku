@@ -265,7 +265,7 @@ const real = new Set(existsSync(join(SRC, 'photos')) ? readdirSync(join(SRC, 'ph
 for (const [p, data] of files) if (real.has(hash(data))) fail(`${p} is one of the real photos`);
 for (const [p, data] of files) if (/\.(js|html|webmanifest)$/.test(p) && !frames.some(f => p.startsWith(f.dir))) {
   const t = data.toString();
-  for (const [, ref] of t.matchAll(/["'`(=](a\/[\w./-]+\.\w+)(?=["'`)])/g)) if (!files.has(ref)) fail(`${p} points at ${ref}, which is not in the build`);
+  for (const [, ref] of t.matchAll(/["'`(=](a\/[\w./-]+\.\w{2,})(?=["'`)])/g)) if (!files.has(ref)) fail(`${p} points at ${ref}, which is not in the build`); // two letters at least: a/u.n is a division
   if (p === 'sw.js') continue;
   for (const n of Object.keys(js)) if (new RegExp(`["'\`](\\./)?${esc(n)}["'\`]`).test(t)) fail(`${p} still points at the unhashed ${n}`);
   for (const [n] of swaps) if (n.endsWith('/')) { // "l" + '/', or a folder picked in a ${...}: the build can't see those

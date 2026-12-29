@@ -7,7 +7,7 @@ GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game')
 SPOTS = ((203, 240), (285, 242))  # where the eyes are in most pictures, at 500 by 629
 # What an outfit can't take, seen by eye: how far the left and the right ear may flick (1 all the way, 0 not at all: something sits
 # on it or right behind it), and how far the head may turn (a helmet of glass shows every bend).
-STILL = 'w9_storm w9_glass w9_koi w9_moon w9_diver w9_mech w9_garden w9_clock astronaut baroque bee burgerhat butterfly cowgirl frostqueen icedragon knight knit laurel masquerade pharaoh phoenixgown pirate polar pyjamas racer raincoat samurai shadow sun trail witch'
+STILL = 'w9_storm w9_glass w9_koi w9_moon w9_diver w9_mech w9_garden w9_clock sin_roller sin_devil sin_halo sin_queen astronaut baroque bee burgerhat butterfly cowgirl frostqueen icedragon knight knit laurel masquerade pharaoh phoenixgown pirate polar pyjamas racer raincoat samurai shadow sun trail witch'
 EARS = {**{name: [0, 0] for name in STILL.split()}, 'kimono': [1, 0], **{name: [.5, .5] for name in ('bow', 'detective', 'empress', 'galaxy', 'mermaid', 'strawberry')}}
 HEAD = {'astronaut': .6, 'w9_diver': .6}
 
@@ -32,7 +32,7 @@ def eye(dots, x, y):
     found = [p for p in parts({(i, j) for j in range(y - R, y + R) for i in range(x - R, x + R) if green(*dots[i, j])})
              if len(p) > 24 and all(abs(i - x) < R - 1 and abs(j - y) < R - 1 for i, j in p)]
     xs, ys = [i for p in found for i, _ in p], [j for p in found for _, j in p]
-    if len(xs) < 150:
+    if len(xs) < 110:
         raise SystemExit('no eye found')
     return [(min(xs) + max(xs) + 1) / 2, (min(ys) + max(ys) + 1) / 2, (max(xs) - min(xs)) / 2 + 2, (max(ys) - min(ys)) / 2 + 2]
 
