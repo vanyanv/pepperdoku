@@ -156,7 +156,10 @@
 /* Outfits */
 #wardrobe{touch-action:pan-y}
 #wardrobe .in{--rail:78px;--free2:(100cqh - var(--slab) - var(--rail) - var(--st))}
-#wardrobe .fit{left:12px;right:12px;top:calc(var(--st) + 14px);height:13cqh}
+/* Pepper alive in her place (stage.js) lies under everything. The poster shows until it is there, and where it can't be. */
+#wardrobe .scene{position:absolute;inset:0 0 calc(var(--slab) + var(--rail));overflow:hidden;contain:strict}#wardrobe .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#wardrobe.alive .pep{opacity:0}#wardrobe .mini{background:none;box-shadow:none;filter:drop-shadow(0 4px 10px #000a)}#wardrobe.alive .fit span{color:var(--paper);-webkit-text-stroke-color:transparent;filter:drop-shadow(0 2px 10px #0009)}
+#wardrobe .fit{left:12px;right:12px;top:calc(var(--st) + 14px);height:8.4cqh}
 #wardrobe .pep{--w:min(156cqw,calc(var(--free2)*1.02));--b:calc(var(--slab) + var(--rail) + var(--free2)*.36 - var(--w)*.615)}
 .rail{position:absolute;left:0;right:0;bottom:var(--slab);height:78px;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;background:var(--k);gap:4px;padding:4px 0 2px;scrollbar-width:none;z-index:3;touch-action:pan-x}
 .rail::-webkit-scrollbar{display:none}.rail.hold{content-visibility:hidden}
