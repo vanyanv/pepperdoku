@@ -2,7 +2,7 @@
 // The rules are in packs.js, the saved game's side of them in purse.js, and holding.js keeps both in step.
 import { E } from './engine.js';
 import { people } from './account.js';
-import { LIST, PRIZES, item, secret } from './data.js';
+import { LIST, PRIZES, WINNABLE, item, secret } from './data.js';
 import { createCollection } from './holding.js';
 import { KIND, PACKS, makingStep, odds as shares, openStep, pay as payFor, starStep, tidyJar } from './packs.js';
 import { act, freshPurse } from './purse.js';
@@ -40,7 +40,7 @@ export const cards = {
   /** Found and all of one pack, or of all of them: { have, all }. Without the secret ones. */
   set(p) { const l = p == null ? OPEN.flat() : OPEN[p]; return { have: count(l), all: l.length }; },
   /** Things won by playing, by id, and whether they can be won yet. Until then nobody is told about them. */
-  won: [], prizes: false,
+  won: [], prizes: WINNABLE,
 
   /** Like the calls above, for a pack by its place in PACKS. can: 'free', 'yes' or ''. why: also 'empty', 'wait' and 'closed'. */
   why(p) { const w = mine.can(PACK(p)); return (w === 'free' || w === 'yes') && there() && off() ? 'wait' : w; }, can(p) { const w = cards.why(p); return w === 'free' || w === 'yes' ? w : ''; },

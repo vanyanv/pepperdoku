@@ -2,6 +2,18 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.26.0 (2026-12-29)
+- New players learn one thing at a time. Level 1 teaches each rule with its reason and mostly by doing: the color with one square, her row, her column, nobody touching, and then the next color with one free square. A wrong guess there costs nothing and says why. "I know how to play" skips it.
+- The first levels are calm: the clock comes with level 6, Maybe with level 7, Find Pepper with level 8. A "?" on levels 2 to 5 opens How to play, which is also in More now. Hints are free on the first ten levels.
+- The home screen grows: Cards after level 3 (with a first pack as a present), Daily after 5, Outfits after 8, Friends after 10, Modes after 12. Pepper asks to sign up after level 8 instead of 3.
+- Clearer words for everybody: "color" everywhere instead of "patch", hints that give the reason, a wrong guess that says which rule it broke, and How to play pictures that follow the rules.
+- Plain words on every screen: "Daily puzzle", "Easy, Medium, Hard", "Leaderboard" and "mistake" are now called the same everywhere. The card shop says what treats and stars are and what they buy, and the leaderboard says in short sentences how points work.
+- The Level and Daily pages have a Play button of their own.
+- Who played before, or signs in, keeps every page and tool. Only a save that began with the new Hello has `intro`. The steps are in `game/steps.js`, the test is `tests/first.cjs`. No server or database change.
+
+## 2.25.1 (2026-12-29)
+- The 18 cards and outfits that are won by playing have no shared page any more until somebody can win them: 203 pages instead of 221. `WINNABLE` in `game/data.js` turns them on; run `node site/og.mjs` after that. No database step.
+
 ## 2.25.0 (2026-12-29)
 - Sharing, all of it. A card, an outfit, a finished set or the best new card of a pack goes out with its picture; until now only words went. Secret cards stay secret.
 - Every shared link has a page of its own, `/s/<what>`, with its own preview for chat apps, and opens the game right there: the card, the outfit, that day's daily puzzle with the time to beat, the level, Rush, Hardcore, 1v1. Somebody new sees it first and then starts with level 1. Friend links are `/s/friend#code` now; the old ones keep working.
@@ -10,15 +22,6 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - What is shared is true: a daily played again sends the first try, mistakes are counted, time away from the daily puzzle is the same on every screen, times over an hour look the same everywhere, and a score that is being checked sends no place.
 - Fixed: Share on "Today" before the list was there, an error after a double tap, a picture saved with the nickname right after it was switched off, tall hats over the words, and links that threw a running game back a page.
 - Release: no database step. `node site/og.mjs` makes the preview pictures again after a card's name, kind or picture changed. Tests: `tests/share-cards.cjs`, `tests/share-scores.cjs`.
-
-## 2.24.0 (2026-12-29)
-- New players learn one thing at a time. Level 1 teaches each rule with its reason and mostly by doing: the color with one square, her row, her column, nobody touching, and then the next color with one free square. A wrong guess there costs nothing and says why. "I know how to play" skips it.
-- The first levels are calm: the clock comes with level 6, Maybe with level 7, Find Pepper with level 8. A "?" on levels 2 to 5 opens How to play, which is also in More now. Hints are free on the first ten levels.
-- The home screen grows: Cards after level 3 (with a first pack as a present), Daily after 5, Outfits after 8, Friends after 10, Modes after 12. Pepper asks to sign up after level 8 instead of 3.
-- Clearer words for everybody: "color" everywhere instead of "patch", hints that give the reason, a wrong guess that says which rule it broke, and How to play pictures that follow the rules.
-- Plain words on every screen: "Daily puzzle", "Easy, Medium, Hard", "Leaderboard" and "mistake" are now called the same everywhere. The card shop says what treats and stars are and what they buy, and the leaderboard says in short sentences how points work.
-- The Level and Daily pages have a Play button of their own.
-- Who played before, or signs in, keeps every page and tool. Only a save that began with the new Hello has `intro`. The steps are in `game/steps.js`, the test is `tests/first.cjs`. No server or database change.
 
 ## 2.23.4 (2026-12-28)
 - What the server asks the database at the same moment now goes there in one request. In 2.23.3 each question opened a connection of its own, and on the live server opening one takes about 6 ms of computing, so after a pause the look at which friends are awake took longer than before (about 59 ms instead of 46).

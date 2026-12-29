@@ -66,7 +66,7 @@ const LINKS = [['s/northern', '/#see=northern'], ['s/daily#2026-12-28.102', '/#s
 /** Width and height of a jpg, from its frame header. */
 const jpg = b => { for (let i = 2; i < b.length && b[i] === 255; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`; };
 async function links(browser, s) {
-  const { LIST, PRIZES, secret } = await import(pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'data.js'))), { FIXED } = await import('./og.mjs'), hidden = LIST.filter(secret), want = [...[...LIST, ...PRIZES].filter(c => !secret(c)).map(c => c.id), ...Object.keys(FIXED)];
+  const { LIST, PRIZES, WINNABLE, secret } = await import(pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'data.js'))), { FIXED } = await import('./og.mjs'), hidden = [...LIST.filter(secret), ...WINNABLE ? [] : PRIZES], want = [...[...LIST, ...WINNABLE ? PRIZES : []].filter(c => !secret(c)).map(c => c.id), ...Object.keys(FIXED)];
   const base = /rel="canonical" href="([^"]+)"/.exec(readFileSync(join(DIST, 'index.html'), 'utf8'))?.[1] || '/', wrong = [], pics = new Set(); let big = 0;
   for (const id of want) { // as a chat app reads them: no scripts, at the address people send
     const r = await fetch(s.url + 's/' + id), t = await r.text(), tag = k => new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)"`).exec(t)?.[1], pic = tag('og:image') || '', say = m => wrong.push(`${id}: ${m}`);
