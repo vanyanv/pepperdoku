@@ -42,12 +42,15 @@
 .acts button,.acts .go{height:calc(var(--act) - 18px)}
 .acts button+button{border-left:0}
 .acts .go{font-size:min(calc(25px*var(--tx)),30px);font-stretch:88%}
-#packs .acts .go{flex-grow:2.4;font-stretch:72%} /* "Open, 15 treats" beside two others */
+#one .acts .go{font-stretch:76%}
+/* beside two or three others the letters get narrower, so "Open, 15 treats" and "Play level 9,001" stay inside */
+.acts .go:nth-last-child(n+3){flex-grow:2.4;font-stretch:72%}.acts .go:nth-last-child(n+4){font-stretch:60%}.acts .go:nth-last-child(n+4)~button{font-stretch:68%;padding:0 3px}
 /* no connection: trying again is the next step, not the button below it */
 #table:has([data-again])>.acts .go{--face:var(--quiet);--over:var(--quiet-hover);--low:var(--under);color:#fff}
 /* In place of the tools: what Pepper offers, and one answer */
 #hintbar,#lead{gap:10px;padding:2px 12px 8px}
 @media (max-height:720px){#hintbar,#lead,#sure{--lip:4px}#hintbar,#lead{padding:0 12px 5px}#sure div{padding-top:0}#sure button{height:calc(var(--tl) - 5px)}}
+@media (max-height:600px){#hintbar,#lead{padding-bottom:0}#sure button{height:var(--tl)}} /* the edge stands in the room under the buttons */
 /* In a sheet: the last row is a button like any other */
 .row.go,.row.quiet,.row.sure{width:calc(100% - 24px);min-height:56px;margin:12px 12px 8px;padding:6px 14px;border:0;justify-content:center;text-align:center;font-size:min(calc(25px*var(--tx)),30px);line-height:1.05;font-stretch:88%}
 .row.quiet{font-size:min(calc(20px*var(--tx)),26px)}.row.sure{margin-bottom:20px}
@@ -79,7 +82,7 @@
 @container (max-height:110px){#pips{display:none}}
 @container (max-height:150px){.talk:has(.long) #pips{display:none}}
 
-@container (max-width:350px){.twin{left:10px;right:72px;gap:7px}.acts{gap:7px;padding-inline:10px}.acts button{min-width:44px;padding:0 3px}.acts .go{font-size:min(calc(21px*var(--tx)),24px);font-stretch:74%}#packs .acts .go{font-stretch:64%}#more{right:10px;width:54px}.twin button{font-stretch:66%;font-size:min(calc(17px*var(--tx)),20px)}}
+@container (max-width:350px){.huge .acts button:not(.go){font-stretch:52%}.twin{left:10px;right:72px;gap:7px}.acts{gap:7px;padding-inline:10px}.acts button{min-width:44px;padding:0 3px}.acts .go{font-size:min(calc(21px*var(--tx)),24px);font-stretch:74%}.acts .go:nth-last-child(n+3){font-stretch:64%}.acts .go:nth-last-child(n+4){font-stretch:54%;font-size:min(calc(19px*var(--tx)),22px)}#more{right:10px;width:54px}.twin button{font-stretch:66%;font-size:min(calc(17px*var(--tx)),20px)}}
 @media (max-height:620px) and (max-aspect-ratio:1/1){#app{--act:68px}.poster.duos{--duo:calc(48px + 18px*var(--tx))}.twin{padding-bottom:14px}#more{bottom:calc(var(--nav) + var(--sb) + 14px);height:calc(32px + 18px*var(--tx))}}
 /* On its side: the buttons stand under each other on the right, each as high as app.css counts for it (--act + 2px), and Play is there, too, over the tabs */
 @media (max-height:540px) and (min-aspect-ratio:1/1){
