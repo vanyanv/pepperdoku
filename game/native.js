@@ -52,7 +52,7 @@ function buzz(p) { // patterns as in navigator.vibrate: on, off, on. The rest is
 const base64 = blob => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
 /** Opens the share sheet, with a picture when there is one. Closing it is fine; anything else that goes wrong rejects. */
 async function share({ text, blob, name }) {
-  const files = blob && [(await call('Filesystem', 'writeFile', { path: name, data: await base64(blob), directory: 'CACHE' }, 8000)).uri];
+  let files = null; if (blob) try { files = [(await call('Filesystem', 'writeFile', { path: name, data: await base64(blob), directory: 'CACHE' }, 8000)).uri]; } catch { } // no room for the picture: the words still go
   const open = call('Share', 'share', { text, ...(files && { files }) }, 0).catch(e => { if (!/cancel/i.test(e?.message || '')) throw e; }); // it answers when the player is done with it
   await Promise.race([open, new Promise(r => setTimeout(r, 1500))]); open.catch(() => { });
 }

@@ -42,10 +42,10 @@ let pulled = 0;
 export function invite() {
   if (!signedIn()) return join(() => { go('table'); invite(); }, () => go('table')); if (!people.known()?.link) people.pals().catch(() => { });
   const card = postcard({ ink: 'cobalt', big: 'Meow!', title: E.S.me.name, by: 'wants to play PepperDoku with you' });
-  /** Some apps keep the picture and lose the words, and the link is what matters, so it is copied as well. */
-  const post = async link => { let kept = false; if (card.goes) try { navigator.clipboard?.writeText(link).then(() => { kept = true; }, () => { }); } catch { } await card.send(`Be my friend on PepperDoku, the puzzle where you find Pepper the napping cat! ${link}`); if (kept) toast('Your link is copied too, in case only the picture arrives.', 4500); };
-  const p = sheet(`<h2 class="ask2">Add a friend</h2><p>Send your link. They ask, you say yes, and then you see each other’s scores.</p>${row('asks', 'Requests')}${row('new', 'New link', 'The old one stops working')}${row('name', 'Ask by nickname')}${row('send', 'Send my link', '', 'go')}`, {
-    send: b => { const link = people.known()?.link; if (link) return post(link); press(b, async () => { const j = await people.pals(); if (!j?.link) throw Object.assign(new Error('Your link isn’t here yet. Try again in a moment.'), { told: true }); await post(j.link); }); },
+  const post = link => card.send(`Be my friend on PepperDoku, the puzzle where you find Pepper the napping cat! ${link}`), own = async () => { const link = people.known()?.link || (await people.pals())?.link; if (!link) throw Object.assign(new Error('Your link isn’t here yet. Try again in a moment.'), { told: true }); return link; };
+  const p = sheet(`<h2 class="ask2">Add a friend</h2><p>Send your link. They ask, you say yes, and then you see each other’s scores.</p>${row('asks', 'Requests')}${row('new', 'New link', 'The old one stops working')}${row('name', 'Ask by nickname')}${row('copy', 'Copy my link')}${row('send', 'Send my link', '', 'go')}`, {
+    send: b => { const link = people.known()?.link; if (link) return post(link); press(b, async () => { await post(await own()); }); },
+    copy: b => press(b, async () => { const link = await own(); try { await navigator.clipboard.writeText(link); } catch { return void toast('This browser didn’t let me copy it. Send my link shows it in full.', 4500); } toast('Copied. Paste it anywhere.'); }), // some apps keep a picture and lose the words, so the link can go alone
     name: () => { closeSheet(); go('seek'); }, asks: () => { closeSheet(); go('asks'); },
     new: b => { if (b.dataset.sure) return press(b, async () => { await people.newLink(); closeSheet(); toast('You have a new link. The old one no longer works.', 4000); }); b.dataset.sure = 1; b.classList.add('sure'); b.firstElementChild.textContent = 'Yes, change it'; } });
   card.ahead(p.querySelector('[data-a=send]'));
@@ -56,9 +56,11 @@ VIEW.seek = () => {
     body: frame('Ask away', cat('wave', 108, -52), '<label class="big"><span class="vh">Their nickname</span><input name="friend" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Their nickname"></label>'),
     acts: [['Ask them', send, 'go']], wire: s => { typed(s, send); } };
 };
+/** A board or a pack that was started while the answer was on its way comes first. */
+const waits = [], playing = () => /^(play|open)$/.test(ui.cur.id), quiet = () => playing() ? new Promise(r => waits.push(r)) : null; onShow(() => { if (!playing()) waits.splice(0).forEach(f => f()); });
 /** Somebody opened a friend's link. True when Pepper has something to ask or say about it. Everything stays in the link until it is answered, also through a reload. */
 export async function arrive() {
-  let j; try { j = await people.invited(); } catch (e) { toast(people.why(e), 5000); return false; } if (!j) return false;
+  let j; try { j = await people.invited(); } catch (e) { toast(people.why(e), 5000); return false; } if (!j) return false; await quiet();
   if (j.me) { toast('That’s your own link. Send it to a friend.', 4500); return false; } if (j.friends) { toast(`You and ${j.name} are friends already.`, 4000); return false; }
   const ask = async () => { closeSheet(); home(5); try { met(await people.accept()); } catch (e) { fail(e); } }, ready = signedIn(); ask.quiet = () => people.accept().then(met, fail); feel('success', 1);
   sheet(`<h2 class="ask2">Be friends with ${esc(j.name)}?</h2><p>Pepper asks ${esc(j.name)} first. After a yes, you two share a table and see how the other one is doing.</p>${row('n', 'No thanks')}${row('y', ready ? 'Ask to be friends' : 'Sign up and ask', '', 'go')}`, { n: () => { people.decline(); closeSheet(); }, y: () => ready ? ask() : join(ask, () => home()) }, { ink: 'cobalt', shut: () => people.decline() });

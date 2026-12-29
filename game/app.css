@@ -322,3 +322,6 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 
 /* A new player starts with one page, so there is nothing to choose from yet: see steps.js. */
 #home.alone #index button{visibility:hidden}
+/* what is shared, where the device has no share sheet of its own */
+.sh-pic{display:flex;justify-content:center;padding:4px 16px 12px}.sh-pic img{height:min(46cqh,380px);max-width:100%;object-fit:contain}.sh-pic:has(img[hidden]){height:min(46cqh,380px)}
+#panel .sh-words{margin:0 16px 14px;padding:10px 12px;border:2px solid #5b5657;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}

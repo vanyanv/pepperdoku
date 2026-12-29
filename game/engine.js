@@ -11,7 +11,7 @@ import { isBig, isHard } from './hard.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.24.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.26.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -412,7 +412,7 @@ const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a
 /** at: when the last one was found, as it was noted down. A hardcore board stops at that very moment, because it is what the run's time is added up from. */
 function win(at) {
   if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); } if (oneLife()) { G.won = G.zero + at; runClock(false); write(); return emit('safe', elapsed()); }
-  G.added = added(); G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, counts = false, away = false, treats = 0, hard = false, big = false;
+  G.added = added(); G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, counts = false, away = false, treats = 0, hard = false, big = false; const again = G.mode === 'j' ? G.slot !== 'j' : /[dl]/.test(G.mode) && !!(S.daily[G.id] || S.late[G.id]);
   if (G.mode === 'j' && G.id < total()) {
     const p = people.solved(G.id, G.n, ms, G.log, { misses: missed(), hints: G.hints, finds: G.finds });
     if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else { points = p; counts = true; } }
@@ -422,7 +422,7 @@ function win(at) {
     if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; hard = isHard(G.id); big = isBig(G.id); treats = pay(big ? 'big' : hard ? 'hard' : 'level', stars, dayKey()); } // only a first solve pays
   }
   if (G.mode === 'd' && !S.daily[G.id]) {
-    const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds, added: G.added }; const k = streak(); // a day already solved from the calendar has no time to hand in
+    const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds, misses: spent().misses, added: G.added }; const k = streak(); // a day already solved from the calendar has no time to hand in
     if (first && k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
     if (first) treats = pay('daily', stars, G.id); // for the day of the puzzle, which past midnight is no longer today
     if (people.api) { if (G.log && first) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
@@ -431,7 +431,7 @@ function win(at) {
   let mended = 0; if (G.mode === 'l') { const was = streak(); S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) }; const is = streak(); if (is > was) mended = is; }
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
   if (anew && !G.hints && !G.finds) S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); /* a board known by heart, or with help, is no quickest find */ people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, added: G.added, time: ms + G.added, /* what is shown */ stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, counts, worth: G.mode === 'j' ? worth(G.id) : DAY_WORTH, mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
+  emit('win', { mode: G.mode, id: G.id, ms, added: G.added, time: ms + G.added, /* what is shown */ stars, perfect: !slipped(), ...spent(), again, /* played before */ best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, counts, worth: G.mode === 'j' ? worth(G.id) : DAY_WORTH, mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
   if (!G) return; G.lost = true; runClock(false); if (oneLife()) { save(); return emit('fallen'); } if (!R) return emit('lose');

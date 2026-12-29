@@ -1,6 +1,6 @@
 // Friends: who they are, who asks, the player's own link, and the question when somebody opens a friend's link. No page in here, only answers.
 // One asks, by nickname or by opening the other's link, and the other says yes. Nobody gets on a list without it. The server keeps the list; nothing of it is stored here.
-const LINK = /^#friend=([a-z0-9]{10})$/;
+const LINK = /^#friend=([a-z0-9]{10})$/i; // some apps and people write it in capitals
 
 export function createFriends({ E, native, board, on, young, show, refuse, twice, know, ids }) {
   const S = () => E.S, owes = () => S().acct.owed ??= [], owe = (name, yes) => { const l = owes().filter(n => n !== name); S().acct.owed = yes ? [...l, name] : l; E.save(); }; // owed: hidden while there was no connection, so the server still has to hear that they are no friends
@@ -28,7 +28,8 @@ export function createFriends({ E, native, board, on, young, show, refuse, twice
   const is = name => { if (!on()) return ''; const k = known(); return !k ? null : k.friends.some(f => f.name === name) ? 'friend' : k.asks.includes(name) ? 'asks' : k.sent.includes(name) ? 'sent' : ''; };
 
   /* ---------- the player's own link ---------- */
-  const address = code => new URL('#friend=' + code, native.app ? native.home : document.querySelector('link[rel="canonical"]')?.href || location.href.split(/[?#]/)[0]).href;
+  // The page s/friend has a preview, and hands the code on to the game. The game itself opens with #friend=, and so do the links from before that page.
+  const address = code => new URL('s/friend#' + code, native.app ? native.home.replace(/\/*$/, '/') : document.querySelector('link[rel="canonical"]')?.href || location.href.split(/[?#]/)[0]).href;
   async function fetchLink(anew) { const mine = who; if (anew) link = ''; const j = await board({ do: 'invite', fresh: !!anew }); same(mine); link = address(j.code); return link; } // an answer that got lost may have changed it, so the old one is forgotten first
   const getLink = () => link ? Promise.resolve(link) : linking ??= fetchLink().finally(() => { linking = null; });
   const newLink = twice('link', async () => { need(); await linking?.catch(() => { }); return fetchLink(true); });
@@ -47,7 +48,7 @@ export function createFriends({ E, native, board, on, young, show, refuse, twice
 
   /* ---------- somebody opened a friend's link ---------- */
   // The link stays in the address until it is answered, because phones may reload the page while the player looks for the sign-in code.
-  const code = () => LINK.exec(location.hash)?.[1], used = () => { seen = ''; try { history.replaceState(history.state, '', location.pathname + location.search); } catch { } };
+  const code = () => LINK.exec(location.hash)?.[1].toLowerCase(), used = () => { seen = ''; try { history.replaceState(history.state, '', location.pathname + location.search); } catch { } };
   /** Whose link was opened? Null when there is none, or { name, fav, wear, me, friends }. me: it is the player's own; friends: they are friends already. Both need no answer. Otherwise accept() or decline(). */
   async function invited() {
     const c = code(); if (!c) return null; if (young()) { used(); return null; } seen = c; let j;
@@ -56,7 +57,7 @@ export function createFriends({ E, native, board, on, young, show, refuse, twice
   }
   /** Asks the link's owner. Needs an account with a nickname: without one the link waits, also through a reload. */
   const accept = twice('accept', async () => { const c = code(); if (!c) throw refuse('This link doesn’t work any more. Ask your friend for a new one.'); try { const j = await act({ do: 'befriend', code: c }); if (code() === c) used(); return j; } catch (e) { if (e.status === 404 && code() === c) used(); throw e; } });
-  if (document.querySelector('meta[name="pd-api"]')) addEventListener('hashchange', () => { if (code()) E.emit('invite'); });
+  if (document.querySelector('meta[name="pd-api"]')) addEventListener('hashchange', () => { seen = ''; if (code()) E.emit('invite'); });
 
   return { pals, known, is, ask, answer, drop, setShy, setClosed, newLink, shun, spare: name => { owe(name, false); }, tidy: () => on() && (S().acct.asks && S().blocked.length || owes().length) ? settle().then(load).catch(() => { }) : null, linked: () => !!code() && code() !== seen, invited, accept, decline: used };
 }

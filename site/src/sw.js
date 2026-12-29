@@ -8,6 +8,7 @@ const FILES = {{CORE}}; // needed to play: complete before this version takes ov
 const OTHER = {{OTHER}}; // folder -> name -> fingerprint
 const SOON = {{SOON}}; // what the next minutes need, fetched quietly
 const SALES = {{SALES}}; // for each pack: from which day to which it is sold, or null, and its pictures in the shop
+const GO = {{GO}}; // go.js, the script of the pages behind shared links
 const CORE = `pepperdoku-core-${VERSION}`, PICS = 'pepperdoku-pics';
 const HTML_TIMEOUT = 1200;
 
@@ -95,10 +96,14 @@ async function code(url, how) {
   const mine = await caches.open(CORE), hit = await mine.match(url); if (hit) return hit;
   const r = await get(url, how); if (r.ok) mine.put(url, r.clone()).catch(() => {}); return r;
 }
+// A shared link, /s/<id>: this phone has the game, so it goes straight there, online or not. A page and no redirect, because what follows the # of the
+// link has to come along ("daily#2026-12-28.102"), a redirect to another # drops it, and only the page itself knows it in every browser.
+const link = id => new Response(`<!doctype html><meta charset="utf-8"><title>PepperDoku</title><script data-id="${id}">${GO}</script>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' } });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url), url = u.origin + u.pathname;
   if (core.has(url)) e.respondWith(code(url, e.request.cache === 'reload' ? { cache: 'reload' } : undefined)); // also the openings page in its frame
   else if (pics.has(url)) { const range = e.request.headers.get('range'); e.respondWith(kept(url).then(r => range ? piece(r, range) : r)); }
   else if (e.request.mode === 'navigate' && (url === HOME || url === HOME + 'index.html')) e.respondWith(page(e));
+  else if (e.request.mode === 'navigate') { const id = /^s\/([\w-]+)\/?$/.exec(url.slice(HOME.length))?.[1]; if (id && url.startsWith(HOME)) e.respondWith(link(id)); }
 });

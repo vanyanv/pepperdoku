@@ -1,6 +1,6 @@
 // Builds ../game into dist/ (and refreshes vercel.json, whose CSP carries the hashes of the
 // pages' inline styles and scripts). Usage: node build.mjs
-//   SITE_URL=https://example.com   absolute address for share previews; left out when unset
+//   SITE_URL=https://example.com   absolute address for share previews. Without it the ones under /s/ start with a slash, and chat apps show no picture
 //   OUT=dir                        build somewhere else, leaving dist/, fn/ and vercel.json alone
 //   GAME=dir                       build that folder instead of ../game
 //   RELEASE=text                   forces a new version id even if nothing changed
@@ -22,6 +22,7 @@ import { basename, dirname, extname, join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import { makeIcons, stale } from './icons.mjs';
+import { DAY, stale as oldPictures, things } from './og.mjs';
 import { DEALT, WATCHED } from './server/shared.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url)), SRC = realpathSync(process.env.GAME || join(ROOT, '../game')), OWN = join(ROOT, 'src');
@@ -218,6 +219,27 @@ if (!APP) for (const n of ['privacy.html', 'support.html']) {
 /* ---------- the rules and the list of cards, which the server and this build use too: they have to work without a page ---------- */
 const rules = {}; for (const n of ['packs.js', 'cards.js', 'data.js']) if (js[n]) Object.assign(rules, await import(pathToFileURL(join(SRC, n)).href).catch(e => fail(`${n} has to load on the server too: ${e.message}`)));
 
+/* ---------- shared links: /s/<id> has the preview for one card, outfit or kind of game, since chat apps run no script, and then opens the game right there ----------
+   Not part of the game's version either, and never kept offline: sw.js answers for them. The pictures come from og.mjs. Without SITE_URL their addresses have no host. */
+const shared = [], forward = APP ? '' : (await esbuild.transform(readFileSync(join(OWN, 'go.js'), 'utf8'), { minify: true, format: 'iife', target: 'es2020' })).code.trim();
+if (!APP && rules.LIST) {
+  const all = things(rules), text = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'), base = SITE || '/', look = await styled(readFileSync(join(OWN, 'go.css'), 'utf8')), go = `/s/go.js?v=${hash(forward)}`;
+  const late = oldPictures(all, SRC); if (late.length) console.warn(`! ${late.length} share pictures are out of date (${late.slice(0, 5).join(', ')}). Run node og.mjs`);
+  add('s/go.js', forward);
+  for (const [id, t] of all) {
+    const pic = join(OWN, 'og', id + '.jpg'); if (!existsSync(pic)) fail(`/s/${id} has no picture. Run node og.mjs`);
+    if (rules.secret(rules.item(id) || {})) fail(`${id} is a secret, and a page would give it away`);
+    const data = clean(pic, readFileSync(pic)), at = `s/${id}.jpg?v=${hash(data)}`, title = text(t.title), about = text(t.text), alt = text(t.kind ? `${t.big}, ${t.card ? 'a card with' : 'an outfit for'} Pepper the black cat` : `Pepper the black cat. ${t.big}`), meta = (k, v, name = 'property') => `<meta ${name}="${k}" content="${v}">`;
+    add(`s/${id}.jpg`, data); shared.push(id);
+    add(`s/${id}.html`, ['<!doctype html>', '<html lang="en"><head><meta charset="utf-8">', `<script async src="${go}" data-id="${id}"></script>`, '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">', `<title>${title} · PepperDoku</title>`,
+      meta('description', about, 'name'), meta('theme-color', DAY[t.ink], 'name'), meta('og:type', 'website'), meta('og:site_name', 'PepperDoku'), meta('og:title', title), meta('og:description', about), meta('og:url', `${base}s/${id}`),
+      meta('og:image', base + at), meta('og:image:type', 'image/jpeg'), meta('og:image:width', 1200), meta('og:image:height', 630), meta('og:image:alt', alt), meta('twitter:card', 'summary_large_image', 'name'), meta('twitter:title', title, 'name'), meta('twitter:description', about, 'name'), meta('twitter:image', base + at, 'name'), meta('twitter:image:alt', alt, 'name'),
+      `<link rel="icon" type="image/png" sizes="48x48" href="/${icons['favicon-48.png']}">`, `<link rel="apple-touch-icon" href="/${icons['apple-touch-180.png']}">`, `<style>${look}</style></head>`,
+      `<body style="--ink:${DAY[t.ink]}"><main><img src="/${at}" width="1200" height="630" alt="${alt}"><h1>${title}</h1><p>${about}</p><a href="/${['play', 'friend'].includes(id) ? '' : `#see=${id}`}">${t.kind ? 'See it in the game' : 'Play'}</a></main></body></html>`, ''].join('\n'));
+  }
+  pages.push(`<style>${look}</style>`); // its hash goes into the policy, like those of the other pages
+}
+
 /* ---------- what the offline worker keeps ----------
    core: the whole game without its pictures. Downloaded at the first visit, and complete before a new version takes over.
    soon: what the next minutes need and no more, about 2.5 MB: the other posters, the grid of outfits, the poster after a board, the small packs of the grid, and the first three packs
@@ -234,7 +256,7 @@ const core = [...files.keys()].filter(p => CORE(p)), suits = [...ids.keys()].fil
 const sales = (rules.PACKS || []).map((p, i) => [p.season || null, [`w${rules.LOOKS?.[i]?.file}`, `back${i}`].map(n => dirOf('open').find(q => q.endsWith(`/a/${n}.webp`))).filter(Boolean)]).filter(([, l]) => l.length);
 if (!APP) {
   const other = {}; for (const [p, id] of ids) if (!core.includes(p) && !Object.values(icons).includes(p)) (other[dirname(p) + '/'] ??= {})[basename(p)] = id; // the installer reads the big icons itself
-  const fill = { VERSION: version, CORE: JSON.stringify(core), OTHER: JSON.stringify(other), SOON: JSON.stringify(soon), SALES: JSON.stringify(sales) };
+  const fill = { VERSION: version, CORE: JSON.stringify(core), OTHER: JSON.stringify(other), SOON: JSON.stringify(soon), SALES: JSON.stringify(sales), GO: JSON.stringify(forward) };
   add('sw.js', (await esbuild.transform(swSource.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k] ?? fail('sw.js wants ' + k)), { minify: true, target: 'es2022' })).code);
 }
 
@@ -261,7 +283,7 @@ const frame = frames[0], none = 'a/none-0/';
 const olds = Object.entries(dirs).filter(([n]) => n !== 'levels').flatMap(([n, l]) => { const p = l.find(p => MEDIA.test(p)); if (!p) return []; const now = /^a\/[\w-]+-[0-9a-f]{10}\//.exec(p)[0];
   return [`,\n    { "source": "/a/${n}-([0-9a-f]{10})/(.*\\\\.(?:${KINDS}))", "destination": "/${now}$2" }`]; }).join('');
 const vercel = readFileSync(join(OWN, 'vercel.base.json'), 'utf8')
-  .replace('{{OLD_PICTURES}}', () => olds)
+  .replace('{{OLD_PICTURES}}', () => olds).replace('{{SHARED}}', () => shared.join('|') || 'play')
   .replaceAll('{{FRAME}}', () => frame?.dir ?? none).replace('{{FRAME_SRC}}', () => frame ? "'self'" : "'none'")
   .replace('{{FRAME_STYLE_HASHES}}', () => sums(STYLE, frame?.page ?? '')).replace('{{FRAME_SCRIPT_HASHES}}', () => sums(INLINE, frame?.page ?? ''))
   .replace('{{STYLE_HASHES}}', () => sums(STYLE, html, ...pages)).replace('{{SCRIPT_HASHES}}', () => sums(INLINE, html));
@@ -285,6 +307,7 @@ if (!process.env.OUT) await esbuild.build({ entryPoints: [join(ROOT, 'server/ent
 const kb = l => { const n = l.reduce((s, p) => s + files.get(p).length, 0) / 1024; return n < 10240 ? n.toFixed(0) + ' KB' : (n / 1024).toFixed(1) + ' MB'; };
 console.log(`PepperDoku ${APP ? release + ' for the app' : version}: ${files.size} files, ${kb([...files.keys()])}`);
 console.log(`  page ${kb(['index.html'])}, scripts at the start ${kb([...preload])} of ${kb(chunks)}, offline set ${kb(core)}, soon after ${kb([...soon, ...sales.slice(0, 3).flatMap(s => s[1])])}`);
+if (shared.length) console.log(`  shared links: ${shared.length} pages, with pictures ${kb([...files.keys()].filter(p => p.startsWith('s/')))}`);
 console.log('  folders ' + Object.entries(dirs).map(([n, l]) => `${n} ${kb(l)}`).join(', '));
-if (!SITE && !APP) console.log('  SITE_URL is not set: share previews have no picture or address.');
+if (!SITE && !APP) console.log('  SITE_URL is not set: the game’s own preview has no picture, and those of shared links no full address.');
 if (placeholders.length && !APP) console.log(`  Plain orange placeholder in use for: ${placeholders.join(', ')} (add src/icon-1024.png, src/og.png and build again)`);
