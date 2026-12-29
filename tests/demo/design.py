@@ -34,4 +34,19 @@ for (let i = 0; i < 14; i++) if (K.step(own, C, 'abcdefg'[i % 7])) log += 'abcde
 Object.assign(E.S.jar, { on: true, was: 9999, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 0, log }); window.THEIRS = Object.fromEntries(LIST.filter((t, i) => i % 2).map(t => [t.id, 1])); E.emit('cards'); const { cards } = await import('./collection.js'); E.S.jar.was -= cards.treats - 13; E.emit('cards'); ui.home(0); }
 </script>
 </body>""")
+if KEEP: # a page may have 512 files at most: what the game fetches (large pictures) goes into a few files, and fetch takes its piece out again. Each such file begins with a whole picture, so it counts as one
+    import json
+    small = sorted(f for d in ['l', 'depth', 'nine', 'sin', 'open/a'] for f in glob.glob(O + d + '/*.webp') if '/open/a/' not in f or re.match(r'(w|s|back)', os.path.basename(f)))
+    by = {}; [by.setdefault(re.sub(r'^o_|(-\w+)?\.webp$', '', os.path.basename(f)), []).append(f) for f in small]; where, k, buf = {}, 0, b''
+    os.makedirs(O + 'b')
+    def out():
+        global buf, k
+        if buf: open(O + f'b/{k}.webp', 'wb').write(buf); k += 1; buf = b''
+    for l in by.values():
+        for f in l: x = open(f, 'rb').read(); where[f[len(O):]] = [k, len(buf), len(x)]; buf += x; os.remove(f)
+        if len(buf) > 9e5: out()
+    out(); cut = """<script>{ const AT = %s, root = new URL(location.pathname.includes('/open/') ? '../' : './', location.href).href, real = fetch, T = (() => { try { return top.PIECES ? top : parent.PIECES ? parent : self; } catch { return self; } })(), got = T.PIECES ||= new Map();
+  globalThis.fetch = (u, o) => { const h = new URL(u?.url || u, location.href).href.split('?')[0], a = h.startsWith(root) && AT[decodeURI(h.slice(root.length))]; if (!a) return real(u, o); const [k, i, n] = a; if (!got.has(k)) got.set(k, real(root + 'b/' + k + '.webp').then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).catch(e => { got.delete(k); throw e; }));
+    return got.get(k).then(b => new Response(b.slice(i, i + n, 'image/webp'), { headers: { 'content-type': 'image/webp' } })); }; }</script>""" % json.dumps(where, separators=(',', ':'))
+    h = h.replace('<script>history.pushState', cut + '<script>history.pushState', 1); q = open(O + 'open/index.html').read(); q2 = q.replace('<script type="module"', cut + '<script type="module"', 1); assert q != q2 and cut in h; open(O + 'open/index.html', 'w').write(q2)
 open(O + 'index.html', 'w').write(h); n = [f for f in glob.glob(O + '**/*', recursive=True) if os.path.isfile(f)]; print(len(n), 'files', round(sum(map(os.path.getsize, n)) / 1e6, 1), 'MB')
