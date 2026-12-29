@@ -213,6 +213,7 @@ const let_go = e => {
 };
 st.addEventListener('pointerup', let_go); st.addEventListener('pointercancel', let_go);
 $('x').onclick = leave; addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } });
+const byKeys = on => document.documentElement.classList.toggle('keys', on); for (const k of ['keydown', 'pointerdown']) addEventListener(k, () => byKeys(k === 'keydown'), true); // the ring around a button is for whoever uses the keyboard, also when the page puts the focus there
 const quiet = v => { sound(v); $('snd').setAttribute('aria-pressed', v); $('snd').setAttribute('aria-label', v ? 'Sound is on' : 'Sound is off'); }; $('snd').onclick = () => quiet($('snd').getAttribute('aria-pressed') !== 'true');
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); for (const k of ['paper', 'hum', 'purr']) S[k]?.set(0); sleep(); } else if (up) wake(); });
 
@@ -221,7 +222,7 @@ const ahead = new Set, card = (p, c) => ({ ...c, p: PACKS[p] }); let warming = 0
 /* w, h: how large this page will be. It has no size of its own yet */
 async function warm(m) { const me = ++warming, l = keyed(m.cards), fits = () => me === warming && !up; ahead.clear(); for (const c of l) ahead.add(c.key); try { for (const id of [...cards.keys()]) if (!ahead.has(id) && !up) forget(id); inset(m); if (m.w && m.h) place(m.w, m.h); await rest(); if (!fits()) return; await wear(PACKS[m.p]); for (const c of [l[0], l.at(-1), ...l.slice(1, -1)]) if (fits()) await load(card(m.p, c)); if (fits()) for (const f of ['night', 'night-shut', 'night-iris']) new Image().src = `a/${f}.webp`; } catch { } }
 const free = () => { up = false; warming++; run++; S.phase = ''; for (const id of [...cards.keys()]) forget(id); FX?.free(); silence(); };
-const DO = { warm, size(m) { inset(m); if (!up) place(m.w, m.h); }, open: m => { warming++; ahead.clear(); inset(m); buzzes = m.buzz; quiet(!m.mute); document.documentElement.classList.toggle('night', !!m.night); begin(PACKS[m.p], keyed(m.cards).map(c => card(m.p, c))).catch(e => { console.warn('opening: ' + e); leave(); }); }, fit: m => { inset(m); if (up) dispatchEvent(new Event('resize')); }, stop: leave, free, hold() { moved = performance.now(); } };
+const DO = { warm, size(m) { inset(m); if (!up) place(m.w, m.h); }, open: m => { warming++; ahead.clear(); inset(m); buzzes = m.buzz; quiet(!m.mute); byKeys(!!m.keys); document.documentElement.classList.toggle('night', !!m.night); begin(PACKS[m.p], keyed(m.cards).map(c => card(m.p, c))).catch(e => { console.warn('opening: ' + e); leave(); }); }, fit: m => { inset(m); if (up) dispatchEvent(new Event('resize')); }, stop: leave, free, hold() { moved = performance.now(); } };
 addEventListener('message', e => { if (e.source === parent && e.origin === location.origin) DO[e.data?.do]?.(e.data); });
 /* a mistake in here, or a graphics chip that gives up, must not cost anybody their cards */
 addEventListener('error', () => { if (up) leave(); }); addEventListener('unhandledrejection', () => { if (up) leave(); }); $('fx').addEventListener('webglcontextlost', e => { e.preventDefault(); if (up) leave(); tell('plain'); });

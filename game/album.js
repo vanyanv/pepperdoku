@@ -145,8 +145,8 @@ VIEW.album = (at = -1, gaps = false) => {
   const shut = () => ui.turnTo(() => { was.pack = -1; was.first = 0; again(); }, -1), start = p => ui.turnTo(() => { was.pack = p; was.first = 0; again(); }, 1), name = p => p === EARNED ? 'Earned' : LOOKS[p].name, ink = p => p === EARNED ? 'paper' : LOOKS[p].ink; size = f.per + '|' + room;
   const full = open && !gaps && pack !== EARNED && cards.set(pack).have === cards.set(pack).all && whole(pack);
   const fill = k => fill.of(k).map(put); fill.of = k => l.slice(k * f.per, (k + 1) * f.per);
-  let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, says, page = 0, pages = 1, turn, l = [], note, acts = [['Open a pack', () => go('packs'), 'go'], ['Use stars', () => go('stars')]];
-  if (none) { body = nobody('Empty', ['box', 100, 0]); note = 'Open a pack to get your first cards.'; }
+  let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, says, page = 0, pages = 1, turn, l = [], note, rich = cards.free || cards.treats >= 15, acts = [rich ? ['Open a pack', () => go('packs'), 'go'] : ['Get treats', () => go('treats'), 'go'], ['Use stars', () => go('stars')]];
+  if (none) { body = nobody('Empty', ['box', 100, 0]); note = rich ? 'Open a pack to get your first cards.' : 'Cards come in packs, and 15 treats buy one.'; }
   else if (open) {
     l = some_(pack); pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; }; const plain = l.filter(t => !secret(t)).length, m = l.length - plain, total = of(pack).filter(t => !secret(t)).length;
     title = name(pack); if (!gaps) color = ink(pack); body = l.length ? strip(f, pages, page, fill) : gaps ? nobody('All yours', ['party', 84, 2]) : nobody('Not yet', ['box', 100, 0]);

@@ -18,8 +18,8 @@ export function treatRow({ paid = 0, home } = {}) {
   const tag = home && !ready ? 'button' : 'div', inside = `${ui.FISH}<b>${paid ? `+${paid}` : num(have)}</b><span class="cells">${Array.from({ length: PACK }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
   return `<${tag} class="treats${ready ? ' ready' : ''}"${tag === 'button' ? ` aria-label="${said} See the packs"` : ''}>${tag === 'button' ? inside : `<span class="vh">${said}</span><span class="what" aria-hidden="true">${inside}</span>`}${ready ? '<button class="btn small" data-open aria-label="Open a pack">Open</button>' : ''}</${tag}>`;
 }
-/** Open goes straight to the wrapping. go: { main: [words, fn], back }, how it goes on after the pack. */
-const open = async go => { ui.feel('light', 1); (await ui.need('shop'))?.openNow(go); };
+/** Open shows the pack up close, where it is paid. go: { main: [words, fn], back }, how it goes on after the pack. */
+const open = async go => { ui.feel('light', 1); (await ui.need('shop'))?.pickNow(go); };
 /** The row on a poster that end() made. main: what its big button says and does, which is what comes after the pack, too. The X there leads back to the poster. */
 export function wireTreats(s, main) {
   const b = s.querySelector('.treats [data-open]'), poster = s.firstChild; if (!b) return;
