@@ -65,7 +65,7 @@ async function begin(p, hand) {
   Object.assign(S, { p, hand, phase: '', t: 0, dim: .35, lamp: 0, rays: 0, sh: 0, idle: 0, pointer: null, glow: hex(GLOW[rank(hand.at(-1))]), paper: held('paper'), hum: held('hum'), purr: held('purr') });
   root.setProperty('--ink', p.ink); root.setProperty('--deep', p.deep); color('#fff'); $('far').className = ''; $('far').removeAttribute('src'); for (const [e, a] of [[$('night'), { opacity: 0, visibility: 'hidden' }], [$('dim'), { opacity: .35 }], [$('lamp'), { opacity: 0 }], [$('rays'), { opacity: 0 }]]) Object.assign(e.style, a); say(p.name); bar();
   await new Promise(r => requestAnimationFrame(r)); if (me !== run) return; tell('playing');
-  S.ready = Promise.all(hand.map(load)); S.ready.catch(() => { }); try { await late(wear(p), 1500); } catch { return me === run && leave(); } if (me !== run) return;
+  S.ready = Promise.all(hand.map(load)); S.ready.catch(() => { }); try { await late(wear(p), 7000); } catch { return me === run && leave(); } if (me !== run) return;
   S.b = { ...sack(), rx: 0, ry: -.5, rz: 0, front: 0, dir: 1, open: 0, hot: 0, ink: [1, 1, 1], tx: 0, ty: 0, want: 0, up: 1, turn: 0, face: 0, puff: .1 }; S.phase = 'pack'; S.t = 0; tone(196, .5, .08, { to: 294, type: 'triangle' });
   say(p.name, calm ? '' : 'Pull along the top'); bar([calm ? 'Open it' : 'Tear it for me', () => { if (S.phase === 'pack') S.auto ||= 1; }], ['Skip', leave]); go();
 }
