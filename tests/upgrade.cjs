@@ -29,13 +29,13 @@ function live() {
     let c = await fresh(), p = await tab(c); await p.goto(s.url); await active(p); await p.reload(); await p.evaluate(u => fetch(u).then(r => r.text()), pack); await wait(300);
     ok(await version(p) === V.one, 'plays the live version, offline worker and all');
     s.use(two, conf(two)); s.asked.length = s.missing.length = 0;
-    await p.evaluate(() => { window.mark = 1; }); await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update()); await until(async () => p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting));
-    ok(await p.evaluate(() => window.mark === 1) && await version(p) === V.one && Object.keys(await caches_(p)).some(k => k.includes(V.one)), 'the new version waits, the open game keeps its files'); 
+    await p.evaluate(() => { window.stayed = 1; }); await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update()); await until(async () => p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting));
+    ok(await p.evaluate(() => window.stayed === 1) && await version(p) === V.one && Object.keys(await caches_(p)).some(k => k.includes(V.one)), 'the new version waits, the open game keeps its files'); 
     const again = s.asked.filter(u => all(one).includes(u.slice(1))); ok(!again.some(u => /^\/a\//.test(u)), 'nothing that stayed the same is downloaded again', again.filter(u => /^\/a\//.test(u)).slice(0, 4).join(', '));
     await p.reload(); ok(await version(p) === V.two, 'the next visit is the new version'); await well(p, 'and complete');
     ok(await until(async () => { const k = Object.keys(await caches_(p)); return !k.some(x => x.includes(V.one) || /album|levels/.test(x)) && k.length === 2; }), 'the old stores are gone', Object.keys(await caches_(p)).join(', '));
     ok(await p.evaluate(u => caches.open('pepperdoku-pics').then(async c => (await c.keys()).length > 0 && fetch(u).then(r => r.ok)), pack), 'levels kept for offline play came along');
-    ok(await p.evaluate(() => document.querySelectorAll('script[data-v]').length === 1 && window.mark === undefined), 'one page, loaded once');
+    ok(await p.evaluate(() => document.querySelectorAll('script[data-v]').length === 1 && window.stayed === undefined), 'one page, loaded once');
     await s.stop(); const cd = await c.newCDPSession(p); await cd.send('Network.enable'); await cd.send('Network.clearBrowserCache');
     p.errs.length = 0; await p.reload(); ok(await version(p) === V.two, 'opens offline'); p.errs = p.errs.filter(e => !/ERR_|Failed to fetch|503/.test(e)); await well(p, 'and complete there too');
     ok(await p.evaluate(u => fetch(u).then(r => r.ok, () => false), pack), 'with its later levels'); await s.start();

@@ -195,7 +195,7 @@ const backs = {}; /** Where the back gesture leads from a screen that go() doesn
 export const setBack = (id, fn) => { backs[id] = fn; };
 /** What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to. */
 export function goBack() { if (!$('#sheet').hidden) { shut(); return true; } if (cur.id === 'home') return false; const f = backs[cur.id]; if (f === null) return true; (f || (() => home()))(); return true; }
-const LONG = 15, long = (t, c) => /^go\b/.test(c) && t.replace(/<[^>]*>/g, '').length > LONG ? `${c} long` : c; // "Race Tuna Tornado", "Play level 12,341": more letters than a button beside two others holds
+const LONG = 15, long = (t, c) => /^go\b/.test(c) && t.replace(/<[^>]*>/g, '').length > LONG ? `${c} longgo` : c; // "Race Tuna Tornado", "Play level 12,341": more letters than a button beside two others holds
 const buttons = acts => `<div class="acts">${acts.map(([t, , c = '']) => `<button class="${long(t, c)}" ${/\boff\b/.test(c) ? 'aria-disabled="true"' : ''} ${c === 'sel' ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>`;
 const onActs = (s, acts) => s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); acts[i][1](b); }; });
 /** Other buttons on a screen that stays. The ones that are there are only taken away when they say something else. */

@@ -43,4 +43,5 @@
 #cells .c.c.tgt{background:var(--paper)}
 #mark .u,#mark.back .o{stroke:var(--paper)}
 .lastb .pale{fill:#0d0b10;opacity:.66}
+#tools small{color:#f2bb45} /* what help costs, on a gray button */
 }

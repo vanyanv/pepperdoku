@@ -58,7 +58,7 @@
 @media (max-height:720px){#mode{--gap:6px;--h:48px;--lip:4px}.under{--gap:6px;--h:44px;--lip:4px}#tools button{gap:1px}}
 @media (max-height:600px){#mode{--gap:4px;--h:44px;--lip:3px}.under{--gap:2px;--h:44px;--lip:3px}#tools small{line-height:.9}}
 @media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1/1){#mode,#tools{padding-inline:max(12px,50cqw - 320px)}}
-@media (min-aspect-ratio:1/1) and (max-height:540px){.large #lead button{font-size:24px;font-stretch:62%;white-space:nowrap}#mode{--gap:6px;--h:46px;--lip:4px}.under{--gap:4px;--h:44px;--lip:4px}#mode,#tools{padding-inline:8px}#tools{gap:7px}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){.large #lead button{font-size:24px;font-stretch:62%;white-space:nowrap}#mode{--gap:6px;--h:46px;--lip:4px}.under{--gap:4px;--h:44px;--lip:4px}#mode{padding-inline:8px max(8px,var(--sr))}#say{padding-right:max(16px,var(--sr))}#tools{padding-inline:8px}#tools{gap:7px}}
 
 /* ---------- The menu ---------- four places as color tiles, the rest as quiet buttons */
 #panel:has(.menu){padding-top:0;padding-bottom:calc(var(--sb) + 4px)}
