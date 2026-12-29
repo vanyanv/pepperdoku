@@ -44,7 +44,7 @@ function fill(px, n, ok, w, h) {
 const S = [200, 280];
 /** the picture laid out on the card, what is behind her, and the two sheets of depth */
 async function lay(c, pics, depth, pause) {
-  const f = pics + (c.outfit ? 'o_' : '') + c.id, room = !c.outfit || c.step > 1, get = u => shared.bitmap(u).catch(e => { if (u.includes('-b.webp') && !c.outfit) throw e; return null; }), [b, her, d] = await Promise.all([room ? get(f + '-b.webp') : null, c.cut ? get(f + '-f.webp') : null, get(depth + c.id + '.webp')]);
+  const f = pics + (c.outfit ? 'o_' : '') + c.id, room = !c.outfit || c.step > 1, get = u => shared.bitmap(u).catch(e => { if (!u.startsWith(depth)) throw e; /* a card without its picture is none: then the printed one stays */ return null; }), [b, her, d] = await Promise.all([room ? get(f + '-b.webp') : null, c.cut ? get(f + '-f.webp') : null, get(depth + c.id + '.webp')]);
   const wide = c.place[0][2] > 950 && c.place.length < 2, A = wide ? 840 : 940, [art, x] = canvas(A, A * 1.4), k = A / 1000, put = (x, im, [X, Y, w], k) => im && x.drawImage(im, X * k, Y * k, w * k, w * 4 / 3 * k), P = c.place[0], Q = c.place[1] || P;
   x.imageSmoothingQuality = 'high'; if (!b) backdrop(x, c, k); put(x, b, P, k); const [far, y] = canvas(500, 700); y.drawImage(art, 0, 0, 500, 700); if (her) { if (!b || c.outfit) { x.save(); x.shadowColor = 'rgba(15,13,14,.5)'; x.shadowBlur = 26 * k; x.shadowOffsetY = 14 * k; put(x, her, Q, k); x.restore(); } else put(x, her, Q, k); }
   await pause(); // small copies to count with
