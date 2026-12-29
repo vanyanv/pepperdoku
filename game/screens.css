@@ -31,6 +31,7 @@
 @container (max-height:100px){.large #msg.long{font-size:max(var(--t1),5.6cqw);line-height:1.1}.large #found{visibility:hidden}} /* the smallest phone with large words: the words are what counts */
 @media (max-height:600px){#play{--say:calc(13px + 20px*var(--tx));--two:0px}#say{padding-block:4px 5px}#msg{line-height:1.16}}
 
+.nocat #watch{opacity:0}.nonum #found{visibility:hidden}
 .count:has(.lots) .talk{transform:scale(.84);transform-origin:100% 0}.large .count:has(.lots) .talk{opacity:0} /* the number stands clear of a third line */
 
 /* ---------- The tools ---------- one switch that says what a tap does, and under it what helps */
@@ -58,6 +59,7 @@
 .large #mode button{font-stretch:58%;font-size:min(calc(var(--t3)*var(--tx)),26px,max(var(--t1),6cqw))}.large #tools button,.large #tools #find{font-stretch:var(--slim);font-size:min(calc(var(--t3)*var(--tx)),25px,max(var(--t1),6cqw))}.large #tools i{display:none}.large #tools #find{flex-grow:1.3}.large #tools small{font-stretch:56%}
 @media (max-height:720px){#mode{--gap:6px;--h:48px;--lip:4px}.under{--gap:6px;--h:44px;--lip:4px}#tools button{gap:1px}}
 @media (max-height:600px){#mode{--gap:4px;--h:44px;--lip:3px}.under{--gap:2px;--h:44px;--lip:3px}#tools small{line-height:.9}}
+@media (max-height:760px){#tools button{gap:3px}#tools button:has(small:not([hidden])) b{padding-block:0;font-size:15px;line-height:1}} /* the price stays clear of the box with the count */
 @media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1/1){#mode,#tools{padding-inline:max(12px,50cqw - 320px)}}
 @media (min-aspect-ratio:1/1) and (max-height:540px){.large #lead button{font-size:24px;font-stretch:62%;white-space:nowrap}#mode{--gap:6px;--h:46px;--lip:4px}.under{--gap:4px;--h:44px;--lip:4px}#mode{padding-inline:8px max(8px,var(--sr))}#say{padding-right:max(16px,var(--sr))}#tools{padding-inline:8px}#tools{gap:7px}}
 

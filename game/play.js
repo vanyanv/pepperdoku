@@ -134,6 +134,11 @@ let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(),
 export function ahead() {
   if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; const kind = 'jdx'[poster], id = poster ? E.dayKey() : E.S.lvl, c = E.S.cur[kind]; lay(lv, key, [ownInk(), 'cobalt', 'marigold'][poster], () => !G && ui.cur.id === 'home', kind, id, c?.id === id ? c : null);
 }
+/** Pepper and the number are there whole or not at all: where the strip has grown over her face or over a digit, they go. The browser says when it has another height, once that is laid out, so looking costs nothing. */
+const strip = msg.parentNode, row3 = strip.parentNode, fits = () => {
+  if (!strip.offsetHeight) return; const top = strip.getBoundingClientRect().top, a = watch.getBoundingClientRect(), b = foundEl.firstChild.getBoundingClientRect();
+  row3.classList.toggle('nocat', a.height > 0 && a.bottom - a.height * .12 > top); row3.classList.toggle('nonum', b.bottom > top + 1);
+}; { const eye = new ResizeObserver(fits); eye.observe(strip); eye.observe(row3); }
 /** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
 function lay(lv, key, ink, still, mode, id, c) {
   const was = G; made = ''; play.classList.toggle('duel', mode === 'v'); n = lv.n; patch = patchesOf(lv.r); squares(); paper();
@@ -223,7 +228,7 @@ function onHint(h) {
 function onSlip(i) {
   if (!G) return; slipped = true; letGo(); let w = G.why || E.why(i); if (racing() && w.rule === 'full') w = { rule: 'none', at: -1, cells: [] }; // no help in a race
   const full = w.rule === 'full', on = new Set(w.cells), out = new Set(full ? w.out : []); light(k => k === i ? ' bad' : k === w.at ? ' at' : !on.size || on.has(k) ? out.has(k) && !G.st[k] ? ' out' : '' : ' dim');
-  told = i; toldAt = now(); const g = G, left = g.treats; wait(() => { if (told !== i || G !== g) return; if (full) answer.frame(n, w.cells); answer.cost(n, i, tagOf(g.mode, left), RULES[g.mode].lives > 1, full ? w.cells : w.at < 0 ? [] : [w.at]); }, 16); /* the squares and the words first, the tag one frame later: see onHint */ cells[i].setAttribute('aria-label', nameOf(i));
+  told = i; toldAt = now(); const g = G, left = g.treats; wait(() => { if (told !== i || G !== g) return; if (full) answer.frame(n, w.cells); answer.cost(n, i, tagOf(g.mode, left), RULES[g.mode].lives > 1, w.at < 0 ? w.cells : [w.at], w.cells, geo.w); }, 16); /* the squares and the words first, the tag one frame later: see onHint */ cells[i].setAttribute('aria-label', nameOf(i));
   if (racing()) { stick(); act('duck'); ui.feel('error'); audio.play('wrong'); return; }
   lives(true); tools(); found(); act('duck'); say(G.said, true, 'wrong'); jump(); aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
   if (G.treats <= 1) warm(ui.poseOf('yarn'));
@@ -234,8 +239,8 @@ const home = i => colOf(G.s, row(i)) === col(i);
    After that the player goes on alone, and Pepper only points when nothing happens for a while or a guess is wrong. A wrong guess costs nothing here. */
 let aim = -1, next = null, idleHint = 0; const leadEl = $('#lead'), leadB = $('#lead1');
 const near = (i, k) => i !== k && Math.abs(row(k) - row(i)) < 2 && Math.abs(col(k) - col(i)) < 2, all = f => [...Array(n * n).keys()].filter(f), first = () => all(k => G.st[k] === PEPPER)[0];
-/** The one button of the lesson, instead of the tools. Without words it is gone. */
-function lead(t, fn) { next = t ? fn : null; leadEl.classList.toggle('off', !t); if (t) { leadB.textContent = t; } }
+/** The one button of the lesson, instead of the tools. Without words it is gone. soft: it is a way out, not the next step. */
+function lead(t, fn, soft) { next = t ? fn : null; leadEl.classList.toggle('off', !t); if (t) { leadB.textContent = t; leadB.classList.toggle('soft', !!soft); } }
 leadB.addEventListener('click', e => { if (e.detail && now() - touchedAt < 250) return; const f = next; if (f) { ui.feel('light', 1); f(); } });
 /** Lights these squares and fades the rest. mark: the one to press. */
 const show1 = (on, mark = -1) => { const s = new Set(on); light(k => k === mark ? ' want one' : s.has(k) ? '' : ' dim'); };
@@ -243,7 +248,7 @@ const crossAll = list => { const l = list.filter(k => !G.st[k]); if (l.length) E
 const oneFree = () => { const l = E.lesson(); return l?.kind === 'place' ? l : null; };
 function coach(k) {
   clearTimeout(idleHint); lesson = k; lead(''); const p = first();
-  if (k === 1) { const i = all(k => patch.filter(q => q === patch[k]).length === 1)[0]; aim = i ?? all(home)[0]; show1([aim], aim); say('Every color hides one Pepper. This color has one square: tap it twice.', true); lead('I know how to play', () => { lesson = 0; aim = -1; lead(''); plain(); play.classList.remove('taught'); say(left()); }); }
+  if (k === 1) { const i = all(k => patch.filter(q => q === patch[k]).length === 1)[0]; aim = i ?? all(home)[0]; show1([aim], aim); say('Every color hides one Pepper. This color has one square: tap it twice.', true); lead('I know how to play', () => { lesson = 0; aim = -1; lead(''); plain(); play.classList.remove('taught'); say(left()); }, true); }
   else if (k === 2) { aim = -1; const r = all(j => row(j) === row(p)); if (!r.some(j => !G.st[j])) return coach(3); light(j => row(j) !== row(p) ? ' dim' : G.st[j] ? '' : ' want'); say('Found her! Only one in each row. Slide across the others to cross them off.', true); }
   else if (k === 3) { crossAll(all(j => col(j) === col(p) && j !== p)); show1(all(j => col(j) === col(p))); say('Only one in each column, too. So these are out.', true); lead('Next', () => coach(4)); }
   else if (k === 4) { crossAll(all(j => near(p, j))); show1(all(j => j === p || near(p, j))); say('And two Peppers never touch, not even at a corner.', true); lead('Next', () => coach(5)); }
@@ -450,8 +455,6 @@ const DAY = 60, { some, end, still, cheer, HIGH, go } = ui;
 const naps = () => { const k = cards.dailies || 0; return k % 7 || (k && S().daily[E.dayKey()] ? 7 : 0); };
 /** The row of treats on the poster after a board, once the cards are there: see journey.js. */
 export const earned = paid => page('cards') ? treatRow({ paid }) : '';
-/** Large words on a short phone leave no room for the big number, so the line below says it. */
-const hidden = () => !ui.land.matches && innerHeight - 250 * (parseFloat(app.style.getPropertyValue('--tx')) || 1) < 330;
 /** A place gained among your friends with these points. Counted here, the server says the same a moment later. */
 function gained(d) {
   const w = d.counts ? people.tally(d.points) : null; if (!w || w.held || !d.points) return ''; const at = p => 1 + w.pals.filter(r => r.points > p).length, now = at(w.points);
@@ -463,7 +466,7 @@ const FIRST = () => S().intro ? 8 : 3;
 /** Pepper asks once, after level 3 or 8, and never on the day she already asked about a card. True when she does. */
 function joins(next) { const j = S().join; if (!canJoin() || j.lvl || S().lvl < FIRST() || j.day === E.dayKey()) return false; j.lvl = true; E.save(); go('guard', 'level', next); return true; }
 /** "1 mistake, 1 hint." */
-const slips = d => { const l = [[d.misses, 'mistake'], [d.hints, 'hint'], [d.finds, 'find']].filter(a => a[0] > 0).map(a => some(...a)); return l.length ? `${l.join(', ')}.` : ''; };
+const slips = d => { const l = [[d.misses, 'mistake'], [d.hints, 'hint'], [d.finds, 'find']].filter(a => a[0] > 0).map(a => some(...a)); if (d.losses && l.length) l[0] += ' in all'; /* the tries before this one count, too */ return l.length ? `${l.join(', ')}.` : ''; };
 function won(d) {
   const mine = d.mode === 'j' && d.first, lvl = S().lvl, first = mine && (S().intro ? d.id === 2 && !!cards.can(0) : d.id === 0 && cards.free > 0), calmly = mine && early(6), came = mine && fresh(), day = d.mode === 'd', paid = d.treats || 0, ask = mine && canJoin() && !S().join.lvl && lvl >= FIRST() && S().join.day !== E.dayKey();
   const ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold', hit = mine && lvl % 50 === 0 && d.id === lvl - 1;
@@ -480,26 +483,26 @@ function won(d) {
   const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
   const way = mine && !ask && !came && !calmly && !(canJoin() && lvl % 10 === 0) && meet(); // one more way to play, on a day with room for it
   const leaveTo = fn => () => { E.quit(); G = null; fn(); }, music = mine && lvl > (S().intro ? 5 : 2) && lvl < (S().intro ? 10 : 7) && !S().set.music && !S().set.offered && !ask;
-  const pic = E.PICS[told.pic], tale = calmly && !came ? null : news([ // one thing at a time: a new page, a place gained, a new picture, a best time. A picture and a best time wait for the next win
+  const pic = E.PICS[told.pic], tale = calmly && !came ? null : news([ // one thing at a time: a new page, a place gained, a new picture, a best time, another way to play. A picture and a best time wait for the next win
     came && [came[0], leaveTo(() => ui.home({ daily: 1, outfits: 4, friends: 5 }[came[1]]))],
-    way && [way.hey, leaveTo(() => way.go())],
     up && [up, leaveTo(() => go('table'))],
     mend && [`Mend your streak: ${mend.days} days`, leaveTo(() => go('month'))], // only today
     friends && ['Today’s ranking', leaveTo(() => go('table', 'day'))],
     pic && [`New picture: ${pic[1]}`, leaveTo(() => go('pictures', E.PICS.indexOf(pic))), 'pic'],
     d.mode === 'j' && d.best ? ['New best time', null, 'best'] : told.best >= 0 && [`New best time on level ${(told.best + 1).toLocaleString('en-US')}`, null, 'best'],
+    way && [way.hey, leaveTo(() => way.go()), 'way'],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],
     day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', leaveTo(() => go('table', 'day'))],
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }, 'stay'],
     usual && lasted() < usual && [than()],
   ]); if (tale?.[2] === 'pic') told.pic = -1; if (tale?.[2] === 'best') told.best = -1; if (tale?.[2] === 'stay') S().set.offered = true; E.save();
-  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note = () => calmly && lvl < 3 ? lvl === 1 ? 'You know every rule now. Try the next one alone.' : 'One more level, and Pepper has a present for you.' : `${hidden() && !calmly ? `${took()}. ` : ''}${bits().join(' ') || 'Every Pepper is awake.'}`; let card = null; const picture = () => card ??= postcard(cardOf(d, ink, hit));
+  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note = () => calmly && lvl < 3 ? lvl === 1 ? 'You know every rule now. Try the next one alone.' : 'One more level, and Pepper has a present for you.' : bits().join(' ') || 'Every Pepper is awake.'; let card = null; const picture = () => card ??= postcard(cardOf(d, ink, hit));
   const s = end({ ink, art: cheer(), numb: HIGH, big: calmly ? 'Yay' : took(), word: calmly ? 'You found them all' : cheers, note: note(), main, extra: earned(paid) + newsTag(tale), go: onward, back: away, tabs: calmly ? [['Home', away]] : [['Share', () => picture().send(result(d, hit), linkOf(d))], ['Home', away]] }); if (!calmly) offer(s, picture);
   const poster = s.firstChild; retime = id => { // the server has added the time away: the poster and what is shared say it, too
     if (id !== d.id || !day || s.firstChild !== poster) return; card = null; if (d.again) return; const f = poster.querySelector('.fit'); const was = f.textContent, b = s.querySelector('.poster'), l = [...s.querySelectorAll('.extras span')].find(e => /your usual/i.test(e.textContent)), i = s.querySelector('.slab i'), old = i.textContent;
     ui.fit(f, took()); i.textContent = note(); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(was, took()).replace(old, i.textContent)); if (l) l.textContent = than(); ui.roomy(s);
   };
-  if (way) heard(way);
+  if (tale?.[2] === 'way') heard(way); // not when something else was told
   if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = tale?.[0] === 'Today’s ranking' && s.querySelector('[data-news] span'); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireTreats(s, [main, onward]); wireNews(s, tale); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (tale?.[2] === 'pic') wait(() => audio.play('unlock'), 700);

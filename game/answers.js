@@ -1,7 +1,7 @@
 // How the board answers a touch, apart from the squares themselves: a frame around what a reason is about, the tag that says what a mistake cost,
 // the squares Undo changed, a shiver where nothing can happen, and the last board beside Pepper when no life is left.
 // Nothing in here measures anything. Each answer is one drawing over the board, so it costs one paint and no layout around it.
-import { calm, headOf, HEART, some } from './ui.js';
+import { calm, headOf, HEART, large, some, textWide } from './ui.js';
 import { choosePrints, patchesOf, printed, sewn, tints } from './sight.js';
 
 /** The outline of some squares on a board of n by n, in squares: every edge that has none of them on the other side. */
@@ -10,9 +10,26 @@ export function outline(n, list) {
 }
 const boxes = (n, list) => list.map(i => `M${i % n + .07} ${(i / n | 0) + .07}h.86v.86h-.86z`).join('');
 
+const PAD = 30, EDGE = 7; // PAD: what the tag has around its words, across. EDGE: how far a frame reaches over its squares
+/** Where the tag goes: the place nearest to square i that lies on the board and covers neither that square nor `off` (what is framed), and if it can be, not `soft` either. In one line, or in two where that is nearer or the only way; beside a frame in the middle of the smallest phone its letters are narrow, too. Nothing is measured: how wide the words are is known.
+    The places tried are the ones along the lines of the board. { x, y, size, two, over }, over: how much of `off` it had to cover after all. */
+export function beside(n, i, [a, b], heart, off, soft, B) {
+  const u = B / n, sq = k => [k % n * u, (k / n | 0) * u, (k % n + 1) * u, ((k / n | 0) + 1) * u], me = sq(i), full = Math.min(large(17), 24, B * .065), hard = off.map(sq), rest = soft.filter(k => !off.includes(k)).map(sq), over = (l, x, y, w, h, m) => l.reduce((s, r) => s + Math.max(0, Math.min(x + w, r[2] + m) - Math.max(x, r[0] - m)) * Math.max(0, Math.min(y + h, r[3] + m) - Math.max(y, r[1] - m)), 0);
+  let best = null; for (const [two, size, st = 84] of [[0, full], [1, full], [1, Math.min(full, 15)], [1, Math.min(full, 15), 58]]) {
+    const mark = heart ? size * 1.15 + 7 : 0, w = PAD - (st < 84 ? 10 : 0) + (two ? Math.max(textWide(a, st), textWide(b, st) + mark / size) : textWide(a, 84) + textWide(b, 84) + .27 + mark / size) * size, h = 26 + (two ? size * 2 + 4 : size), W = B - w, H = B - h, xs = [0, W], ys = [0, H]; if (W < 0) continue;
+    for (let k = 0; k <= n; k++) for (const m of [0, EDGE]) { xs.push(k * u + m, k * u - w - m); ys.push(k * u + m, k * u - h - m); }
+    for (const y of ys) if (y >= 0 && y <= H) for (const x of xs) if (x >= 0 && x <= W) {
+      const dx = Math.max(0, x - me[2], me[0] - x - w), dy = Math.max(0, y - me[3], me[1] - y - h), v = over(hard, x, y, w, h, EDGE), s = v * 1e4 + over([me], x, y, w, h, 0) * 1e3 + (over(rest, x, y, w, h, 0) ? u * 3 : 0) + Math.hypot(dx, dy) + (two ? u * .8 : 0) + (y < me[1] ? u * .1 : 0) + Math.abs(x - me[0]) * .05;
+      if (!best || s < best.s) best = { s, x, y, size, two, thin: st < 84, over: v };
+    }
+    if (two && best && !best.over) break;
+  }
+  return best;
+}
+
 /** The answers of one board. */
 export function answers(board) {
-  board.insertAdjacentHTML('beforeend', '<svg id="mark" aria-hidden="true"><path class="u"/><path class="o"/></svg><div id="cost" aria-hidden="true"><s></s><b></b></div>'); const mark = board.querySelector('#mark'), cost = board.querySelector('#cost'), [push, tag] = cost.children; let t = 0, on = false;
+  board.insertAdjacentHTML('beforeend', '<svg id="mark" aria-hidden="true"><path class="u"/><path class="o"/></svg><div id="cost" aria-hidden="true"><b></b></div>'); const mark = board.querySelector('#mark'), cost = board.querySelector('#cost'), tag = cost.firstChild; let t = 0, on = false;
   const draw = (n, d, cls) => { clearTimeout(t); on = true; mark.setAttribute('viewBox', `0 0 ${n} ${n}`); for (const p of mark.children) p.setAttribute('d', d); mark.setAttribute('class', cls); };
   const clear = () => { if (!on) return; on = false; clearTimeout(t); mark.setAttribute('class', ''); cost.className = ''; };
   return {
@@ -21,10 +38,10 @@ export function answers(board) {
     frame: (n, list) => draw(n, outline(n, list), 'on'),
     /** White frames for a moment. They fade by themselves, but not while one undo follows the other: every motion that starts or ends takes a few pictures of the page's own. */
     undone(n, list) { clear(); draw(n, boxes(n, list), 'on back'); t = setTimeout(calm.matches ? clear : () => { mark.setAttribute('class', 'on back fade'); t = setTimeout(clear, 230); }, calm.matches ? 900 : 190); },
-    /** Beside square i, starting where the square starts, or as far left as it needs. off: squares it should leave free, so it goes above or below. */
-    cost(n, i, text, heart, off = []) {
-      on = true; const y = i / n | 0, x = i % n, taken = r => r < 0 || r >= n ? 2 : off.some(k => (k / n | 0) === r) ? 1 : 0, up = taken(y - 1) < taken(y + 1);
-      push.style.flexBasis = `${x / n * 100}%`; cost.style.top = up ? '' : `${(y + 1) / n * 100}%`; cost.style.bottom = up ? `${(n - y) / n * 100}%` : ''; tag.innerHTML = text + (heart ? HEART : ''); cost.className = 'on';
+    /** Near square i, where it covers nothing the reason is about: see beside(). B: how wide the board is. */
+    cost(n, i, text, heart, off = [], soft = [], B = 360) {
+      on = true; const cut = text.indexOf(' '), a = text.slice(0, cut), b = text.slice(cut + 1), at = beside(n, i, [a, b], heart, off, soft, B);
+      tag.style.cssText = `font-size:${at.size}px;transform:translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px)`; tag.className = at.two ? at.thin ? 'two thin' : 'two' : ''; tag.innerHTML = `<span>${a} </span><span>${b}${heart ? HEART : ''}</span>`; cost.className = 'on';
     },
   };
 }
