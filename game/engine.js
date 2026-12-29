@@ -8,6 +8,7 @@ import { freshPurse } from './purse.js';
 import { DAILY } from './packs.js';
 import { BONUS, RULES, RUSH, afterSlip, inWords } from './rules.js';
 import { isBig, isHard } from './hard.js';
+import { clash, why } from './why.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
@@ -214,7 +215,7 @@ const settled = () => !G || write() !== undefined;
 function start(mode, id, own, from) {
   const wait = mode === 'x' && G?.won && paused; if (G) runClock(false); if (mode !== 'x') R = null; step = last = null; rolling = false;
   const turn = from?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
-  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), hist: [], tool: '', treats: RULES[mode].lives || 3, added: 0, zero: 0, stuck: 0, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, won: 0, lost: false, log: [] };
+  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), hist: [], tool: '', treats: RULES[mode].lives || 3, added: 0, zero: 0, stuck: 0, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, why: null, last: -1, won: 0, lost: false, log: [] }; // why, last: the reason of the last wrong guess, and its square
   if (from) {
     from.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = CROSS; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = G.st.reduce((c, v) => c + (v === FOUND), 0);
     for (const k of ['treats', 'hints', 'finds', 'asked', 'ms', 'zero', 'stuck']) G[k] = from[k] ?? G[k]; G.treats = Math.min(3, Math.floor(G.treats)) || 0;
@@ -308,7 +309,7 @@ function place(i, ev = [], sure, stays) {
   closeHint(); const n = G.n, y = i / n | 0, x = i % n; note('p', cellOf(G.turn, n, i)); last = null; const at = Math.floor(elapsed());
   if (colOf(G.s, y) !== x) {
     const g = G; put(i, CROSS, [], 1); if (racing()) { G.stuck = now() + STUCK; cells([i], 'slip'); emit('slip', i); emit('guess', [at, i]); return 'slip'; } const was = added(); G.hush = now() + HUSH; G.treats--; if (!G.treats) { G.lost = true; runClock(false); }
-    G.why = clash(i).text; const said = afterSlip(G.mode, { clash: G.why, lost: G.lost, hints: left('hints'), added: added() - was });
+    G.why = why(G, i); G.last = i; const said = afterSlip(G.mode, { why: G.why.text, lost: G.lost, hints: left('hints'), added: added() - was });
     cells([i], 'slip'); G.said = said; emit('slip', i); emit('tools'); if (oneLife()) emit('risk', [at, i]); write(); if (G !== g) return 'slip'; // saving can find that another tab has moved on
     say(said); if (!G.treats) setTimeout(() => { if (G === g) lose(); }, 750); return 'slip';
   }
@@ -327,16 +328,6 @@ function undo() {
   for (const [i, v, b] of [...G.hist.pop()].reverse()) { if (G.bad[i]) continue; if (G.st[i] === FOUND) G.found--; G.st[i] = v; G.bad[i] = b; list.push(i); }
   cells([...new Set(list)], 'undo'); emit('tools'); soon(); return true;
 }
-/** Which rule a square breaks with the Peppers found so far: { rule: 'row'|'col'|'patch'|'touch'|'none', at: her square or -1, text }. No text when it breaks none. */
-function clash(i) {
-  const n = G.n, y = i / n | 0, x = i % n;
-  for (let k = 0; k < n * n; k++) if (G.st[k] === FOUND && k !== i) {
-    const dy = Math.abs((k / n | 0) - y), dx = Math.abs(k % n - x), rule = !dy ? 'row' : !dx ? 'col' : G.r[k] === G.r[i] ? 'patch' : dy < 2 && dx < 2 ? 'touch' : '';
-    if (rule) return { rule, at: k, text: rule === 'touch' ? 'Too close. Two Peppers never touch, not even at a corner.' : `This ${{ col: 'column', patch: 'color' }[rule] || rule} already has its Pepper.` };
-  }
-  return { rule: 'none', at: -1, text: '' };
-}
-
 /* Perfect Paws: one print for every Pepper found before the first miss, hint or find. What was spent stays with the level, so a slip does too. */
 /** Wrong guesses on this board, as the server will count them. */
 const missed = () => (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length;
@@ -489,6 +480,6 @@ export const E = {
   get S() { return S; }, get G() { return G; }, get R() { return R; }, get over() { return over(); }, get canUndo() { return !over() && G.hist.length > 0; }, get teaching() { return teaching(); }, get learning() { return learning(); },
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
   play, playDaily, playLate, playEndless, bakeEndless, SIZES, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
-  cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(i) : null,
+  cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(G, i) : null, why: i => G ? why(G, i) : null,
   race, brave, match, prize, stuck, quilt: makeQuilt, elapsed, added, timeLeft, isHard, isBig, worth, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
 };
