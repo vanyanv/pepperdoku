@@ -60,7 +60,7 @@
 .pick{position:absolute;inset:0 0 var(--slab);background:var(--k);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:48px auto repeat(2,minmax(var(--row),1fr)) auto;grid-auto-rows:minmax(var(--row),1fr);--row:calc(94px + 24px*var(--tx));gap:4px;padding-top:var(--st);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;align-content:stretch}
 .pick::-webkit-scrollbar{display:none}
 .pick .top{grid-column:1/-1;display:flex;justify-content:space-between}.pick .purse{position:static}
-.pick [data-album]{height:48px;padding:0 14px;color:var(--paper);font-weight:900;font-size:min(calc(20px*var(--tx)),max(17px,5cqw));font-stretch:86%;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}.pick [data-album]:is(:active,.down){background:var(--press)}
+.pick .btn[data-album]{min-height:44px;margin:0 8px 4px 0;padding:0 14px}
 .pick h2{grid-column:1/-1;color:var(--paper);display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 12px 6px 14px;font-size:min(calc(26px*var(--tx)),34px,6.6cqw);font-weight:900;line-height:1;white-space:nowrap}
 .pick h2 small{font-size:min(calc(16px*var(--tx)),max(15px,5cqw));font-weight:800;font-stretch:84%;text-align:right}@container (max-width:300px){.pick h2{padding:5px 8px;gap:5px;font-stretch:80%}.pick h2 small{font-size:15px;font-stretch:75%}}
 .pick>button:not(.purse){position:relative;display:flex;flex-direction:column;background:var(--c);overflow:hidden;contain:strict}
@@ -89,7 +89,7 @@
 .zoom{position:absolute;right:0;bottom:var(--slab);height:48px;padding:0 14px 0 12px;background:var(--k);color:var(--paper);display:flex;align-items:center;gap:9px;font-weight:900;font-size:min(calc(18px*var(--tx)),26px);font-stretch:86%;z-index:3}
 .zoom svg{width:22px;height:22px}.zoom:is(:active,.down){background:var(--press)}
 @container (max-width:389px){.pick>button>b,.pick>button>small{padding-inline:8px 4px;font-stretch:58%}.pick>button>b{font-size:min(calc(18px*var(--tx)),25px,5.8cqw)}.pick>button>small{font-size:min(calc(15px*var(--tx)),21px)}.large .side .tag{bottom:48px}.zoom{padding:0 10px 0 9px;gap:7px;font-stretch:74%}.side .tag{font-stretch:74%;padding:0 10px}}
-@media (max-width:300px){.pick [data-album]{padding:0 8px}.large .pick b{font-stretch:50%}.pick .wide:not(.first) .art em{font-size:15px;font-stretch:50%;left:calc(var(--pw) + 12px);right:0}}
+@media (max-width:300px){.pick .btn[data-album]{flex:none;min-width:0;margin-right:6px;padding:0 6px;font-size:16px;font-stretch:62%}.large .pick b{font-stretch:50%}.pick .wide:not(.first) .art em{font-size:15px;font-stretch:50%;left:calc(var(--pw) + 12px);right:0}}
 
 /* What it held: three small, two large. --a is the width of a small one, so that both rows fit what is left of the height */
 .haul{position:absolute;inset:calc(var(--st) + 13cqh - 6px) 0 var(--slab);display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;align-items:center;align-content:space-evenly;padding:0 1.5cqw;--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 13cqh - 92px)/3.3)}

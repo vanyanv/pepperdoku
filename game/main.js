@@ -23,7 +23,7 @@ E.on('start', async g => { // a board that was quicker than its screen waits for
   if (board) return; E.pause(); const m = await need('play'); if (E.G !== g) return; if (!m) { E.quit(); return; } board = true; E.resume(); E.emit('start', g);
 });
 E.on('toast', t => toast(t.text ?? t, t.ms)); let making = false;
-E.on('busy', on => { if (on) { making = true; toast('One moment…', 0); } else if (making) { making = false; toast(''); } });
+E.on('busy', on => { if (on) { if (ui.carried()) return; making = true; toast('One moment…', 0); } else if (making) { making = false; toast(''); } });
 E.on('adopt', () => { sound(); setNight(S().set.night); ui.text(); home(0); ui.calmer(); }); // the save was replaced: another tab, another player, or a fresh start
 E.on('saved', () => native.saved()); E.on('saved', () => { full = false; });
 E.on('invite', () => come()); E.on('chosen', () => { ui.text(); ui.refit(); ui.calmer(); }); E.on('set', k => { if (k === 'sound' || k === 'music') sound(); });

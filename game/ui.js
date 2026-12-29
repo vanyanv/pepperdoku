@@ -187,8 +187,10 @@ const WITH = { shop: ['album'], shared: ['album'], wardrobe: ['album'], social: 
 export const lazy = name => loaded[name] ??= MODS[name]().catch(async e => { if (!await mend(name)) throw e; return MODS[name]().catch(e => { e.there = true; throw e; }); }).catch(e => { delete loaded[name]; throw e; });
 // Some browsers never ask again for a script that failed, or that got stuck. Then the page itself has to load again, once, and only from the home screen with nothing open. A board that was about to start is in the save.
 const afresh = () => cur.id === 'home' && $('#sheet').hidden && D.E.saveNow() === true && !!window.pdReload?.();
+/** Play on home says by itself that it waits: see board() in home.js. */
+export const carried = () => !!$('#home .twin .busy');
 /** The same, for something a player pressed: says so when it takes long or fails, and then resolves to null. */
-export async function need(name) { const t = setTimeout(() => toast('One moment…', 0), 350); let m = null, no = false; const slow = setTimeout(async () => { if (await mend(name, true) && !m && !no) afresh(); }, 10000); try { m = await lazy(name); } catch (e) { no = true; console.error(e); if (e?.there && afresh()) return null; } clearTimeout(t); clearTimeout(slow); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
+export async function need(name) { const t = setTimeout(() => { if (!carried()) toast('One moment…', 0); }, 350); let m = null, no = false; const slow = setTimeout(async () => { if (await mend(name, true) && !m && !no) afresh(); }, 10000); try { m = await lazy(name); } catch (e) { no = true; console.error(e); if (e?.there && afresh()) return null; } clearTimeout(t); clearTimeout(slow); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
 
 /* ---------- every other screen: one shape, a poster with a black slab ---------- */
 export const VIEW = {};

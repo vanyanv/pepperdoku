@@ -13,11 +13,11 @@ import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
 import { ANYWHERE, RULES, RUSH } from './rules.js';
 import { clock, dayRun, dayTime, went } from './points.js';
-import { PLAIN, item } from './data.js';
-import { apart, chase, nth } from './ranks.js';
+import { nth } from './ranks.js';
 import { flipped, night, onNight, setNight } from './night.js';
 import { heard, meet } from './modes.js';
-import { LEARN, TIPS, TOOLS, early, fresh } from './steps.js';
+import { LEARN, TIPS, TOOLS, early, fresh, page } from './steps.js';
+import { gave, later, news, newsTag, thanks, treatRow, wireNews, wireTreats } from './journey.js';
 import * as ui from './ui.js';
 import { LOOKS, choosePrints, dim, patchesOf, printed, sample, sewn, tints } from './sight.js';
 
@@ -123,6 +123,7 @@ function recite() {
   const tip = starting() && early(LEARN + 1) ? TIPS[G.id] || Object.values(TOOLS).filter(t => t[0] === G.id && t[1]).map(t => t[1]) : null, slow = tip ? 8000 : ONCE; if (tip) l.splice(0, TIPS[G.id] ? 9 : 0, ...tip);
   if (tough() || big()) { const what = big() ? 'A big one' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.worth(G.id), 'point')}.`);
+  { const t = RULES[G.mode].help && thanks(); if (t) l.unshift(t); }
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), slow); }; next();
 }
 const tough = () => G.mode === 'j' && E.isHard(G.id), big = () => G.mode === 'j' && E.isBig(G.id);
@@ -364,10 +365,15 @@ export function pause() {
   if (over() || ui.cur !== play) return; if (!$('#sheet').hidden) return closeSheet(); letGo(); if (picked >= 0) { unask(); return say(left()); }
   if (racing()) return duel.leave(); menu();
 }
+/** Where leaving this board leads, and what the button there says. */
+const origin = () => ({ d: 1, l: 1, x: 2, e: 2, h: 2 })[G.mode] || 0, wayOut = () => ['Home', 'Back to Daily', 'Back to Modes'][origin()];
+let tune = false; // the music was on when Sound was switched off here
 function menu() {
-  sheet(`<h2>${brave() ? 'The clock keeps running' : `${rushing() ? 'Rush' : title()} is paused`}</h2>${brave() ? '<p>It only stands still between two boards.</p>' : ''}` + line('look', 'Board style', styleName()) + `<button class="row" role="switch" aria-checked="${night()}" data-a="night"><span>Night mode</span><span class="sw"></span></button>` + line('how', 'How to play') + (rushing() || brave() ? '' : line('restart', 'Restart')) + line('home', 'Home', rushing() ? 'Ends this rush' : brave() ? 'The clock runs on' : 'Your board waits') + line('go', 'Keep going', '', 'go'), {
-    look: () => styles(menu), night: b => { S().set.night = flipped(); E.save(); setNight(S().set.night); b.setAttribute('aria-checked', night()); }, how: () => how(menu), go: closeSheet, home: () => { if (brave()) { closeSheet(); stopEnd(); return risk.leave(); } const i = { d: 1, l: 1, x: 2, e: 2 }[G.mode] || 0; closeSheet(); leave(i); },
-    restart: b => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.firstElementChild.textContent = 'Yes, clear the board'; return; } closeSheet(); E.restart(); },
+  const btn = (a, t, note = '', c = '') => `<button class="btn ${c}" data-a="${a}"><span>${t}</span>${note && `<small>${note}</small>`}</button>`, flip = (a, t, on) => `<button class="row" role="switch" aria-checked="${on}" data-a="${a}"><span>${t}</span><span class="sw"></span></button>`, set = S().set, loud = () => set.sound || set.music;
+  sheet(`<div class="pausing"><h2>${brave() ? 'The clock keeps running' : `${rushing() ? 'Rush' : title()} is paused`}</h2>${brave() ? '<p>It only stands still between two boards.</p>' : ''}${flip('sound', 'Sound', loud())}${flip('night', 'Night mode', night())}${line('look', 'Board style', styleName())}${line('how', 'How to play')}<div class="btns">${rushing() || brave() ? '' : btn('restart', 'Restart')}${btn('home', wayOut(), rushing() ? 'Ends this rush' : brave() ? 'The clock runs on' : 'Your board waits')}${btn('go', 'Keep going', '', 'go')}</div></div>`, {
+    sound: b => { if (loud()) { tune = set.music; set.sound = set.music = false; } else { set.sound = true; set.music = tune; } E.save(); E.emit('set', 'sound'); b.setAttribute('aria-checked', loud()); },
+    look: () => styles(menu), night: b => { set.night = flipped(); E.save(); setNight(set.night); b.setAttribute('aria-checked', night()); }, how: () => how(menu), go: closeSheet, home: () => { if (brave()) { closeSheet(); stopEnd(); return risk.leave(); } const i = origin(); closeSheet(); leave(i); },
+    restart: () => { sheet(`<h2 class="ask2">Start this board again?</h2><p>Everything you marked goes. Lives, hints and the time stay as they are.</p><div class="btns">${btn('yes', 'Restart', '', 'erase')}${btn('go', 'Keep going', '', 'go')}</div>`, { yes: () => { closeSheet(); E.restart(); }, go: closeSheet }); $('#sheet .out').innerHTML = `<img src="${ui.poseOf('curl')}" alt="">`; },
   });
   $('#sheet .out').innerHTML = `<img src="${ui.poseOf('curl')}" alt="">`;
 }
@@ -429,73 +435,63 @@ E.on('lose', () => { if (!G) return; letGo(); after(0, lost); });
 E.on('rushend', d => { letGo(); if (G) { if (d.why === 'time') ticks.nodeValue = '0:00'; } after(0, () => rushed(d)); });
 
 /* ---------- posters ---------- */
-const PACK = 15, DAY = 60, { some, end, esc, still, cheer, HIGH, go } = ui;
+const DAY = 60, { some, end, still, cheer, HIGH, go } = ui;
 const naps = () => { const k = cards.dailies || 0; return k % 7 || (k && S().daily[E.dayKey()] ? 7 : 0); };
-/** Treats earned drop straight into the next pack. After the daily, the row shows the seven naps instead. */
-export function earned(paid, nap) {
-  const today = Math.min(DAY, cards.today || 0); if (!paid) return `<div class="earn full" role="status">${ui.FISH}<span>${today >= DAY ? 'No more treats from levels today. The level still counts.' : 'No treats for this one.'}</span></div>`;
-  const have = cards.treats, was = Math.max(0, have - paid), packs = have / PACK | 0, a = was % PACK, b = Math.min(PACK, a + paid);
-  return `<div class="earn" role="img" aria-label="${some(paid, 'treat')} earned. ${nap ? `${naps()} of 7 daily puzzles.` : `${today} of ${DAY} from boards today.`}${packs ? ` ${some(packs, 'pack')} ready.` : ''}">${ui.FISH}+${paid}${nap ? ui.seven(naps()) : `<u>${Array.from({ length: PACK }, (_, i) => `<i class="${i < a ? 'a' : i < b ? 'b' : ''}"></i>`).join('')}</u>`}<small>${nap ? `${naps()} of 7 days` : packs ? `${some(packs, 'pack')} to open` : early(LEARN) ? `${PACK - b} more for a pack` : `${today} of ${DAY} today`}</small></div>`;
-}
+/** The row of treats on the poster after a board, once the cards are there: see journey.js. */
+export const earned = paid => page('cards') ? treatRow({ paid }) : '';
 /** Large words on a short phone leave no room for the big number, so the line below says it. */
 const hidden = () => !ui.land.matches && innerHeight - 250 * (parseFloat(app.style.getPropertyValue('--tx')) || 1) < 330;
-/** As many labels as leave Pepper's face free, the ones that matter most first. */
-const few = (l, lift = 0) => { const side = ui.land.matches, tx = Math.min(1.4, parseFloat(app.style.getPropertyValue('--tx')) || 1); return l.filter(Boolean).slice(0, 4).slice(0, Math.max(1, Math.floor((innerHeight - lift - (side ? 0 : 210 * tx) - 60) / 2 / (41 * tx)))); };
-/** Your week after this board: the points it brought, how many you have, and who is next. Counted here, the server says the same a moment later. Only where there is room for it. */
-const outfitOf = id => { const o = item(id); return o?.outfit ? o.id : PLAIN.id; };
-function weekly(d) {
-  if (!d.counts) return null; const w = people.tally(d.points); if (!w || w.held || ui.land.matches || innerHeight < 600 || app.classList.contains('large')) return null;
-  const c = chase(w, w.pals), them = c.even || c.up || c.down, both = them && innerHeight >= 740, part = Math.max(w.points, them?.points || 0), p = part && w.points < part ? Math.round(w.points / part * 100) : part ? 110 : 0, how = them && (c.even ? `Level with ${esc(them.name)}` : `${apart(w, them)} ${c.up ? 'behind' : 'ahead of'} ${esc(them.name)}`);
-  const why = d.points === d.worth ? d.hard ? 'Double for a hard one' : d.big ? 'Triple for a big one' : 'For a perfect board' : d.points ? `Half of ${d.worth}, for one slip` : 'More than one slip';
-  return { lift: both ? 134 : 70, html: `<div class="wk"><div><i class="gpaw big ${d.perfect ? '' : 'no'}"></i><span><b>${d.points ? `+${some(d.points, 'point')}` : 'No points'}</b><small>${them && !both ? how : why}</small></span><em>${w.points.toLocaleString('en-US')}<small>this week</small></em></div>${both ? `<div><img src="${ui.headOf()}" alt=""><span><u${p ? ` style="--p:${p}%"` : ''}></u><small>${how}</small></span><img src="${ui.headOf(outfitOf(them.wear))}" alt=""></div>` : ''}</div>` };
+/** A place gained among your friends with these points. Counted here, the server says the same a moment later. */
+function gained(d) {
+  const w = d.counts ? people.tally(d.points) : null; if (!w || w.held || !d.points) return ''; const at = p => 1 + w.pals.filter(r => r.points > p).length, now = at(w.points);
+  return now < at(w.points - d.points) ? `+${some(d.points, 'point')}. You’re ${nth(now)} this week` : '';
 }
-/** Short black labels on the picture: what else this board brought. [words, what it opens] */
-const labels = l => { return l.length ? `<div class="extras">${l.map(([t, fn], i) => fn ? `<button data-x="${i}">${t}</button>` : `<span>${t}</span>`).join('')}</div>` : ''; };
-const wireLabels = (s, l) => { s.querySelectorAll('[data-x]').forEach(b => { b.onclick = e => { e.stopPropagation(); l[+b.dataset.x][1](b); }; }); };
 const canJoin = () => !!people.api && !people.on() && !people.young() && navigator.onLine !== false;
 /** Somebody who is still learning isn't asked to sign up before level 8. */
 const FIRST = () => S().intro ? 8 : 3;
 /** Pepper asks once, after level 3 or 8, and never on the day she already asked about a card. True when she does. */
 function joins(next) { const j = S().join; if (!canJoin() || j.lvl || S().lvl < FIRST() || j.day === E.dayKey()) return false; j.lvl = true; E.save(); go('guard', 'level', next); return true; }
-const packReady = () => !!cards.free || cards.treats >= PACK, shop = () => { E.quit(); G = null; go('packs'); };
+/** "1 mistake, 1 hint." */
+const slips = d => { const l = [[d.misses, 'mistake'], [d.hints, 'hint'], [d.finds, 'find']].filter(a => a[0] > 0).map(a => some(...a)); return l.length ? `${l.join(', ')}.` : ''; };
 function won(d) {
   const mine = d.mode === 'j' && d.first, lvl = S().lvl, first = mine && (S().intro ? d.id === 2 && !!cards.can(0) : d.id === 0 && cards.free > 0), calmly = mine && early(6), came = mine && fresh(), day = d.mode === 'd', paid = d.treats || 0, ask = mine && canJoin() && !S().join.lvl && lvl >= FIRST() && S().join.day !== E.dayKey();
   const ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold', hit = mine && lvl % 50 === 0 && d.id === lvl - 1;
   const lasted = () => day && !d.again ? ran(d).time : d.time ?? d.ms, took = () => clock(lasted()); // the time that counts. The server may add to it a moment later
   /** How it came about, or which one counts when this wasn't the first. */
   const extra = () => { if (d.again && (day || d.mode === 'l' && S().daily[d.id])) return `Your first try counts: ${clock(ran(d).time)}.`; const add = d.added || 0, off = Math.floor(lasted() / 1000) - Math.floor((d.ms + add) / 1000), l = [`${clock(d.ms)} played`, add && `${clock(add)} added`, off > 0 && `${clock(off * 1000)} away`].filter(Boolean); return l.length > 1 ? `${l.join(', ')}.` : ''; };
+  const up = gained(d), told = later(); if (d.pic != null) told.pic = d.pic; if (d.best && d.mode === 'j') told.best = d.id; if (d.earn && !early(LEARN)) gave(d.earn);
   if (!ui.moves.on || !ui.wide.matches) wide(false); /* else the window stays wide until the next screen: moment.js */ if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: S().intro ? 'Yay' : clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
-  const bits = () => tight ? [extra() || (day && d.seventh ? 'Seven daily puzzles!' : paid ? `${some(paid, 'treat')}.` : '')].filter(Boolean) : [extra(), d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No mistakes, no hints.' : '', day && d.seventh ? 'Seven daily puzzles! That brings 60 extra treats.' : day && paid ? `15 treats, enough for a card pack. ${some(7 - naps() % 7, 'more daily puzzle')} for 60 extra.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a big one' : d.hard ? 'a hard one' : 'you'}.${mine && early(6) ? ' Treats open card packs.' : ''}` : ''].filter(Boolean);
-  const music = mine && !calmly && !came && lvl > (S().intro ? 5 : 2) && lvl < (S().intro ? 10 : 7) && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
+  const bits = () => tight ? [extra() || (day && d.seventh ? 'Seven daily puzzles!' : paid ? `${some(paid, 'treat')}.` : '')].filter(Boolean) : [extra(), d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', day ? '' : d.perfect ? 'No mistakes, no hints.' : slips(d), day && k > 1 ? `${k} days in a row.` : '', day && d.seventh ? 'Seven daily puzzles! That brings 60 extra treats.' : day && paid ? `${some(7 - naps() % 7, 'more daily puzzle')} for 60 extra treats.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a big one' : d.hard ? 'a hard one' : 'you'}.${mine && early(6) ? ' Treats open card packs.' : ''}` : !mine && d.mode !== 'e' || !page('cards') ? '' : (cards.today || 0) >= DAY ? 'No more treats from boards today.' : 'No treats for this one.', d.away ? 'Offline, so no leaderboard points.' : ''].filter(Boolean);
   const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([id, v]) => dayTime(id, v)).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0, than = () => lasted() < usual ? `Faster than your usual ${clock(usual)}` : `Your usual is ${clock(usual)}`;
   const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
-  const way = mine && !ask && !music && d.pic == null && !(canJoin() && lvl % 10 === 0) && meet(); // one more way to play, on a day with room for it
-  const wk = weekly(d), list = few(came ? [[came[0], () => { E.quit(); G = null; ui.home({ daily: 1, outfits: 4, friends: 5 }[came[1]]); }]] : calmly ? [] : [
-    way && [way.hey, () => { E.quit(); G = null; way.go(); }],
-    d.pic != null && [`New picture: ${E.PICS[d.pic][1]}`, () => { E.quit(); go('pictures', d.pic); }],
+  const way = mine && !ask && !came && !calmly && !(canJoin() && lvl % 10 === 0) && meet(); // one more way to play, on a day with room for it
+  const leaveTo = fn => () => { E.quit(); G = null; fn(); }, music = mine && lvl > (S().intro ? 5 : 2) && lvl < (S().intro ? 10 : 7) && !S().set.music && !S().set.offered && !ask;
+  const pic = E.PICS[told.pic], tale = calmly && !came ? null : news([ // one thing at a time: a new page, a place gained, a new picture, a best time. A picture and a best time wait for the next win
+    came && [came[0], leaveTo(() => ui.home({ daily: 1, outfits: 4, friends: 5 }[came[1]]))],
+    way && [way.hey, leaveTo(() => way.go())],
+    up && [up, leaveTo(() => go('table'))],
+    friends && ['Today’s ranking', leaveTo(() => go('table', 'day'))],
+    mend && [`Mend your streak: ${mend.days} days`, leaveTo(() => go('month'))], // only today
+    pic && [`New picture: ${pic[1]}`, leaveTo(() => go('pictures', E.PICS.indexOf(pic))), 'pic'],
+    d.mode === 'j' && d.best ? ['New best time', null, 'best'] : told.best >= 0 && [`New best time on level ${(told.best + 1).toLocaleString('en-US')}`, null, 'best'],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],
-    early(LEARN) ? null : !wk && d.points && d.mode === 'j' ? [d.points < d.worth ? `+${d.points} of ${d.worth} leaderboard points` : `+${some(d.points, 'leaderboard point')}`] : d.away && ['No leaderboard points while offline'],
-    d.earn && !early(LEARN) && [d.earn.replace(/^.*in a row! /, '')],
-    day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }, 'rank'],
-    mend && [`Mend your streak: ${mend.days} days`, () => { E.quit(); go('month'); }],
-    k > 1 && !mend && [`${k} days in a row`],
-    usual && [than()],
-    d.best && ['New best time'],
-    music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
-  ], wk?.lift);
+    day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', leaveTo(() => go('table', 'day'))],
+    music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }, 'stay'],
+    usual && lasted() < usual && [than()],
+  ]); if (tale?.[2] === 'pic') told.pic = -1; if (tale?.[2] === 'best') told.best = -1; if (tale?.[2] === 'stay') S().set.offered = true; E.save();
   const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note = () => calmly && lvl < 3 ? lvl === 1 ? 'You know every rule now. Try the next one alone.' : 'One more level, and Pepper has a present for you.' : `${hidden() && !calmly ? `${took()}. ` : ''}${bits().join(' ') || 'Every Pepper is awake.'}`; let card = null; const picture = () => card ??= postcard(cardOf(d, ink, hit));
-  const s = end({ ink, art: cheer(), numb: HIGH, big: calmly ? 'Yay' : took(), word: calmly ? 'You found them all' : cheers, note: note(), main, extra: calmly && lvl < 3 ? '' : (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: calmly ? [['Home', away]] : [...(packReady() ? [['Pack', shop]] : []), ['Share', () => picture().send(result(d, hit), linkOf(d))], ['Home', away]] }); if (!calmly) offer(s, picture);
+  const s = end({ ink, art: cheer(), numb: HIGH, big: calmly ? 'Yay' : took(), word: calmly ? 'You found them all' : cheers, note: note(), main, extra: earned(paid) + newsTag(tale), go: onward, back: away, tabs: calmly ? [['Home', away]] : [['Share', () => picture().send(result(d, hit), linkOf(d))], ['Home', away]] }); if (!calmly) offer(s, picture);
   const poster = s.firstChild; retime = id => { // the server has added the time away: the poster and what is shared say it, too
     if (id !== d.id || !day || s.firstChild !== poster) return; card = null; if (d.again) return; const f = poster.querySelector('.fit'); const was = f.textContent, b = s.querySelector('.poster'), l = [...s.querySelectorAll('.extras span')].find(e => /your usual/i.test(e.textContent)), i = s.querySelector('.slab i'), old = i.textContent;
     ui.fit(f, took()); i.textContent = note(); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(was, took()).replace(old, i.textContent)); if (l) l.textContent = than(); ui.roomy(s);
   };
   if (way) heard(way);
-  if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
+  if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = tale?.[0] === 'Today’s ranking' && s.querySelector('[data-news] span'); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
-  wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
+  wireTreats(s, [main, onward]); wireNews(s, tale); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (tale?.[2] === 'pic') wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows
 }
 /* ---------- what is shared: never where she was ---------- */
@@ -527,7 +523,7 @@ function lost() {
 function rushed(d) {
   const best = d.n > d.was || d.best === true, was = d.was ?? 0, most = S().rush.best, t = d.why === 'time'; audio.play(best ? 'win' : 'purr'); const away = () => leave(2); wide(false);
   const run = `${some(d.n, 'board')}${d.n > 1 ? ' in a row' : ''}`, record = best && was > 0; let card = null; const picture = () => card ??= postcard({ ink: 'marigold', big: String(d.n), title: record ? `New best! ${run}` : run, by: signed('Pepper Rush') });
-  const s = end({ ink: 'marigold', art: cheer(), numb: HIGH, big: d.n, word: best ? 'New best!' : t ? 'Time’s up' : d.n ? 'Good run' : 'One more go?', note: `${t ? '' : 'A wrong guess ends a rush. '}${some(d.n, 'board')} done.${best ? was ? ` Your best before was ${was}.` : '' : most ? ` Your best is ${most}.` : ''}`, main: 'Rush again', extra: d.n ? earned(d.treats || 0) : '', go: () => E.rush(), back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ...(d.n ? [['Share', () => picture().send(`PepperDoku Rush: ${run}${record ? ', my new best' : ''}. Can you beat it?`, `rush#${d.n}`)]] : []), ['Home', away]] }); if (d.n) offer(s, picture);
+  const s = end({ ink: 'marigold', art: cheer(), numb: HIGH, big: d.n, word: best ? 'New best!' : t ? 'Time’s up' : d.n ? 'Good run' : 'One more go?', note: `${t ? '' : 'A wrong guess ends a rush. '}${some(d.n, 'board')} done.${best ? was ? ` Your best before was ${was}.` : '' : most ? ` Your best is ${most}.` : ''}`, main: 'Rush again', extra: d.n ? earned(d.treats || 0) : '', go: () => E.rush(), back: away, tabs: [...(d.n ? [['Share', () => picture().send(`PepperDoku Rush: ${run}${record ? ', my new best' : ''}. Can you beat it?`, `rush#${d.n}`)]] : []), ['Home', away]] }); wireTreats(s, ['Rush again', () => E.rush()]); if (d.n) offer(s, picture);
 }
 
 ui.onResize(() => { if (!G) return; letGo(); measure(); });

@@ -13,15 +13,12 @@ export function rowIn(e, frames, ms, easing, delay, step) {
 }
 /** Everything that moves on this poster, standing at its first frame. off() puts it at rest. */
 function ready(s) {
-  s.classList.remove('slam', 'rest'); const cat = s.querySelector('.cat'), f = s.querySelector('.fit'), bar = s.querySelector('.earn,.treats'), paw = $$('.seven .on svg', s).at(-1), T = Math.max(paw ? 1000 : 720, 640 + $$('.extras>*', s).length * 60), all = [], undo = [];
+  s.classList.remove('slam', 'rest'); const cat = s.querySelector('.cat'), f = s.querySelector('.fit'), T = 720, all = [];
   const move = (e, frames, ms, easing, at) => { if (e) all.push(hold(e, T, [{ ...frames[0], at, easing }, { ...frames[1], at: at + ms }])); }, up = [{ translate: '0 110%' }, { translate: '0 0' }];
-  /** A copy of a row of buttons moves in, while the row itself is in place from the first moment and takes the taps. */
-  const row = (e, frames, ms, easing, at, step) => { if (!e?.childElementCount) return; const c = e.cloneNode(true); c.inert = true; c.setAttribute('aria-hidden', 'true'); c.style.pointerEvents = 'none'; e.after(c); e.style.opacity = 0; undo.push(() => { c.remove(); e.style.opacity = ''; }); [...c.children].forEach((b, i) => move(b, frames, ms, easing, at + i * step)); };
   if (cat) all.push(hold(cat, T, [{ translate: '0 75%', scale: '.86 1.22', at: 60, easing: 'cubic-bezier(.2,.8,.4,1)' }, { translate: '0 -7%', scale: '.95 1.07', at: 175, easing: 'ease-in-out' }, { translate: '0 1%', scale: '1.05 .94', at: 300, easing: 'ease-in-out' }, { translate: '0 0', scale: '1 1', at: 620 }]));
   if (f) all.push(hold(f, T, [{ translate: '0 -120%', scale: '.9 1.3', at: 40, easing: BOUNCY }, { translate: '0 0', scale: '1 1', at: 560 }]));
-  move(s.querySelector('.slab b'), up, 360, SOFT, 110); move(bar, [{ translate: '0 200%' }, { translate: '0 0' }], 380, SOFT, 150); move(paw, [{ scale: '0', rotate: '-40deg' }, { scale: '1', rotate: '0deg' }], 420, BOUNCY, 430); // today's nap is stamped into its place
-  row(s.querySelector('.extras'), [{ translate: '-110% 0' }, { translate: '0 0' }], 420, SOFT, 220, 60);
-  return { all, T, off() { undo.splice(0).forEach(f => f()); all.forEach(a => a.cancel()); } };
+  move(s.querySelector('.slab b'), up, 360, SOFT, 110); move(s.querySelector('.treats'), [{ translate: '0 200%' }, { translate: '0 0' }], 380, SOFT, 150);
+  return { all, T, off() { all.forEach(a => a.cancel()); } };
 }
 /** The poster is there: it arrives, all at once and by itself, until everything rests or somebody taps. */
 export function ended(s) {

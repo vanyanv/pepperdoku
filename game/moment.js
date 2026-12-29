@@ -11,13 +11,13 @@ import { $, $$, OUT, box, go, hold, later } from './moves.js';
 export const OPEN = 470;
 /** When the poster is made, unseen: so that making it and moving it are the work of two different pictures. */
 export const MAKE = OPEN - 70;
-const TICK = 90, STEP = 200, MOVE = 320, MOMENT = 460, IN = 'cubic-bezier(.5,0,.9,.5)', LAND = 'cubic-bezier(.2,1.35,.4,1)', NEW = '.cell.new,.earn u .b', ROW = '.treats,.earn';
+const TICK = 90, STEP = 200, MOVE = 320, MOMENT = 460, IN = 'cubic-bezier(.5,0,.9,.5)', LAND = 'cubic-bezier(.2,1.35,.4,1)';
 
 /* ---------- treats ---------- */
 /** Treats go from Pepper into their places, one after the other, and a full row lights up. `from`: her middle, seen from the corner of the screen `s`. at: when the first one leaves. Gives everything that moves, as [thing, frames], when the last of it ends, and off(). */
 export function treats(s, from, at) {
-  const cells = $$(NEW, s), row = cells[0]?.closest(ROW); if (!row) return { list: [], end: 0, off() { } };
-  const gap = Math.min(TICK, 700 / cells.length), o = box(s), to = cells.map(e => { const q = box(e); return { cx: q.cx - o.x, cy: q.cy - o.y }; }), all = $$('.cell', row), ready = $$('.ready', row), list = [], more = [], sky = document.createElement('div'); sky.className = 'fishes'; sky.inert = true; row.classList.add('due');
+  const row = s.querySelector('.treats'), cells = row ? $$('.cell.new', row) : []; if (!cells.length) return { list: [], end: 0, off() { } };
+  const gap = Math.min(TICK, 700 / cells.length), o = box(s), to = cells.map(e => { const q = box(e); return { cx: q.cx - o.x, cy: q.cy - o.y }; }), all = $$('.cell', row), full = row.matches('.ready') && all.every(e => e.matches('.on')), lit = full ? $$('small,[data-open]', row) : [], list = [], more = [], sky = document.createElement('div'); sky.className = 'fishes'; sky.inert = true; row.classList.add('due');
   cells.forEach((e, k) => {
     const g = e.appendChild(document.createElement('b')), i = sky.appendChild(document.createElement('i')), t = at + k * gap, land = t + 360, q = to[k]; more.push(g);
     const way = p => { const m = p * p * (3 - 2 * p), up = 150 * Math.sin(Math.PI * p) * (1 - p); return `translate(${(from.x + (q.cx - from.x) * m).toFixed(1)}px,${(from.y + (q.cy - from.y) * m - up).toFixed(1)}px) rotate(${(Math.sin(p * 6) * 22).toFixed(1)}deg) scale(${(1.9 - .9 * m).toFixed(2)})`; };
@@ -25,9 +25,9 @@ export function treats(s, from, at) {
       [g, [{ transform: 'scale(1,2)', opacity: 0, at: land - 1 }, { transform: 'scale(1,2)', opacity: 1, at: land, easing: LAND }, { transform: 'none', opacity: 1, at: land + STEP }]]);
   });
   let end = at + (cells.length - 1) * gap + 360 + STEP; s.append(sky);
-  if (ready.length) { // one run through the row, and the words are lit
-    const full = end - STEP + 60; all.forEach((e, k) => list.push([e, [{ transform: 'none', at: full + k * 14, easing: OUT }, { transform: 'translateY(-28%)', at: full + k * 14 + 80, easing: IN }, { transform: 'none', at: full + k * 14 + 190 }]]));
-    for (const e of ready) list.push([e, [{ transform: 'scale(.6)', opacity: 0, at: full - 1 }, { transform: 'scale(.6)', opacity: 1, at: full, easing: LAND }, { transform: 'none', opacity: 1, at: full + MOVE }]]); end = full + Math.max(MOVE, all.length * 14 + 190);
+  if (full) { // one run through the row, and the words are lit
+    const at = end - STEP + 60; all.forEach((e, k) => list.push([e, [{ transform: 'none', at: at + k * 14, easing: OUT }, { transform: 'translateY(-28%)', at: at + k * 14 + 80, easing: IN }, { transform: 'none', at: at + k * 14 + 190 }]]));
+    for (const e of lit) list.push([e, [{ transform: 'scale(.6)', opacity: 0, at: at - 1 }, { transform: 'scale(.6)', opacity: 1, at, easing: LAND }, { transform: 'none', opacity: 1, at: at + MOVE }]]); end = at + Math.max(MOVE, all.length * 14 + 190);
   }
   return { list, end, off() { row.classList.remove('due'); sky.remove(); more.forEach(e => e.remove()); } }; // at rest none of these can be seen, so off() has time
 }
@@ -62,7 +62,7 @@ export function open(s) {
 /** What opens. Always there, between the board and the poster: a new thing among the screens has every one of them styled anew. */
 const door = document.createElement('i'); door.className = 'door'; ui.app.append(door);
 function move(s) {
-  const q = s.querySelector('.in'), p = s.querySelector('.poster'), cat = p.querySelector('.cat'), f = p.querySelector('.fit'), slab = s.querySelector(':scope>.slab'), acts = s.querySelector(':scope>.acts'), low = $$(`${ROW},.wk`, q), tags = $$('.extras>*', q), paw = $$('.seven .on svg', q).at(-1);
+  const q = s.querySelector('.in'), p = s.querySelector('.poster'), cat = p.querySelector('.cat'), f = p.querySelector('.fit'), slab = s.querySelector(':scope>.slab'), acts = s.querySelector(':scope>.acts'), low = $$('.treats', q), tags = $$('.extras>*', q);
   // all reads first
   const c = box(square()), I = box(p), b = cat && box(cat), h = cat && face(cat), o = f?.clientWidth && box(f), wide = ui.app.classList.contains('field') && ui.wide.matches, A = wide ? { x: 0, y: 0, w: ui.app.clientWidth, h: ui.app.clientHeight } : I, t = /^\d+:\d\d/.test(f?.textContent) && o && $('#time').clientWidth && box($('#time')), clock = t && (wide || t.x + t.w <= I.x + I.w + 1) && t, /* beside the board it would come from behind the words */ S = box(slab), side = ui.land.matches, tops = low.map(e => box(e)), drop = I.h - Math.min(S.y - I.y, ...tops.map(r => r.y - I.y)) + 8, look = getComputedStyle(p), [ink, moon] = [look.backgroundColor, look.backgroundImage];
   const fish = treats(s, b ? { x: b.x + h[0], y: b.y + h[1] + b.h * .16 } : { x: I.cx, y: I.cy }, MOMENT + 40), T = Math.max(700, fish.end) + 40, list = [];
@@ -72,7 +72,6 @@ function move(s) {
   if (o) { f.style.transformOrigin = '0 0'; list.push([f, [{ transform: clock ? `translate(${(clock.x - o.x).toFixed(1)}px,${(clock.y - o.y).toFixed(1)}px) scale(${(clock.w / o.w).toFixed(4)},${(clock.h / o.h).toFixed(4)})` : 'translate(0px,-130%) scale(1,1)', opacity: 0, at: 39 }, { transform: clock ? `translate(${(clock.x - o.x).toFixed(1)}px,${(clock.y - o.y).toFixed(1)}px) scale(${(clock.w / o.w).toFixed(4)},${(clock.h / o.h).toFixed(4)})` : 'translate(0px,-130%) scale(1,1)', opacity: 1, at: 40, easing: LAND }, { transform: 'translate(0px,0px) scale(1,1)', opacity: 1, at: 40 + MOVE }]]); }
   const come = (e, x, y, at = 90, ms = 240) => e && list.push([e, [{ transform: `translate(${x},${y})`, at, easing: OUT }, { transform: 'translate(0px,0px)', at: at + ms }]]); // words and buttons are one piece: nothing moves away under a finger
   for (const e of [slab, acts]) come(e, side ? `${S.w + 8}px` : '0px', side ? '0px' : `${drop}px`); for (const e of low) come(e, '0px', `${drop}px`); for (const e of tags) list.push([e, [{ transform: 'translate(-104%,0px)', opacity: 0, at: 319 }, { transform: 'translate(-104%,0px)', opacity: 1, at: 320, easing: OUT }, { transform: 'translate(0px,0px)', opacity: 1, at: 320 + STEP }]]);
-  if (paw) list.push([paw, [{ scale: '0', rotate: '-40deg', at: MOMENT, easing: LAND }, { scale: '1', rotate: '0deg', at: MOMENT + MOVE }]]);
   s.style.opacity = ''; const all = [...list, ...fish.list].map(([e, l]) => hold(e, T, l)); all.forEach(a => a.play()); all[0].onfinish = rest;
   return [all, () => {
     door.style.visibility = ''; p.style.background = s.style.background = ''; if (cat) cat.style.transformOrigin = ''; if (f) f.style.transformOrigin = ''; later(fish.off, 260); // that lays the row out, which isn't for the moment in which everything lands

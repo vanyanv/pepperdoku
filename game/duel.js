@@ -8,6 +8,7 @@ import { people } from './account.js';
 import { audio } from './audio.js';
 import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
 import { duel, earned, offer, signed, styles } from './play.js';
+import { wireTreats } from './journey.js';
 import { clock } from './points.js';
 import { postcard } from './postcard.js';
 import { BOTS, practice } from './practice.js';
@@ -99,7 +100,7 @@ function fill() {
 const pick = f => can(f) ? ready(f) : toast(f.racing ? `${f.name} is on the board right now. You’re next.` : `Your run is waiting for ${f.name}. ${togo(f.mine)}.`, 4000);
 let came = ''; ui.onShow((id, was) => { if (id === 'rivals' && !['rivals', 'versus', 'play', 'end'].includes(was)) came = was; }); // so the way back leads to the poster it was opened from
 const out = () => came === 'home' ? home() : home(5);
-VIEW.rivals = name => { want = name || ''; const v = sight(), to = p => { from = p * v.per; go('rivals', want); }; drawn = v.html + v.page + v.pages + !!list?.calm; return { ink: 'tomato', cls: 'sign snug', title: 'Race a friend', note: words() + ui.pageOf(v.page, v.pages), back: () => came === 'home' ? home() : people.on() ? go('table') : home(5),
+VIEW.rivals = name => { want = name || ''; const v = sight(), to = p => { from = p * v.per; go('rivals', want); }; drawn = v.html + v.page + v.pages + !!list?.calm; return { ink: 'tomato', cls: 'sign snug', title: online() ? 'Race a friend' : 'Race Pepper', note: words() + ui.pageOf(v.page, v.pages), back: () => came === 'home' ? home() : people.on() ? go('table') : home(5),
   body: v.html,
   acts: ui.arrows(v.page, v.pages, to, online() ? friendless() ? ['Add a friend', add, 'go'] : ['Leaderboard', () => go('table')] : people.api && !people.young() ? ['Sign up', () => ui.need('signin').then(m => m?.join(() => go('rivals'), () => go('rivals'))), 'go'] : ['How it works', rules], ...(people.api ? [[list?.calm ? 'Wake me up' : 'More', () => list?.calm ? quiet() : more()]] : [])),
   wire: s => { ui.onTabs(s, i => ui.turnTo(() => { side = i; from = 0; go('rivals', want); }, i > v.i ? 1 : -1)); ui.leaf(s, v.page, v.pages, to); each(s, '[data-id]', b => { const f = everyone().find(f => f.id === b.dataset.id); ui.feel('light', 1); if (f) pick(f); }); if (online() && list && (want || list.news?.length)) fill(); } }; };
@@ -259,14 +260,14 @@ function solo(x, v) {
   }
   const won = v.won === 'me', by = l.me && l.them ? Math.abs(l.me - l.them) : 0, paid = won ? E.prize() : 0; if (f) { f.theirs = null; f[won ? 'won' : 'lost']++; } if (list) { waiting(); ui.posters(); } audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const mine = won ? news(secs(l.me), 'I beat a friend’s run', `${secs(l.me)}${by ? `, ${gap(by)} faster than a friend` : ' beats a friend’s run'}. Who’s next?`) : by && by < CLOSE ? news(secs(l.me), 'So close', `${secs(l.me)}, only ${gap(by)} behind a friend. Who’s next?`) : null, tabs = [rivals, ...(mine ? [mine.tab] : []), ['Home', out]], facts = f ? `<div class="extras"><span>${record(f).trim().replace(/\.$/, '')}</span></div>` : '';
   const s = won ? end({ ink: 'marigold', art: cheer(), numb: HIGH, big: secs(l.me), word: 'You win', note: `${gap(by).replace('a w', 'A w')} faster than ${name}’s run.`, main: 'Race back', go: back, back: out, tabs, extra: earned(paid) + facts })
-    : end({ ...YARN(), big: secs(l.them || 0), word: 'So close', note: `That was ${name}’s time. ${by ? `You were ${gap(by)} behind.` : `You had found ${WORD[x.found || 0].toLowerCase()}.`}`, main: 'Race back', go: back, back: out, tabs, extra: facts }); if (mine) offer(s, mine.picture);
+    : end({ ...YARN(), big: secs(l.them || 0), word: 'So close', note: `That was ${name}’s time. ${by ? `You were ${gap(by)} behind.` : `You had found ${WORD[x.found || 0].toLowerCase()}.`}`, main: 'Race back', go: back, back: out, tabs, extra: facts }); wireTreats(s, ['Race back', back]); if (mine) offer(s, mine.picture);
 }
 function result(x, v) {
   if (x.run) x.found = E.G?.found; if (E.G) E.quit(); if (x.run) return solo(x, v); const won = v.won === 'me', name = esc(v.them.name), l = v.log, last = l.at(-1), by = last?.me && last?.them ? Math.abs(last.me - last.them) : 0, best = Math.min(...l.map(r => r.me || Infinity)), full = !v.why;
-  const paid = won && full && !x.bot ? E.prize() : 0, again = () => challenge({ ...(x.f || {}), ...v.them, bot: x.bot }, v), away = out, facts = [best < Infinity && `Best round ${secs(best)}`, x.bot && 'Practice pays no treats'].filter(Boolean);
+  const paid = won && full && !x.bot ? E.prize() : 0, again = () => challenge({ ...(x.f || {}), ...v.them, bot: x.bot }, v), away = out, facts = [x.bot ? 'Practice pays no treats' : best < Infinity && `Best round ${secs(best)}`].filter(Boolean);
   const why = v.why === 'away' ? won ? `${name} lost the connection.` : 'Your connection was gone too long.' : v.why === 'left' ? won ? `${name} left the race.` : 'You left the race.' : '';
   audio.play(won ? 'win' : 'lose'); ui.feel(won ? 'success' : 'warning'); const score = `${v.wins[0]}–${v.wins[1]}`, mine = x.bot || !full ? null : won ? news(score, 'I beat a friend', `I won ${score} against a friend.${best < Infinity ? ` My best round took ${secs(best)}.` : ''} Who’s next?`) : by && by < CLOSE ? news(score, 'So close', `${score} against a friend, and only ${gap(by)} behind. Who’s next?`) : null;
   const tabs = [[mine ? 'Players' : 'Other players', () => go('rivals')], ...(mine ? [mine.tab] : []), ['Home', away]];
   const s = won ? end({ ink: 'marigold', art: cheer(), numb: HIGH, big: score, word: 'You win', note: `You ${v.wins[0]}, ${name} ${v.wins[1]}. ` + (why || (by ? `By ${gap(by)} in the last round.` : `${name} was still looking.`)), main: 'Rematch', go: again, back: away, tabs, extra: (full && !x.bot ? earned(paid) : '') + (facts.length ? `<div class="extras">${facts.map(t => `<span>${t}</span>`).join('')}</div>` : '') })
-    : end({ ...YARN(), big: score, word: `${name} wins`, note: `You ${v.wins[0]}, ${name} ${v.wins[1]}. ` + (why || (by ? `${name} won the last round by ${gap(by)}.` : `${name} was faster this time.`)), main: 'Rematch', go: again, back: away, tabs }); if (mine) offer(s, mine.picture);
+    : end({ ...YARN(), big: score, word: `${name} wins`, note: `You ${v.wins[0]}, ${name} ${v.wins[1]}. ` + (why || (by ? `${name} won the last round by ${gap(by)}.` : `${name} was faster this time.`)), main: 'Rematch', go: again, back: away, tabs }); wireTreats(s, ['Rematch', again]); if (mine) offer(s, mine.picture);
 }
