@@ -5,10 +5,12 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 ## 2.30.0 (2026-12-29)
 - One kit for every button (`game/press.css`): lime is the one next step on a screen, white is what is picked, everything else is quiet and dark. Hardcore is violet.
 - The board has a big number, "2 of 7", and a black strip with the full width for what Pepper says (`game/screens.css`). The small cats that counted are gone.
-- A wrong guess says why (`game/why.js`): the rule it breaks, or the row, column or color that would have no free square left, in a frame. It stays until the next touch, and a tag says what it cost. When no life is left, the last board stands beside Pepper. Undo marks what it changed.
-- After a win: a row of fifteen treats that fills up, with "Open" when a pack is ready, and after the pack the next level. One piece of news at a time, and three buttons: Play, Share, Home. The win opens out of the last Pepper's square, without confetti (`game/moment.js`).
+- A wrong guess says why (`game/why.js`): the rule it breaks, or the row, column or color that would have no free square left, in a frame. It stays until the next touch, and a tag says what it cost, on a place that covers nothing of the frame. When no life is left, the last board stands beside Pepper. Undo marks what it changed.
+- After a win: a row of fifteen treats that fills up, with "Open" when a pack is ready: it shows that pack up close with its price, and after the pack the next level. One piece of news at a time (a place gained, a new picture or a best time before a new way to play), and three buttons: Play, Share, Home. The win opens out of the last Pepper's square, without confetti (`game/moment.js`).
 - The Menu has four picture tiles, Treats and Levels are new pages, and Friends shows the first three of this week. Pause has Sound, and says where Home leads.
 - Up close a pack has "Open" or "Get treats", "See inside" and "Odds". The words above say how many treats are missing.
+- On small phones the time after a win is never behind Pepper, and an outfit's hat stays under it on every screen. Pepper and the number over the board are whole or not there. After a pack, "Yours" says how many stars you have and that 30 buy an outfit.
+- 1v1 has a page of its own for practice, "Race Pepper", and without an account Practice is the lime button. "Open a pack" on the cards pages is lime only when there is one to open.
 - Fixed: a hint asked for right after a mistake takes the mistake's frame and tag away; the lost heart no longer falls over the words on small phones; long names and level numbers fit their buttons; "My cards" stays on the packs page with free packs; Night mode has a short "Auto".
 - New tests: `why.mjs`, `answers.cjs`, `journey.cjs`, `moment.cjs`, `screens.cjs`, `kit.cjs`. No server or database change of its own; the release notes of 2.27.0 still count.
 
