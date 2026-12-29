@@ -51,20 +51,20 @@ const POSTERS = [
   { id: 'modes', tab: 'Modes', ink: 'marigold', ways: WAYS, big: () => '', word: () => 'Modes', art: '', note: () => 'Four other ways to play.' },
   { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have, word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
     duo: [['My cards', () => go('album'), 'go'], ['Open a pack', () => go('packs')]],
-    note: () => { const f = cards.free, n = cards.treats / PACK | 0, { have, all } = cards.set(); return `${have} of ${all} found. ` + (f > 1 ? `${f} free packs are waiting.` : f ? 'A free pack is waiting.' : n > 1 ? `You have treats for ${num(n)} packs.` : n ? 'You have treats for a pack.' : `${some(PACK - cards.treats, 'more treat', 'more treats')} buy a pack of five.`); }, go: () => go('packs') },
+    note: () => { const f = cards.free, n = cards.treats / PACK | 0, { have, all } = cards.set(); return `${have} of ${all} found. ` + (f > 1 ? `${f} free packs are waiting.` : f ? 'A free pack is waiting.' : n > 1 ? `You have ${num(cards.treats)} treats, enough for ${num(n)} packs.` : n ? `You have ${num(cards.treats)} treats, enough for a pack.` : `${some(PACK - cards.treats, 'more treat', 'more treats')} buy a pack of five.`); }, go: () => go('packs') },
   { id: 'outfits', tab: 'Outfits', ink: 'leaf', big: () => outfits().have, word: () => 'Her outfits', art: '<span class="pep" data-suit></span><span class="heads" data-heads></span>',
     duo: [['Her outfits', () => go('wardrobe'), 'go'], ['Open a pack', () => go('packs')]],
     note: () => { const { have, all } = outfits(); return !have ? 'You find outfits in card packs. They are rare.' : have < all ? `You have ${have} of ${all}. The rest are in card packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
   { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span>', word: () => 'Friends',
     duo: [['Leaderboard', () => people.api ? go('table') : toast('That needs a connection.'), 'go'], ['1v1', () => go('rivals'), '', () => people.duels && !people.young()]], // the poster itself opens what its note talks about, so each of the two has a button that never changes
     big: () => { const m = people.on() && people.me(); if (m && people.run && !told()) return people.run.big; return !m ? people.duels ? '1v1' : 'Race' : m.pals > 0 ? race?.at ? nth(race.at) : m.pals : 'Hi'; },
-    note: () => { if (told()) return 'Last week is over. Tap to see how you did.'; if (people.run && people.on()) return people.run.note; if (people.awake && people.on()) return `${people.awake} is awake. Race them on the same board.`; if (people.duels && !people.api) return 'Race on the same board, best of three.'; if (!people.on()) return people.young() ? 'Friends come later. Everything else is yours.' : people.api ? 'Sign up to race your friends.' : 'You need a connection for this one.';
+    note: () => { if (told()) return 'Last week is over. Tap to see how you did.'; if (people.run && people.on()) return people.run.note; if (people.awake && people.on()) return `${people.awake} is awake. Race them on the same board.`; if (people.duels && !people.api) return 'Race on the same board, best of three.'; if (!people.on()) return people.young() ? 'Friends come later. Everything else is yours.' : people.api ? 'Sign up for the leaderboard and races with friends.' : 'You need a connection for this one.';
       const m = people.me(); if (m.asks) return `${some(m.asks, 'player')} ${m.asks === 1 ? 'wants' : 'want'} to be friends.`; if (m.pals < 1) return 'Send your link and race each other every week.';
       return !race ? 'A new race every week.' : !race.at ? race.up ? `${race.up.name} is ahead. Solve a level to join in.` : 'A new week. The first points lead.' : race.even ? `Level with ${race.even.name} this week.` : race.up ? `${apart(race.up, race.me)} behind ${race.up.name} this week.` : 'You lead this week.'; },
     go: () => told() ? go('over', over) : /* once a week, so it comes before a friend who is awake */ people.duels && (!people.api || (people.run || people.awake) && people.on()) ? go('rivals') : people.on() ? go('table') : people.young() ? toast('Friends come later. Everything else is yours.') : !people.api ? toast('That needs a connection.') : ui.need('signin').then(m => m?.join(() => go('table'), () => ui.home(5))) },
 ];
 const ICON = { level: '<path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3z"/><path d="M18 18h11v11H18z" fill="none" stroke="currentColor" stroke-width="4"/>', daily: '<path d="M2 6h28v24H2zM7 1h5v8H7zM20 1h5v8h-5z"/><path d="M8 19l6 6L25 13" fill="none" stroke="var(--on)" stroke-width="4.5"/>', modes: '<path d="M1 2h30v8H1zM1 12h30v8H1zM1 22h30v8H1z"/>', cards: '<path d="M2 8l14-4 7 22-14 4z"/><path d="M15 3h15v23H15z" stroke="var(--on)" stroke-width="2.5"/>', outfits: '<path d="M1 5l12 6h6l12-6v21l-12-6h-6L1 26z"/><path d="M12 11h8v9h-8z" stroke="var(--on)" stroke-width="2.5"/>', friends: '<path d="M9 5l4 5h7l4-5v18l-4 5h-7l-4-5z"/><path d="M14 16h.01M20 16h.01" stroke="var(--on)" stroke-width="4" stroke-linecap="square"/><path d="M1 9l3 3h2v13H3l-2-3zM31 9l-3 3h-1v13h2l2-3z"/>' };
-const index = $('#index'), letter = $('#letterTab');
+const index = $('#index'), more = $('#more');
 pager.innerHTML = POSTERS.map(p => { const all = `${p.press ? '<span class="twin" aria-hidden="true"><span class="go"></span></span>' : ''}<span class="in"><span class="fit"><span></span></span>${p.art}</span><span class="slab"><b></b><i></i></span>`, top = `class="poster ${p.duo || p.press ? 'duos ' : ''}p-${p.id}" style="--ink:${INK(p.ink)}"`; return p.ways ? `<div ${top}><div class="hit">${all}</div><div class="bands">${p.ways.map(w => `<button class="bd ${w.id}" style="--c:${INK(w.ink)}">${w.art}<b>${w.name}</b><small></small></button>`).join('')}</div></div>` : p.duo ? `<div ${top}><button class="hit">${all}</button><div class="twin">${p.duo.map(([t, , c = '']) => `<button class="${c}">${t}</button>`).join('')}</div></div>` : `<button ${top}>${all}</button>`; }).join('');
 index.innerHTML = POSTERS.map(p => `<button style="--c:${INK(p.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICON[p.id]}</svg><span>${p.tab}</span><i></i></button>`).join('');
 const TWIN = '.twin button,.bd', pEls = [...pager.children], hits = pEls.map(e => e.querySelector('.hit') || e), tabs = [...index.children], bits = pEls.map(e => ({ big: e.querySelector('.fit span'), word: e.querySelector('.slab b'), note: e.querySelector('.slab i'), press: e.querySelector('.twin span'), slab: e.querySelector('.slab') }));
@@ -103,7 +103,7 @@ function mineNow() {
 const lane = i => pEls.slice(0, i).filter(e => !e.hidden).length; // a page's place among those that are there
 function gate() {
   let any = false; POSTERS.forEach((p, i) => { const off = !page(p.id); if (pEls[i].hidden !== off) { pEls[i].hidden = tabs[i].hidden = off; any = true; } }); if (!any) return false;
-  $('#home').classList.toggle('alone', tabs.filter(t => !t.hidden).length < 2); letter.hidden = novice(12); if (pEls[at].hidden) spot(0); if (!$('#home').hidden) slide(at); return true;
+  $('#home').classList.toggle('alone', tabs.filter(t => !t.hidden).length < 2); if (pEls[at].hidden) spot(0); if (!$('#home').hidden) slide(at); return true;
 }
 let stale = true;
 function room() { // the slab is as high as the longest note needs, so it never jumps while swiping
@@ -148,10 +148,11 @@ export const pet = (() => {
   return { stop, pat, busy: () => performance.now() - ended < 350 };
 })();
 
-/* ---------- the two corner buttons ---------- */
-async function dot() { const m = await ui.lazy('news').catch(() => null), n = m ? m.unread().length : 0; letter.classList.toggle('dot', !!n); letter.setAttribute('aria-label', n ? 'News, one unread letter' : 'News'); }
-early(letter, 'news'); early($('#more'), 'menus'); letter.onclick = () => { feel('light', 1); go('news'); };
-$('#more').onclick = async () => { feel('light', 1); (await ui.need('menus'))?.menu(); };
+/* ---------- the menu button ---------- */
+let unread = 0; export const letters = () => unread;
+async function dot() { const m = await ui.lazy('news').catch(() => null), n = m ? m.unread().length : 0; unread = n; more.classList.toggle('dot', !!n && !novice(12)); more.setAttribute('aria-label', n ? 'Menu, one unread letter' : 'Menu'); }
+early(more, 'menus');
+more.onclick = async () => { feel('light', 1); (await ui.need('menus'))?.menu(); };
 
 /* ---------- in and out ---------- */
 function home(i) {

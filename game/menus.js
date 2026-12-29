@@ -5,7 +5,8 @@ import { audio } from './audio.js';
 import { native } from './native.js';
 import { center } from './center.js';
 import { LOOKS } from './sight.js';
-import { naps, pet } from './home.js';
+import { letters, naps, pet } from './home.js';
+import { early } from './steps.js';
 import { setNight } from './night.js';
 import * as install from './install.js';
 import { dayTime } from './points.js';
@@ -19,11 +20,11 @@ const flip = (k, t, on, small = '') => `<button class="line two2" role="switch" 
 const board = f => ui.need('play').then(m => m && f(m)); // the pause sheet's board styles and rules live with the board
 const join = () => ui.need('signin').then(m => m?.join(() => home(), () => home()));
 
-/* ---------- More ---------- */
+/* ---------- the menu ---------- */
 export function menu() {
-  const on = people.on(), to = id => () => { closeSheet(); go(id); };
-  sheet(`<div class="menu">${row('levels', 'Levels', `${num(E.S.lvl)} solved`) + row('month', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every daily puzzle') + row('who', 'Your profile', 'Your numbers') + row('pictures', 'Pictures', `${E.PICS.filter(p => E.S.lvl >= p[0]).length} of ${E.PICS.length}`) + (on ? row('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? row('join', 'Sign up', 'or log in') : '') + (install.way() ? row('put', 'Home screen', 'Add the game to it') : '') + row('how', 'How to play') + row('settings', 'Settings') + row('pet', 'Pet Pepper')}</div>${row('close', 'Close', '', 'go')}`,
-    { how: () => board(m => m.how(menu)), levels: to('levels'), month: to('month'), pictures: to('pictures'), settings: to('settings'), account: to('account'), who: to('who'), join: () => { closeSheet(); join(); }, put: install.open, pet: () => { closeSheet(); home(0); pet.pat(); }, close: closeSheet });
+  const on = people.on(), n = letters(), to = id => () => { closeSheet(); go(id); };
+  sheet(`<div class="menu">${row('how', 'How to play') + row('settings', 'Settings') + (early(12) ? '' : row('news', 'News', n ? `${some(n, 'letter')} to read` : 'What changed in the game')) + row('levels', 'All levels', `${num(E.S.lvl)} solved`) + row('month', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every daily puzzle') + row('who', 'Your profile', 'Your numbers') + row('pictures', 'Pictures', `${E.PICS.filter(p => E.S.lvl >= p[0]).length} of ${E.PICS.length}`) + (on ? row('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? row('join', 'Sign up', 'or log in') : '') + (install.way() ? row('put', 'Home screen', 'Add the game to it') : '') + row('pet', 'Pet Pepper')}</div>${row('close', 'Close', '', 'go')}`,
+    { how: () => board(m => m.how(menu)), news: to('news'), levels: to('levels'), month: to('month'), pictures: to('pictures'), settings: to('settings'), account: to('account'), who: to('who'), join: () => { closeSheet(); join(); }, put: install.open, pet: () => { closeSheet(); home(0); pet.pat(); }, close: closeSheet });
 }
 
 /* ---------- Settings ---------- */

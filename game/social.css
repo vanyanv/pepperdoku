@@ -246,7 +246,7 @@
 .mx #home:not([hidden]) #tour .slab>*{animation:none} /* the depth of a swiped poster (motion.css) took hold of the tour's words, too, and pushed them out on the left */
 #home #tour .slab{padding-right:16px;padding-bottom:calc(var(--nav) + var(--sb) + var(--act) + 6px);z-index:4}#tour .slab b{width:calc(100% - 124px)}#tour .acts{z-index:5}
 .pips2{position:absolute;right:16px;bottom:calc(var(--slab) - 38px);display:flex;gap:5px;z-index:5}.pips2 i{width:13px;height:13px;border:2px solid var(--paper)}.pips2 i.on{background:var(--marigold);border-color:var(--marigold)}
-.touring #letterTab,.touring #more{display:none}
+.touring #more{display:none}
 #tour.first::before{content:"";position:absolute;left:50%;bottom:calc(var(--slab) + 18px);width:76px;height:76px;margin-left:-38px;background:linear-gradient(var(--paper),var(--paper)) 50% 43px/22px 24px no-repeat,conic-gradient(from 135deg at 50% 12px,var(--paper) 90deg,transparent 0) 50% 0/100% 44px no-repeat,var(--k);z-index:4;rotate:90deg;animation:tourup 1.1s cubic-bezier(.4,0,.3,1) infinite;pointer-events:none}
 @keyframes tourup{0%{opacity:0}15%,75%{opacity:1}to{opacity:0;transform:translateY(-90px)}}
 

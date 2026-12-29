@@ -20,10 +20,12 @@ const NAPS = () => { const n = cards.dailies || 0; return n % 7 || (n && E.S.dai
 const line = (t, small, b = '') => `<div class="line two2"><span>${t}<small>${small}</small></span>${b ? `<b>${b}</b>` : ''}</div>`;
 
 /* ---------- treats and stars: what playing pays, and what it buys ---------- */
+let shopping = false; ui.onShow((id, was) => { if (id === 'treats' || id === 'stars') { if (was !== 'treats' && was !== 'stars') shopping = was === 'packs'; } }); // Back from here leads to the packs, if that is where the player was
+const leaveCoins = () => shopping ? go('packs') : home(3);
 VIEW.treats = () => {
   const { treats: today, most, toGo } = cards.day, done = !!E.S.daily[E.dayKey()], t = cards.treats;
   return {
-    ink: 'marigold', cls: 'sign', title: some(t, 'treat'), note: 'Solve puzzles to earn treats. Treats open card packs.', back: () => home(3),
+    ink: 'marigold', cls: 'sign', title: some(t, 'treat'), note: 'Solve puzzles to earn treats. Treats open card packs.', back: leaveCoins,
     body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>Snack time</span></span>${topper('party', 92, -44, 66)}</div>
       ${line('The daily puzzle', `Enough for one card pack. ${done ? 'Done for today.' : 'Today’s is waiting.'}`, DAILY)}
       ${line(`Seven daily puzzles${ui.seven(NAPS())}`, `${toGo} more to go. It’s fine to miss a day.`, SEVENTH)}
@@ -43,7 +45,7 @@ function goal(W) {
 VIEW.stars = () => {
   const W = LIST.filter(t => cards.wish(t.id) && !cards.own(t.id)).map((t, i) => [cards.wish(t.id), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]), have = cards.stars, rows = [...new Set(W.map(t => cards.wish(t.id)))];
   return {
-    ink: 'violet', cls: 'sign', title: some(have, 'star'), note: goal(W), back: () => home(3),
+    ink: 'violet', cls: 'sign', title: some(have, 'star'), note: goal(W), back: leaveCoins,
     body: `<div class="list plain"><div class="acchead" style="--c:${INK('violet')}"><span class="fit"><span>Make a wish</span></span>${pep('icedragon')}</div>${line('Stars get you the outfit or card you want', 'Every pack you open gives stars: 1 for a 15-treat pack, 4 for a 60-treat pack. Save them up, then pick one below.')}
       ${rows.map(n => { const l = W.filter(t => cards.wish(t.id) === n); return `<h2 class="wish">${n} stars<small>${[...new Set(l.map(t => t.outfit ? `${KIND[t.kind]}s` : t.kind === 6 ? 'Secret Babies' : 'Mega rare cards'))].join(' and ')}</small></h2><div class="three">${l.map(t => `<button class="kard sm r${t.r} ${t.outfit ? 'head' : 'no hid'} ${have >= n ? '' : 'dim'}" style="--pi:${t.outfit ? INK(t.ink) : 'var(--k)'}" data-w="${t.id}" aria-label="${called(t)}, ${kindOf(t)}, ${n} stars"><span class="pic">${t.outfit ? `<img loading="lazy" decoding="async" width="200" height="200" src="fit/${t.id}-${t.world ? 'w' : 'h'}.webp" alt="">` : '<b>?</b>'}</span><span class="band"><span>${called(t)}</span></span></button>`).join('')}</div>`; }).join('')}</div>`,
     acts: [['Open a pack', () => go('packs'), 'go'], ['What treats do', () => go('treats')]],

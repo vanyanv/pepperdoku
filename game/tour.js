@@ -28,7 +28,7 @@ VIEW.update = () => { const L = [...items(BIG), ...teased()]; told = cards.free;
   acts: [['Show me', () => { read(); tour(); }, 'go'], ['Later', later]],
   wire: s => { ui.setBack('update', () => from === 'news' ? go('news') : later()); each(s, '.line', (e, k) => { read(); if (L[k].tour) tour(); else L[k].go(); }); } }; };
 let from = ''; ui.onShow((id, was) => { if (id === 'update') from = was; }); // the back button leads there
-const later = () => { put(BIG.v); home(0); if (unread().some(n => n.letter)) toast('The letter waits under News.'); };
+const later = () => { put(BIG.v); home(0); if (unread().some(n => n.letter)) toast('The letter waits in the Menu, under News.'); };
 // The packs come from the server a moment after the start. A letter that is open already gets the line then, and the lines keep their place.
 for (const k of ['people', 'cards', 'saved']) E.on(k, () => { if (ui.cur.id !== 'update' || told === cards.free || !$('#sheet').hidden) return; const y = $('#update .list').scrollTop; go('update'); $('#update .list').scrollTop = y; });
 // "Later" is for this device only: the dot on News stays, but the letter doesn't jump out again.
