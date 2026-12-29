@@ -49,10 +49,10 @@ const POSTERS = [
   { id: 'daily', tab: 'Daily', ink: 'cobalt', big: () => E.streak() || 'New', word: () => 'Daily puzzle', press: () => E.S.daily[E.dayKey()] ? 'Calendar' : E.S.cur.d?.id === E.dayKey() ? 'Keep playing' : 'Play', art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
     note: () => { const k = E.streak(), run = k ? k === 1 ? 'Day one. ' : 'Days in a row. ' : ''; return E.S.daily[E.dayKey()] ? `${run}Done for today. A new one comes tomorrow.` : `${run}${E.S.cur.d?.id === E.dayKey() ? 'Today’s is waiting for you.' : today()}`; }, go: () => E.S.daily[E.dayKey()] ? go('month') : E.playDaily() },
   { id: 'modes', tab: 'Modes', ink: 'marigold', ways: WAYS, big: () => '', word: () => 'Modes', art: '', note: () => 'Four other ways to play.' },
-  { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have, word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
+  { id: 'cards', tab: 'Cards', ink: 'pink', big: () => cards.set().have || 'Cards', word: () => 'My cards', art: `<span class="cat" data-hand></span>`,
     duo: [['My cards', () => go('album'), 'go'], ['Open a pack', () => go('packs')]],
     note: () => { const f = cards.free, n = cards.treats / PACK | 0, { have, all } = cards.set(); return `${have} of ${all} found. ` + (f > 1 ? `${f} free packs are waiting.` : f ? 'A free pack is waiting.' : n > 1 ? `You have ${num(cards.treats)} treats, enough for ${num(n)} packs.` : n ? `You have ${num(cards.treats)} treats, enough for a pack.` : `${some(PACK - cards.treats, 'more treat', 'more treats')} buy a pack of five.`); }, go: () => go('packs') },
-  { id: 'outfits', tab: 'Outfits', ink: 'leaf', big: () => outfits().have, word: () => 'Her outfits', art: '<span class="pep" data-suit></span><span class="heads" data-heads></span>',
+  { id: 'outfits', tab: 'Outfits', ink: 'leaf', big: () => outfits().have || 'Style', word: () => 'Her outfits', art: '<span class="pep" data-suit></span><span class="heads" data-heads></span>',
     duo: [['Her outfits', () => go('wardrobe'), 'go'], ['Open a pack', () => go('packs')]],
     note: () => { const { have, all } = outfits(); return !have ? 'You find outfits in card packs. They are rare.' : have < all ? `You have ${have} of ${all}. The rest are in card packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
   { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span>', word: () => 'Friends',
@@ -71,7 +71,7 @@ const TWIN = '.twin button,.bd', pEls = [...pager.children], hits = pEls.map(e =
 /** The buttons that aren't there for everybody, each with its question. */
 const pairs = POSTERS.flatMap((p, i) => (p.duo || []).map((d, k) => [pEls[i].querySelectorAll('.twin button')[k], d[3]])).filter(d => d[1]);
 let at = 0;
-const MODES = POSTERS.findIndex(p => p.ways), bands = [...pEls[MODES].querySelectorAll('.bd')];
+const CARDS = POSTERS.findIndex(p => p.id === 'cards'), MODES = POSTERS.findIndex(p => p.ways), bands = [...pEls[MODES].querySelectorAll('.bd')];
 /** Each band says what the mode is, or how the player is doing there. */
 function bandsNow() { POSTERS[MODES].ways.forEach((w, i) => { const e = bands[i], t = w.fact() || w.what; if (set(e.lastChild, t)) e.setAttribute('aria-label', `${w.name}. ${t}`); e.classList.toggle('lit', !!w.lit?.()); e.hidden = !!w.on && !w.on(); }); }
 
@@ -87,7 +87,7 @@ const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return tru
 /** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(force) {
   let any = gate() || force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (b.press) set(b.press, p.press()); if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; if (!p.ways) hits[i].setAttribute('aria-label', `${p.id === 'level' ? 'Play ' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
-  waits(); mineNow(); bandsNow(); pairs.forEach(([b, on]) => { b.hidden = !on(); }); if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+  waits(); mineNow(); bandsNow(); pairs.forEach(([b, on]) => { b.hidden = !on(); }); { const l = pEls[CARDS].querySelectorAll('.twin button'), k = packs() > 0 ? 1 : 0; l.forEach((b, i) => b.classList.toggle('go', i === k)); } if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
 }
 /* A dot on a tab: something waits there. For packs only until the player has been to look, because some like to save their treats up. */
 let looked = 0; const packs = () => cards.free + (cards.treats / PACK | 0); onShow(id => { if (id === 'packs') looked = packs(); });

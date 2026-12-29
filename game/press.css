@@ -1,0 +1,47 @@
+/* What a button looks like. One rule for the whole game:
+   lime, the color of Pepper's eyes, is the one thing to do next on a screen, and only that. White is where you are: the open tab, the picked size.
+   A button stands on an edge of its own (--lip) and sinks onto it when it is pressed. */
+:root{--go:#dcec3a;--edge:#98a512;--quiet:#383236;--under:#1f1b1d;--lip:6px}
+#app{--act:78px}.large #app,#app.large{--act:86px}
+
+/* The row of buttons at the bottom of every page */
+.acts{border-top:0;gap:10px;padding:2px 12px calc(var(--sb) + 2px)}
+.acts button,.acts .go{height:calc(var(--act) - 18px);background:var(--quiet);color:var(--paper);box-shadow:0 var(--lip) 0 var(--under)}
+.acts button+button{border-left:0}
+.acts .go,.acts button[aria-disabled=true].go{background:var(--go);color:var(--k);box-shadow:0 var(--lip) 0 var(--edge);font-size:min(calc(25px*var(--tx)),30px);font-stretch:88%}
+.acts button[aria-disabled=true]{background:var(--under);color:#a29c9d;box-shadow:none}.acts button[aria-disabled=true].go{background:var(--quiet);color:#c9c3c4;box-shadow:none}
+.acts button:is(:active,.down){background:var(--quiet);color:var(--paper)}.acts .go:is(:active,.down){background:var(--go);color:var(--k)}
+:is(.acts button,.twin>*,#more):not([aria-disabled=true]):is(:active,.down),.poster.down .twin>.go,#home button.poster:active .twin>.go{transform:translateY(var(--lip));box-shadow:0 0 0 var(--under)}
+.mx :is(.acts button,#more).down{scale:1}
+.row.go{background:var(--go);color:var(--k)}
+
+/* Home: the title says what it is, and what to do stands right under it, where the thumb is */
+#home .acts{padding-bottom:2px}
+.poster.duos{--duo:calc(56px + 18px*var(--tx))}
+#home .poster.duos .slab{height:calc(var(--low) + 1px);padding-right:16px;padding-bottom:calc(var(--nav) + var(--sb) + var(--duo))}
+#home button.poster:is(:active,.down) .slab,#home .hit:is(:active,.down) .slab{background:var(--k);color:var(--paper)}
+.twin{left:12px;right:86px;bottom:calc(var(--nav) + var(--sb));background:none;border:0;gap:10px;padding:2px 0 16px}
+.twin>*{background:var(--quiet);border:0;box-shadow:0 var(--lip) 0 var(--under)}
+.twin .go{background:var(--go);color:var(--k);box-shadow:0 var(--lip) 0 var(--edge);flex-grow:1.35}
+.twin>span.go{font-size:min(calc(32px*var(--tx)),38px,9cqw);font-stretch:100%}
+.twin button:is(:active,.down){background:var(--quiet);color:var(--paper)}.twin .go:is(:active,.down){background:var(--go);color:var(--k)}
+#more{right:12px;bottom:calc(var(--nav) + var(--sb) + 16px);width:62px;height:calc(38px + 18px*var(--tx));background:var(--quiet);box-shadow:0 var(--lip) 0 var(--under);gap:6px}
+#more svg{width:26px;height:20px}#more i{right:-5px;top:-5px}#more:is(:active,.down){background:var(--quiet);color:var(--paper)}
+.mx #more:not(:active,.down)::before{display:none}
+.alone #more{display:flex}
+
+/* The tabs: their colors stay, in the icons, and fill the one that is open. So the loudest thing on the page is the button */
+#index button{background:var(--k);color:var(--c);border-top:2px solid var(--quiet)}#index button+button{border-left:0}
+#index span{color:var(--paper)}#index svg{--on:var(--k)}
+#index button[aria-current=page]{--on:var(--c);background:var(--c);color:var(--k);border-top-color:var(--c)}#index button[aria-current=page] svg{--on:var(--c)}#index button[aria-current=page] span{color:var(--k)}
+#index button[aria-current=page]::before{display:none}
+#index button:is(:active,.down){background:var(--quiet);color:var(--c)}#index button:is(:active,.down) span{color:var(--paper)}
+
+/* On the board: how many are found, to see at a glance */
+#pips{display:flex;gap:3px;max-width:100%}#pips i{flex:0 1 22px;min-width:0;aspect-ratio:1;background:var(--k);opacity:.22;--h:polygon(6% 4%,30% 24%,70% 24%,94% 4%,100% 42%,92% 78%,66% 100%,34% 100%,8% 78%,0 42%);clip-path:var(--h)}
+#pips .on{opacity:1}.duel #pips,.huge #pips{display:none}
+@container (max-height:110px){#pips{display:none}}
+@container (max-height:150px){.talk:has(.long) #pips{display:none}}
+
+@container (max-width:350px){.twin{left:10px;right:72px;gap:7px}.acts{gap:7px;padding-inline:10px}#more{right:10px;width:54px}.twin button{font-stretch:66%;font-size:min(calc(17px*var(--tx)),20px)}}
+@media (max-height:620px) and (max-aspect-ratio:1/1){#app{--act:68px}.poster.duos{--duo:calc(48px + 18px*var(--tx))}.twin{padding-bottom:14px}#more{bottom:calc(var(--nav) + var(--sb) + 14px);height:calc(32px + 18px*var(--tx))}}
