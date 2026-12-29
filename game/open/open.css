@@ -11,7 +11,7 @@ button{font:inherit;font-stretch:inherit;color:inherit;border:0;background:none;
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #st{position:fixed;inset:0;overflow:hidden;touch-action:none;background:var(--ink,transparent)}
 #st>*{position:absolute}
-#bg,#night,#fx,#flash{inset:0;pointer-events:none;overflow:hidden}
+#bg,#night,#nine,#fx,#flash{inset:0;pointer-events:none;overflow:hidden}
 #bg>*{position:absolute}
 /* the room: the pack's own color at first. The lights go down as the pack opens */
 #bg{background:radial-gradient(120% 78% at 50% 40%,color-mix(in srgb,var(--ink,#4f7dff),#fff 16%),var(--ink,#4f7dff) 42%,color-mix(in srgb,var(--ink,#4f7dff),var(--deep,#111) 58%))}
@@ -32,6 +32,10 @@ button{font:inherit;font-stretch:inherit;color:inherit;border:0;background:none;
 .eye{--u:.3477;--v:.418;--r:.083;left:calc((var(--u) - var(--r))*100%);top:calc((var(--v) - var(--r))*100%);width:calc(var(--r)*200%);height:calc(var(--r)*200%);background:url(a/night.webp);background-size:calc(100%/(var(--r)*2));background-position:calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%);-webkit-mask:radial-gradient(closest-side,#000 72%,transparent 99%);mask:radial-gradient(closest-side,#000 72%,transparent 99%);transform:scaleY(0)}
 .eye.two{--u:.6309;--v:.4134}
 .eye b{position:absolute;inset:0;background:linear-gradient(var(--iris,#ccff2e),var(--iris,#ccff2e)),url(a/night-iris.webp);background-size:auto,calc(100%/(var(--r)*2));background-position:0 0,calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%);background-blend-mode:multiply;-webkit-mask:url(a/night-iris.webp);mask:url(a/night-iris.webp);-webkit-mask-size:calc(100%/(var(--r)*2));mask-size:calc(100%/(var(--r)*2));-webkit-mask-position:calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%);mask-position:calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%)}
+/* Nine Lives: eight more pairs of her eyes, behind the pack and in the dark. With hers in the middle they are nine. Each blinks in its own time */
+#nine:empty{display:none}#nine div{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)*-.416) 0 0 calc(var(--s)*-.489);transform:translate(calc(var(--lx,0)*var(--far)*1px),calc(var(--ly,0)*var(--far)*1px)) rotate(var(--a));transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+#nine .eye{position:absolute;transition:transform .16s ease-in;transition-delay:var(--out)}#nine.on .eye{transform:scale(1.1,var(--open));transition:transform .32s cubic-bezier(.2,1.5,.4,1);transition-delay:var(--in)}#nine.on span{animation:lid var(--every) var(--in) infinite}
+#nine span{position:absolute;inset:0;transform-origin:50% 41.6%}@keyframes lid{0%,94%,100%{transform:none}97%{transform:scaleY(0)}}.calm #nine span{animation:none}.calm #nine div,.calm #nine .eye{transition:none}
 #deck{left:var(--cx);top:var(--cy);width:0;height:0}
 .card{position:absolute;width:calc(var(--w)*1.25);height:calc(var(--w)*1.75);left:calc(var(--w)*-.625);top:calc(var(--w)*-.875);will-change:transform;cursor:grab}
 .card canvas{width:100%;height:100%;display:block}

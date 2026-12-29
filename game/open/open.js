@@ -16,7 +16,8 @@ const GLOW = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#ffb21a', 
 const PACKS = [['Snowed In', 'snow', '#4f7dff', '#0b1230', ['flake', 'dot', 'spark'], ['#ffffff', '#bfeaff'], ['flake', 9, 52, 15, 22]], ['Christmas', 'xmas', '#ff5a36', '#240a0c', ['spark', 'star', 'flake'], ['#ffd14d', '#ffffff', '#59cc73'], ['flake', 5, 46, 13, 18]],
   ['The Day After', 'after', '#ff8cbe', '#260a1e', ['solid', 'curl', 'spark'], ['#ff5a36', '#4f7dff', '#ffbe14', '#2fbf6b', '#ffffff'], ['solid', 5, 85, 9, 30]], ['Classic', 'classic', '#2fbf6b', '#07231a', ['paw', 'spark'], ['#ffffff', '#ffd973', '#b3ffd9'], ['dot', 5, -16, 12, 12]],
   ['Deluxe', 'deluxe', '#ffbe14', '#241604', ['spark', 'dot', 'star'], ['#ffd14d', '#fff2b3'], ['spark', 5, -14, 16, 8]], ['World Tour', 'tour', '#35c3d8', '#06202a', ['spark', 'heart', 'flake'], ['#ff8c73', '#59d9cc', '#ffe680'], ['dot', 5, -20, 13, 16]],
-  ['Make Believe', 'dream', '#a06bff', '#150a30', ['spark', 'star', 'dot'], ['#ffe680', '#cc99ff', '#ffffff'], ['spark', 7, -10, 15, 10]]].map(([name, img, ink, deep, bits, cols, fall], i) => ({ i, name, img, ink, deep, bits, cols: cols.map(hex), fall }));
+  ['Make Believe', 'dream', '#a06bff', '#150a30', ['spark', 'star', 'dot'], ['#ffe680', '#cc99ff', '#ffffff'], ['spark', 7, -10, 15, 10]],
+  ['Nine Lives', 'nine', '#2e210c', '#070504', ['spark', 'dot', 'star'], ['#ffd14d', '#fff2b3', '#dcec3a'], ['dot', 4, -12, 9, 14]]].map(([name, img, ink, deep, bits, cols, fall], i) => ({ i, name, img, ink, deep, bits, cols: cols.map(hex), fall }));
 function hex(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); }
 const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, io = t => { t = cl(t); return t * t * (3 - 2 * t); }, out = t => 1 - (1 - cl(t)) ** 3, seg = (t, a, b) => cl((t - a) / (b - a)), mixc = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), R = (a = 1, b = 0) => b + Math.random() * (a - b), nap = ms => new Promise(r => setTimeout(r, ms));
 const rank = c => c.r === 7 ? [0, 1, 2, 4, 8, 9][c.o] : c.r; // how rare it is, also for an outfit
@@ -51,6 +52,11 @@ function place(W = innerWidth, H = innerHeight) {
 const sack = () => { const h = Math.min(P.side ? P.H * .82 : P.H * .62, P.W * .74 / ar, 660); return { h, w: h * ar, x: P.cx, y: P.side ? P.H * .52 : P.H * .475 }; };
 addEventListener('resize', () => { if (!up) return; place(); for (const o of S.deck || []) if (!o.gone) { dress(o); o.still = 2; } S.b && Object.assign(S.b, sack()); });
 
+/* ---------- Nine Lives: the other eight pairs of eyes. [across, down, size, tilt, how far open] ---------- */
+const EYES = [[.15, .143, .32, -9, 1], [.86, .134, .26, 8, .6], [.064, .33, .2, 6, 1], [.936, .30, .22, -6, 1], [.064, .57, .23, 7, .65], [.936, .52, .19, -8, 1], [.2, .832, .34, -5, 1], [.82, .815, .28, 9, .8]];
+const nine = on => { const e = $('nine'); if (on && S.p.img === 'nine' && !e.firstChild) e.replaceChildren(...EYES.map(([x, y, s, a, open], i) => { const d = document.createElement('div'); d.style.cssText = `left:${(P.side && i > 6 ? .64 : x) * 100}%;top:${y * 100}%;--s:calc(min(118vw,64vh,720px)*${s});--a:${a}deg;--open:${open};--far:${(s * 22).toFixed(1)};--in:${(.25 + (i * 5 % 8) * .13).toFixed(2)}s;--out:${(i * 3 % 8) * 25}ms;--every:${(3.1 + i * .77).toFixed(2)}s`; d.innerHTML = '<span><i class="eye"><b></b></i><i class="eye two"><b></b></i></span>'; return d; })); if (S.p.img !== 'nine') return e.replaceChildren(); void e.offsetWidth; e.classList.toggle('on', on); };
+const stare = (x, y) => { if (S.p?.img !== 'nine') return; const e = $('nine').style; e.setProperty('--lx', (x / P.W * 2 - 1).toFixed(2)); e.setProperty('--ly', (y / P.H * 2 - 1).toFixed(2)); };
+
 /* ---------- words and buttons ---------- */
 const say = (a, b = '', c = '', cls = '') => { const t = $('t'); t.children[0].textContent = a; t.children[0].style.color = cls ? GLOW[rank(S.deck[S.i].c)] : ''; t.children[1].textContent = b; t.children[2].textContent = c; t.className = cls; if (cls) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); } };
 const bar = (...b) => { const a = document.activeElement, mine = !a || a === document.body || $('bar').contains(a); $('bar').replaceChildren(...b.map(([n, f, go]) => { const x = document.createElement('button'); x.textContent = n; x.onclick = f; if (go) x.className = 'go'; return x; })); if (mine && up) setTimeout(() => { if (up) $('bar').firstChild?.focus({ preventScroll: true }); }); };
@@ -63,15 +69,15 @@ async function begin(p, hand) {
   const me = ++run; up = true; left = false; wake(); hush(); $('kin')?.remove(); S.paper?.stop(); S.hum?.stop(); S.purr?.stop(); const was = S.deck; $('deck').replaceChildren(); FX.bits.length = 0; place();
   for (const k of Object.keys(S)) delete S[k]; if (was) for (const o of was) if (!hand.some(c => c.key === o.c.key)) forget(o.c.key);
   Object.assign(S, { p, hand, phase: '', t: 0, dim: .35, lamp: 0, rays: 0, sh: 0, idle: 0, pointer: null, glow: hex(GLOW[rank(hand.at(-1))]), paper: held('paper'), hum: held('hum'), purr: held('purr') });
-  root.setProperty('--ink', p.ink); root.setProperty('--deep', p.deep); color('#fff'); $('far').className = ''; $('far').removeAttribute('src'); for (const [e, a] of [[$('night'), { opacity: 0, visibility: 'hidden' }], [$('dim'), { opacity: .35 }], [$('lamp'), { opacity: 0 }], [$('rays'), { opacity: 0 }]]) Object.assign(e.style, a); say(p.name); bar();
+  root.setProperty('--ink', p.ink); root.setProperty('--deep', p.deep); color('#fff'); $('far').className = ''; $('far').removeAttribute('src'); for (const [e, a] of [[$('night'), { opacity: 0, visibility: 'hidden' }], [$('dim'), { opacity: .35 }], [$('lamp'), { opacity: 0 }], [$('rays'), { opacity: 0 }]]) Object.assign(e.style, a); say(p.name); bar(); $('nine').classList.remove('on'); root.setProperty('--iris', '#ccff2e');
   await new Promise(r => requestAnimationFrame(r)); if (me !== run) return; tell('playing');
   S.ready = Promise.all(hand.map(load)); S.ready.catch(() => { }); try { await late(wear(p), 7000); } catch { return me === run && leave(); } if (me !== run) return;
-  S.b = { ...sack(), rx: 0, ry: -.5, rz: 0, front: 0, dir: 1, open: 0, hot: 0, ink: [1, 1, 1], tx: 0, ty: 0, want: 0, up: 1, turn: 0, face: 0, puff: .1 }; S.phase = 'pack'; S.t = 0; tone(196, .5, .08, { to: 294, type: 'triangle' });
+  S.b = { ...sack(), rx: 0, ry: -.5, rz: 0, front: 0, dir: 1, open: 0, hot: 0, ink: [1, 1, 1], tx: 0, ty: 0, want: 0, up: 1, turn: 0, face: 0, puff: .1 }; S.phase = 'pack'; S.t = 0; nine(true); tone(196, .5, .08, { to: 294, type: 'triangle' });
   say(p.name, calm ? '' : 'Pull along the top'); bar([calm ? 'Open it' : 'Tear it for me', () => { if (S.phase === 'pack') S.auto ||= 1; }], ['Skip', leave]); go();
 }
 /* the seam gave way: what is inside comes out */
 async function torn() {
-  if (S.phase !== 'pack') return; const me = run; S.phase = 'out'; S.t = 0; S.pointer = null; S.b.front = S.b.want = 1; S.paper.stop(); S.hum.stop(); buzz([25, 20, 60]); SND.rip(); SND.open(rank(S.hand.at(-1))); say(''); bar(); shake(12); flash(.75, 520);
+  if (S.phase !== 'pack') return; const me = run; S.phase = 'out'; S.t = 0; S.pointer = null; nine(false); S.b.front = S.b.want = 1; S.paper.stop(); S.hum.stop(); buzz([25, 20, 60]); SND.rip(); SND.open(rank(S.hand.at(-1))); say(''); bar(); shake(12); flash(.75, 520);
   const b = S.b, y = b.y - b.h * .41; burst(calm ? 0 : 46, 640, { dir: -1.57, spread: 2.2, box: [b.w * .4, 8], g: 520, d: 1.1 }, b.x, y); burst(calm ? 0 : 22, 420, { k: 'dot', dir: -1.57, spread: 2.6, add: 1, sz: 40, box: [b.w * .4, 8], col: mixc(S.glow, [1, 1, 1], .4) }, b.x, y);
   let l; try { l = await late(S.ready, 9000); } catch (e) { console.warn('opening: ' + (e?.message || e)); return me === run && leave(); } if (me !== run) return;
   S.deck = l.map((o, j) => { o.c = S.hand[j]; const el = document.createElement('div'); el.className = 'card'; el.append(o.cv); el.style.zIndex = 20 - j; el.style.setProperty('--g', GLOW[rank(o.c)]); $('deck').append(el); dress(o); Object.assign(o, { el, x: 0, y: 0, r: 0, s: 1, lit: 1, gone: 0, still: 2, vx: 0, vy: 0, vr: 0, down: j === l.length - 1 && best(o.c) && !calm }); if (o.down) o.m.set(0, 0, 1); else { o.m.set(0, 0, 0); } o.m.render(performance.now()); o.m.draw(); return o; });
@@ -92,11 +98,11 @@ function toss(dir, vx = 0, vy = 0) {
 }
 /* the lights go out. Only her eyes, in the color of what she found. Then the card, face down */
 function dark(o) {
-  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = c.r === 7 ? c.world ? `../l/o_${c.id.slice(2)}-b.webp` : '' : `../l/${c.id}-b.webp`; S.ink = GLOW[r]; reel(o);
+  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; nine(true); if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = c.r === 7 ? c.world ? `../l/o_${c.id.slice(2)}-b.webp` : '' : `../l/${c.id}-b.webp`; S.ink = GLOW[r]; reel(o);
   S.beat = setInterval(() => { if (me !== run || S.phase !== 'dark' || S.done) return clearInterval(S.beat); SND.lub(); buzz([12, 90, 10]); S.thump = 1; }, 950);
 }
 function reveal() {
-  const o = S.o, c = o.c, r = rank(c), me = run, top = r > 7; S.done = 1; S.t2 = 0; S.pointer = null; S.lamp = 1; S.rays = top ? 1 : .8; clearInterval(S.beat); S.purr.stop(); S.hum.stop(); color(GLOW[r]); buzz(top ? [40, 30, 60, 30, 140] : [30, 30, 80]); SND.best(r); if (c.r === 6) SND.mew(1.25); shake(top ? 24 : 16); flash(1, top ? 900 : 620); if ($('far').getAttribute('src')) $('far').className = 'go';
+  const o = S.o, c = o.c, r = rank(c), me = run, top = r > 7; S.done = 1; S.t2 = 0; S.pointer = null; nine(false); if (o.film != null && o.v?.readyState) { o.v.currentTime = 0; o.v.play().catch(() => { }); } /* the film begins with the turn */ S.lamp = 1; S.rays = top ? 1 : .8; clearInterval(S.beat); S.purr.stop(); S.hum.stop(); color(GLOW[r]); buzz(top ? [40, 30, 60, 30, 140] : [30, 30, 80]); SND.best(r); if (c.r === 6) SND.mew(1.25); shake(top ? 24 : 16); flash(1, top ? 900 : 620); if ($('far').getAttribute('src')) $('far').className = 'go';
   const n = top ? 90 : 60; burst(n, 760, { g: 380, d: .9, life: 1.7, sz: 28 }); burst(30, 620, { k: 'spark', add: 1, g: 0, d: 1.5, sz: 46, life: 1.3, col: hex(GLOW[r]) }); for (let i = 0; i < (top ? 3 : 2); i++) FX.bit('ring', P.cx, P.cy, { s: P.w * .8, grow: 4, vr: 0, c: hex(GLOW[r]), life: .9, age: -i * .13, add: 1, a: .7 });
   if (r === 5 || r === 9) for (let i = 0; i < 90; i++) FX.bit('solid', R(P.W), R(-10, -P.H), { vy: R(230, 110), d: 0, s: R(14, 5), q: .7, flip: R(9, 4), life: 5, sw: 40, c: [[1, .8, .25], [1, .95, .65], [.8, .55, .1]][i % 3] }); if (c.r === 6) for (let i = 0; i < 30; i++) FX.bit('heart', R(P.W), P.H + R(200), { vy: R(-150, -420), d: .1, s: R(38, 14), sw: 40, r: 0, vr: 0, life: 3, c: [[1, .55, .78], [1, .85, .92]][i % 2] });
   /* how rare it is, is never written: the light, the rain, the sound and the waves of it say so. The rarest come in three waves */
@@ -169,7 +175,7 @@ function cardsMove(dt, now) {
     else if (j > S.i) { const k = Math.max(0, j - S.i - lift); y = k * P.h * .024; s = 1 - k * .024; r = Math.sin(j * 2.3) * .008 * Math.min(1, k); lit = 1 - Math.min(.5, k * .34); live = false; }
     if (S.phase === 'dark' && j !== S.i) { o.el.style.display = 'none'; return; }
     o.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${r.toFixed(4)}rad) scale(${s.toFixed(4)})`; if (Math.abs(o.lit - lit) > .004) { o.lit = lit; o.cv.style.filter = lit > .995 ? '' : `brightness(${lit.toFixed(3)})`; } const rim = j > S.i && !o.gone && (rank(o.c) || o.down) ? cl(lift * 1.2) * +(j === S.i + 1) : 0; if (o.rim !== rim) { o.rim = rim; o.el.style.setProperty('--rim', rim.toFixed(2)); }
-    if (live && !(j > S.i && o.down)) { if (o.film != null && o.v?.readyState > 1) { o.film = Math.min(1, o.film + dt * 1.5); o.m.film(o.v, o.film); } dress(o); o.m.render(now); pace.frame(now, 'card'); }
+    if (live && !(j > S.i && o.down)) { if (o.film != null && o.v?.readyState > 1 && (S.phase !== 'dark' || S.done)) { o.film = Math.min(1, o.film + dt * 1.5); o.m.film(o.v, o.film); } dress(o); o.m.render(now); pace.frame(now, 'card'); }
   });
 }
 
@@ -188,7 +194,7 @@ const slide = (e, last) => {
   else if (S.phase === 'deck') lean(S.deck[S.i], P.cx + cl(p.vx / 2600, -.5, .5) * P.w + (x - P.cx - X) * .6, y - Y); else if (S.phase === 'shown') lean(S.deck[S.i], x, y);
   else if (S.phase === 'dark' && !S.done) { S.want = cl(X / (P.w * .82), -1, 1) * Math.PI * .56; S.look2 = [cl((x - P.cx) / P.w * 2, -1, 1), cl((y - P.cy) / P.h, -1, 1)]; }
 };
-st.addEventListener('pointermove', e => slide(e));
+st.addEventListener('pointermove', e => { slide(e); stare(e.clientX, e.clientY); });
 const let_go = e => {
   const p = S.pointer; if (!p || e.pointerId !== p.id) return; slide(e, true); S.pointer = null; const tap = p.far < 9 && e.type === 'pointerup', b = S.b;
   if (S.phase === 'pack') { if (p.kind === 'tear') { S.paper.set(0); if (b.want > .74) b.want = 1; else if (b.front < .06) b.want = 0, b.front = 0; } else if (!tap) b.face = Math.round((b.turn + cl(p.vx / (b.w * .62), -9, 9) * .16) / Math.PI); if (tap && S.t > .3) S.auto ||= .7; }
