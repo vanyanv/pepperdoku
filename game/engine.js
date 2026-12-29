@@ -422,7 +422,7 @@ function win(at) {
   let mended = 0; if (G.mode === 'l') { const was = streak(); S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) }; const is = streak(); if (is > was) mended = is; }
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
   if (anew && !G.hints && !G.finds) S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); /* a board known by heart, or with help, is no quickest find */ people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, added: G.added, time: ms + G.added, /* what is shown */ stars, perfect: !slipped(), ...spent(), again, /* played before */ best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, counts, worth: G.mode === 'j' ? worth(G.id) : DAY_WORTH, mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
+  emit('win', { mode: G.mode, id: G.id, ms, added: G.added, time: ms + G.added, /* what is shown */ stars, perfect: !slipped(), ...spent(), losses: G.losses, again, /* played before */ best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, counts, worth: G.mode === 'j' ? worth(G.id) : DAY_WORTH, mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
   if (!G) return; G.lost = true; runClock(false); if (oneLife()) { save(); return emit('fallen'); } if (!R) return emit('lose');

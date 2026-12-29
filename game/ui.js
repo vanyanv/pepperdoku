@@ -55,15 +55,19 @@ function measured(t) { // a nickname in another script: the system's own letters
   probe.font = '900 100px system-ui,sans-serif'; const w = probe.measureText(rest).width * 10.3; return sum.map(v => (v + w) / 1000);
 }
 const LB = w => .055 * (w - 50) / 100; // side bearing grows with the width axis
+/** How much of that the last letter has on its right: a 7 or a y goes nearly to its edge, and ran out of the box ("57"). */
+const RB = t => /[7vxXYKV]$/.test(t) ? .2 : /[149wykALPQRWO]$/.test(t) ? .6 : 1;
 const sized = new WeakMap();
 function draw(el, W, H) {
   const s = el.firstElementChild; if (!W || H < 8) { s.style.visibility = 'hidden'; sized.delete(el); return; }
   const t = s.textContent, was = sized.get(el), key = `${t}|${W}|${H}`; if (was === key) return; sized.set(el, key); if (!t) return;
-  const tall = /[dfklhbtij]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * 2);
+  const tall = /[dfklhbtij]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * (1 + RB(t)));
   const w = W <= m[0] ? 50 : W >= m[2] ? 150 : W < m[1] ? 50 + 50 * (W - m[0]) / (m[1] - m[0]) : 100 + 50 * (W - m[1]) / (m[2] - m[1]);
   const real = w < 100 ? m[0] + (m[1] - m[0]) * (w - 50) / 50 : m[1] + (m[2] - m[1]) * (w - 100) / 50, sx = Math.min(1.3, W / real);
   s.style.cssText = `font-size:${F.toFixed(2)}px;font-stretch:${w.toFixed(1)}%;transform:translate(${((W - real * sx) / 2 - F * LB(w) * (/^[\dCGOQS]/.test(t) ? .62 : 1) * sx).toFixed(2)}px,${(H - F * .7775).toFixed(2)}px) scaleX(${sx.toFixed(4)})`;
 }
+/** How wide a text is at 1 px and this font-stretch, without looking at the page. */
+export const textWide = (t, st) => { const [a, b] = widths(t); return a + (b - a) * (st - 50) / 50; };
 /** Fits the text of a .fit box to that box. box: its width and height, when they are known. */
 export function fit(el, text, box) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, box ? box[0] : el.clientWidth, box ? box[1] : el.clientHeight); }
 /** Every .fit, title and card name inside `s`: first all reads, then all writes. slab: a new screen, whose slab may have to grow for its note. That is looked at first,
@@ -266,8 +270,10 @@ export const still = (img, a, w, l, b) => `<span class="cat" style="--w:${w};--a
 export const cat = (n, w, y, x = 50) => `<img class="who" src="${poseOf(n)}" alt="" style="--w:${w};--y:${y};--x:${x}%">`;
 /** The picture at the top of a page: her in what she wears, or in a pose of her own while she wears nothing. */
 export const topper = (...pose) => worn() === 'none' ? cat(...pose) : `<span class="pep hat" data-pep><img src="${fitOf()}" alt=""></span>`;
-export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '1000/1093', 'min(132cqw,66cqh - var(--lift,0px))', 'calc(50cqw - var(--w)*.447)', 'calc(var(--slab) + var(--lift,0px) - var(--w)*.09)') : `<span class="cat" style="--w:100%;--a:auto;--l:0;--b:0;height:100%"><span class="pep" style="--w:min(205cqw,104cqh - var(--lift,0px)*1.6);--b:calc(var(--slab) + var(--lift,0px) + ${up}px - min(205cqw,104cqh - var(--lift,0px)*1.6)*.5)"><img src="${fitOf()}" alt=""></span></span>`;
-export const HIGH = 'calc(var(--slab) + var(--lift,0px) + min(118cqw,60cqh - var(--lift,0px)))';
+/** What the number on such a poster needs at the top: a sixth of the picture. On a short phone she is smaller for it, on a tall one there is room for both. */
+const UNDER = '(100cqh - var(--slab) - var(--lift,0px))*.84 - var(--st) - 8px';
+export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '1000/1093', `min(132cqw,66cqh - var(--lift,0px),${UNDER})`, 'calc(50cqw - var(--w)*.447)', 'calc(var(--slab) + var(--lift,0px) - var(--w)*.09)') : `<span class="cat" style="--w:100%;--a:auto;--l:0;--b:0;height:100%"><span class="pep" style="--w:min(205cqw,104cqh - var(--lift,0px)*1.6,(${UNDER} - ${up}px)/.6);--b:calc(var(--slab) + var(--lift,0px) + ${up}px - var(--w)*.5)"><img src="${fitOf()}" alt=""></span></span>`;
+export const HIGH = `calc(var(--slab) + var(--lift,0px) + min(118cqw,60cqh - var(--lift,0px),${UNDER}))`;
 
 /** The poster after a board, a rush or a new outfit: one big word or number, Pepper, and what to do next. lift: how much of it `extra` takes at the bottom, so Pepper stands above that. */
 export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs = [], extra = '', back, lift = 0 }) {
