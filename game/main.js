@@ -57,7 +57,7 @@ setNight(S().set.night, true); ui.text(); ui.calmer(); sound(); first(); app.cla
 const arrive = async () => { const m = await need('social'); return !!m && !!await m.arrive(); };
 // A link somebody sent. #friend=code stays in the address until it is answered, see friends.js. #see= is a card or a board, see shared.js.
 const BUSY = /^(play|open|end|haul|gift|versus|round|fallen)$/, busy = () => BUSY.test(ui.cur.id); let sent = '', held = false;
-const link = () => { if (location.hash && !people.linked()) { sent = /^#see=([\w.-]{2,40})$/.exec(location.hash)?.[1] || ''; ours(location.pathname + location.search); } ours(); };
+const link = () => { if (location.hash && !/^#friend=[a-z\d]{10}$/i.test(location.hash)) { /* by its looks: people.linked() is already false while the friend is being looked up */ sent = /^#see=([\w.-]{2,40})$/.exec(location.hash)?.[1] || ''; ours(location.pathname + location.search); } ours(); };
 const see = async () => { const to = sent; sent = ''; const m = to && await need('shared'); if (m && busy()) { sent = to; return held = true; } return !!m && m.open(to); };
 const meet = async () => people.linked() && await arrive().catch(() => false) || see();
 /** Never over a board or a pack: then it waits until the player is somewhere else. */

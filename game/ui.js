@@ -282,7 +282,7 @@ export const site = () => D.native?.app ? D.native.home.replace(/\/*$/, '/') : n
 /** The address of something in the game: 'snow' (a card or an outfit), 'daily#2026-12-28.102', 'level#342.68', 'rush#12'. Each has a page of its own with a preview, made by build.mjs, that opens the game right there (see shared.js). */
 export const linkTo = (to = '') => site() + (to && 's/' + to);
 const SHARED = 'pepperdoku.jpg'; let sharing = false;
-const canSend = (data = { text: '' }) => { try { return !!navigator.share && (!navigator.canShare || navigator.canShare(data)); } catch { return false; } };
+const canSend = (data = { text: 'PepperDoku' }) => { try { return !!navigator.share && (!navigator.canShare || navigator.canShare(data)); } catch { return false; } };
 /** Whether a picture can go into this device's own share sheet. */
 export const sendsPictures = () => { try { return !!D.native?.app || !!navigator.canShare?.({ files: [new File([''], SHARED, { type: 'image/jpeg' })] }) && !!navigator.share; } catch { return false; } };
 /** Shares words, a link and a picture. to: what the link opens, see linkTo(); words that have a link already keep it. picture(): makes the picture, a Blob or null, and keeps it.

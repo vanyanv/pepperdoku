@@ -20,7 +20,7 @@ export const FIXED = {
   hardcore: { ink: 'lime', pic: 'b-shy.webp', big: 'One life', sub: 'Hardcore', title: 'One life. How far do you get?', text: 'Everybody plays the same boards, and the first mistake ends it.' },
   duel: { ink: 'leaf', pic: 'b-party.webp', big: '1v1?', sub: 'Same board, same time', title: 'Race me, 1v1', text: 'The same board at the same moment. Whoever finds every Pepper first wins.' },
   week: { ink: 'violet', pic: 'b-sit2.webp', big: 'What a week', sub: 'Points with friends', title: 'My week in PepperDoku', text: 'Points with friends, week by week. Come and take my place.' },
-  month: { ink: 'cobalt', pic: 'b-sit.webp', big: 'What a month', sub: 'Points with friends', title: 'My month in PepperDoku', text: 'Points with friends, all month long. Come and take my place.' },
+  month: { ink: 'cobalt', pic: 'b-sit.webp', big: 'Day after day', sub: 'A daily streak', title: 'My streak in PepperDoku', text: 'A nap a day, and not one missed. Come and find Pepper with me?' },
   friend: { ink: 'cobalt', pic: 'b-mail.webp', big: 'Be my friend?', sub: 'You have mail', title: 'Be my friend on PepperDoku?', text: 'Open the link, say yes, and we see each other’s scores.' },
   secret: { ink: 'violet', pic: 'b-shy.webp', big: 'It’s a secret', sub: 'A secret card', title: 'I found a secret card', text: 'Nobody can see it until they find one. It hides in the packs.' },
   play: { ink: 'tomato', pic: 'b-box.webp', big: 'Where is Pepper?', sub: 'A free cat puzzle', title: 'Where is Pepper napping?', text: 'A cat logic puzzle with more than 15,000 levels. Free, and no ads.' },
