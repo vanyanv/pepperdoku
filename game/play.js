@@ -12,7 +12,7 @@ import { colOf } from './logic.js';
 import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
 import { ANYWHERE, RULES, RUSH } from './rules.js';
-import { dayTime } from './points.js';
+import { clock, dayRun, dayTime, went } from './points.js';
 import { PLAIN, item } from './data.js';
 import { apart, chase, nth } from './ranks.js';
 import { flipped, night, onNight, setNight } from './night.js';
@@ -23,7 +23,6 @@ import { LOOKS, choosePrints, dim, patchesOf, printed, sample, sewn, tints } fro
 
 const { $, app, INK, calm } = ui, now = () => performance.now(), wait = (fn, ms) => setTimeout(fn, ms);
 const EMPTY = 0, CROSS = 1, PEPPER = 2, MAYBE = 4;
-const clock = ms => { const s = Math.floor(ms / 1000), m = s / 60 | 0; return m > 59 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
 const S = () => E.S, look = () => LOOKS.some(l => l[0] === S().set.look) ? S().set.look : 'q', prints = () => S().plain !== true; // the switch is new in 2.0: prints are on for everybody until they are switched off;
 
 /* ---------- the parts of the screen, made once ---------- */
@@ -459,14 +458,16 @@ const packReady = () => !!cards.free || cards.treats >= PACK, shop = () => { E.q
 function won(d) {
   const mine = d.mode === 'j' && d.first, lvl = S().lvl, first = mine && (S().intro ? d.id === 2 && !!cards.can(0) : d.id === 0 && cards.free > 0), calmly = mine && early(6), came = mine && fresh(), day = d.mode === 'd', paid = d.treats || 0, ask = mine && canJoin() && !S().join.lvl && lvl >= FIRST() && S().join.day !== E.dayKey();
   const ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold', hit = mine && lvl % 50 === 0 && d.id === lvl - 1;
-  const took = clock(d.time), extra = d.added ? `${clock(d.ms)} played, ${clock(d.added)} added.` : ''; // the time that counts, and how it came about
+  const lasted = () => day && !d.again ? ran(d).time : d.time ?? d.ms, took = () => clock(lasted()); // the time that counts. The server may add to it a moment later
+  /** How it came about, or which one counts when this wasn't the first. */
+  const extra = () => { if (d.again && (day || d.mode === 'l' && S().daily[d.id])) return `Your first try counts: ${clock(ran(d).time)}.`; const add = d.added || 0, off = Math.floor(lasted() / 1000) - Math.floor((d.ms + add) / 1000), l = [`${clock(d.ms)} played`, add && `${clock(add)} added`, off > 0 && `${clock(off * 1000)} away`].filter(Boolean); return l.length > 1 ? `${l.join(', ')}.` : ''; };
   wide(false); if (first) return end({ ink: 'marigold', art: cheer(), numb: HIGH, big: S().intro ? 'Yay' : clock(d.ms), word: 'You did it', note: 'She left you something.', main: 'See what', go: () => go('gift'), tabs: [], back: () => go('gift') });
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
-  const bits = tight ? [extra || (day && d.seventh ? 'Seven daily puzzles!' : paid ? `${some(paid, 'treat')}.` : '')].filter(Boolean) : [extra, d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No mistakes, no hints.' : '', day && d.seventh ? 'Seven daily puzzles! That brings 60 extra treats.' : day && paid ? `15 treats, enough for a card pack. ${some(7 - naps() % 7, 'more daily puzzle')} for 60 extra.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a big one' : d.hard ? 'a hard one' : 'you'}.${mine && early(6) ? ' Treats open card packs.' : ''}` : ''].filter(Boolean);
+  const bits = () => tight ? [extra() || (day && d.seventh ? 'Seven daily puzzles!' : paid ? `${some(paid, 'treat')}.` : '')].filter(Boolean) : [extra(), d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No mistakes, no hints.' : '', day && d.seventh ? 'Seven daily puzzles! That brings 60 extra treats.' : day && paid ? `15 treats, enough for a card pack. ${some(7 - naps() % 7, 'more daily puzzle')} for 60 extra.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a big one' : d.hard ? 'a hard one' : 'you'}.${mine && early(6) ? ' Treats open card packs.' : ''}` : ''].filter(Boolean);
   const music = mine && !calmly && !came && lvl > (S().intro ? 5 : 2) && lvl < (S().intro ? 10 : 7) && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
-  const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([id, v]) => dayTime(id, v)).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0;
+  const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([id, v]) => dayTime(id, v)).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0, than = () => lasted() < usual ? `Faster than your usual ${clock(usual)}` : `Your usual is ${clock(usual)}`;
   const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
   const way = mine && !ask && !music && d.pic == null && !(canJoin() && lvl % 10 === 0) && meet(); // one more way to play, on a day with room for it
   const wk = weekly(d), list = few(came ? [[came[0], () => { E.quit(); G = null; ui.home({ daily: 1, outfits: 4, friends: 5 }[came[1]]); }]] : calmly ? [] : [
@@ -478,27 +479,43 @@ function won(d) {
     day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }, 'rank'],
     mend && [`Mend your streak: ${mend.days} days`, () => { E.quit(); go('month'); }],
     k > 1 && !mend && [`${k} days in a row`],
-    usual && [d.time < usual ? `Faster than your usual ${clock(usual)}` : `Your usual is ${clock(usual)}`],
+    usual && [than()],
     d.best && ['New best time'],
     music && ['Play with music', b => { S().set.music = true; E.save(); audio.setMusic(true); b.textContent = 'Music is on'; b.disabled = true; }],
   ], wk?.lift);
-  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', card = postcard({ ink, big: took, title: hit ? cheers : `${cheers} in ${took}`, by: signed(sort(d)) }), text = result(d);
-  const s = end({ ink, art: cheer(), numb: HIGH, big: calmly ? 'Yay' : took, word: calmly ? 'You found them all' : cheers, note: calmly && lvl < 3 ? lvl === 1 ? 'You know every rule now. Try the next one alone.' : 'One more level, and Pepper has a present for you.' : `${hidden() && !calmly ? `${took}. ` : ''}${bits.join(' ') || 'Every Pepper is awake.'}`, main, extra: calmly && lvl < 3 ? '' : (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: calmly ? [['Home', away]] : [...(packReady() ? [['Pack', shop]] : []), ['Share', () => card.send(text)], ['Home', away]] }); if (!calmly) card.ahead(shareOf(s));
+  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them', note = () => calmly && lvl < 3 ? lvl === 1 ? 'You know every rule now. Try the next one alone.' : 'One more level, and Pepper has a present for you.' : `${hidden() && !calmly ? `${took()}. ` : ''}${bits().join(' ') || 'Every Pepper is awake.'}`; let card = null; const picture = () => card ??= postcard(cardOf(d, ink, hit));
+  const s = end({ ink, art: cheer(), numb: HIGH, big: calmly ? 'Yay' : took(), word: calmly ? 'You found them all' : cheers, note: note(), main, extra: calmly && lvl < 3 ? '' : (wk?.html || '') + earned(paid, day && paid) + labels(list), lift: wk?.lift, go: onward, back: away, tabs: calmly ? [['Home', away]] : [...(packReady() ? [['Pack', shop]] : []), ['Share', () => picture().send(result(d, hit), linkOf(d))], ['Home', away]] }); if (!calmly) offer(s, picture);
+  const poster = s.firstChild; retime = id => { // the server has added the time away: the poster and what is shared say it, too
+    if (id !== d.id || !day || s.firstChild !== poster) return; card = null; if (d.again) return; const f = poster.querySelector('.fit'); if (f.classList.contains('runs')) return void wait(() => retime?.(id), 150); /* its digits are still rolling */ const was = f.textContent, b = s.querySelector('.poster'), l = [...s.querySelectorAll('.extras span')].find(e => /your usual/i.test(e.textContent)), i = s.querySelector('.slab i'), old = i.textContent;
+    ui.fit(f, took()); i.textContent = note(); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(was, took()).replace(old, i.textContent)); if (l) l.textContent = than(); ui.roomy(s);
+  };
   if (way) heard(way);
   if (friends) people.standings('day', true).then(({ rows }) => { const l = rows.filter(r => r.rank), me = l.find(r => r.me), b = s.querySelector(`[data-x="${list.findIndex(l => l[2] === 'rank')}"]`); if (me && l.length > 1 && b && ui.cur === s) b.textContent = `${nth(me.rank)} of ${l.length} friends today`; }, () => { });
   if (d.mode === 'j' || day) { const g = G, here = () => ui.cur === s && G === g; let done = false, coming = () => { const lv = !done && here() && play.hidden && E.peek(day ? lvl : d.id + 1); if (lv) { done = true; lay(lv, keyNow(lv), ownInk(), here, 'j', day ? lvl : d.id + 1); } }; wait(coming, 1700); s.addEventListener('pointerdown', () => wait(coming, 30), { once: true, passive: true }); } // the next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down
   wireLabels(s, list); d.perfect && s.classList.add('perfect'); [...Array(Math.min(3, d.stars || 0))].forEach((_, i) => wait(() => audio.play('star', { step: i }), 170 + i * 140)); if (d.pic != null) wait(() => audio.play('unlock'), 700);
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows
 }
+/* ---------- what is shared: never where she was ---------- */
+let retime = null; E.on('timed', id => retime?.(id));
+/** What counts of a finished board. A daily goes by its first try, however often it is played again. */
+const ran = d => { const r = /^[dl]$/.test(d.mode) && S().daily[d.id]; return r?.ms > 0 ? dayRun(d.id, r) : { time: d.time ?? d.ms, perfect: d.perfect, misses: d.misses, hints: d.hints, finds: d.finds, again: d.again }; };
+const dated = k => `${dayName(k)}${k.slice(0, 4) === E.dayKey().slice(0, 4) ? '' : `, ${k.slice(0, 4)}`}`, levelNo = d => (d.id + 1).toLocaleString('en-US');
 /** What was played, for whoever hears of it. */
-const sort = d => d.mode === 'j' ? `level ${(d.id + 1).toLocaleString('en-US')}` : d.mode === 'e' ? `endless ${n} by ${n}` : `daily puzzle, ${dayName(d.id)}`;
+const sort = d => d.mode === 'j' ? `level ${levelNo(d)}` : d.mode === 'e' ? `Endless, ${n} by ${n}` : `daily, ${dated(d.id)}`;
 /** The line on a picture that is shared: with the nickname, when there is one. */
-const signed = t => { const name = people.on() && S().me.name; return name ? `${name}, ${t}` : t[0].toUpperCase() + t.slice(1); };
-const shareOf = s => s.querySelector('.acts button:nth-last-child(2)');
-/** The words that are shared: never where she was. */
-function result(d) {
-  const r = d.mode === 'd' && S().daily[d.id], h = r ? r.hints : G?.hints || 0, f = r ? r.finds : G?.finds || 0;
-  return `PepperDoku ${sort(d)}: ${clock(r ? dayTime(d.id, r) : d.ms)}${d.perfect ? ', perfect paws' : `, ${h ? some(h, 'hint') : 'no hints'}${f ? `, ${some(f, 'find')}` : ''}`}`;
+export const signed = t => { const name = people.on() && S().me.name; return name ? `${name}, ${t}` : t[0].toUpperCase() + t.slice(1); };
+/** The picture is drawn as soon as a finger is on Share, and never before. It is the last button but one. */
+export const offer = (s, picture) => s.querySelector('.acts button:nth-last-child(2)').addEventListener('pointerdown', () => { picture().picture(); }, { passive: true });
+const inRow = d => d.mode === 'd' && E.streak() > 1 ? `${some(E.streak(), 'day')} in a row` : '', kindOf = d => d.mode !== 'j' ? '' : E.isHard(d.id) ? 'a hard one' : E.isBig(d.id) ? 'a Big quilt' : '';
+/** round: how many levels are done, when that is a round number. */
+function cardOf(d, ink, round) {
+  const r = ran(d), t = clock(r.time), well = r.perfect ? 'Perfect paws' : 'Found them all', kind = kindOf(d), row = inRow(d); if (round) return { ink, big: `${levelNo(d)}!`, title: `Levels done${r.perfect ? ', perfect paws' : ''}`, by: signed(`the last one${kind && `, ${kind},`} in ${t}`) };
+  return { ink, big: t, title: d.best ? `New best time${r.perfect ? ', perfect paws' : ''}` : kind ? `${r.perfect ? well : 'Found her'} on ${kind}` : row ? r.perfect ? `${well}, ${row}` : row[0].toUpperCase() + row.slice(1) : well, by: signed(sort(d)) };
+}
+const linkOf = d => { const s = Math.floor(ran(d).time / 1000); return d.mode === 'j' ? `level#${d.id + 1}.${s}` : d.mode === 'e' ? 'endless' : `daily#${d.id}.${s}`; };
+function result(d, round) {
+  const r = ran(d), t = `${clock(r.time)}${went(r)}`, kind = kindOf(d), row = inRow(d), ask = 'Can you beat it?'; if (round) return `PepperDoku: ${levelNo(d)} levels done! The last one${kind && `, ${kind},`} took ${t}. ${ask}`;
+  return `PepperDoku ${sort(d)}${r.again ? ', once more' : ''}: ${t}. ${d.best ? 'My new best time. ' : ''}${kind ? `${kind[0].toUpperCase()}${kind.slice(1)}! ` : ''}${row ? `${row}. ` : ''}${ask}`;
 }
 function lost() {
   const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0; audio.play('lose'); wide(false);
@@ -506,8 +523,8 @@ function lost() {
 }
 function rushed(d) {
   const best = d.n > d.was || d.best === true, was = d.was ?? 0, most = S().rush.best, t = d.why === 'time'; audio.play(best ? 'win' : 'purr'); const away = () => leave(2); wide(false);
-  const card = postcard({ ink: 'marigold', big: String(d.n), title: `${some(d.n, 'board')} in a row`, by: signed('Pepper Rush') });
-  const s = end({ ink: 'marigold', art: cheer(), numb: HIGH, big: d.n, word: best ? 'New best!' : t ? 'Time’s up' : d.n ? 'Good run' : 'One more go?', note: `${t ? '' : 'A wrong guess ends a rush. '}${some(d.n, 'board')} done.${best ? was ? ` Your best before was ${was}.` : '' : most ? ` Your best is ${most}.` : ''}`, main: 'Rush again', extra: d.n ? earned(d.treats || 0) : '', go: () => E.rush(), back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ...(d.n ? [['Share', () => card.send(`PepperDoku Rush: ${some(d.n, 'board')} in a row`)]] : []), ['Home', away]] }); if (d.n) card.ahead(shareOf(s));
+  const run = `${some(d.n, 'board')}${d.n > 1 ? ' in a row' : ''}`, record = best && was > 0; let card = null; const picture = () => card ??= postcard({ ink: 'marigold', big: String(d.n), title: record ? `New best! ${run}` : run, by: signed('Pepper Rush') });
+  const s = end({ ink: 'marigold', art: cheer(), numb: HIGH, big: d.n, word: best ? 'New best!' : t ? 'Time’s up' : d.n ? 'Good run' : 'One more go?', note: `${t ? '' : 'A wrong guess ends a rush. '}${some(d.n, 'board')} done.${best ? was ? ` Your best before was ${was}.` : '' : most ? ` Your best is ${most}.` : ''}`, main: 'Rush again', extra: d.n ? earned(d.treats || 0) : '', go: () => E.rush(), back: away, tabs: [...(packReady() ? [['Pack', shop]] : []), ...(d.n ? [['Share', () => picture().send(`PepperDoku Rush: ${run}${record ? ', my new best' : ''}. Can you beat it?`, `rush#${d.n}`)]] : []), ['Home', away]] }); if (d.n) offer(s, picture);
 }
 
 ui.onResize(() => { if (!G) return; letGo(); measure(); });

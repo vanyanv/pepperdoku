@@ -15,7 +15,8 @@ VIEW.hello = () => ({ ink: 'tomato', cls: 'hello', title: 'PepperDoku', note: 'F
   body: `<button class="poster" aria-label="Play"><span class="fit"><span>Hello</span></span>${pep('none')}</button>`,
   acts: [['Play', start, 'go'], ...(people.api && !people.young() && !people.on() ? [['Sign in', () => join(() => home(0), () => go('hello'))]] : [])],
   wire: s => each(s, '.poster', start) });
-let starting = false; async function start() { if (starting) return; starting = true; if (!E.S.lvl && !people.on()) { E.S.intro = true; E.S.set.fill = true; E.save(); } try { await E.play(0); } finally { starting = false; } }
+let starting = false; /** The very first board. shared.js starts it as well. */
+export async function start() { if (starting) return; starting = true; if (!E.S.lvl && !people.on()) { E.S.intro = true; E.S.set.fill = true; E.save(); } try { await E.play(0); } finally { starting = false; } }
 
 /* ---------- the letter ---------- */
 /** What came with the newest version, first her free packs. Only what is true for this player: nobody reads about packs they didn't get. Every line opens what it is about. */

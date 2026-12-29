@@ -175,15 +175,15 @@ export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt)
 /* ---------- the modules that are not needed on the home screen ---------- */
 /** A module, and what it needs: asked for together and not one after the other. */
 const both = (...l) => Promise.all(l).then(m => m[0]);
-const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./table.js'), import('./profile.js'), import('./album.js'), import('./signin.js')), profile: () => both(import('./profile.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), duel: () => both(import('./duel.js'), import('./play.js')), hardcore: () => both(import('./hardcore.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
-const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', duel: 'rivals versus round', hardcore: 'hardcore fallen', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
+const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./table.js'), import('./profile.js'), import('./album.js'), import('./signin.js')), profile: () => both(import('./profile.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), shared: () => both(import('./shared.js'), import('./album.js')), duel: () => both(import('./duel.js'), import('./play.js')), hardcore: () => both(import('./hardcore.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
+const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', shared: 'shared', duel: 'rivals versus round', hardcore: 'hardcore fallen', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
 export const knows = id => id in where && !/^(play|end|open|odds)$/.test(id);
 const loaded = {};
 /** The module, loaded once. Rejects when it can't be reached, and the next call tries again. */
 // Right after a release a file can be missing for a moment. guard.js, on the website, asks for it until it is there, and then it is loaded once more.
-const WITH = { shop: ['album'], wardrobe: ['album'], social: ['table', 'profile', 'album', 'signin'], profile: ['album', 'signin'] }, mend = (name, stuck) => window.pdMend && navigator.onLine ? pdMend([name, ...(WITH[name] || [])], stuck) : Promise.resolve(false);
+const WITH = { shop: ['album'], shared: ['album'], wardrobe: ['album'], social: ['table', 'profile', 'album', 'signin'], profile: ['album', 'signin'] }, mend = (name, stuck) => window.pdMend && navigator.onLine ? pdMend([name, ...(WITH[name] || [])], stuck) : Promise.resolve(false);
 export const lazy = name => loaded[name] ??= MODS[name]().catch(async e => { if (!await mend(name)) throw e; return MODS[name]().catch(e => { e.there = true; throw e; }); }).catch(e => { delete loaded[name]; throw e; });
 // Some browsers never ask again for a script that failed, or that got stuck. Then the page itself has to load again, once, and only from the home screen with nothing open. A board that was about to start is in the save.
 const afresh = () => cur.id === 'home' && $('#sheet').hidden && D.E.saveNow() === true && !!window.pdReload?.();
@@ -277,14 +277,38 @@ export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs =
   const mine = f => e => { if (own || !e.detail) f(e.currentTarget); }; p.onclick = mine(go); [...s.lastElementChild.children].forEach((e, i) => { e.onclick = mine(acts[i][1]); });
   if (cur === s) refit(s, true); else show('end', false, true); if (moves.on) moves.ended(s); focusOn(s.querySelector('.slab b')); return s;
 }
-/** Text, and a picture when there is one ({ blob, name }). */
-export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
-  if (!/https?:/.test(t)) t += ` ${D.native?.app ? D.native.home : location.origin}`; // whoever gets it can play right away
+/** The game's own address, with a slash at the end. */
+export const site = () => D.native?.app ? D.native.home.replace(/\/*$/, '/') : new URL('.', document.querySelector('link[rel="canonical"]')?.href || location.href.split(/[?#]/)[0]).href;
+/** The address of something in the game: 'snow' (a card or an outfit), 'daily#2026-12-28.102', 'level#342.68', 'rush#12'. Each has a page of its own with a preview, made by build.mjs, that opens the game right there (see shared.js). */
+export const linkTo = (to = '') => site() + (to && 's/' + to);
+const SHARED = 'pepperdoku.jpg'; let sharing = false;
+const canSend = (data = { text: 'PepperDoku' }) => { try { return !!navigator.share && (!navigator.canShare || navigator.canShare(data)); } catch { return false; } };
+/** Whether a picture can go into this device's own share sheet. */
+export const sendsPictures = () => { try { return !!D.native?.app || !!navigator.canShare?.({ files: [new File([''], SHARED, { type: 'image/jpeg' })] }) && !!navigator.share; } catch { return false; } };
+/** Shares words, a link and a picture. to: what the link opens, see linkTo(); words that have a link already keep it. picture(): makes the picture, a Blob or null, and keeps it.
+ *  The phone's own share sheet where there is one. Everywhere else, and when that one says no, a sheet of ours: copy, save, look at it. Resolves to 'sent', 'closed' or 'menu'. */
+export async function share(text, { to = '', picture } = {}) {
+  if (sharing) return 'closed'; sharing = true; if (!/https?:/.test(text)) text += ` ${linkTo(to)}`; // the link is in the words: next to a picture, phones lose or double one that comes by itself
   try {
-    if (D.native?.app) return await D.native.share({ text: t, blob, name });
-    const f = blob && new File([blob], name, { type: blob.type }), files = f && navigator.canShare?.({ files: [f] }) ? { files: [f] } : {};
-    if (navigator.share) await navigator.share({ text: t, ...files }); else { await navigator.clipboard.writeText(t); toast('Copied.'); }
-  } catch (e) { if (e?.name !== 'AbortError') toast(t, 6000); }
+    if (!D.native?.app && !canSend()) return shareMenu(text, picture);
+    let blob = null; if (picture && sendsPictures()) { const slow = setTimeout(() => toast('Drawing the picture…', 6000), 450); blob = await Promise.race([picture(), new Promise(r => setTimeout(r, 6000))]).catch(() => null); clearTimeout(slow); toast(''); }
+    if (D.native?.app) { await D.native.share({ text, blob, name: SHARED }); return 'sent'; }
+    const files = blob ? [new File([blob], SHARED, { type: blob.type })] : null; await navigator.share(files && canSend({ files, text }) ? { files, text } : { text }); return 'sent';
+  } catch (e) { return e?.name === 'AbortError' ? 'closed' : shareMenu(text, picture); } finally { sharing = false; } // a phone only opens its sheet right after a tap: in ours the next tap is a new one
+}
+const png = async blob => { const i = await createImageBitmap(blob), e = document.createElement('canvas'); e.width = i.width; e.height = i.height; e.getContext('2d').drawImage(i, 0, 0); i.close(); return new Promise((yes, no) => e.toBlob(b => b ? yes(b) : no(new Error('no picture')), 'image/png')); }; // the only kind a clipboard takes
+/** Everything that can be shared, to take along by hand. The words can be selected, in case copying isn't allowed. */
+function shareMenu(text, picture) {
+  const copies = !!picture && !!navigator.clipboard?.write && typeof ClipboardItem === 'function', again = canSend(); let url = '', got = null;
+  const p = sheet(`<h2 class="ask2">Share it</h2>${picture ? '<div class="sh-pic"><img alt="The picture to share" hidden></div>' : ''}<p class="sh-words" tabindex="0"></p>${again ? row('send', 'Send', 'words and picture', 'go sm') : ''}${row('words', 'Copy words and link', '', again ? 'sm' : 'go sm')}${copies ? row('copy', 'Copy picture', '', 'sm') : ''}${picture ? row('save', 'Save picture', '', 'sm') : ''}`, {
+    send: async () => { const files = got && [new File([got], SHARED, { type: got.type })]; try { await navigator.share(files && canSend({ files, text }) ? { files, text } : { text }); closeSheet(); } catch (e) { if (e?.name !== 'AbortError' && e?.name !== 'InvalidStateError') toast('That didn’t work. Copy it instead.', 4000); } },
+    words: async () => { try { await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere.'); } catch { const r = document.createRange(), g = getSelection(); r.selectNodeContents(words); g.removeAllRanges(); g.addRange(r); let ok = false; try { ok = document.execCommand('copy'); } catch { } toast(ok ? 'Copied. Paste it anywhere.' : 'The words are selected. Copy them from here.', 4000); } },
+    copy: async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(got || picture()).then(png) })]); toast('Picture copied. Paste it anywhere.'); } catch { toast('This browser can’t copy pictures. Save it instead.', 4000); } }, // the promise goes in unfinished, or Safari has forgotten the tap
+    save: () => { if (!url) return toast('The picture isn’t there yet.'); Object.assign(document.createElement('a'), { href: url, download: SHARED }).click(); toast('Saved with your downloads.'); },
+  }), words = p.querySelector('.sh-words'), img = p.querySelector('.sh-pic img'); words.textContent = text;
+  if (img) { const wait = k => p.querySelectorAll('[data-a="copy"],[data-a="save"]').forEach(b => k ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled')); wait(true);
+    Promise.resolve(picture()).catch(() => null).then(b => { if (!img.isConnected) return; if (!b) { img.parentNode.remove(); p.querySelectorAll('[data-a="copy"],[data-a="save"]').forEach(e => e.remove()); return; } got = b; url = URL.createObjectURL(b); setTimeout(() => URL.revokeObjectURL(url), 6e5); img.onload = () => { img.hidden = false; }; img.src = url; wait(false); }); }
+  return 'menu';
 }
 
 /* ---------- home: home.js fills these in ---------- */

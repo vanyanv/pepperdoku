@@ -9,11 +9,12 @@ import { letters, naps, pet } from './home.js';
 import { early } from './steps.js';
 import { setNight } from './night.js';
 import * as install from './install.js';
-import { dayTime } from './points.js';
+import { clock, dayTime } from './points.js';
+import { postcard } from './postcard.js';
 import * as ui from './ui.js';
 const { $, VIEW, INK, go, home, sheet, closeSheet, row, each, some, seven, pep, cat, topper, toast, feel, esc, headOf } = ui;
 
-const num = n => n.toLocaleString('en-US'), clock = ms => { const s = Math.floor(ms / 1000); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
+const num = n => n.toLocaleString('en-US');
 const top = (word, art, ink) => `<div class="acchead" style="--c:${INK(ink)}"><span class="fit"><span>${word}</span></span>${art}</div>`;
 const line = (k, t, note = '', small = '') => `<button class="line two2" data-k="${k}"><span>${t}${small ? `<small>${small}</small>` : ''}</span>${note ? `<small>${note}</small>` : ''}</button>`;
 const flip = (k, t, on, small = '') => `<button class="line two2" role="switch" aria-checked="${!!on}" data-k="${k}"><span>${t}${small ? `<small>${small}</small>` : ''}</span><span class="sw"></span></button>`;
@@ -115,15 +116,17 @@ function turn(m) {
   s.className = s.className.replace(/ month w\d/, ` ${v.cls}`); s.querySelector('.cal').replaceChildren(...t.querySelector('.cal').childNodes); b.textContent = v.title; if (w) b.style.fontStretch = w; v.wire(s); ui.after(() => { if (ui.cur === s && !s.contains(document.activeElement)) b.focus({ preventScroll: true }); });
 }
 const FIRST = '2026-01-05', key = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, said = {}, words = (k, o) => (said[o.month + o.day] ??= new Intl.DateTimeFormat('en-US', o)).format(new Date(k + 'T12:00')); // made once: thirty new ones take a slow phone 15 ms
+/** The picture of a streak. */
+let row1 = null; const days = k => { const by = people.on() && E.S.me.name ? `${E.S.me.name}, the daily` : 'The daily', is = k + ui.worn() + by; return row1?.is === is ? row1.card : (row1 = { is, card: postcard({ ink: 'cobalt', big: num(k), title: 'Days in a row', by }) }).card; };
 VIEW.month = m => {
   const today = E.dayKey(), M = m || today.slice(0, 7), [y, mo] = M.split('-').map(Number), len = new Date(y, mo, 0).getDate(), lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7, k = E.streak(), mend = E.mend(), done = E.S.daily[today], h = headOf(), n = naps();
   const move = d => { const t = new Date(y, mo - 1 + d, 1); turn(key(t.getFullYear(), t.getMonth() + 1, 1).slice(0, 7)); }, first = M <= FIRST.slice(0, 7), last = M >= today.slice(0, 7), tail = (7 - (lead + len) % 7) % 7;
   const day = d => { const q = key(y, mo, d), on = E.S.daily[q], late = E.S.late[q], shut = q > today || q < FIRST, name = words(q, { month: 'long', day: 'numeric' }), img = `<img src="${h}" alt="">`;
-    return shut ? `<span class="f">${d}</span>` : `<button data-day="${q}" class="${on ? 'y' : late ? 'l' : ''} ${q === today ? 't' : ''} ${q === mend?.day ? 'm' : ''}" aria-label="${name}${q === today ? ', today' : ''}${on ? `, found in ${clock(dayTime(q, on))}${dayTime(q, on) > on.ms ? `, ${clock(dayTime(q, on) - on.ms)} of it for help or mistakes` : ''}` : late ? ', found later' : q === mend?.day ? ', missed. Find her to mend your streak' : ', not played'}"><span>${on || late ? img : ''}<b>${d}</b></span></button>`; };
+    return shut ? `<span class="f">${d}</span>` : `<button data-day="${q}" class="${on ? 'y' : late ? 'l' : ''} ${q === today ? 't' : ''} ${q === mend?.day ? 'm' : ''}" aria-label="${name}${q === today ? ', today' : ''}${on ? `, found in ${clock(dayTime(q, on))}${dayTime(q, on) > on.ms ? `, ${clock(dayTime(q, on) - on.ms)} of it for help, mistakes or time away` : ''}` : late ? ', found later' : q === mend?.day ? ', missed. Find her to mend your streak' : ', not played'}"><span>${on || late ? img : ''}<b>${d}</b></span></button>`; };
   return { ink: 'cobalt', title: `${words(M + '-01', { month: 'long' })}${y === +today.slice(0, 4) ? '' : ` ${y}`}`, cls: `month w${(lead + len + tail) / 7}`, back: () => home(1), note: `${seven(n)}<span>${n === 7 ? 'All 7 done: 60 treats' : `${7 - n} more days for 60 treats`}</span>`,
     body: `<span class="fit"><span>${k ? some(k, 'day') : 'Hello'}</span></span><div class="cal"><div class="turn"><button data-go="-1" ${first ? 'aria-disabled="true"' : ''} aria-label="The month before"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M21 4L9 16l12 12" fill="none" stroke="currentColor" stroke-width="7"/></svg></button><p>${mend ? `Find ${words(mend.day, { month: 'short', day: 'numeric' })}: ${mend.days} in a row` : 'Tap any day to play it'}</p><button data-go="1" ${last ? 'aria-disabled="true"' : ''} aria-label="The next month"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 4l12 12-12 12" fill="none" stroke="currentColor" stroke-width="7"/></svg></button></div>${[...'MTWTFSS'].map(d => `<i aria-hidden="true">${d}</i>`).join('')}${'<span class="f"></span>'.repeat(lead)}${Array.from({ length: len }, (_, i) => day(i + 1)).join('')}${'<span class="f"></span>'.repeat(tail)}</div>`,
-    acts: [[done ? 'Play it again' : E.S.cur.d?.id === today ? 'Keep playing' : 'Play today’s', () => E.playDaily(), 'go'], ...(people.api ? [['Leaderboard', () => go('table', 'day')]] : [])],
-    wire: s => { const c = s.querySelector('.cal'), t = s.querySelector('.cal .t'); if (t) c.scrollTop = t.offsetTop + t.offsetHeight - c.clientHeight; /* on a small screen the month scrolls */ each(s, '[data-day]', b => { feel('light', 1); b.dataset.day === today ? E.playDaily() : E.playLate(b.dataset.day); }); each(s, '[data-go]', b => { if (b.getAttribute('aria-disabled')) return; feel('selection', 1); move(+b.dataset.go); }); } };
+    acts: [[done ? 'Play it again' : E.S.cur.d?.id === today ? 'Keep playing' : 'Play today’s', () => E.playDaily(), 'go'], ...(people.api ? [['Leaderboard', () => go('table', 'day')]] : []), ...(k > 1 && !people.young() ? [['Share', () => days(k).send(`${some(k, 'day')} in a row in PepperDoku. Come and find Pepper with me?`, 'month')]] : [])],
+    wire: s => { const b = k > 1 && !people.young() && s.querySelector('.acts button:last-child'); if (b) b.onpointerdown = () => { days(k).picture(); }; /* drawn once a finger is on it */ const c = s.querySelector('.cal'), t = s.querySelector('.cal .t'); if (t) c.scrollTop = t.offsetTop + t.offsetHeight - c.clientHeight; /* on a small screen the month scrolls */ each(s, '[data-day]', b => { feel('light', 1); b.dataset.day === today ? E.playDaily() : E.playLate(b.dataset.day); }); each(s, '[data-go]', b => { if (b.getAttribute('aria-disabled')) return; feel('selection', 1); move(+b.dataset.go); }); } };
 };
 
 /* ---------- endless: a new board of the size and kind you like ---------- */

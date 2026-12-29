@@ -6,7 +6,9 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/support", "destination": "/support.html" }{{OLD_PICTURES}}
+    { "source": "/support", "destination": "/support.html" },
+    { "source": "/s/({{SHARED}})", "destination": "/s/$1.html" },
+    { "source": "/s/((?!.*\\.(?:jpg|js)$).*)", "destination": "/s/play.html" }{{OLD_PICTURES}}
   ],
   "headers": [
     {
@@ -44,6 +46,17 @@
     {
       "source": "/((?!a/).*)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/s/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, noimageindex" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    },
+    {
+      "source": "/s/(.*\\.jpg)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ]
 }

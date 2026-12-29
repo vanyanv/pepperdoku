@@ -3,14 +3,14 @@
 import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
-import { DAILY, FIND, HINT, STEPS, dayTime } from './points.js';
+import { DAILY, FIND, HINT, STEPS, clock, dayRun, went } from './points.js';
 import { LADDER, byRun } from './ladder.js';
 import { apart, byPoints, nextTitle, nth } from './ranks.js';
 import * as ui from './ui.js';
 import { postcard } from './postcard.js';
 import { join, num } from './signin.js';
 import { seenOver, weekNow } from './home.js';
-import { clock, wears, who } from './profile.js';
+import { wears, who } from './profile.js';
 import { frames, invite, settled } from './social.js';
 const { $, VIEW, go, home, toast, feel, each, esc, cat, some, headOf, onShow } = ui;
 
@@ -20,7 +20,7 @@ const INKS = { day: 'sky', hard: 'lime' };
 let span = 'best', asked = 0, spot = 0; // spot: how far the list was scrolled
 let once = null; onShow(id => { if (id !== 'table') once = null; }); // the side a link asked for, for this visit only
 /** Somebody with friends starts on their side, until they pick the other one. near: how 2.7 and older kept that pick. */
-const wants = () => { const A = E.S.acct; return once ?? (A.side ? A.side === 'friends' : A.near || A.pals > 0); }, near = () => people.on() && !people.young() && wants(), key = () => `${span}|${near()}|${E.S.acct.email}`;
+const wants = () => { const A = E.S.acct; return once ?? (A.side ? A.side === 'friends' : A.near || A.pals > 0); }, near = () => people.on() && !people.young() && wants(), key = () => `${span}${span === 'day' ? E.dayKey() : ''}|${near()}|${E.S.acct.email}`;
 const mine = j => j?.me || j?.rows.find(r => r.me) || null, has = r => r.points > 0 || r.boards > 0;
 
 /* ---------- the words in the slab ---------- */
@@ -105,17 +105,30 @@ function acts(j) {
   const n = people.on() ? people.me().asks : 0; if (people.young()) return [['Play', () => home(0), 'go']]; if (!people.on()) return [['Sign up or log in', () => join(() => go('table'), () => go('table')), 'go']];
   const add = n ? [`${num(n)} asking`, () => go('asks')] : ['Add a friend', invite];
   if (near() && j && !j.rows.some(r => !r.me)) return [n ? [add[0], add[1], 'go'] : ['Add a friend', invite, 'go'], [level()[0], level()[1]]];
-  if (span === 'hard') return [['Start a run', () => go('hardcore'), 'go'], add];
-  if (span !== 'day') return [level(), ...(people.duels ? [['1v1', () => go('rivals')]] : []), add];
+  const b = brag(j), share = b ? [['Share', () => { if (j?.ends && Date.now() > j.ends) { toast('That week is over, and a new one has begun.', 4000); return go('table'); } b.card.send(b.text, b.to); }]] : [];
+  if (span === 'hard') return [['Start a run', () => go('hardcore'), 'go'], ...share, add];
+  if (span !== 'day') return [b && people.duels ? [`Level ${num(E.S.lvl + 1)}`, ...level().slice(1)] : level(), /* four need short words */ ...(people.duels ? [['1v1', () => go('rivals')]] : []), ...share, b && people.duels && !n ? ['Invite', invite] : add];
   const days = ['Past days', () => go('month')]; if (!played()) return [['Play today’s', () => E.playDaily(), 'go'], days, add];
   const me = mine(j), them = near() && people.duels && me?.rank && around(j, me), r = them && (them.up || them.even || them.down);
-  return [r ? [r.name.length < 9 ? `Race ${esc(r.name)}` : '1v1', () => go('rivals', r.name), 'go'] : level(), ['Share', () => send(j)], days];
+  return [r ? [r.name.length < 9 ? `Race ${esc(r.name)}` : '1v1', () => go('rivals', r.name), 'go'] : level(), ...share, days];
 }
-/** Today's time as a picture, with your place when others have played. It names nobody else. */
-function send(j) {
-  const d = E.S.daily[E.dayKey()], me = mine(j), t = clock(me?.total ?? dayTime(E.dayKey(), d)), n = near() ? j.rows.filter(r => r.rank).length : j?.of || 0, at = me?.rank && !me.held && n > 1 ? `${nth(me.rank)} of ${near() ? some(n - 1, 'friend') + ' and me' : num(n)}` : '';
-  return postcard({ ink: 'sky', big: t, title: at || 'Today’s puzzle', by: `${E.S.me.name ? `${E.S.me.name}, ` : ''}daily puzzle` }).send(`PepperDoku daily puzzle: ${t}${at ? `. ${at} today` : ''}. Can you beat it?`);
+/** Your place in words to share: only a good one, and it names nobody else. */
+const place = j => { const me = mine(j), n = !j ? 0 : near() ? j.rows.filter(r => r.rank).length : j.of || 0; return me?.rank && !me.held && me.rank < n && (me.rank < 4 || me.rank <= n / 2) ? `${nth(me.rank)} of ${num(n)} ${near() ? 'friends' : 'players'}` : ''; };
+let offered = null; // what Share sends from the list that is open
+/** What there is to share from this list: { text, to, card }, or null. Points and runs only for whoever has a place, and never while Pepper is double-checking. The day is the one on the screen, also after midnight. */
+function brag(j) {
+  const me = mine(j), at = place(j), by = t => `${E.S.me.name ? `${E.S.me.name}, ` : ''}${t}`, make = (text, to, what) => { const is = text + ui.worn() + what.by; return offered?.is === is ? offered : offered = { is, text, to, card: postcard(what) }; };
+  if (span === 'day') {
+    const k = j?.day || E.dayKey(), d = E.S.daily[k]; if (!d) return null; const r = dayRun(k, d), date = new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), days = k === E.dayKey() ? E.streak() : 0, row = days > 1 ? `${some(days, 'day')} in a row` : '';
+    return make(`PepperDoku daily, ${date}: ${clock(r.time)}${went(r)}. ${at || row ? `${at || row}. ` : ''}Can you beat it?`, `daily#${k}.${Math.floor(r.time / 1000)}`, { ink: 'sky', big: clock(r.time), title: at || (r.perfect ? 'Perfect paws' : row || 'Found them all'), by: by(`daily, ${date}`) });
+  }
+  if (!me?.rank || me.held || !has(me)) return null; const also = at ? `, ${at}` : '';
+  if (span === 'hard') { const run = `${some(me.boards, 'board')} on one life`; return make(`PepperDoku Hardcore this week: ${run} in ${clock(me.ms)}${also}. Can you get further?`, `hardcore#${me.boards}`, { ink: 'leaf', big: num(me.boards), title: at || run, by: by(`Hardcore, ${at ? run : clock(me.ms)}`) }); }
+  const pts = some(me.points, 'point'), gold = me.perfect > 0 ? some(me.perfect, 'perfect board') : '', week = span === 'best';
+  return make(`PepperDoku ${week ? 'this week' : 'so far'}: ${pts}${also || gold && ` and ${gold}`}. Can you catch me?`, 'week', { ink: 'tomato', big: num(me.points), title: at || gold || 'Points', by: by(`${pts} ${week ? 'this week' : 'so far'}`) });
 }
+/** The picture is drawn as soon as a finger is on Share, and never before. */
+const arm = s => { const b = [...s.querySelectorAll(':scope>.acts button')].find(b => b.textContent === 'Share'), o = offered; if (b && b.parentNode.children.length === 3) b.parentNode.firstChild.style.minWidth = '40%'; /* "1v1" is short, and still the main thing to do */ if (b) b.onpointerdown = o && (() => { o.card.picture(); }); };
 /** when: 'best', 'day', 'hard' or 'all', for a button that promises one of them. */
 VIEW.table = (when, side) => {
   if (side) once = side === 'friends';
@@ -126,7 +139,7 @@ VIEW.table = (when, side) => {
     acts: acts(j),
     wire: s => {
       each(s, '[data-side]', e => { once = null; E.S.acct.side = e.dataset.side === '0' ? 'friends' : 'all'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
-      const ol = s.querySelector('ol'); widths(ol); ol.onscroll = () => { spot = ol.scrollTop; }; if (spot) ol.scrollTop = spot; wireRows(s); if (out) asked++; else load(s);
+      const ol = s.querySelector('ol'); widths(ol); ol.onscroll = () => { spot = ol.scrollTop; }; if (spot) ol.scrollTop = spot; wireRows(s); arm(s); if (out) asked++; else load(s);
     } };
 };
 /** The width of the last column goes from the list's first line to the list. */
@@ -142,7 +155,7 @@ function wireRows(s) { s.querySelector('ol').onclick = e => { const b = e.target
 /** The page before or after, with the finger still on the arrow. */
 function leaf(s, b) { if (b.getAttribute('aria-disabled') === 'true') return; const ol = s.querySelector('ol'), d = b.dataset.page; page += +d; ol.innerHTML = rows(kept.get(key())); widths(ol); ui.names(ol); ol.scrollTop = 0; const e = ol.querySelector(`[data-page="${d}"]`); e?.focus({ preventScroll: true }); }
 /** The words in the slab and the buttons, when what came in changes them. */
-function dressed(s, j) { const [t, n] = standing(j), a = s.querySelector('.slab b'), b = s.querySelector('.slab i'); ui.swap(s, acts(j)); if (a.textContent === t && b.textContent === n) return; a.textContent = t; b.textContent = n; ui.head(a); ui.roomy(s); }
+function dressed(s, j) { const [t, n] = standing(j), a = s.querySelector('.slab b'), b = s.querySelector('.slab i'); ui.swap(s, acts(j)); arm(s); if (a.textContent === t && b.textContent === n) return; a.textContent = t; b.textContent = n; ui.head(a); ui.roomy(s); }
 async function load(s) {
   const my = ++asked, k = key(), ol = s.querySelector('ol'), live = () => my === asked && here('table') && k === key(), slow = kept.has(k) ? 0 : setTimeout(() => { if (live()) ol.innerHTML = band() + says('curl', 'Waking Pepper up…'); }, 250);
   if (people.on() && !people.known() && signedIn()) people.pals().catch(() => { }); // the link for "Add a friend", fetched ahead: phones only share right after a tap
@@ -151,7 +164,7 @@ async function load(s) {
   catch (e) { clearTimeout(slow); if (!live()) return; const say = e.told ? esc(e.message) : 'The leaderboard needs a connection. Everything else works without one.'; if (kept.has(k)) return toast(people.why(e), 4000); ol.innerHTML = says('box', say, '<button data-again>Try again</button>'); s.querySelector('.slab i').textContent = 'Pepper couldn’t fetch the list.'; each(s, '[data-again]', () => { ol.innerHTML = ''; s.querySelector('.slab i').textContent = standing()[1]; load(s); }); }
 }
 E.on('hid', () => kept.clear());
-E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.email)) kept.delete(k); }); if (here('table') && $('#sheet').hidden) ui.swap($('#table'), acts(kept.get(key()))); });
+E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.email)) kept.delete(k); }); if (here('table') && $('#sheet').hidden) { ui.swap($('#table'), acts(kept.get(key()))); arm($('#table')); } });
 
 /* ---------- how it counts ---------- */
 VIEW.how = () => {
@@ -181,10 +194,10 @@ async function lately(b) {
 const DAY = 864e5, dates = () => { const m = ((weekNow() - 1) * 7 - 3) * DAY, a = new Date(m), b = new Date(m + 6 * DAY), f = (d, o) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), M = { month: 'long', day: 'numeric' }; return `${f(a, M)} to ${a.getUTCMonth() === b.getUTCMonth() ? b.getUTCDate() : f(b, M)}`; };
 VIEW.over = (j, back = () => go('table')) => {
   if (!j) { setTimeout(() => go('table')); return null; } seenOver();
-  const me = j.me, top = j.rows.filter(r => r.rank && has(r)).slice(0, 3), up = me?.before != null ? me.points - me.before : 0, at = me?.rank && has(me) ? nth(me.rank) : '';
+  const me = j.me, top = j.rows.filter(r => r.rank && has(r)).slice(0, 3), up = me?.before != null ? me.points - me.before : 0, at = me?.rank && has(me) && !me.held ? nth(me.rank) : '', good = me?.rank < 4 && at, pts = !me?.held && me?.points ? some(me.points, 'point') : '';
   const step = (r, i) => r ? `<div class="p${i}${r.me ? ' me' : ''}"><img src="${headOf(r.me ? cards.wear : wears(r))}" alt=""><div><b>${r.rank}</b><b class="nm">${r.me ? 'You' : esc(r.name)}</b><small aria-label="${some(r.points, 'point')}">${num(r.points)}</small></div></div>` : '';
-  const text = `PepperDoku, ${dates()}: ${at ? `${at} among my friends, with ${some(me.points, 'point')}.` : 'a week with friends.'}`, card = postcard({ ink: 'violet', big: at ? `${at}!` : 'Meow!', title: me?.points ? some(me.points, 'point') : 'What a week', by: `${E.S.me.name}, ${dates()}` });
-  return { ink: 'violet', cls: 'lastwk', title: at ? me.rank === 1 ? 'You won!' : 'What a week' : 'Last week', note: up > 0 ? `You got ${some(up, 'more point')} than the week before.` : me?.points ? `${some(me.points, 'point')} and ${some(me.perfect, 'perfect board')} for you. Everybody starts at zero again.` : 'Everybody starts at zero again.', back,
+  const text = `PepperDoku, ${dates()}: ${good ? `${good} among my friends, with ${pts}.` : pts ? `${pts} in a week with friends.` : 'a week with friends.'} Join us?`, card = postcard({ ink: 'violet', big: good ? `${good}!` : 'Meow!', title: pts || 'What a week', by: `${E.S.me.name}, ${dates()}` });
+  return { ink: 'violet', cls: 'lastwk', title: at ? me.rank === 1 ? 'You won!' : 'What a week' : 'Last week', note: me?.held ? 'Pepper is double-checking your score. Everybody starts at zero again.' : up > 0 ? `You got ${some(up, 'more point')} than the week before.` : me?.points ? `${some(me.points, 'point')} and ${some(me.perfect, 'perfect board')} for you. Everybody starts at zero again.` : 'Everybody starts at zero again.', back,
     body: `<div class="fit"><span>${at ? `${at}!` : 'Ta-da'}</span></div><p class="when">${dates()}, friends</p><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div>`,
-    acts: [['Start the new week', () => E.play(), 'go'], ['Share', () => card.send(text)]], wire: s => card.ahead(s.querySelector('.acts button:last-child')) };
+    acts: [['Start the new week', () => E.play(), 'go'], ...(me?.held ? [] : [['Share', () => card.send(text, 'week')]])], wire: s => { if (!me?.held) card.ahead(s.querySelector('.acts button:last-child')); } };
 };
