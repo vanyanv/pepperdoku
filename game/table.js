@@ -16,7 +16,7 @@ const { $, VIEW, go, home, toast, feel, each, esc, cat, some, headOf, onShow } =
 
 const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
 const SPANS = [['best', 'This week'], ['day', 'Today'], ['hard', 'Hardcore'], ['all', 'All time']], kept = new Map(); // kept: the last answer for each table, so coming back to one shows something at once
-const INKS = { day: 'sky', hard: 'lime' };
+const INKS = { day: 'sky', hard: 'hardcore' };
 let span = 'best', asked = 0, spot = 0; // spot: how far the list was scrolled
 let once = null; onShow(id => { if (id !== 'table') once = null; }); // the side a link asked for, for this visit only
 /** Somebody with friends starts on their side, until they pick the other one. near: how 2.7 and older kept that pick. */
@@ -170,7 +170,7 @@ E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.e
 VIEW.how = () => {
   if (span === 'hard') return hardly();
   const day = span === 'day', l = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`, part = (ink, icon, t, b) => `<section style="--c:var(--${ink})"><div>${icon}<h2>${t}</h2></div><p>${b}</p></section>`, me = people.on() && mine(kept.get(key())), three = (a, b, c) => `<div class="line three"><span>${a}</span><b>${b}</b><b>${c}</b></div>`;
-  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: !me?.rank || me.held ? 'The same for everybody.' : day ? `${clock(me.total)} and ${some(me.points, 'point')} for you today.` : `${some(me.points, 'point')} and ${some(me.perfect, 'perfect board')} for you ${span === 'best' ? 'this week' : 'so far'}.`, back: () => go('table'), acts: [['Got it', () => go('table'), 'go']],
+  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: !me?.rank || me.held ? 'The same for everybody.' : day ? `${clock(me.total)} and ${some(me.points, 'point')} for you today.` : `${some(me.points, 'point')} and ${some(me.perfect, 'perfect board')} for you ${span === 'best' ? 'this week' : 'so far'}.`, back: () => go('table'), acts: [['Got it', () => go('table')]],
     body: `<div class="list plain">${day ? part('sky', CLOCK, 'The fastest time wins', 'Everybody gets the same puzzle. The clock keeps running when you leave, for 5 minutes at most. You need to be online the whole time.')
       + `<h2 class="part-h">What is added to your time</h2>${l('Each hint, each wrong guess', clock(HINT))}${l('Find Pepper', clock(FIND))}<h2 class="part-h">Points for this week</h2>${l('No wrong guess and no help', some(DAILY, 'point'))}${l('One wrong guess or hint', some(DAILY / 2, 'point'))}${l('More than that', 'none')}`
       : part('marigold', PLUS, 'Points set your place', 'Higher levels give more points. With one mistake or hint you get half. With two, or with Find Pepper, you get none. Each level counts once.')
@@ -181,8 +181,8 @@ VIEW.how = () => {
 /** The same for hardcore. */
 function hardly() {
   const me = people.on() && mine(kept.get(key())), part = (ink, t, b) => `<section style="--c:var(--${ink})"><h2>${t}</h2><p>${b}</p></section>`;
-  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: me?.rank && !me.held ? `${some(me.boards, 'board')} in ${clock(me.ms)} for you this week.` : 'The same for everybody.', back: () => go('table'), acts: [['Got it', () => go('table'), 'go']],
-    body: `<div class="list plain">${part('lime', 'Your best run of the week counts', 'Play as many as you like. Most boards wins, then the shorter time. One wrong guess ends a run.')}<h2 class="part-h">Every board is a bit harder</h2>${LADDER.map(([t, n]) => `<div class="line"><span>${t}</span><b>${n} by ${n}</b></div>`).join('')}${part('paper', 'Fair for everybody', 'Every run gets new boards, so nobody can learn them. I deal each one and check every guess myself.')}${part('paper', 'The clock', 'It runs while a board is open, also when you leave. Between two boards it stands still.')}<p class="fine">Each board pays 2 treats, like Endless. A run that looks odd waits until it has been checked.</p></div>` };
+  return { ink: 'paper', cls: 'sign counts', title: 'How it counts', note: me?.rank && !me.held ? `${some(me.boards, 'board')} in ${clock(me.ms)} for you this week.` : 'The same for everybody.', back: () => go('table'), acts: [['Got it', () => go('table')]],
+    body: `<div class="list plain">${part('hardcore', 'Your best run of the week counts', 'Play as many as you like. Most boards wins, then the shorter time. One wrong guess ends a run.')}<h2 class="part-h">Every board is a bit harder</h2>${LADDER.map(([t, n]) => `<div class="line"><span>${t}</span><b>${n} by ${n}</b></div>`).join('')}${part('paper', 'Fair for everybody', 'Every run gets new boards, so nobody can learn them. I deal each one and check every guess myself.')}${part('paper', 'The clock', 'It runs while a board is open, also when you leave. Between two boards it stands still.')}<p class="fine">Each board pays 2 treats, like Endless. A run that looks odd waits until it has been checked.</p></div>` };
 }
 
 /* ---------- how last week ended ---------- */

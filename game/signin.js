@@ -111,7 +111,7 @@ VIEW.account = () => {
 };
 /** A question with one answer that takes a moment. What goes wrong is said in the sheet, which stays. */
 export function sure(h, p, yes, no, fn, cls = '') {
-  let doing = false; sheet(`<h2 class="ask2">${h}</h2><p data-p role="status">${p}</p>${row('y', yes, '', cls)}${row('n', no, '', 'go')}`, { n: () => { if (!doing) closeSheet(); }, y: async b => {
+  let doing = false; sheet(`<h2 class="ask2">${h}</h2><p data-p role="status">${p}</p>${row('y', yes, '', cls)}${row('n', no, '', 'quiet')}`, { n: () => { if (!doing) closeSheet(); }, y: async b => {
     if (doing) return; doing = true; const t = b.firstElementChild, was = t.textContent, say = b.closest('#panel').querySelector('[data-p]'); t.textContent = 'One moment…'; try { await fn(); } catch (e) { doing = false; if (b.isConnected) { t.textContent = was; say.textContent = people.why(e); feel('error', 1); } else toast(people.why(e), 4500); } } });
 }
 const out = () => sure('Sign out?', 'Everything stays on your account. Sign in again and it all comes back.', 'Sign out', 'Stay', async () => { await people.signOut(); email = ''; go('hello'); toast('Signed out. Your game is waiting on your account.', 4000); });
