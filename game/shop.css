@@ -108,7 +108,7 @@
 .pg{position:relative;flex:1;min-height:0;background:var(--c);touch-action:pan-y pinch-zoom}
 .pg-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,var(--h)));align-content:space-evenly;gap:8px;padding:10px;--nb:44px}
 .pg-strip{position:absolute;inset:0;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x pinch-zoom}.pg-strip::-webkit-scrollbar{display:none}.pg-leaf{position:relative;flex:0 0 calc(100% - 26px);scroll-snap-align:start;scroll-snap-stop:always;contain:layout}
-.pg-leaf>.pg-grid{padding-right:0}
+.pg-leaf:last-child{flex-basis:100%}.pg-leaf:not(:last-child)>.pg-grid{padding-right:0}
 .pg-grid>*{height:100%;min-height:0;contain:layout}
 .pg-grid .kard{width:100%;aspect-ratio:auto}
 .pg-grid.bare .place{gap:0}.pg-grid.bare .place b{font-size:min(30px,8cqw)}

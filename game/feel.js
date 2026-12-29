@@ -15,7 +15,7 @@ const here = s => ui.cur === s && ui.moves.on;
 /* ---------- the album ---------- */
 /** Light runs over the rare ones, and over one of them now and then as long as somebody looks. */
 function glint(e, wait = 0) { if (!e.isConnected) return; const g = bit(e, 'glint', `-webkit-mask:url(t/${e.dataset.id}.webp) center/contain no-repeat;mask:url(t/${e.dataset.id}.webp) center/contain no-repeat`, '<i></i>'), a = go(g.firstChild, [{ transform: 'translateX(-130%) skewX(-18deg)' }, { transform: 'translateX(330%) skewX(-18deg)' }], 620, 'cubic-bezier(.4,0,.5,1)', wait, { fill: 'both' }); a.onfinish = a.oncancel = () => g.remove(); }
-let idle = 0; function shimmer(s) { clearTimeout(idle); idle = later(() => { if (!here(s) || document.hidden) return; const l = $$('.pg-grid .kard', s).filter(e => !e.closest('[inert]') && rank(item(e.dataset.id)) > 1); if (l.length) glint(l[Math.random() * l.length | 0]); shimmer(s); }, rnd(2200, 4200)); }
+let idle = 0; function shimmer(s) { clearTimeout(idle); idle = later(() => { if (!here(s) || document.hidden) return; const l = $$('.pg-grid .kard', s).filter(e => !e.closest('[inert]') && e.dataset.id && rank(item(e.dataset.id)) > 1); if (l.length) glint(l[Math.random() * l.length | 0]); shimmer(s); }, rnd(2200, 4200)); }
 const met = new Set; /* the new ones that have already come in */
 /** The cards lie on one pile and fan out to their places. What a pack has just brought comes last, one at a time, from above, and lands with its own light. l: [element, its box], measured before. */
 export function deal(s, l) {
