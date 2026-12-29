@@ -2,7 +2,8 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.27.1 (2026-12-29)
+## 2.28.0 (2026-12-29)
+- "My cards" shows every card you have, 16 a page on a phone, the newest or the rarest first. Before, it showed nine, and the rest only pack by pack. A friend's cards the same.
 - A pack grows out of the grid without missed pictures on slow phones: the opening gets ready on the grid, its steps are smaller and further apart, and the backs of the packs are finished pictures (`tools/rear.cjs`, `game/open/a/r*.webp`) instead of being painted on the phone. Only the packs next to the one in front load their large picture.
 - A broken sound file no longer ends the opening of a pack early.
 
