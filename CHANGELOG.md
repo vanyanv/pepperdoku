@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.27.1 (2026-12-29)
+- A pack grows out of the grid without missed pictures on slow phones: the opening gets ready on the grid, its steps are smaller and further apart, and the backs of the packs are finished pictures (`tools/rear.cjs`, `game/open/a/r*.webp`) instead of being painted on the phone. Only the packs next to the one in front load their large picture.
+- A broken sound file no longer ends the opening of a pack early.
+
 ## 2.27.0 (2026-12-29)
 - Two new packs of 15 treats: **Nine Lives** (66 pieces: 58 cards, nine of them films, and 8 outfits) and **The Sin Pack** (55 pieces: 51 cards, three of them films, and 4 outfits). The other packs keep their lists and their odds. (2.26.0 is the easier start, which is not out.)
 - Every card has a new frame without a white border, and 102 rare ones a new painting. How rare a card is, is in what it is made of; no card says it in words any more. Cards tilt, shine and have depth (`game/foil.js`, `owned.js`, `print.js`).
