@@ -67,7 +67,7 @@ async function begin(p, hand) {
   await new Promise(r => requestAnimationFrame(r)); if (me !== run) return; tell('playing');
   S.ready = Promise.all(hand.map(load)); S.ready.catch(() => { }); try { await late(wear(p), 1500); } catch { return me === run && leave(); } if (me !== run) return;
   S.b = { ...sack(), rx: 0, ry: -.5, rz: 0, front: 0, dir: 1, open: 0, hot: 0, ink: [1, 1, 1], tx: 0, ty: 0, want: 0, up: 1, turn: 0, face: 0, puff: .1 }; S.phase = 'pack'; S.t = 0; tone(196, .5, .08, { to: 294, type: 'triangle' });
-  say(p.name, calm ? '' : 'Pull along the top'); bar([calm ? 'Open it' : 'Tear it for me', () => { if (S.phase === 'pack') S.auto = 1; }], ['Skip', leave]); go();
+  say(p.name, calm ? '' : 'Pull along the top'); bar([calm ? 'Open it' : 'Tear it for me', () => { if (S.phase === 'pack') S.auto ||= 1; }], ['Skip', leave]); go();
 }
 /* the seam gave way: what is inside comes out */
 async function torn() {
@@ -147,7 +147,7 @@ const SCENE = {
     const o = S.o, r = rank(o.c), t = S.t, n = $('night'), f = $('face'), p = S.pointer, s = f.offsetWidth || 400, gone = S.done ? (S.t2 += dt) : 0; n.style.opacity = S.done ? 1 - seg(gone, 0, .5) : out(t / .3); S.dim = .95; S.thump = (S.thump || 0) * Math.exp(-dt * 6);
     /* open, blink, and then in its color */
     const open = t < .55 ? 0 : t < .8 ? out(seg(t, .55, .8)) : t < 1.15 ? 1 : t < 1.3 ? Math.abs(seg(t, 1.15, 1.3) * 2 - 1) : (S.next ??= R(5, 2.6), S.blink > S.next && (S.blink = 0, S.next = R(5, 2.4)), S.blink += dt, S.blink < .16 ? Math.abs(S.blink / .08 - 1) : 1); if (t > 1.22 && !S.told2) { S.told2 = 1; root.setProperty('--iris', S.ink); color(S.ink); chord([r > 7 ? 262 : 330, r > 7 ? 392 : 495], .9, .1, .09); buzz(20); }
-    if (t > 1.75 && !S.up) { S.up = 1; S.t3 = t; say('She found something', 'Turn it over'); bar(['Turn it for me', () => { if (!S.done) S.auto2 = .001; }]); SND.slide(); }
+    if (t > 1.75 && !S.up) { S.up = 1; S.t3 = t; say('She found something', 'Turn it over'); bar(['Turn it for me', () => { if (!S.done) S.auto2 ||= .001; }]); SND.slide(); }
     S.purr.set(S.done ? 0 : Math.min(1, t * .8)); const k = S.up ? out((t - S.t3) / .6) : 0, eyeY = mix(P.H * .42, Math.max(INS.st + 66 + 18 * INS.tx, P.cy - P.h * .47 - s * .058), P.side ? 0 : k); for (const i of [0, 1]) S.look[i] = mix(S.look[i], S.look2[i], 1 - Math.exp(-dt * 9)); f.style.transform = `translate(${(S.look[0] * 7).toFixed(2)}px,${(eyeY - s * .416 + S.look[1] * 5).toFixed(2)}px) scale(${(1 + S.q * .05 + S.thump * .012).toFixed(4)})`; const [fur, happy, a, b] = f.children; fur.style.opacity = .5 * seg(t, .8, 1.7) * +!S.done; happy.style.opacity = S.done ? 1 - seg(gone, .25, .5) : 0; for (const e of [a, b]) { e.style.transform = `scale(1.1,${(1.1 * open * (1 + S.q * .16)).toFixed(3)})`; e.style.opacity = +!S.done; }
     /* the card comes up from below, breathing, and turns after the finger. Past its edge there is no way back */
     if (S.up) { const rest_ = S.done ? 0 : Math.sin(t * 2.1) * 5; spring(o, 'y', rest_, S.done ? 120 : 70, S.done ? 12 : 11, dt); spring(o, 's', S.done ? 1 : .9 + S.thump * .012 + S.q * .06, 170, 13, dt); }
@@ -191,9 +191,9 @@ const slide = (e, last) => {
 st.addEventListener('pointermove', e => slide(e));
 const let_go = e => {
   const p = S.pointer; if (!p || e.pointerId !== p.id) return; slide(e, true); S.pointer = null; const tap = p.far < 9 && e.type === 'pointerup', b = S.b;
-  if (S.phase === 'pack') { if (p.kind === 'tear') { S.paper.set(0); if (b.want > .74) b.want = 1; else if (b.front < .06) b.want = 0, b.front = 0; } else if (!tap) b.face = Math.round((b.turn + cl(p.vx / (b.w * .62), -9, 9) * .16) / Math.PI); if (tap && S.t > .3) S.auto = .7; }
+  if (S.phase === 'pack') { if (p.kind === 'tear') { S.paper.set(0); if (b.want > .74) b.want = 1; else if (b.front < .06) b.want = 0, b.front = 0; } else if (!tap) b.face = Math.round((b.turn + cl(p.vx / (b.w * .62), -9, 9) * .16) / Math.PI); if (tap && S.t > .3) S.auto ||= .7; }
   else if (S.phase === 'deck') { const o = S.deck[S.i], v = Math.hypot(p.vx, p.vy), X = o.x; if (tap) return toss(1); if (Math.hypot(p.x - p.x0, p.y - p.y0) > P.w * .34 || v > 520 && p.far > 24) { const d = Math.sign(Math.abs(p.vx) > 120 ? p.vx : p.x - p.x0 || X || 1); toss(d, cl(p.vx, -3200, 3200), cl(p.vy, -2600, 1600)); } else { o.m.tilt(null); o.m.press(0, 0, false); } }
-  else if (S.phase === 'dark' && !S.done) { S.look2 = [0, 0]; if (tap) S.auto2 = .001; else if (Math.abs(p.vx) > 600 && p.far > 30 || S.q > .8) { S.auto2 = 1.5; S.want = Math.sign(p.x - p.x0) * Math.PI; } }
+  else if (S.phase === 'dark' && !S.done) { S.look2 = [0, 0]; if (tap) S.auto2 ||= .001; else if (Math.abs(p.vx) > 600 && p.far > 30 || S.q > .8) { S.auto2 = 1.5; S.want = Math.sign(p.x - p.x0) * Math.PI; } }
   else if (S.phase === 'shown') { const o = S.deck[S.i]; o.m.tilt(null); o.m.press(0, 0, false); if (tap) { o.m.flip(); SND.slide(); buzz(8); } }
 };
 st.addEventListener('pointerup', let_go); st.addEventListener('pointercancel', let_go);
