@@ -64,8 +64,8 @@ export function hang(s) {
 }
 /** She has something new on: a ring of light from where she stands, and the rarer it is, the more of it. e: her picture. */
 export function flourish(e, id) {
-  const t = item(id), s = ui.cur; if (!t || id === 'none' || s.id !== 'wardrobe') return; const k = rank(t), r = box(e), z = Math.min(r.w, r.h), c = GLOW[k]; s.querySelector('.spot2')?.remove();
+  const t = item(id), s = ui.cur; if (!t || id === 'none' || s.id !== 'wardrobe') return; const k = rank(t); heard(() => { S.slide(); if (k) S.rare(Math.min(k, 6)); }); if (k > 1) ui.feel('success'); if (s.matches('.alive')) return; /* stage.js lights her */ const r = box(e), z = Math.min(r.w, r.h), c = GLOW[k]; s.querySelector('.spot2')?.remove();
   const p = document.createElement('div'); p.className = 'spot2'; p.inert = true; p.style.cssText = `left:${r.cx - z * .9}px;top:${r.y + r.h * .46 - z * .9}px;width:${z * 1.8}px;height:${z * 1.8}px;--g:${c};--o:${.25 + k * .08}`; p.innerHTML = '<i></i>'.repeat(k > 3 ? 3 : k > 1 ? 2 : 1) + (k > 3 ? '<b></b>' : ''); s.querySelector('.fit').before(p);
   [...p.querySelectorAll('i')].forEach((i, n) => go(i, [{ transform: 'scale(.25)', opacity: 1 }, { transform: `scale(${1 + k * .04})`, opacity: 0 }], 620 + k * 30, 'cubic-bezier(.1,.7,.3,1)', n * 130, { fill: 'both' })); const b = p.querySelector('b'); if (b) go(b, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], 700, SOFT, 0);
-  if (k < 4) later(() => p.remove(), 1100); burst(r.x + r.w * .5, r.y + r.h * .44, { n: 10 + k * 3, d: STAR, colors: ['#fff', c, '#ffbe14'], size: 17 + k, far: r.w * (.4 + k * .025), ms: 560 + k * 40 }); heard(() => { S.slide(); if (k) S.rare(Math.min(k, 6)); }); if (k > 1) ui.feel('success');
+  if (k < 4) later(() => p.remove(), 1100); burst(r.x + r.w * .5, r.y + r.h * .44, { n: 10 + k * 3, d: STAR, colors: ['#fff', c, '#ffbe14'], size: 17 + k, far: r.w * (.4 + k * .025), ms: 560 + k * 40 });
 }

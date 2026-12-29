@@ -26,7 +26,7 @@ const theatre = s => {
   const room = document.createElement('div'), pace = pacer('stage'); room.className = 'scene'; room.setAttribute('aria-hidden', 'true'); s.querySelector('.in').prepend(room); let now = null, turn = 0, raf = 0, from = 0, W = 0, H = 0, lit = 0;
   const here = () => s.isConnected && ui.cur === s, size = () => { W = room.clientWidth; H = room.clientHeight; now?.m.size(W, H, pace.dots('stage')); }, eye = new ResizeObserver(size); eye.observe(room);
   const end = () => { cancelAnimationFrame(raf); raf = 0; turn++; now?.m.dispose(); now = null; eye.disconnect(); room.remove(); };
-  const draw = t => { raf = 0; if (!s.isConnected) return end(); raf = requestAnimationFrame(draw); if (!here() || document.hidden || s.inert || !now) return; if (lit < 1) { from ||= t; lit = Math.min(1, (t - from) / 900); now.m.reveal(1 - (1 - lit) ** 2); } if (!ui.calm.matches) { pace.frame(t, 'stage'); now.m.size(W, H, pace.dots('stage')); } now.m.render(t); };
+  const draw = t => { raf = 0; if (!s.isConnected) return end(); raf = requestAnimationFrame(draw); if (!here() || document.hidden || s.inert || !now) return; if (lit < 1) { from ||= t; lit = Math.min(1, (t - from) / 900); now.m.reveal(1 - (1 - lit) ** 2); if (lit === 1 && item(now.id).r) now.m.burst(); } if (!ui.calm.matches) { pace.frame(t, 'stage'); now.m.size(W, H, pace.dots('stage')); } now.m.render(t); };
   const put = e => { const b = room.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height; return [x, y]; };
   return {
     end, burst: () => now?.m.burst(),
