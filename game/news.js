@@ -13,9 +13,19 @@ export const word = n => WORDS[n] || String(n);
 
 /* Newest first. For a new version, add an entry on top. go: what a tap opens. when: only shown while this is true. tour: in the letter it starts the tour. In a getter, a text can say what is so right now.
    tease: a screen that shows itself once, to players who have read the last letter. In that letter it is one more line.
-   letter: how she tells players who already play. Without it, the version only shows up in this list. */
+   letter: how she tells players who already play; go is what its "Show me" opens, without it the tour. Without a letter, the version only shows up in this list. */
 const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.29.0', items: [
+    { name: 'Look inside a pack', text: 'Tap a pack to see what can be in it. The special ones stay face down.', go: () => go('packs', 7) },
+  ] },
+  { v: '2.28.0', items: [{ name: 'All your cards', text: 'Every one you have in one place, the newest or the rarest first.', go: () => go('album', -2) }] },
+  { v: '2.27.0', letter: { title: 'Two new packs', note: 'Come and have a look.', go: () => go('packs', 7) }, items: [
+    { name: 'Nine Lives', text: 'A new pack: 58 cards and 8 outfits. Nine cards play a film, with sound.', go: () => go('packs', 7) },
+    { name: 'The Sin Pack', text: 'I was very bad in it. 51 cards and 4 outfits, and three more films.', go: () => go('packs', 8) },
+    { name: 'All my cards, made new', text: 'New frames for all, new paintings for the rare ones. Tilt one and watch it shine.', go: () => go('album', -2) },
+    { name: 'Outfits that move', text: 'My clothes catch the light now. The finest ones bring their own weather.', go: () => go('wardrobe') },
+  ] },
   { v: '2.26.0', items: [{ name: 'One Menu button', text: 'News, Settings and How to play are together under Menu now.', go: () => play(0) }] },
   { v: '2.25.0', items: [
     { name: 'Show me off', text: 'Share a card or an outfit, and my picture goes along. The link opens the very same one.', go: () => go('album', -2) },
@@ -78,7 +88,7 @@ export const NEWS = [
   { v: '2.1.0', items: [{ name: 'My quilt is back', text: 'The colorful board, as it always was. Candy is a louder one. Pick yours under Board style.', go: boards }] },
   { v: '2.0.0', letter: { title: 'I redecorated', word: 'New!' }, items: [
     { when: () => cards.free > 0, get name() { return `${word(cards.free)} ${cards.free === 1 ? 'pack' : 'packs'} on me`; }, text: 'A thank-you for being here early. Tap to open one.', go: () => go('gift') }, // only for whoever really has them
-    { tour: true, name: 'The whole game looks new', text: 'Six posters, one swipe apart.', go: () => go('update') },
+    { tour: true, name: 'The whole game looks new', text: 'Six posters, one swipe apart.', go: () => ui.lazy('tour').then(m => m.tour()) },
     { name: 'Boards to pick from', text: 'Six styles. One is made to be extra easy to see.', go: boards },
     { name: 'Five cards in every pack', text: 'And seven ways to open one.', go: () => go('packs') },
     { name: 'Outfits', text: 'I dress up now. Look for them in packs.', go: () => go('wardrobe') },

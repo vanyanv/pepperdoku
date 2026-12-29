@@ -42,10 +42,10 @@ const today = () => { const t = E.today(); return t?.n ? `Today’s is ${t.n} by
 
 /* ---------- the posters ---------- */
 const BEST = [0, 1, 2, 3, 4, 5, 6, 0, 8, 9], outfits = () => cards.outfits || { have: 0, all: 0 };
-const kard = (k, r, id, name, n) => `<span class="kard ${k} r${r}" aria-hidden="true"><span class="pic"><img src="t/${id}.webp" alt=""></span><span class="band"><span>${name}</span><span class="paws">${ui.PAW.repeat(n)}</span></span></span>`;
+const kard = (k, src) => `<span class="kard print ${k}" aria-hidden="true"><img class="face" src="t/${src}.webp" alt=""></span>`;
 /** Two of the player's own cards: from the shelf, else the rarest, the newest first. A place without one is a card face down. */
 const best = () => { const l = cards.newest.map(item).filter(t => t && !t.outfit).sort((a, b) => BEST[b.kind] - BEST[a.kind]), f = cards.fav().map(item).filter(t => t && !t.outfit && cards.own(t.id)); return [...new Set([...f, ...l])].slice(0, 2); };
-const hand = () => { const l = best(); return '<img class="w" src="fit/wsnow.webp" alt="" loading="lazy">' + ['k1', 'k2'].map((k, i) => l[i] ? kard(k, l[i].r, l[i].id, l[i].name, l[i].r < 3 ? l[i].r + 1 : 0) : `<span class="kard ${k} r0 down_" aria-hidden="true"><span class="pic"><img src="t/back${i}.webp" alt=""></span><span class="band"></span></span>`).join(''); };
+const hand = () => { const l = best(); return '<img class="w" src="fit/wsnow.webp" alt="" loading="lazy">' + ['k1', 'k2'].map((k, i) => kard(k, l[i] ? l[i].id : 'back')).join(''); };
 /** Her own outfits, the newest first; what she wears in front. */
 const closet = () => { const on = cards.wear, l = cards.newest.map(item).filter(t => t?.outfit); return [...l.filter(t => t.id === on), ...l.filter(t => t.id !== on)]; };
 /** What the next level can bring on the leaderboard, for whoever is on it. */
@@ -107,7 +107,7 @@ function waits() { POSTERS.forEach((p, i) => { const why = DOT[p.id]?.() || ''; 
 let shown = '';
 function mineNow() {
   const l = best(), c = closet(), k = [...l, '|', ...c].map(t => t.id || t).join() + cards.wear; if (k === shown) return; shown = k; $('[data-hand]').innerHTML = hand();
-  $('[data-suit]').innerHTML = `<img src="fit/${c[0]?.id || 'none'}.webp" alt="" loading="lazy">`; $('[data-heads]').innerHTML = c.length > 1 ? c.slice(0, c.length > 5 ? 4 : 5).map(t => `<i style="--c:${INK(t.ink)}"><img src="fit/${t.id}-${t.world ? 'w' : 'h'}.webp" alt="" loading="lazy"></i>`).join('') + (c.length > 5 ? `<i class="n">+${c.length - 4}</i>` : '') : '';
+  $('[data-suit]').innerHTML = `<img src="fit/${c[0]?.id || 'none'}.webp" alt="" loading="lazy">`; $('[data-heads]').innerHTML = c.length > 1 ? c.slice(0, c.length > 5 ? 4 : 5).map(t => `<i style="--c:${INK(t.ink)}"><img src="fit/${t.id}-${t.place ? 'w' : 'h'}.webp" alt="" loading="lazy"></i>`).join('') + (c.length > 5 ? `<i class="n">+${c.length - 4}</i>` : '') : '';
 }
 /** Pages a new player hasn't come to yet aren't there: see steps.js. Answers true when one came or went. */
 const lane = i => pEls.slice(0, i).filter(e => !e.hidden).length; // a page's place among those that are there

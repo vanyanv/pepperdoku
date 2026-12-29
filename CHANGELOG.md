@@ -2,6 +2,27 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.29.0 (2026-12-29)
+- "See inside" on every pack, or a tap on the pack itself: all its cards, the least rare first. Regular and rare ones show their picture, a tick says you have it, and special ones lie face down. "Missing" and a missing card's own page no longer say the name of a special one either.
+- The pages of "My cards", of a pack and of a friend's cards hang on the finger the whole way: they lie side by side and the browser moves them (`strip` and `swipe` in `game/album.js`). The next page looks in at the right edge and slides aside once, and a tap on the edge turns the page, too. The screen is no longer written anew for each page.
+- The picture behind a rare card as it is pulled is there for Nine Lives and The Sin Pack too. It was looked for in the wrong folder.
+
+## 2.28.0 (2026-12-29)
+- "My cards" shows every card you have, 16 a page on a phone, the newest or the rarest first. Before, it showed nine, and the rest only pack by pack. A friend's cards the same.
+- A pack grows out of the grid without missed pictures on slow phones: the opening gets ready on the grid, its steps are smaller and further apart, and the backs of the packs are finished pictures (`tools/rear.cjs`, `game/open/a/r*.webp`) instead of being painted on the phone. Only the packs next to the one in front load their large picture.
+- A broken sound file no longer ends the opening of a pack early.
+
+## 2.27.0 (2026-12-29)
+- Two new packs of 15 treats: **Nine Lives** (66 pieces: 58 cards, nine of them films, and 8 outfits) and **The Sin Pack** (55 pieces: 51 cards, three of them films, and 4 outfits). The other packs keep their lists and their odds. (2.26.0 is the easier start, which is not out.)
+- Every card has a new frame without a white border, and 102 rare ones a new painting. How rare a card is, is in what it is made of; no card says it in words any more. Cards tilt, shine and have depth (`game/foil.js`, `owned.js`, `print.js`).
+- A film card that is pulled fills the whole screen, with its sound, and settles back into the card. A tap skips it. "Watch" on the card's own page shows it again (`game/cinema.js`).
+- Outfits move: light, weather and a place of their own (`game/stage.js`).
+- A new way to open packs: tear it with the finger, push the cards away one by one, turn the best one over yourself (`game/open/`).
+- Faster: what a card or an outfit needs is counted and printed in a worker (`game/laying.js`), pictures reach the graphics chip in strips, and a film is only sent when it has a new picture.
+- The grid of packs and the list in "My cards" fit nine packs on every screen.
+- New tools: `tools/nine.py` and `tools/sin.py` lay out the cards of a new pack, `tools/print.cjs` makes the small pictures. After a new card: `node tools/print.cjs`, then `node site/og.mjs`.
+- Release: no database step, but the site and the server go out together, because the server opens the packs.
+
 ## 2.26.0 (2026-12-29)
 - New players learn one thing at a time. Level 1 teaches each rule with its reason and mostly by doing: the color with one square, her row, her column, nobody touching, and then the next color with one free square. A wrong guess there costs nothing and says why. "I know how to play" skips it.
 - The first levels are calm: the clock comes with level 6, Maybe with level 7, Find Pepper with level 8. A "?" on levels 2 to 5 opens How to play, which is also in the Menu now. Hints are free on the first ten levels.

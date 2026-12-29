@@ -24,9 +24,9 @@ const about = i => i.tour ? `${have()} came along.` : i.text;
 let told = -1; // the free packs the open letter speaks of
 const BIG = NEWS.find(n => n.letter); // smaller versions since then only show up under News
 const TEASE = NEWS.slice(0, NEWS.indexOf(BIG)).find(n => n.tease), teased = () => TEASE ? items(TEASE) : [];
-VIEW.update = () => { const L = [...items(BIG), ...teased()]; told = cards.free; return { ink: 'tomato', cls: 'sign letter', title: BIG.letter.title, note: 'Shall I show you round? It’s quick.', back: null,
+VIEW.update = () => { const L = [...items(BIG), ...teased()]; told = cards.free; return { ink: 'tomato', cls: 'sign letter', title: BIG.letter.title, note: BIG.letter.note || 'Shall I show you round? It’s quick.', back: null,
   body: `<div class="list plain"><div class="acchead" style="--c:${INK('tomato')}"><span class="fit"><span>New!</span></span>${cat('mail', 92, -34, 50)}</div>${L.map(i => `<button class="line two2"><span>${i.name}<small>${about(i)}</small></span></button>`).join('')}<p class="fine">Love, Pepper</p></div>`,
-  acts: [['Show me', () => { read(); tour(); }, 'go'], ['Later', later]],
+  acts: [['Show me', () => { read(); (BIG.letter.go || tour)(); }, 'go'], ['Later', later]],
   wire: s => { ui.setBack('update', () => from === 'news' ? go('news') : later()); each(s, '.line', (e, k) => { read(); if (L[k].tour) tour(); else L[k].go(); }); } }; };
 let from = ''; ui.onShow((id, was) => { if (id === 'update') from = was; }); // the back button leads there
 const later = () => { put(BIG.v); home(0); if (unread().some(n => n.letter)) toast('The letter waits in the Menu, under News.'); };

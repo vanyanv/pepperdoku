@@ -30,7 +30,7 @@ async function paint({ ink, big, title, by, wear, card }) {
   const her = await unpack(card ? `m/${card}.webp` : fitOf(wear)); await breathe();
   const e = document.createElement('canvas'), c = e.getContext('2d'), floor = H - BAR; e.width = W; e.height = H;
   c.fillStyle = color(ink); c.fillRect(0, 0, W, H); c.fillStyle = PAPER; line(c, big, 50, 338, 390, W - 100, { up: 1.3, edge: 34, top: TEXT }); await breathe();
-  if (card) { const h = 730, w = h * her.width / her.height; c.save(); c.translate(W / 2, floor - h / 2 - 8); c.rotate(-.05); c.fillStyle = K; c.fillRect(-w / 2 - 6, -h / 2 - 6, w + 36, h + 36); c.fillStyle = PAPER; c.fillRect(-w / 2 - 20, -h / 2 - 20, w + 40, h + 40); c.lineWidth = 12; c.strokeStyle = K; c.strokeRect(-w / 2 - 20, -h / 2 - 20, w + 40, h + 40); c.imageSmoothingQuality = 'high'; c.drawImage(her, -w / 2, -h / 2, w, h); c.restore(); }
+  if (card) { const h = 800, w = h * her.width / her.height; c.save(); c.translate(W / 2, floor - h / 2 - 8); c.rotate(-.05); c.shadowColor = 'rgba(15,13,14,.55)'; c.shadowBlur = 34; c.shadowOffsetX = 14; c.shadowOffsetY = 20; c.imageSmoothingQuality = 'high'; c.drawImage(her, -w / 2, -h / 2, w, h); c.restore(); }
   else { const w = 1728, h = w * her.height / her.width, tip = 20 + h * above(her), k = Math.min(1, Math.max(.72, (floor - 330) / (floor - tip))); /* a tall hat would stand on the word */ c.save(); c.translate(W / 2, floor); c.scale(k, k); c.drawImage(her, -331 - W / 2, 20 - floor, w, h); c.restore(); }
   her.close?.(); await breathe();
   c.fillStyle = K; c.fillRect(0, floor, W, BAR); c.fillStyle = PAPER; line(c, title, 40, floor + 84, 76, W - 80); line(c, by, 40, floor + 148, 46, W - 80); c.fillStyle = color('marigold'); line(c, home(), 40, floor + 204, 42, W - 80);

@@ -70,10 +70,9 @@ export function fit(el, text, box) { if (text != null && el.firstElementChild.te
     so that costs no layout of its own. */
 export function refit(s = cur, slab) {
   if (slab) grow(s); names(s);
-  const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e)), k = [...s.querySelectorAll(BAND)].map(e => room(e));
-  f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52)); k.forEach(a => narrow(...a, 84, 50));
+  const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e));
+  f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52));
 }
-const BAND = '.kard:not(.sm) .band>span:first-child';
 const room = e => { const c = getComputedStyle(e); return [e, e.clientWidth || e.offsetWidth, parseFloat(c.fontSize), parseFloat(c.letterSpacing) || 0]; };
 function narrow(e, W, size, gap, most, least) { // the widest it can be and still fit its box
   if (!W) return; const w = stretch(e.textContent, W, size, gap, most, least); if (e.style.fontStretch !== w) e.style.fontStretch = w;
@@ -83,7 +82,7 @@ function stretch(t, W, size, gap, most, least) {
 }
 let extra = 0; /** Browsers on some computers round every letter up to whole pixels, so small text is wider than it should be there. How much, measured once. */
 function whole() { if (extra) return; const e = document.createElement('span'), t = 'Strawberries'; e.textContent = t; e.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:900;font-stretch:50%'; app.append(e); extra = Math.max(1, Math.min(1.25, e.getBoundingClientRect().width / 15 / widths(t)[0])); e.remove(); }
-const NAMES = '#stars .band>span:first-child,.rq b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
+const NAMES = '#stars .nm,.rq b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
 /** Names in a narrow place: the longest word condenses until it fits, and only then gets smaller, down to 15 px. First all reads, then all writes. */
 export function names(s = cur, like) { // like: a name in a row of the table that is on the screen already, so that new rows needn't be laid out to be measured
   if (s.querySelector(NAMES)) whole();  const l = [...s.querySelectorAll(NAMES)]; if (!l.length) return; l.forEach(e => { if (e.style.fontSize || e.style.fontStretch) e.style.fontSize = e.style.fontStretch = ''; });
@@ -97,8 +96,6 @@ export function names(s = cur, like) { // like: a name in a row of the table tha
 export function head(e, t) { if (t) e.textContent = t; narrow(...room(e), 112, 52); }
 /** The width that title would get for each of these texts, with one look at its box. */
 export const heads = (e, texts) => { const [, W, size, gap] = room(e); return texts.map(t => W ? stretch(t, W, size, gap, 112, 52) : ''); };
-/** The same for the names on cards. */
-export const squeeze = s => [...s.querySelectorAll(BAND)].map(e => room(e)).forEach(a => narrow(...a, 84, 50));
 
 /* ---------- bigger text: the phone's own setting, or the switch in Settings ---------- */
 /** Every size of text that is read is written calc(17px * var(--tx)). Twice as large is the most. */
@@ -176,7 +173,7 @@ export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt)
 /** A module, and what it needs: asked for together and not one after the other. */
 const both = (...l) => Promise.all(l).then(m => m[0]);
 const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./table.js'), import('./profile.js'), import('./album.js'), import('./signin.js')), profile: () => both(import('./profile.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), shared: () => both(import('./shared.js'), import('./album.js')), duel: () => both(import('./duel.js'), import('./play.js')), hardcore: () => both(import('./hardcore.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
-const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', shared: 'shared', duel: 'rivals versus round', hardcore: 'hardcore fallen', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
+const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs inside', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', shared: 'shared', duel: 'rivals versus round', hardcore: 'hardcore fallen', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
 export const knows = id => id in where && !/^(play|end|open|odds)$/.test(id);

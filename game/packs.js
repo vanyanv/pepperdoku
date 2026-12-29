@@ -58,6 +58,8 @@ export const PACKS = [
   { id: 'deluxe', price: 60, stars: 4, low: 2, slots: five([{ 3: .2 }, { 3: .35, 5: .03, 8: .02, outfit: 1.5 / 100 }, { 3: .3, 5: .1, 8: .05, 9: 1 / 200, outfit: 1.5 / 60 }]) },
   { id: 'tour', price: 15, stars: 1, low: 0, by: 30, slots: five([{ 1: .1, 3: .01 }, { 1: .3, 3: .05, 4: .01 }, { 1: .25, 3: .18, 4: .05 }]) },
   { id: 'dream', price: 60, stars: 4, low: 3, by: 30, slots: five([{ 4: .03 }, { 4: .12, 8: .02 }, { 4: .3, 8: .12 }]) },
+  { id: 'nine', price: 15, stars: 1, low: 0, by: 30, slots: five([{ 1: .12, 4: .004 }, { 1: .4, 4: .02, 8: .001, outfit: 1.5 / 400 }, { 1: .5, 4: .04, 8: .003, outfit: 1.5 / 200 }]) },
+  { id: 'sin', price: 15, stars: 1, low: 0, by: 30, slots: five([{ 1: .1, 2: .02, 3: .005, 4: .003 }, { 1: .3, 2: .1, 3: .04, 4: .012, 5: .004, 8: .001, outfit: 1.5 / 400 }, { 1: .22, 2: .2, 3: .12, 4: .03, 5: .012, 6: 1 / 250, 8: .003, outfit: 1.5 / 200 }]) },
 ];
 export const inSeason = ({ season }, day) => { if (!season) return true; const d = day.slice(5), [a, b] = season; return a <= b ? d >= a && d <= b : d >= a || d <= b; };
 export const FREE = 10;

@@ -2,7 +2,8 @@
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, PLAIN, PRIZES, item } from './data.js';
-import { kindOf, look, parcel, stamp } from './album.js';
+import { kindOf, parcel } from './album.js';
+import { pacer } from './pace.js';
 import * as ui from './ui.js';
 const { $, HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, home, pep } = ui;
 
@@ -18,8 +19,29 @@ const drop = id => { for (const [k, p] of kept) if (k !== id && !p.i.complete) {
 
 /** What makes the finest outfits move. Fetched when nothing else is going on, so nobody waits for it later. */
 let moves = null; const world = () => moves ||= import('./world.js').catch(e => { moves = null; throw e; }); (window.requestIdleCallback || setTimeout)(() => world().catch(() => { }));
+/** Pepper alive, in the place her outfit belongs to: one picture made by the graphics chip, behind everything else on the page. Where that can't be done the poster stays.
+ *  show(s, id) puts it there and takes the old one away when the new one is drawn, tilt and press move it. */
+let staging = null; const stage_ = () => staging ||= import('./stage.js').catch(e => { staging = null; throw e; }); (window.requestIdleCallback || setTimeout)(() => stage_().catch(() => { }));
+const theatre = s => {
+  const room = document.createElement('div'), pace = pacer('stage'); room.className = 'scene'; room.setAttribute('aria-hidden', 'true'); s.querySelector('.in').prepend(room); let now = null, turn = 0, raf = 0, from = 0, W = 0, H = 0, lit = 0, left = 0;
+  const here = () => s.isConnected && ui.cur === s, size = () => { W = room.clientWidth; H = room.clientHeight; now?.m.size(W, H, pace.dots('stage')); }, eye = new ResizeObserver(size); eye.observe(room);
+  const end = () => { cancelAnimationFrame(raf); raf = 0; turn++; now?.m.dispose(); now = null; eye.disconnect(); room.remove(); };
+  const draw = t => { raf = 0; left = here() ? 0 : left || t; if (!room.isConnected || left && t - left > 1000) return end(); /* she's built anew when somebody comes back */ raf = requestAnimationFrame(draw); if (!here() || document.hidden || s.inert || !now) return; if (lit < 1) { from ||= t; lit = Math.min(1, (t - from) / 900); now.m.reveal(1 - (1 - lit) ** 2); if (lit === 1 && item(now.id).r) now.m.burst(); } if (!ui.calm.matches) { pace.frame(t, 'stage'); now.m.size(W, H, pace.dots('stage')); } now.m.render(t); };
+  const put = e => { const b = room.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height; return [x, y]; };
+  return {
+    end, burst: () => now?.m.burst(),
+    async show(id) {
+      const my = ++turn; try {
+        const k = await stage_(); await still; if (my !== turn || !here()) return; const cv = document.createElement('canvas'), m = k.mountOutfit(cv, id, { pause: () => new Promise(r => setTimeout(r, 0)), revealed: ui.calm.matches ? 1 : 0 }), ok = await m.ready;
+        if (!ok || my !== turn || !here()) { m.dispose(); if (!ok && my === turn) { now?.m.dispose(); now = null; room.replaceChildren(); s.classList.remove('alive'); } return; }
+        const was = now; now = { m, id }; size(); lit = ui.calm.matches ? 1 : 0; from = 0; m.render(performance.now()); room.append(cv); s.classList.add('alive'); ui.moves.rest?.(); living?.stop(); was?.m.dispose(); for (const c of [...room.children]) if (c !== cv) c.remove(); raf ||= requestAnimationFrame(draw);
+      } catch { s.classList.remove('alive'); }
+    },
+    press(e, down) { const [x, y] = put(e); now?.m.press(x, y, down); if (down) now?.m.tilt(x * 2 - 1, y * 2 - 1); else now?.m.tilt(null); }
+  };
+};
 /** The outfit as a card, in the corner. It opens the card. */
-const mini = o => o.id === 'none' || !cards.own(o.id) ? '' : `<button class="mini kard ${look(o)}" aria-label="${o.name} as a card">${stamp(o)}</button>`;
+const mini = o => o.id === 'none' || !cards.own(o.id) ? '' : `<button class="mini kard print" aria-label="${o.name} as a card"><img class="face" decoding="async" src="t/c_${o.id}.webp" alt=""></button>`;
 /** The page of an outfit has its ink once it's hers. Until then it's gray, so nobody takes a try-on for the real thing. */
 const inkFor = o => cards.own(o.id) ? o.ink : 'ash';
 const facts = id => {
@@ -85,14 +107,14 @@ const one = (id, now = '') => {
   const L = order(); if (!L.some(o => o.id === id)) id = 'none'; const f = facts(id), st = { at: id, to: null, luck: null };
   return {
     ink: f.ink, cls: f.own ? '' : 'try', title: f.title, note: f.note, back: () => back(st.at),
-    body: `<span class="fit"><span>${f.o.name}</span></span>${pep(id, now)}${mini(f.o)}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All outfits</button><div class="rail" role="group" aria-label="Outfits">${L.map(o => { const own = cards.own(o.id); return `<button class="r${o.r} ${own ? 'own' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)}" ${o.id === id ? 'aria-current="true"' : ''} aria-label="${o.name}${own ? ', yours' : ', not found yet'}"><img loading="lazy" fetchpriority="low" decoding="async" width="88" height="88" src="fit/${o.id}-${o.world ? 'w' : 'h'}.webp" alt=""></button>`; }).join('')}</div>`,
+    body: `<span class="fit"><span>${f.o.name}</span></span>${pep(id, now)}${mini(f.o)}<button class="zoom" data-all><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h6v10H1zM9 1h6v10H9zM17 1h6v10h-6zM1 13h6v10H1zM9 13h6v10H9zM17 13h6v10h-6z"/></svg>All outfits</button><div class="rail" role="group" aria-label="Outfits">${L.map(o => { const own = cards.own(o.id); return `<button class="r${o.r} ${own ? 'own' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)}" ${o.id === id ? 'aria-current="true"' : ''} aria-label="${o.name}${own ? ', yours' : ', not found yet'}"><img loading="lazy" fetchpriority="low" decoding="async" width="88" height="88" src="fit/${o.id}-${o.place ? 'w' : 'h'}.webp" alt=""></button>`; }).join('')}</div>`,
     acts: f.acts.map(([t, fn, c]) => [t, () => fn(st), c]),
     wire: s => {
       f.acts.forEach((a, i) => a[3]?.(s.querySelectorAll('.acts button')[i]));
-      const rail = s.querySelector('.rail'), by = new Map([...rail.children].map(b => [b.dataset.o, b])), word = s.querySelector('.fit'), note = s.querySelector('.slab i'), title = s.querySelector('.slab b'), acts = s.querySelector('.acts'); let turn = 0;
+      const rail = s.querySelector('.rail'), by = new Map([...rail.children].map(b => [b.dataset.o, b])), word = s.querySelector('.fit'), note = s.querySelector('.slab i'), title = s.querySelector('.slab b'), acts = s.querySelector('.acts'), play = theatre(s); let turn = 0; s.play = play;
       const corner = () => { const e = s.querySelector('.mini'); if (e) e.onclick = () => { feel('light', 1); const id = st.at; go('one', id, () => go('wardrobe', id)); }; }; corner(); s.querySelector('[data-all]').onclick = () => { feel('light', 1); back(st.at); };
       /** On the poster only what she wears moves and glows. Its ink stays as it is. */
-      const glow = () => { const o = item(st.at); if (o.world && !ui.calm.matches) world_().then(m => { const p = s.querySelector('.pep'); if (p?.isConnected && ui.cur === s && rail.isConnected && item(st.at) === o) living = m.live(p, o); }).catch(() => { }); };
+      const glow = () => { const o = item(st.at); play.show(o.id); if (!s.classList.contains('alive') && o.world && !ui.calm.matches) world_().then(m => { const p = s.querySelector('.pep'); if (p?.isConnected && ui.cur === s && rail.isConnected && item(st.at) === o && !s.classList.contains('alive')) living = m.live(p, o); }).catch(() => { }); };
       /** Called with the tap, before her picture is there: what moves gets ready next to it. */
       const wake = id => { const i = L.findIndex(o => o.id === id); if (!ui.calm.matches) world_().then(m => { if (ui.cur === s && rail.isConnected && st.at === id) return m.ready(L[i], [1, -1].map(d => L[(i + d + L.length) % L.length]), L.length > FIRST ? L.slice(Math.max(0, i - 20), i + 20) : L, () => ui.cur === s && s.isConnected); }).catch(() => { }); }; wake(id); glow();
       let way = 1, dice = ''; st.luck = () => { while (!dice || dice === st.at) dice = L[Math.random() * L.length | 0].id; return dice; }; // rolled before the tap, so that one is ready, too
@@ -109,7 +131,7 @@ const one = (id, now = '') => {
         was.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); s.style.setProperty('--ink', INK(f.ink)); s.classList.toggle('try', !f.own); ui.around(f.ink); note.textContent = f.note; title.textContent = f.title; title.style.fontStretch = wide; fit(word, f.o.name, box);
         acts.replaceChildren(...f.acts.map(([t, fn, c = '', ahead]) => { const e = document.createElement('button'); e.textContent = t; e.className = c; e.onclick = () => { feel('light', 1); fn(st); }; ahead?.(e); return e; })); s.style.setProperty('--an', f.acts.length); ui.roomy(s);
         if (!p.ready && !q.ready) await new Promise(r => { for (const w of [p.wait, q.wait]) w.then(ok => ok && r()); Promise.all([p.wait, q.wait]).then(r); }); if (my !== turn || !s.isConnected) return;
-        const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); if (ui.moves.on) ui.moves.dress(e); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();
+        const old = s.querySelector('.pep'), e = document.createElement('span'); e.className = 'pep now'; e.dataset.pep = ''; if (q.ready) e.append(q.i); if (p.ready || !q.ready) e.append(p.i); old.replaceWith(e); old.replaceChildren(); if (ui.moves.on) ui.moves.dress(e, to); s.querySelectorAll('.spot2').forEach(p => p.remove()); s.querySelector('.mini')?.remove(); e.insertAdjacentHTML('afterend', mini(f.o)); corner(); glow();
         if (!await p.wait || my !== turn) return; if (p.i.parentNode !== e) q.i.after(p.i); await p.i.decode().catch(() => { }); requestAnimationFrame(() => { if (my === turn) { q.i.remove(); e.dataset.sharp = ''; near(); } }); // the small one leaves when the sharp one covers it
       };
       rail.onclick = e => { const b = e.target.closest('button'); if (b) st.to(b.dataset.o); };
@@ -117,7 +139,7 @@ const one = (id, now = '') => {
       rail.onpointerdown = e => { const id = e.target.closest('button')?.dataset.o; if (id && id !== st.at) { tiny(id, true); picture(id, true); } }; // the finger is down: half of the wait is over before it lifts
       { const i = s.querySelector('.pep img'), q = tiny(id, true); if (!i.complete) q.wait.then(ok => { if (ok && !turn && !i.complete) i.before(q.i); }); i.decode().catch(() => { }).then(() => { if (!turn) { q.i.remove(); near(); } }); }
       let x = null; const step = d => { const i = L.findIndex(o => o.id === st.at); st.to(L[(i + d + L.length) % L.length].id); };
-      s.onpointerdown = e => { x = e.target.closest('button,.rail,.slab') ? null : e.clientX; }; s.onpointerup = e => { if (x !== null && Math.abs(e.clientX - x) > 40) step(e.clientX < x ? 1 : -1); x = null; }; s.onpointercancel = () => { x = null; };
+      s.onpointerdown = e => { x = e.target.closest('button,.rail,.slab') ? null : e.clientX; if (x !== null) play.press(e, true); }; s.onpointermove = e => { if (x !== null) play.press(e, true); }; s.onpointerup = e => { if (x !== null) play.press(e, false); if (x !== null && Math.abs(e.clientX - x) < 8) play.burst(); if (x !== null && Math.abs(e.clientX - x) > 40) step(e.clientX < x ? 1 : -1); x = null; }; s.onpointercancel = e => { if (x !== null) play.press(e, false); x = null; };
       s.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const in_ = rail.contains(document.activeElement); step(d); if (in_) by.get(st.at).focus({ preventScroll: true }); } };
     },
   };
