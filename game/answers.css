@@ -24,7 +24,7 @@
 #cost.on{visibility:visible}#cost s{flex:0 1 0}
 #cost b{flex:none;display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--k);color:#fff;border:3px solid #fff;outline:2px solid var(--k);font-weight:900;font-size:min(calc(17px*var(--tx)),24px,6cqw);line-height:1;font-stretch:84%;white-space:nowrap}
 #cost svg{width:1.15em;height:1.15em;fill:none;stroke:#fff;stroke-width:3}
-.mx #cost.on b{animation:costs .16s cubic-bezier(.2,.8,.2,1)}@keyframes costs{0%{transform:scale(.7);opacity:0}}
+/* The tag stands there at once: the square, the board, Pepper and the heart move already */
 
 /* No lives left: the number they just looked at, and the last board beside Pepper */
 #end:has(.lastb){--yarn:min(108cqw,56cqh);--lost:min(94cqw,51cqh);--lb:min(47cqw,31cqh)}
