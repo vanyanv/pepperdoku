@@ -8,7 +8,7 @@
 //   dark    the best card, if it is a good one, lies face down. Pepper's eyes say how good. The finger turns the card over
 //   shown   it stays in the hand: lean it, and the light on it follows
 import { stage } from './pack.js'; import { pacer } from '../pace.js';
-import { S as SND, chord, end as silence, getTune, held, hush, play, quiet as sound, rest as sleep, tone, wake } from './sound.js';
+import { S as SND, chord, end as silence, getTune, held, hush, play, quiet as sound, rest as sleep, tone, wake } from '../hear.js';
 {
 const $ = i => document.getElementById(i), st = $('st'), root = document.documentElement.style, KINDS = ['Regular', 'Rare', 'Super rare', 'Full art', 'Legendary', 'Gold', 'Secret Baby', 'Outfit', 'Ultra rare', 'Mega rare'];
 const GLOW = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#ffb21a', '#ff86c8', '#ffffff', '#a878ff', '#ffe9a8'];
@@ -81,7 +81,7 @@ const NAME = c => c.r === 7 ? c.kind : KINDS[c.r], told = o => [`${o.c.fresh ? '
 /* the next card is on top */
 function turnTo(i) {
   if (!up) return; const o = S.deck[i], r = rank(o.c), last = i === S.deck.length - 1; S.i = i; S.phase = 'deck'; S.t = 0; S.idle = 0; S.pointer = null; S.hum.set(0); o.x = o.y = o.r = o.vx = o.vy = o.vr = 0; if (o.down) return dark(o);
-  if (calm) for (const q of S.deck) q.el.style.display = q === o ? '' : 'none'; o.m.tilt(null); reel(o); color(GLOW[r]); say(...told(o), `${o.c.name}, ${NAME(o.c)}`, r ? 'kind' : ''); o.el.setAttribute('role', 'img'); o.el.setAttribute('aria-label', o.c.name); if (S.deck[i + 1] && o.c.id !== 'trumpet' && S.deck[i + 1].c.id === 'trumpet') getTune(); if (o.c.id === 'trumpet') setTimeout(play, 300);
+  if (calm) for (const q of S.deck) q.el.style.display = q === o ? '' : 'none'; o.m.tilt(null); reel(o); color(GLOW[r]); say(...told(o), `${o.c.name}, ${NAME(o.c)}`, r ? 'kind' : ''); o.el.setAttribute('role', 'img'); o.el.setAttribute('aria-label', o.c.name); if (S.deck[i + 1] && o.c.id !== 'trumpet' && S.deck[i + 1].c.id === 'trumpet') getTune('a/tune.mp3'); if (o.c.id === 'trumpet') setTimeout(play, 300);
   if (r) { SND.rare(r); buzz(r > 1 ? [20, 30, 40] : 18); S.lamp = .55 + r * .05; S.rays = r > 1 ? .5 : 0; if (r > 1) flash(.45); if (r === 3) { $('far').src = `../l/${o.c.id}-b.webp`; $('far').className = 'go'; } burst(calm ? 0 : 16 + r * 7, 360 + r * 40, {}); burst(calm ? 0 : 10 + r * 3, 300, { k: 'spark', add: 1, sz: 34, g: 0, d: 1.4, col: hex(GLOW[r]) }); } else { SND.land(i); buzz(8); S.lamp = .16; S.rays = 0; }
   last ? bar(['See them all', leave, 1]) : bar(['Next card', () => toss(R() < .5 ? -1 : 1), 1], ['Show all', leave]);
   if (last) S.phase = 'shown';
@@ -92,7 +92,7 @@ function toss(dir, vx = 0, vy = 0) {
 }
 /* the lights go out. Only her eyes, in the color of what she found. Then the card, face down */
 function dark(o) {
-  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; if (c.id === 'trumpet') getTune(); $('far').src = c.r === 7 ? c.world ? `../l/o_${c.id.slice(2)}-b.webp` : '' : `../l/${c.id}-b.webp`; S.ink = GLOW[r]; reel(o);
+  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = c.r === 7 ? c.world ? `../l/o_${c.id.slice(2)}-b.webp` : '' : `../l/${c.id}-b.webp`; S.ink = GLOW[r]; reel(o);
   S.beat = setInterval(() => { if (me !== run || S.phase !== 'dark' || S.done) return clearInterval(S.beat); SND.lub(); buzz([12, 90, 10]); S.thump = 1; }, 950);
 }
 function reveal() {

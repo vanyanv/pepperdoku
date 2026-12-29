@@ -3,7 +3,7 @@
 import { E } from './engine.js';
 import * as ui from './ui.js';
 import { item } from './data.js';
-import { S, tone, quiet, wake } from './open/sound.js';
+import { S, tone, quiet, wake } from './hear.js';
 import { $, $$, BOUNCY, SOFT, STAR, box, burst, go, later, rnd } from './moves.js';
 /** How rare it is, 0 to 9 like the cards, also for an outfit, and the light that goes with it. The same light as in an opening. */
 export const rank = t => t.outfit ? [0, 1, 2, 4, 8, 9][t.kind - 10] : t.kind;
