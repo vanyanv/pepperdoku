@@ -2,6 +2,9 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.25.1 (2026-12-29)
+- The 18 cards and outfits that are won by playing have no shared page any more until somebody can win them: 203 pages instead of 221. `WINNABLE` in `game/data.js` turns them on; run `node site/og.mjs` after that. No database step.
+
 ## 2.25.0 (2026-12-29)
 - Sharing, all of it. A card, an outfit, a finished set or the best new card of a pack goes out with its picture; until now only words went. Secret cards stay secret.
 - Every shared link has a page of its own, `/s/<what>`, with its own preview for chat apps, and opens the game right there: the card, the outfit, that day's daily puzzle with the time to beat, the level, Rush, Hardcore, 1v1. Somebody new sees it first and then starts with level 1. Friend links are `/s/friend#code` now; the old ones keep working.

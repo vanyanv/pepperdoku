@@ -230,7 +230,7 @@ const card = ([id, name, pack, kind, fx, art, by, world = 0, glow]) => ({ id, na
 /** Everything that hides in a pack, in the order packs.js counts on. */
 export const LIST = ITEMS.map(card);
 /** Won by playing: never in a pack, never for treats or stars. */
-export const PRIZES = EARNED.map(card);
+export const PRIZES = EARNED.map(card), WINNABLE = false; // WINNABLE: true once playing brings them. Until then they have no page to share: run site/og.mjs after changing it
 /** Pepper as she is. Always there. */
 export const PLAIN = { id: 'none', name: 'Just Pepper', pack: -1, kind: -1, r: 0, outfit: true, ink: 'tomato' };
 const ALL = new Map([PLAIN, ...LIST, ...PRIZES].map(c => [c.id, c]));
