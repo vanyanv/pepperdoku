@@ -104,10 +104,25 @@ function fits([W, H], many) { /* many: smaller ones, for everything at once */
   best ??= { n: 3, r: 1, h: 150 }; return { ...best, per: best.n * best.r };
 }
 const grid = (f, l) => `<div class="pg-grid${f.h < 150 ? ' bare' : f.h < 178 ? ' low' : ''}" style="--n:${f.n};--r:${f.r};--h:${f.h}px">${l.join('')}</div>`;
-/** The next page looks in at the right edge: one card of every row. It says that there is more, and a tap on it turns the page. l: that page's cards. */
-const peek = (f, l) => l.length ? `<div class="pg-peek" aria-hidden="true" style="--n:${f.n};--r:${f.r};--h:${f.h}px">${l.filter((_, i) => i % f.n === 0).map(h => `<div inert>${h}</div>`).join('')}</div>` : '';
+/** The pages of a grid side by side. The browser itself moves them, so they hang on the finger the whole way, and the next one looks in at the right edge: there is more. Only the pages near the open one hold cards. fill(k): the cards of a page. */
+const strip = (f, pages, page, fill) => pages < 2 ? grid(f, fill(0)) : `<div class="pg-strip">${Array.from({ length: pages }, (_, k) => `<div class="pg-leaf">${k === page ? grid(f, fill(k)) : ''}</div>`).join('')}</div>`;
 let knows = false; /** Until the first page is turned, the cards slide aside once, the way a finger would push them. */
-const nudge = g => { if (knows || ui.calm.matches) return; const l = [...g.querySelectorAll('.pg-grid,.pg-peek')].map(e => e.animate([{ transform: 'none', easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'translateX(-46px)', offset: .4, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: 'none' }], { duration: 1100, delay: 700 })); g.addEventListener('pointerdown', () => l.forEach(a => a.cancel()), { once: true }); };
+const nudge = g => { if (knows || ui.calm.matches) return; const l = [...g.children].slice(0, 2).map(e => e.animate([{ transform: 'none', easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'translateX(-46px)', offset: .4, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: 'none' }], { duration: 1100, delay: 700 })); g.addEventListener('pointerdown', () => l.forEach(a => a.cancel()), { once: true }); };
+/** Its arrows, for acts: they move the strip instead of writing the screen anew. */
+const arrows = (page, pages, ...mid) => { const l = ui.arrows(page, pages, () => { }, ...mid); if (pages > 1) { l[0][1] = () => ui.cur.move?.(-1); l.at(-1)[1] = () => ui.cur.move?.(1); } return l; };
+/** What happens while it moves. Under the finger only the line below and the arrows change; pages are filled and emptied once it rests. turned(k): the page now open. says(k): the line for it. */
+function swipe(s, { f, pages, page, fill, turned, says }) {
+  const g = s.querySelector('.pg-strip'); if (!g) return; const leaves = [...g.children], note = s.querySelector('.slab i'), ar = s.querySelectorAll('.acts .ar'), wide = () => leaves[0].offsetWidth; let at = page, goal = false, rest = 0, W = wide();
+  const put = k => { const e = leaves[k]; if (e && !e.firstChild) e.innerHTML = grid(f, fill(k)); };
+  const label = (b, off, text) => { b.classList.toggle('off', off); if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); b.querySelector('.vh').textContent = text; };
+  const show = k => { at = k; knows = true; put(k); turned(k); note.textContent = says(k); label(ar[0], !k, k ? `Back to page ${k} of ${pages}` : 'This is the first page'); label(ar[1], k === pages - 1, k < pages - 1 ? `On to page ${k + 2} of ${pages}` : 'This is the last page'); feel('selection', 1); };
+  const settle = () => { clearTimeout(rest); goal = false; if (!s.isConnected || !g.isConnected) return; for (const d of [1, -1, 2]) put(at + d); leaves.forEach((e, k) => { e.inert = k !== at; if (Math.abs(k - at) > 3 && e.firstChild) e.replaceChildren(); }); next(at + 3 < pages ? fill.of(at + 3) : []); }, soon = () => { clearTimeout(rest); rest = setTimeout(settle, 140); };
+  s.move = d => { const k = at + d; if (k < 0 || k >= pages) return; goal = true; show(k); g.scrollTo({ left: k * wide(), behavior: ui.calm.matches ? 'instant' : 'smooth' }); soon(); };
+  if (page) g.scrollLeft = page * W; put(page + 1); leaves.forEach((e, k) => { e.inert = k !== page; }); soon(); if (!page) nudge(g);
+  g.addEventListener('scroll', () => { if (!goal) { const k = Math.max(0, Math.min(pages - 1, Math.round(g.scrollLeft / W))); if (k !== at) show(k); } soon(); }, { passive: true });
+  g.addEventListener('pointerdown', () => { goal = false; W = wide(); }, { passive: true });
+  g.addEventListener('click', e => { const l = e.target.closest('.pg-leaf'); if (l === leaves[at]) return; e.stopPropagation(); s.move(l ? Math.sign(leaves.indexOf(l) - at) : e.clientX > g.getBoundingClientRect().left + W / 2 ? 1 : -1); }, true); // the edge of the next page
+}
 const nobody = (word, pose) => `<div class="nothing"><span class="fit"><span>${word}</span></span>${ui.cat(...pose)}</div>`;
 /** Every pack on one screen, the newest on top, and what was won by playing at the end. l: [pack, ink, name, what it says, how much of it is there]. */
 const shelf = l => `<div class="pg-shelf${l.length % 2 ? '' : ' even'}">${l.map(([p, ink, name, says, k]) => `<button data-pack="${p}" style="--c:${INK(ink)}"><img decoding="async" src="${p < PACK.length ? `t/w${LOOKS[p].file}.webp` : ui.poseOf('party')}" alt=""><b>${name}</b><small>${says}</small><i class="pg-bar"><i style="width:${Math.round(k * 100)}%"></i></i></button>`).join('')}</div>`;
@@ -127,29 +142,47 @@ VIEW.album = (at = -1, gaps = false) => {
   const of = p => p === EARNED ? won : PACK[p], some_ = p => of(p).filter(t => !cards.own(t.id) === gaps), again = g => go('album', -1, g ?? gaps), pack = gaps || was.sort === 'pack' ? was.pack : -1, open = pack >= 0 && !none && of(pack)?.length, seg = !gaps && !none, room = ui.area(TABS() + (seg ? SEG() : 0)), f = fits(room, seg && was.sort !== 'pack'), put = gaps ? place : t => small(t);
   const shut = () => ui.turnTo(() => { was.pack = -1; was.first = 0; again(); }, -1), start = p => ui.turnTo(() => { was.pack = p; was.first = 0; again(); }, 1), name = p => p === EARNED ? 'Earned' : LOOKS[p].name, ink = p => p === EARNED ? 'paper' : LOOKS[p].ink; size = f.per + '|' + room;
   const full = open && !gaps && pack !== EARNED && cards.set(pack).have === cards.set(pack).all && whole(pack);
-  let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, note, page = 0, pages = 1, turn, l = [], acts = [['Open a pack', () => go('packs'), 'go'], ['Stars', () => go('stars')]];
+  const fill = k => fill.of(k).map(put); fill.of = k => l.slice(k * f.per, (k + 1) * f.per);
+  let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, says, page = 0, pages = 1, turn, l = [], note, acts = [['Open a pack', () => go('packs'), 'go'], ['Stars', () => go('stars')]];
   if (none) { body = nobody('Empty', ['box', 100, 0]); note = 'Your first pack fills this page.'; }
   else if (open) {
-    l = some_(pack); pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; again(); }; const plain = l.filter(t => !secret(t)).length, m = l.length - plain, total = of(pack).filter(t => !secret(t)).length;
-    title = name(pack); if (!gaps) color = ink(pack); body = l.length ? grid(f, l.slice(page * f.per, (page + 1) * f.per).map(put)) + peek(f, l.slice((page + 1) * f.per, (page + 2) * f.per).map(put)) : gaps ? nobody('All yours', ['party', 84, 2]) : nobody('Not yet', ['box', 100, 0]);
-    note = (gaps ? plain ? `${plain} still to find${m ? ` and ${some(m, 'secret')}` : ''}.` : m ? `Only ${some(m, 'secret')} left.` : 'There is nothing left to find.' : plain ? `${plain} of ${total} are yours${m ? ` and ${some(m, 'secret')}` : ''}.` : `None of ${total} yet.`) + ui.pageOf(page, pages);
-    acts = ui.arrows(page, pages, turn, ['All packs', shut, 'go'], ...(full ? [['Share', () => full.send()]] : pages < 2 && pack !== EARNED ? [['Open a pack', () => go('packs', pack, () => again())]] : []));
+    l = some_(pack); pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; }; const plain = l.filter(t => !secret(t)).length, m = l.length - plain, total = of(pack).filter(t => !secret(t)).length;
+    title = name(pack); if (!gaps) color = ink(pack); body = l.length ? strip(f, pages, page, fill) : gaps ? nobody('All yours', ['party', 84, 2]) : nobody('Not yet', ['box', 100, 0]);
+    says = page => (gaps ? plain ? `${plain} still to find${m ? ` and ${some(m, 'secret')}` : ''}.` : m ? `Only ${some(m, 'secret')} left.` : 'There is nothing left to find.' : plain ? `${plain} of ${total} are yours${m ? ` and ${some(m, 'secret')}` : ''}.` : `None of ${total} yet.`) + ui.pageOf(page, pages);
+    acts = arrows(page, pages, ['All packs', shut, 'go'], ...(full ? [['Share', () => full.send()]] : pages < 2 && pack !== EARNED ? [['Open a pack', () => go('packs', pack, () => again())]] : []));
   } else if (gaps || was.sort === 'pack') {
     body = shelf([...PACK.map((_, p) => p), ...(won.length ? [EARNED] : [])].map(p => { const { have, all: n } = p === EARNED ? { have: won.filter(t => cards.own(t.id)).length, all: won.length } : cards.set(p), hide = p === EARNED ? 0 : of(p).filter(t => secret(t) && !cards.own(t.id)).length; return [p, ink(p), name(p), !gaps ? `${have} of ${n}` : n > have ? `${n - have} to find` : hide ? some(hide, 'secret') : 'All yours', have / n]; }));
     note = gaps ? `${left ? 'Tap a pack to see what is missing.' : 'You found them all.'}${hid ? ` ${some(hid, 'secret')} on top.` : ''}` : 'Tap a pack to see its cards.';
   } else { // every card there is, page by page
-    l = was.sort === 'rare' ? byWorth(mine) : mine; pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; again(); }; body = grid(f, l.slice(page * f.per, (page + 1) * f.per).map(put)) + peek(f, l.slice((page + 1) * f.per, (page + 2) * f.per).map(put));
-    note = `${pages > 1 && page < pages - 1 && matchMedia('(pointer: coarse)').matches ? 'Swipe for more.' : 'All yours.'}${ui.pageOf(page, pages)}`; if (pages > 1) acts = ui.arrows(page, pages, turn, ...acts);
+    l = was.sort === 'rare' ? byWorth(mine) : mine; pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; }; body = strip(f, pages, page, fill);
+    says = page => `${pages > 1 && page < pages - 1 && matchMedia('(pointer: coarse)').matches ? 'Swipe for more.' : 'All yours.'}${ui.pageOf(page, pages)}`; if (pages > 1) acts = arrows(page, pages, ...acts);
   }
+  note ??= says(page);
   return {
     ink: gaps ? 'k' : 'pink', cls: gaps ? 'gone' : '', back: open ? shut : () => home(3), title, note, acts,
     body: `${ui.tabRow([['Mine', 'pink', all.have], ['Missing', 'ash', left]], gaps ? 1 : 0, 'Which cards')}<div class="pg-box">${seg ? sorts(SORTS, was.sort) : ''}<div class="pg" style="--c:${INK(color)}">${body}</div></div>`,
     wire: s => {
       s.ariaHidden = null; s.style.transform = ''; /* see aside() in arrive.js */ const g = s.querySelector('.pg'); if (full) full.ahead([...s.querySelectorAll('.acts button')].find(b => b.textContent === 'Share'));
       ui.onTabs(s, i => ui.turnTo(() => { was.first = 0; again(!!i); }, i ? 1 : -1)); ui.each(s, '[data-k]', e => { const k = e.dataset.k, i = SORTS.findIndex(o => o[0] === k), j = SORTS.findIndex(o => o[0] === was.sort); if (i === j && !open) return; ui.turnTo(() => { was = { sort: k, pack: -1, first: 0 }; again(); }, Math.sign(i - j) || -1); }); ui.each(s, '[data-pack]', e => start(+e.dataset.pack));
-      if (turn) { if (page) knows = true; const more = g.querySelector('.pg-peek'); if (more) { more.onclick = () => ui.turnTo(() => turn(page + 1), 1); if (!page) nudge(g); } ui.leaf(s, page, pages, turn); next(l.slice((page + 1) * f.per, (page + 2) * f.per)); }
+      if (turn) swipe(s, { f, pages, page, fill, turned: turn, says });
       g.onpointerdown = e => { const b = e.target.closest('.kard'); clearTimeout(touch); if (b) touch = setTimeout(ahead, 50, b.dataset.id); }; g.onpointercancel = () => clearTimeout(touch); /* the finger is still down: a head start for the large picture, unless it swipes */
       g.onclick = e => { const b = e.target.closest('[data-id]'); if (b) go('one', b.dataset.id, () => { const now = item(b.dataset.id); if (b.isConnected && size && b.matches('.place') === !cards.own(now.id)) { show('album', true); setTimeout(() => { if (ui.cur === s) b.focus({ preventScroll: true }); }, ui.calm.matches ? 0 : 280); /* once it lies in its place */ } else if (!gaps && was.sort !== 'pack') again(); else { const p = now.pack < 0 ? EARNED : now.pack; was = { sort: 'pack', pack: p, first: Math.max(0, of(p).filter(t => cards.own(t.id)).indexOf(now)) }; go('album', -1, false); } }); };
+    },
+  };
+};
+/** What can be in a pack, before it is opened. The regular and the rare cards show their picture; of the special ones there is only the back, spread out between them, so that everybody sees how many there are and nobody sees what they are. What is owned is there, with a tick. */
+let seen = [-1, 0]; // the pack and the first card on the page, so that coming back from a card is the same page
+const inside = p => { const l = PACK[p].filter(t => !secret(t) || cards.own(t.id)), open = l.filter(t => t.kind <= Math.max(1, PACKS[p].low)), shut = l.filter(t => !open.includes(t)), out = []; let k = 0; open.forEach((t, i) => { out.push(t); while (k < shut.length && (k + .5) / shut.length < (i + 1) / open.length) out.push(shut[k++]); }); return { l: [...out, ...shut.slice(k)], open, shut }; };
+VIEW.inside = (p, back = () => go('packs', p)) => {
+  if (seen[0] !== p) seen = [p, 0]; const { l, open, shut } = inside(p), room = ui.area(0), f = fits(room, true), pages = Math.max(1, Math.ceil(l.length / f.per)), page = Math.min(pages - 1, seen[1] / f.per | 0); size = f.per + '|' + room;
+  const hides = t => shut.includes(t) && !cards.own(t.id), put = t => hides(t) ? `<button class="kard print sm shut" data-id="${t.id}" aria-label="A special card, face down"><img class="face" decoding="async" width="240" height="336" src="t/back${p}.webp" alt=""></button>` : small(t, 1, cards.own(t.id) ? '<u role="img" aria-label="You have it"></u>' : ''), fill = k => fill.of(k).map(put), down = shut.filter(hides).length, says = page => `${down ? `Face down: ${some(down, 'special card')}.` : 'All cards of this pack.'}${ui.pageOf(page, pages)}`; fill.of = k => l.slice(k * f.per, (k + 1) * f.per);
+  return {
+    ink: LOOKS[p].ink, title: LOOKS[p].name, note: says(page), back,
+    body: `<div class="pg-box"><div class="pg" style="--c:${INK(LOOKS[p].ink)}">${strip(f, pages, page, fill)}</div></div>`,
+    acts: arrows(page, pages, ['Back to the pack', back, 'go']),
+    wire: s => {
+      const g = s.querySelector('.pg'); swipe(s, { f, pages, page, fill, turned: k => { seen = [p, k * f.per]; }, says }); s.turned = () => go('inside', p, back);
+      g.onclick = e => { const b = e.target.closest('.pg-grid [data-id]'), t = b && item(b.dataset.id); if (!t) return; if (hides(t)) { feel('light', 1); toast('A special one. You see it when you pull it.'); } else go('one', t.id, () => go('inside', p, back)); };
     },
   };
 };
@@ -158,23 +191,23 @@ VIEW.theirs = (p, back = () => home(5), at = 0, st = { sort: 'rare', pack: -1, f
   const has = l => l.filter(t => Object.hasOwn(p.has, t.id)), all = byWorth(has([...LIST, ...PRIZES].filter(t => !t.outfit))), news = all.filter(t => !cards.own(t.id)), suits = has(SUITS), n = ui.esc(p.name); at = +at; if (at === 1 && !news.length || at === 2 && !suits.length) at = 0;
   const card = t => { const i = cards.own(t.id); return !i && secret(t) ? `<div class="kard print sm r${t.kind}" role="img" aria-label="A secret card"><img class="face" decoding="async" src="t/back.webp" alt=""></div>` : small(t, 1, i ? '<u role="img" aria-label="You have it too"></u>' : ''); }, suit_ = t => `<span class="pg-suit" style="--c:${INK(t.ink)}"><img decoding="async" src="t/o_${t.id}.webp" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`;
   const tabs = [['Theirs', 'tomato', all.length], ...(news.length ? [['New to you', 'pink', news.length]] : []), ...(suits.length ? [['Outfits', 'leaf', suits.length]] : [])], where = tabs.findIndex(t => t[0] === ['Theirs', 'New to you', 'Outfits'][at]), room = ui.area(TABS() + (at ? 0 : SEG()), true), f = fits(room, !at && st.sort !== 'pack'), again = (o, i = at) => go('theirs', p, back, i, { ...st, ...o }), packs = !at && st.sort === 'pack', open = packs && st.pack >= 0, WONS = has(WON), of = q => q === EARNED ? WONS : has(PACK[q]); size = f.per + '|' + room;
-  const l = at === 2 ? suits : at ? news : open ? of(st.pack) : all, paged = at || open || !packs, pages = paged ? Math.max(1, Math.ceil(l.length / f.per)) : 1, page = Math.min(pages - 1, st.first / f.per | 0), turn = i => again({ first: i * f.per }), shut = () => ui.turnTo(() => again({ pack: -1, first: 0 }), -1), color = open ? st.pack === EARNED ? 'paper' : LOOKS[st.pack].ink : tabs[where][1];
-  const body = !l.length ? nobody('Not yet', ['box', 100, 0]) : packs && !open ? shelf([...PACK.map((_, q) => q), ...(WONS.length ? [EARNED] : [])].map(q => { const m = of(q), k = q === EARNED ? WONS.length : PACK[q].filter(t => !secret(t)).length, h = q === EARNED ? k : m.filter(t => !secret(t)).length; return [q, q === EARNED ? 'paper' : LOOKS[q].ink, q === EARNED ? 'Earned' : LOOKS[q].name, q === EARNED ? some(k, 'card') : `${h} of ${k}`, h / k]; })) : grid(f, l.slice(page * f.per, (page + 1) * f.per).map(at === 2 ? suit_ : card)) + peek(f, l.slice((page + 1) * f.per, (page + 2) * f.per).map(at === 2 ? suit_ : card));
-  const note = !l.length ? open ? 'None of this pack yet.' : `${n} has no cards yet.` : at === 2 ? `Their outfits. A tick: you have it, too.${ui.pageOf(page, pages)}` : at ? `Cards you don’t have yet.${ui.pageOf(page, pages)}` : open ? `${st.pack === EARNED ? 'Won by playing' : LOOKS[st.pack].name}. A tick: you have it, too.${ui.pageOf(page, pages)}` : packs ? 'Tap a pack to see their cards.' : `The rarest first. A tick: you have it, too.${ui.pageOf(page, pages)}`;
+  const l = at === 2 ? suits : at ? news : open ? of(st.pack) : all, paged = at || open || !packs, pages = paged ? Math.max(1, Math.ceil(l.length / f.per)) : 1, page = Math.min(pages - 1, st.first / f.per | 0), fill = k => fill.of(k).map(at === 2 ? suit_ : card), shut = () => ui.turnTo(() => again({ pack: -1, first: 0 }), -1), color = open ? st.pack === EARNED ? 'paper' : LOOKS[st.pack].ink : tabs[where][1];
+  fill.of = k => l.slice(k * f.per, (k + 1) * f.per);
+  const body = !l.length ? nobody('Not yet', ['box', 100, 0]) : packs && !open ? shelf([...PACK.map((_, q) => q), ...(WONS.length ? [EARNED] : [])].map(q => { const m = of(q), k = q === EARNED ? WONS.length : PACK[q].filter(t => !secret(t)).length, h = q === EARNED ? k : m.filter(t => !secret(t)).length; return [q, q === EARNED ? 'paper' : LOOKS[q].ink, q === EARNED ? 'Earned' : LOOKS[q].name, q === EARNED ? some(k, 'card') : `${h} of ${k}`, h / k]; })) : strip(f, pages, page, fill);
+  const says = page => !l.length ? open ? 'None of this pack yet.' : `${n} has no cards yet.` : at === 2 ? `Their outfits. A tick: you have it, too.${ui.pageOf(page, pages)}` : at ? `Cards you don’t have yet.${ui.pageOf(page, pages)}` : open ? `${st.pack === EARNED ? 'Won by playing' : LOOKS[st.pack].name}. A tick: you have it, too.${ui.pageOf(page, pages)}` : packs ? 'Tap a pack to see their cards.' : `The rarest first. A tick: you have it, too.${ui.pageOf(page, pages)}`;
   return {
-    ink: 'tomato', back: open ? shut : back, title: n, note, acts: open ? ui.arrows(page, pages, turn, ['All packs', shut, 'go']) : ui.arrows(page, pages, turn, ['My cards', () => go('album'), 'go']),
+    ink: 'tomato', back: open ? shut : back, title: n, note: says(page), acts: open ? arrows(page, pages, ['All packs', shut, 'go']) : arrows(page, pages, ['My cards', () => go('album'), 'go']),
     body: `${ui.tabRow(tabs, where, 'Which cards')}<div class="pg-box">${at || !all.length ? '' : sorts(SORTS.slice(1), st.sort)}<div class="pg" style="--c:${INK(color)}">${body}</div></div>`,
     wire: s => {
       ui.onTabs(s, i => { const to = ['Theirs', 'New to you', 'Outfits'].indexOf(tabs[i][0]); ui.turnTo(() => again({ first: 0 }, to), i > where ? 1 : -1); }); ui.each(s, '[data-k]', e => { const k = e.dataset.k; if (k === st.sort && !open) return; ui.turnTo(() => again({ sort: k, pack: -1, first: 0 }), k === 'pack' && !open ? 1 : -1); }); ui.each(s, '[data-pack]', e => ui.turnTo(() => again({ pack: +e.dataset.pack, first: 0 }), 1));
-      const more = s.querySelector('.pg-peek'); if (more) more.onclick = () => ui.turnTo(() => turn(page + 1), 1);
-      ui.leaf(s, page, pages, turn); if (paged && at !== 2) next(l.slice((page + 1) * f.per, (page + 2) * f.per));
+      swipe(s, { f, pages, page, fill, turned: k => { st.first = k * f.per; }, says });
       s.querySelector('.pg').onclick = e => { const b = e.target.closest('.kard'), t = b && item(b.dataset.id); if (b && !t) toast('A secret. You see it when you find one.'); if (t) toast(cards.own(t.id) ? `${t.name}. You have it too.` : `${t.name}, from ${t.pack < 0 ? 'playing' : LOOKS[t.pack].name}.`); };
       s.turned = () => again({});
     },
   };
 };
 // Turned, or a window of another size: as many cards as fit now.
-ui.onResize(() => { const s = ui.cur; if (s.id !== 'album' && s.id !== 'theirs') { size = ''; return; } const old = size, r = ui.area(TABS() + (s.querySelector('.sorts') ? SEG() : 0)); if (fits(r, !!s.querySelector('.sorts [aria-pressed=true]:not([data-k=pack])')).per + '|' + r === old) return; if (s.id === 'theirs') s.turned?.(); else go('album', -1, s.classList.contains('gone')); });
+ui.onResize(() => { const s = ui.cur; if (s.id === 'inside') { if (fits(ui.area(0), true).per + '|' + ui.area(0) !== size) s.turned?.(); return; } if (s.id !== 'album' && s.id !== 'theirs') { size = ''; return; } const old = size, r = ui.area(TABS() + (s.querySelector('.sorts') ? SEG() : 0)); if (fits(r, !!s.querySelector('.sorts [aria-pressed=true]:not([data-k=pack])')).per + '|' + r === old) return; if (s.id === 'theirs') s.turned?.(); else go('album', -1, s.classList.contains('gone')); });
 
 /* ---------- one card ---------- */
 /** On to the next card, or back to the one before: this one is thrown off, and that one comes in. d: 1 or -1. */

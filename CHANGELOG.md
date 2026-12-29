@@ -3,7 +3,7 @@
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
 ## 2.28.1 (2026-12-29)
-- In "My cards" the next page looks in at the right edge, slides aside once when it opens, and the line below says "Swipe for more." A tap on the edge turns the page, too.
+- The pages of "My cards", of a pack and of a friend's cards hang on the finger the whole way: they lie side by side and the browser moves them (`strip` and `swipe` in `game/album.js`). The next page looks in at the right edge and slides aside once, and a tap on the edge turns the page, too. The screen is no longer written anew for each page.
 - The picture behind a rare card as it is pulled is there for Nine Lives and The Sin Pack too. It was looked for in the wrong folder.
 
 ## 2.28.0 (2026-12-29)

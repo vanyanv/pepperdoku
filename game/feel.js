@@ -15,11 +15,11 @@ const here = s => ui.cur === s && ui.moves.on;
 /* ---------- the album ---------- */
 /** Light runs over the rare ones, and over one of them now and then as long as somebody looks. */
 function glint(e, wait = 0) { if (!e.isConnected) return; const g = bit(e, 'glint', `-webkit-mask:url(t/${e.dataset.id}.webp) center/contain no-repeat;mask:url(t/${e.dataset.id}.webp) center/contain no-repeat`, '<i></i>'), a = go(g.firstChild, [{ transform: 'translateX(-130%) skewX(-18deg)' }, { transform: 'translateX(330%) skewX(-18deg)' }], 620, 'cubic-bezier(.4,0,.5,1)', wait, { fill: 'both' }); a.onfinish = a.oncancel = () => g.remove(); }
-let idle = 0; function shimmer(s) { clearTimeout(idle); idle = later(() => { if (!here(s) || document.hidden) return; const l = $$('.pg-grid .kard', s).filter(e => rank(item(e.dataset.id)) > 1); if (l.length) glint(l[Math.random() * l.length | 0]); shimmer(s); }, rnd(2200, 4200)); }
+let idle = 0; function shimmer(s) { clearTimeout(idle); idle = later(() => { if (!here(s) || document.hidden) return; const l = $$('.pg-grid .kard', s).filter(e => !e.closest('[inert]') && rank(item(e.dataset.id)) > 1); if (l.length) glint(l[Math.random() * l.length | 0]); shimmer(s); }, rnd(2200, 4200)); }
 const met = new Set; /* the new ones that have already come in */
 /** The cards lie on one pile and fan out to their places. What a pack has just brought comes last, one at a time, from above, and lands with its own light. l: [element, its box], measured before. */
 export function deal(s, l) {
-  const g = s.querySelector('.pg-grid'); if (!g || !l.length) return; const G = g.getBoundingClientRect(), mx = G.left + G.width / 2, my = G.top + G.height * .62;
+  const g = s.querySelector('.pg-leaf:not([inert]) .pg-grid, .pg>.pg-grid'); if (!g || !l.length) return; const G = g.getBoundingClientRect(), mx = G.left + G.width / 2, my = G.top + G.height * .62;
   const fresh = l.filter(([e]) => e.matches('.kard') && e.querySelector('strong') && !met.has(e.dataset.id)).slice(0, 6), old = l.filter(x => !fresh.includes(x)); fresh.forEach(([e]) => met.add(e.dataset.id));
   old.forEach(([e, r], i) => go(e, [{ translate: `${mx - r.left - r.width / 2}px ${my - r.top - r.height / 2}px`, rotate: `${rnd(-13, 13)}deg`, scale: '.82' }, { translate: '0 0', rotate: '0deg', scale: '1' }], 520, SOFT, 30 + i * 17)); if (old.length > 1) heard(() => S.slide());
   old.filter(([e]) => e.matches('.kard') && rank(item(e.dataset.id)) > 1).slice(0, 8).forEach(([e], i) => later(() => here(s) && glint(e), 560 + i * 70));
