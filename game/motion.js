@@ -9,12 +9,12 @@ import * as ui from './ui.js';
 import { awake, mine, rig } from './alive.js';
 import { enter, home, settle } from './arrive.js';
 import { hop, land } from './sewn.js';
-import { OPEN, opening } from './moment.js';
+import { MAKE, opening } from './moment.js';
 import { dress, ended, sheet } from './prize.js';
 import { $$, fx } from './moves.js';
 const { calm, moves } = ui;
 
-Object.assign(moves, { enter, land, hop, win: OPEN, opening, ended, dress, sheet, set, rest: rig.stop, wake: () => rig.mount(mine()) });
+Object.assign(moves, { enter, land, hop, win: MAKE, opening, ended, dress, sheet, set, rest: rig.stop, wake: () => rig.mount(mine()) });
 /** On, or off with nothing left behind. */
 function set(on = !calm.matches) {
   moves.on = on; document.documentElement.classList.toggle('mx', on);
