@@ -1,7 +1,49 @@
 
-const card = ([id, name, pack, kind, fx, art, by, world = 0, glow]) => ({ id, name, pack, kind, fx, by: by || undefined, world, glow, outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
+/** Packs that came later, each printed by a tool of its own (tools/nine.py). Everything new goes at the end of this list, nothing into ITEMS any more: packs.js finds things by their place. */
+const MORE = [
+  ["l9_storm","Walked the lightning",7,4,0,"v"],
+  ["l9_temple","They built it for her",7,4,0,"v"],
+  ["l9_ronin","One leaf, two halves",7,4,0,"v"],
+  ["l9_whale","Captain of the last whale",7,4,0,"v"],
+  ["l9_moon","She stole the moon",7,4,0,"v"],
+  ["l9_deep","Something looked back",7,4,0,"v"],
+  ["l9_racer","Never late for dinner",7,4,0,"v"],
+  ["l9_garden","The hill that purrs",7,4,0,"v"],
+  ["l9_ninth","The one she kept",7,8,0,"v"],
+  ["l9_goblet","Still life, briefly",7,0,0,"d"],
+  ["l9_bedside","Plenty of room",7,0,0,"d"],
+  ["l9_liquid","Mostly liquid",7,1,0,"d"],
+  ["l9_vacuum","It came from the closet",7,1,0,"d"],
+  ["l9_works","How she works",7,0,0,"d"],
+  ["l9_biscuits","Making biscuits",7,0,0,"d"],
+  ["l9_everywhere","We looked everywhere",7,1,0,"d"],
+  ["l9_meeting","Can everyone see me?",7,0,0,"d"],
+  ["l9_starving","Not fed in an hour",7,1,0,"d"],
+  ["l9_can","She heard the can",7,0,0,"d"],
+  ["l9_honey","The honey is free",7,1,0,"d"],
+  ["l9_snail","Knight versus snail",7,1,0,"d"],
+  ["l9_bird","She caught the tail end",7,1,0,"d"],
+  ["l9_belly","The belly lesson",7,1,0,"d"],
+  ["l9_dot","The red dot, finally",7,1,0,"d"],
+  ["l9_edge","The edge of the map",7,1,0,"d"],
+  ["l9_wolf","The wolf’s side of it",7,1,0,"d"],
+  ["l9_peak","The saint of the peak",7,1,0,"d"],
+  ["l9_fish1","Fish night, part one",7,1,0,"d"],
+  ["l9_fish2","Fish night, part two",7,1,0,"d"],
+  ["l9_fish3","Fish night, part three",7,1,0,"d"],
+  ["w9_storm","Storm warden",7,15,0,"marigold"],
+  ["w9_glass","Cathedral armor",7,14,0,"cobalt"],
+  ["w9_koi","Koi pond robe",7,12,0,"tomato"],
+  ["w9_moon","Moon thief",7,12,0,"leaf"],
+  ["w9_diver","Leviathan diver",7,13,0,"pink"],
+  ["w9_mech","Turbo mech",7,14,0,"marigold"],
+  ["w9_garden","Gown that grows",7,12,0,"cobalt"],
+  ["w9_clock","Clockwork gown",7,13,0,"pink"],
+];
+
+const card = ([id, name, pack, kind, fx, art, by, world = 0, glow]) => ({ id, name, pack, kind, fx, by: by || undefined, world, glow, place: !!world || id.startsWith('w9_'), outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
 /** Everything that hides in a pack, in the order packs.js counts on. */
-export const LIST = ITEMS.map(card);
+export const LIST = [...ITEMS, ...MORE].map(card);
 /** Won by playing: never in a pack, never for treats or stars. */
 export const PRIZES = EARNED.map(card);
 /** Pepper as she is. Always there. */
@@ -22,4 +64,5 @@ export const LOOKS = [
   { name: 'Deluxe', file: 'deluxe', ink: 'marigold', when: 'Super rare or better', does: 'Turn the lock' },
   { name: 'World Tour', file: 'tour', ink: 'sky', when: 'Places and giant food', does: 'Fly it up' },
   { name: 'Make Believe', file: 'dream', ink: 'violet', when: 'Full art or better', does: 'Draw the star' },
+  { name: 'Nine Lives', file: 'nine', ink: 'violet', when: 'New: nine lives, nine films', does: 'Wake the eyes' },
 ];

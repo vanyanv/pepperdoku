@@ -7,9 +7,9 @@ GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game')
 SPOTS = ((203, 240), (285, 242))  # where the eyes are in most pictures, at 500 by 629
 # What an outfit can't take, seen by eye: how far the left and the right ear may flick (1 all the way, 0 not at all: something sits
 # on it or right behind it), and how far the head may turn (a helmet of glass shows every bend).
-STILL = 'astronaut baroque bee burgerhat butterfly cowgirl frostqueen icedragon knight knit laurel masquerade pharaoh phoenixgown pirate polar pyjamas racer raincoat samurai shadow sun trail witch'
+STILL = 'w9_storm w9_glass w9_koi w9_moon w9_diver w9_mech w9_garden w9_clock astronaut baroque bee burgerhat butterfly cowgirl frostqueen icedragon knight knit laurel masquerade pharaoh phoenixgown pirate polar pyjamas racer raincoat samurai shadow sun trail witch'
 EARS = {**{name: [0, 0] for name in STILL.split()}, 'kimono': [1, 0], **{name: [.5, .5] for name in ('bow', 'detective', 'empress', 'galaxy', 'mermaid', 'strawberry')}}
-HEAD = {'astronaut': .6}
+HEAD = {'astronaut': .6, 'w9_diver': .6}
 
 
 def parts(points):
@@ -47,7 +47,7 @@ def lid(dots, eyes):
 lines = []
 for path in sorted(glob.glob(os.path.join(GAME, 'fit', '*.webp'))):
     name, im = os.path.basename(path)[:-5], Image.open(path).convert('RGBA')
-    if abs(im.width / im.height - 500 / 629) < .01:
+    if not name.endswith(('-s', '-h', '-w')) and abs(im.width / im.height - 500 / 629) < .01:
         w, h = im.size
         x0, y0, x1, y1 = im.getchannel('A').point(lambda a: 255 * (a > 8)).getbbox()
         dots = im.resize((500, 629), Image.LANCZOS).load()

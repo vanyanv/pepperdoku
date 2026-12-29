@@ -2,7 +2,7 @@
 //   const m = mountOwned(canvas, 'soup', { pics: './l/', depth: './d/', lines, font: './anybody.woff2' });  await m.ready;  m.size(w, h);  each frame: m.render(now)
 // Everything mountCard has is here too: tilt, press, flip, film, window, light, set, draw, dispose.
 // Loads: <id>-b.webp, <id>-f.webp where she is cut out (outfits: o_<id>-…), and <depth><id>.webp (2 KB). The print is drawn (print.js), the etching is worked out by the graphics chip.
-import { mountCard, shared } from './foil.js'; import { owned } from './current.js'; import { living } from './living.js'; import { item } from './data.js'; import { print, font, outline } from './print.js';
+import { mountCard, shared } from './foil.js'; import { owned } from './current.js'; import { living } from './living.js'; import { NINE } from './nine.js'; import { item } from './data.js'; import { print, font, outline } from './print.js';
 const VS = `#version 300 es
 layout(location=0) in vec2 p;out vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
 const HEAD = `#version 300 es
@@ -83,9 +83,8 @@ const white = c => { const [e, z] = canvas(c.width, c.height); z.drawImage(c, 0,
 /** without a graphics chip: picture and print, flat, cut to its shape */
 const flat = (c, o) => async () => { await font(c.font); const l = await lay(c, o.pics, o.depth, o.pause), cut = (p, art) => { const [e, x] = canvas(700, 980); x.save(); x.scale(.7, .7); x.clip(new Path2D(outline(c.shape))); if (art) x.drawImage(art, 0, 0, 1000, 1400); x.drawImage(p.ink, 0, 0, 1000, 1400); if (art && c.place[1] && !c.outfit) { x.save(); x.beginPath(); x.rect(16, 16, 968, 950); x.clip(); x.drawImage(l.hi, 0, 0, 1000, 1400); x.restore(); } if (art && c.eyes) for (const k of [-1, 1]) { const X = 500 + k * 107; x.fillStyle = '#0f0d0e'; x.beginPath(); x.ellipse(X, 1096, 22, 50, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(X - 9, 1076, 10, 0, 7); x.fill(); } x.restore(); return e; }; return [cut(print(c, .7), l.art), cut(print({ print: 'back', shape: c.shape }, .7))]; };
 
-/** nine: { cards, assets } makes it take the ids of the Nine Lives pack too (cards = CARDS of cards.js) */
-export function mountOwned(canvas, id, { pics = './l/', depth = './d/', lines = {}, font: url, dots = 1, pause = breath, nine, ...rest } = {}) {
-  const n = nine?.cards.find(c => c.id === id); if (n) return mountCard(canvas, n, { ...rest, assets: nine.assets });
+export function mountOwned(canvas, id, { pics = './l/', depth = './d/', lines = {}, font: url, dots = 1, pause = breath, sheets = './nine/', ...rest } = {}) {
+  const n = NINE.get(id); if (n) return mountCard(canvas, n, { ...rest, assets: sheets }); // printed ahead
   const c = owned(id, lines[id] || ''); if (!c) throw Error('no such card: ' + id); c.font = url; c.living = living(item(id)); [c.pic, c.her] = [c.place[0], c.place[1] || c.place[0]].map(([x, y, w]) => [x / 1000, y / 1400, 1000 / w, 1050 / w]); const o = { pics, depth, dots, pause }; return mountCard(canvas, c, { ...rest, source: parts(c, o), plain: flat(c, o) });
 }
 /** the chip, once its first program is built */

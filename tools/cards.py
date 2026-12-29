@@ -115,6 +115,7 @@ def main():
     if len(items) + len(earned) != len(L['cards']) + len(L['outfits']) or items.keys() & earned.keys(): sys.exit('An id is used twice')
     was = [] if A.force else lock['order']; bad = [w for w in was if w[0] not in items or items[w[0]][2:4] != w[1:]]
     if bad: sys.exit(f'These are gone, or moved to another pack or kind, and that would change cards players own: {bad}')
+    if [i for i in items if i not in [w[0] for w in was]]: sys.exit('ITEMS is closed since Nine Lives came out: new things go at the end of MORE in cards.tail.js, or they would change what players own')
     order = [w[0] for w in was]; order += [i for i in items if i not in order]; first = [i for i in lock['earned'] if i in earned]; first += [i for i in earned if i not in first]
 
     todo, made = [], {}

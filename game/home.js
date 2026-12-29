@@ -96,7 +96,7 @@ function waits() { POSTERS.forEach((p, i) => { const why = DOT[p.id]?.() || ''; 
 let shown = '';
 function mineNow() {
   const l = best(), c = closet(), k = [...l, '|', ...c].map(t => t.id || t).join() + cards.wear; if (k === shown) return; shown = k; $('[data-hand]').innerHTML = hand();
-  $('[data-suit]').innerHTML = `<img src="fit/${c[0]?.id || 'none'}.webp" alt="" loading="lazy">`; $('[data-heads]').innerHTML = c.length > 1 ? c.slice(0, c.length > 5 ? 4 : 5).map(t => `<i style="--c:${INK(t.ink)}"><img src="fit/${t.id}-${t.world ? 'w' : 'h'}.webp" alt="" loading="lazy"></i>`).join('') + (c.length > 5 ? `<i class="n">+${c.length - 4}</i>` : '') : '';
+  $('[data-suit]').innerHTML = `<img src="fit/${c[0]?.id || 'none'}.webp" alt="" loading="lazy">`; $('[data-heads]').innerHTML = c.length > 1 ? c.slice(0, c.length > 5 ? 4 : 5).map(t => `<i style="--c:${INK(t.ink)}"><img src="fit/${t.id}-${t.place ? 'w' : 'h'}.webp" alt="" loading="lazy"></i>`).join('') + (c.length > 5 ? `<i class="n">+${c.length - 4}</i>` : '') : '';
 }
 let stale = true;
 function room() { // the slab is as high as the longest note needs, so it never jumps while swiping

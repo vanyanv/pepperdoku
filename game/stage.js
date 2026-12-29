@@ -57,7 +57,7 @@ export const STAGES = {
 /** An older outfit: her fitting picture in its own place (world.js), or, when it has none, on a stage in her color with one lamp. */
 const ALONE = `vec3 place(vec2 u,vec3 b){vec2 s=u*vec2(.75,1.);float fl=smoothstep(.80,.86,s.y);b*=.34+.8*exp(-dot(s-vec2(.375,.42),s-vec2(.375,.42))*5.)+fl*.12;vec2 q=(s-vec2(.375,.90))/vec2(.30,.055);b+=b*1.4*smoothstep(1.,.75,dot(q,q));b+=gc*(cone(s,vec2(.375,-.25),sin(t*.4)*.05,.30)*.22+mots(s,9.,.03,.05,.05)*.35);return b;}`;
 export const stageOf = id => {
-  if (STAGES[id]) return STAGES[id]; const t = item(id); if (!t) return null; const old = !!t.world, glow = t.glow ? '#' + t.glow.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('') : '#fff2d0';
+  const own = STAGES[id.replace(/^w9_/, '')]; if (own) return own; const t = item(id); if (!t) return null; const old = !!t.world, glow = t.glow ? '#' + t.glow.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('') : '#fff2d0';
   return { glow, at: [-.005, .115, old ? 1.02 : .96], eyes: [.396,.3846,.572,.3846,.054,.043], fit: true, room: old, ink: HEX[t.ink], sway: old ? .5 : .3, foil: t.kind > 14 ? 3 : t.kind > 13 ? 2 : 1, quiet: old ? 1 : .45, old: outfit(old ? t : { world: 0, fx: t.fx, glow: t.glow || [1, .95, .82] }).replace('float fire(', 'float fire0(').replace(/([^ ])fl\(/g, '$1fl1(').replace(/([^ 3])heat\(/g, '$1heat1(').replace('smoothstep(.5,.0,u.x)', '(1.-smoothstep(0.,.5,u.x))').replace(/petal\(/g, 'leaf1(') + (old ? '' : ALONE),
     bend: old ? 'return bend(s/vec2(.75,1.))*vec2(.75,1.);' : '', back: 'b=place(s/vec2(.75,1.),b);', near: old ? 'vec4 n=near(s/vec2(.75,1.));return n*(1.-face);' : '', her: 'vec4 q0=vec4(b,1.);b=mix(b,cloth(u,q0),smoothstep(.36,.42,u.y)*.75+.25);' };
 };
