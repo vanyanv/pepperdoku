@@ -13,6 +13,7 @@ import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH } from './packs.js';
 import { alive, face, kindOf, look, opens, parcel, tight, whole as set_ } from './album.js';
 import { night } from './night.js';
 import { early } from './steps.js';
+import { PACK } from './home.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, VIEW, app, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast, topper } = ui;
 
@@ -23,16 +24,17 @@ const line = (t, small, b = '') => `<div class="line two2"><span>${t}<small>${sm
 let shopping = false; ui.onShow((id, was) => { if (id === 'treats' || id === 'stars') { if (was !== 'treats' && was !== 'stars') shopping = was === 'packs'; } }); // Back from here leads to the packs, if that is where the player was
 const leaveCoins = () => shopping ? go('packs') : home(3);
 VIEW.treats = () => {
-  const { treats: today, most, toGo } = cards.day, done = !!E.S.daily[E.dayKey()], t = cards.treats;
+  const { treats: today, most, boards, toGo } = cards.day, done = !!E.S.daily[E.dayKey()], t = cards.treats, packs = t / PACK | 0, pay = (n, t, small, more = '') => `<div class="pay"><b>${n}</b><span>${t}<small>${small}</small>${more}</span></div>`;
   return {
-    ink: 'marigold', cls: 'sign', title: some(t, 'treat'), note: 'Solve puzzles to earn treats. Treats open card packs.', back: leaveCoins,
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>Snack time</span></span>${topper('party', 92, -44, 66)}</div>
-      ${line('The daily puzzle', `Enough for one card pack. ${done ? 'Done for today.' : 'Today’s is waiting.'}`, DAILY)}
-      ${line(`Seven daily puzzles${ui.seven(NAPS())}`, `${toGo} more to go. It’s fine to miss a day.`, SEVENTH)}
-      ${line(`Every other puzzle<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`, today >= most ? 'That’s all for today. Levels still count.' : `1 treat, or 2 without a mistake or hint. Hard levels pay ${HARD}, big ones ${BIG}.<br>${today} of ${most} for today. After ${FULL} levels a day you get fewer.`)}
-      ${line('A card you already have', 'It turns into 1 to 60 treats.')}
-      ${cards.free ? line('Free packs', 'For any pack that costs 15. They don’t run out.', cards.free) : ''}</div>`,
-    acts: [['Open a pack', () => go('packs'), 'go'], ['What stars do', () => go('stars')]], wire: tight,
+    ink: 'marigold', cls: 'sign', title: 'Treats', note: `${packs ? `Enough for ${packs > 1 ? `${packs.toLocaleString('en-US')} card packs` : 'one card pack'}.` : `${some(PACK - t, 'more treat', 'more treats')} buy a card pack.`} Puzzles other than the daily pay up to ${most} a day.`, back: leaveCoins,
+    body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>${t.toLocaleString('en-US')}</span></span>${topper('party', 92, -44)}</div>
+      ${pay(DAILY, 'Daily puzzle', done ? 'Done for today' : 'Today’s is waiting')}
+      ${pay(SEVENTH, 'Every 7th daily', `${7 - toGo} of 7. It’s fine to miss a day`)}
+      ${pay(1, 'Any other puzzle', today >= most ? 'That’s all for today. Levels still count' : boards >= FULL ? 'Less for the rest of today' : '2 without a mistake or a hint', `<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`)}
+      ${pay(HARD, 'Hard level', `Big levels pay ${BIG}`)}
+      ${pay('1 to 60', 'A card you already have', 'It turns into treats')}
+      ${cards.free ? pay(cards.free, cards.free > 1 ? 'Free packs' : 'Free pack', 'For any pack that costs 15') : ''}</div>`,
+    acts: [packs || cards.free ? ['Open a pack', () => go('packs'), 'go'] : [`Play level ${(E.S.lvl + 1).toLocaleString('en-US')}`, () => E.play(), 'go'], ['What stars do', () => go('stars')]], wire: tight,
   };
 };
 const a_ = t => `${/^[aeiou]/.test(t) && !/^u[a-z]i/.test(t) ? 'an' : 'a'} ${t}`;

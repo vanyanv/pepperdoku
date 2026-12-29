@@ -12,7 +12,7 @@ import * as install from './install.js';
 import { clock, dayTime } from './points.js';
 import { postcard } from './postcard.js';
 import * as ui from './ui.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, each, some, seven, pep, cat, topper, toast, feel, esc, headOf } = ui;
+const { $, VIEW, INK, go, home, sheet, closeSheet, row, each, some, seven, pep, cat, topper, toast, feel, esc, headOf, poseOf } = ui;
 
 const num = n => n.toLocaleString('en-US');
 const top = (word, art, ink) => `<div class="acchead" style="--c:${INK(ink)}"><span class="fit"><span>${word}</span></span>${art}</div>`;
@@ -24,7 +24,9 @@ const join = () => ui.need('signin').then(m => m?.join(() => home(), () => home(
 /* ---------- the menu ---------- */
 export function menu() {
   const on = people.on(), n = letters(), to = id => () => { closeSheet(); go(id); };
-  sheet(`<div class="menu">${row('how', 'How to play') + row('settings', 'Settings') + (early(12) ? '' : row('news', 'News', n ? `${some(n, 'letter')} to read` : 'What changed in the game')) + row('levels', 'All levels', `${num(E.S.lvl)} solved`) + row('month', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every daily puzzle') + row('who', 'Your profile', 'Your numbers') + row('pictures', 'Pictures', `${E.PICS.filter(p => E.S.lvl >= p[0]).length} of ${E.PICS.length}`) + (on ? row('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? row('join', 'Sign up', 'or log in') : '') + (install.way() ? row('put', 'Home screen', 'Add the game to it') : '') + row('pet', 'Pet Pepper')}</div>${row('close', 'Close', '', 'quiet')}`,
+  const have = E.PICS.filter(p => E.S.lvl >= p[0]).length, tile = (id, ink, t, small, img) => `<button class="tile" data-a="${id}" style="--c:${INK(ink)}"><b>${t}</b><small>${small}</small>${img}</button>`, pose = (k, n) => `<img class="${k}" src="${poseOf(n)}" alt="">`, quiet = (id, t, small = '') => `<button class="btn" data-a="${id}"><span>${t}${small ? `<small>${small}</small>` : ''}</span></button>`;
+  sheet(`<div class="menu"><div class="mtop"><h2>Menu</h2><button class="x" data-a="close" aria-label="Close">${ui.CLOSE}</button></div><div class="tiles">${tile('levels', 'tomato', 'All levels', `${num(E.S.lvl)} solved`, `<img class="mh" src="${headOf()}" alt="">`) + tile('month', 'cobalt', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every daily puzzle', pose('mc', 'curl')) + tile('pictures', 'sky', 'Pictures', `${have} of ${E.PICS.length}`, have ? `<img class="mp" src="photos/s-${have}.webp" alt="">` : pose('ms', 'sit')) + tile('who', 'marigold', 'Your profile', 'Your numbers', pose('mw', 'wave'))}</div>
+    <div class="quiets">${quiet('how', 'How to play') + quiet('settings', 'Settings') + (early(12) ? '' : quiet('news', 'News', n ? `${some(n, 'letter')} to read` : '')) + quiet('pet', 'Pet Pepper') + (on ? quiet('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? quiet('join', 'Sign up', 'or log in') : '') + (install.way() ? quiet('put', 'Home screen', 'Add the game to it') : '')}</div></div>`,
     { how: () => board(m => m.how(menu)), news: to('news'), levels: to('levels'), month: to('month'), pictures: to('pictures'), settings: to('settings'), account: to('account'), who: to('who'), join: () => { closeSheet(); join(); }, put: install.open, pet: () => { closeSheet(); home(0); pet.pat(); }, close: closeSheet });
 }
 
@@ -92,14 +94,14 @@ let shown = 0, per_ = '';
 /** at: any level on the page to show, or nothing for the next one to play. here: a level to stand on. */
 VIEW.levels = (at = E.S.lvl, here) => {
   const { cols, per, W, H } = sheetOf(), last = Math.ceil(all() / per) - 1, now = Math.floor(E.S.lvl / per), page = Math.max(0, Math.min(last, Math.floor(at / per))), a = page * per, b = Math.min(all(), a + per), ink = SHEET[page % 5]; shown = a; per_ = `${cols} ${per}`;
-  const perfect = Object.values(E.S.stars).filter(v => v > 2).length, of = Math.min(b, E.S.lvl) - a, to = p => go('levels', p * per);
+  const perfect = Object.values(E.S.stars).filter(v => v > 2).length, pic = E.PICS.find(p => p[0] > E.S.lvl), of = Math.min(b, E.S.lvl) - a, to = p => go('levels', p * per);
   const tag = i => E.isHard(i) ? '<em aria-hidden="true">Hard</em>' : E.isBig(i) ? '<em aria-hidden="true">Big</em>' : '';
   const cell = i => { const { open, stars } = E.levelInfo(i), n = i + 1, c = n > 9999 ? 'xl' : n > 999 ? 'l' : ''; return i === E.S.lvl ? `<button class="cur ${c}" data-n="${i}" aria-label="Level ${n}, the next one${E.isHard(i) ? ', hard' : E.isBig(i) ? ', a big one' : ''}"><span>${n}</span><img src="${headOf()}" alt=""></button>` : open ? `<button class="done ${c}" data-n="${i}" aria-label="Level ${n}, ${stars ? `${stars} of 3 hearts` : 'solved'}"><span>${n}</span>${stars ? `<i class="h${stars}" aria-hidden="true"></i>` : ''}</button>` : `<button class="far ${c}" aria-disabled="true" data-n="${i}" aria-label="Level ${n}, not open yet${E.isHard(i) ? ', hard' : ''}"><span>${n}</span>${tag(i)}</button>`; };
-  return { ink: 'k', title: 'Levels', note: `${num(E.S.lvl)} solved${perfect ? `, ${num(perfect)} without a mistake` : ''}. ${num(all())} in all.`, back: () => home(0),
-    body: `<div class="pg-box"><div class="lv-top" style="--c:${INK(ink)}"><b>${num(a + 1)} to ${num(b)}</b><small>${of >= b - a ? 'All solved' : of > 0 ? `${of} solved` : of === 0 ? 'Next up' : 'Not open yet'}</small></div><div class="pg"><div class="nums" style="--c:${INK(ink)};--n:${cols};--r:${per / cols}">${Array.from({ length: b - a }, (_, i) => cell(a + i)).join('')}</div></div></div>`,
-    acts: ui.arrows(page, last + 1, to, page === now ? ['Find a level', find] : ['My level', () => ui.turnTo(() => go('levels'), page > now ? -1 : 1)]),
+  return { ink: 'k', title: 'Levels', note: `${num(E.S.lvl)} solved${perfect ? `, ${num(perfect)} without a mistake` : ''}. ${pic ? `Level ${num(pic[0])} comes with a picture.` : `${num(all())} in all.`}`, back: () => home(0),
+    body: `<div class="pg-box"><div class="lv-top" style="--c:${INK(ink)}"><b>${num(a + 1)} to ${num(b)}</b><button class="btn small" data-find>Find a level</button></div><div class="pg"><div class="nums" style="--c:${INK(ink)};--n:${cols};--r:${per / cols}">${b > E.S.lvl ? `<img class="nap" src="${poseOf('curl')}" alt="" style="--at:${(Math.max(0, Math.floor(of / cols)) * cols / per + 1) * 50}%">` : ''}${Array.from({ length: b - a }, (_, i) => cell(a + i)).join('')}</div></div></div>`,
+    acts: ui.arrows(page, last + 1, to, page === now ? [`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go'] : ['My level', () => ui.turnTo(() => go('levels'), page > now ? -1 : 1)]),
     wire: s => {
-      s.querySelector('.nums').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const i = +b.dataset.n; if (i > E.S.lvl) { feel('error'); return toast(`Solve level ${num(E.S.lvl + 1)} first, then they open one by one.`); } feel('light', 1); E.play(i); }; ui.leaf(s, page, last + 1, to);
+      s.querySelector('.nums').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const i = +b.dataset.n; if (i > E.S.lvl) { feel('error'); return toast(`Solve level ${num(E.S.lvl + 1)} first, then they open one by one.`); } feel('light', 1); E.play(i); }; s.querySelector('[data-find]').onclick = () => { feel('light', 1); find(); }; ui.leaf(s, page, last + 1, to);
       if (here != null) { const e = s.querySelector(`[data-n="${here}"]`); e?.classList.add('here'); e?.focus({ preventScroll: true }); }
       if (!E.total()) E.ready().then(ok => { if (ok && ui.cur === s && shown === a) go('levels', at); });
     } };
