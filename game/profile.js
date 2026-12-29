@@ -6,7 +6,6 @@ import { cards } from './collection.js';
 import { LOOKS, PLAIN, item } from './data.js';
 import { TITLES, longest, nextTitle, titleOf } from './ranks.js';
 import { join, num, owned, sure } from './signin.js';
-import { marks } from './album.js';
 import { native } from './native.js';
 import { postcard } from './postcard.js';
 import { clock, dayTime } from './points.js';
@@ -47,7 +46,7 @@ const part = (c, title, body, note = '', cls = '') => `<section class="pf-s ${cl
 const onward = (k, t) => `<button class="pf-more" data-k="${k}"><span>${t}</span>${NEXT}</button>`, bar = (a, b, c) => `<div class="pf-bar" aria-hidden="true"><i style="width:${b ? Math.min(100, a / b * 100) : 0}%;background:${INK(c)}"></i></div>`;
 const empty = (k, t, s) => `<button class="pf-none" data-k="${k}">${PAW}<span><b>${t}</b>${s}</span></button>`;
 const ladder = at => `<div class="pf-steps" aria-hidden="true">${TITLES.map((t, i) => `<i class="${i < at ? 'was' : i === at ? 'is' : ''}">${i <= at ? PAW : t.at}</i>`).join('')}</div>`;
-const tiny = c => `<button class="kard sm r${c.r}" data-c="${c.id}" aria-label="${esc(c.name)}"><span class="pic"><img src="t/${c.id}.webp" alt="" loading="lazy" decoding="async"></span><span class="band">${marks(c.r)}</span></button>`;
+const tiny = c => `<button class="kard print sm" data-c="${c.id}" aria-label="${esc(c.name)}"><img class="face" src="t/${c.id}.webp" alt="" loading="lazy" decoding="async"></button>`;
 const three = p => (p.favs || []).map(CARD).filter(Boolean).slice(0, 3), fan = l => `<div class="fan">${l.map(tiny).join('')}</div>`;
 const long = t => TITLES[t].name.length > 16 ? ' wordy' : ''; // smaller on a small phone, or it runs under the corner button
 const facts = l => `<div class="pf-facts">${l.map(([a, b]) => `<div><b${String(a).length > 5 ? ' class="thin"' : ''}>${a}</b><span>${b}</span></div>`).join('')}</div>`;

@@ -84,18 +84,13 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 @keyframes slam{0%{transform:translateY(70%)}25%{transform:translateY(30%) rotate(-3deg)}50%{transform:translateY(-6%) rotate(2deg)}75%{transform:translateY(2%)}}
 @keyframes thud{0%{transform:scale(1.35)}40%{transform:scale(.94)}70%{transform:scale(1.03)}}
 
-/* One card, every size: black key line, white paper, painting, a band in the ink of its rarity */
-.kard{position:relative;display:block;width:var(--cw);background:var(--paper);border:var(--kl,5px) solid var(--k);padding:var(--kp,6px);text-align:left}
-.kard .pic{position:relative;display:block;width:100%;aspect-ratio:3/4;border:var(--ki,3px) solid var(--k);background:var(--pi,var(--k));overflow:hidden}
-.kard .pic>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kard .band{display:flex;align-items:center;justify-content:space-between;gap:8px;height:var(--kb,46px);margin-top:var(--kp,6px);padding:0 10px;background:var(--ri);border:var(--ki,3px) solid var(--k);font-weight:900;font-size:19px;font-stretch:78%;white-space:nowrap;overflow:hidden}
-.kard .band>span:first-child{overflow:hidden;min-width:0}
+/* One card, every size: a printed picture with a shape of its own (tools/print.cjs). What stands on it, like "New", is put on top. */
+.kard{position:relative;display:block;width:var(--cw);aspect-ratio:5/7;text-align:left}
+.kard .face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:center/contain no-repeat;filter:drop-shadow(0 .06em .1em #0f0d0e73)}
 .paws{display:inline-flex;gap:2px;flex:none}.paws svg{width:var(--pw,20px);height:var(--pw,20px);display:block}
 .r0,.r7{--ri:var(--paper)}.r1{--ri:var(--cobalt)}.r2{--ri:var(--tomato)}.r3{--ri:var(--leaf)}.r4{--ri:var(--marigold)}.r5{--ri:var(--gold)}.r8{--ri:var(--violet)}.r9{--ri:var(--pearl)}.r6{--ri:var(--pink)}
-.kard.sm{--kl:3px;--kp:3px;--ki:2px;--kb:20px;--pw:14px}
-.kard.sm .band{justify-content:center;padding:0}
-.kard.sm em{position:absolute;right:-3px;top:-3px;min-width:26px;height:26px;padding:0 5px;background:var(--k);color:var(--paper);font-style:normal;font-weight:900;font-size:15px;display:grid;place-items:center}
-.kard:is(:active,.down){background:var(--k)}
+.kard.sm em{position:absolute;right:0;top:0;z-index:2;min-width:26px;height:26px;padding:0 5px;background:var(--k);color:var(--paper);font-style:normal;font-weight:900;font-size:15px;display:grid;place-items:center}
+.kard:is(button):is(:active,.down) .face{filter:brightness(1.16)}
 .fish{width:30px;height:22px;flex:none}
 .seven{display:inline-flex;gap:4px;flex:1;vertical-align:middle}.seven i{width:27px;height:27px;display:grid;place-items:center;border:3px solid currentColor;background:none}.seven i svg{width:17px;height:17px;visibility:hidden}.seven i.on{background:var(--marigold);border-color:var(--k)}.seven i.on svg{visibility:visible}
 
@@ -207,8 +202,8 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .p-cards .in{--numb:calc(var(--slab) + 128*var(--u))}
 .p-cards .cat>*{position:absolute;inset:auto;height:auto}
 .p-cards .cat>.w{width:calc(84*var(--u));left:calc(50cqw - 32*var(--u));bottom:calc(-46*var(--u));transform:rotate(7deg)}
-.p-cards .kard{--cw:calc(55*var(--u));--kb:max(18px,calc(7.5*var(--u)));--pw:calc(4*var(--u))}
-.p-cards .band{font-size:min(19px,calc(4.4*var(--u)));font-stretch:70%;gap:3px;padding:0 5px}
+.p-cards .kard{--cw:calc(58*var(--u))}
+
 .p-cards .k1{left:calc(50cqw - 57*var(--u));bottom:calc(34*var(--u));transform:rotate(-13deg)}
 .p-cards .k2{left:calc(50cqw - 17*var(--u));bottom:calc(50*var(--u));transform:rotate(4deg)}
 .on.p-cards .k2{animation:nod 3.2s steps(1) infinite}
@@ -228,7 +223,6 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .heads{position:absolute;left:10px;bottom:calc(var(--slab) + 10px);display:flex;flex-direction:column-reverse;gap:5px;z-index:1}
 .heads i{position:relative;width:52px;height:52px;border:4px solid var(--k);background:var(--c);overflow:hidden;font-style:normal}.heads img{position:absolute;width:62px;height:62px;left:-9px;top:-4px;max-width:none}
 .heads .n{background:var(--k);color:var(--paper);display:grid;place-items:center;font-weight:900;font-size:19px;font-stretch:80%}
-.down_ .pic img{inset:-5% -6%;width:112%;height:110%;max-width:none}
 
 /* Levels */
 .nojs{z-index:9;padding:28px 22px;overflow:auto;--ink:var(--marigold)}.nojs h1{margin:0;font-size:44px;font-weight:900;font-stretch:80%}.nojs p{max-width:34em;font-size:19px;line-height:1.4}

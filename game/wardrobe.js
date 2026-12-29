@@ -2,7 +2,7 @@
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, PLAIN, PRIZES, item } from './data.js';
-import { kindOf, look, parcel, stamp } from './album.js';
+import { kindOf, parcel } from './album.js';
 import * as ui from './ui.js';
 const { $, HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, home, pep } = ui;
 
@@ -19,7 +19,7 @@ const drop = id => { for (const [k, p] of kept) if (k !== id && !p.i.complete) {
 /** What makes the finest outfits move. Fetched when nothing else is going on, so nobody waits for it later. */
 let moves = null; const world = () => moves ||= import('./world.js').catch(e => { moves = null; throw e; }); (window.requestIdleCallback || setTimeout)(() => world().catch(() => { }));
 /** The outfit as a card, in the corner. It opens the card. */
-const mini = o => o.id === 'none' || !cards.own(o.id) ? '' : `<button class="mini kard ${look(o)}" aria-label="${o.name} as a card">${stamp(o)}</button>`;
+const mini = o => o.id === 'none' || !cards.own(o.id) ? '' : `<button class="mini kard print" aria-label="${o.name} as a card"><img class="face" decoding="async" src="t/c_${o.id}.webp" alt=""></button>`;
 /** The page of an outfit has its ink once it's hers. Until then it's gray, so nobody takes a try-on for the real thing. */
 const inkFor = o => cards.own(o.id) ? o.ink : 'ash';
 const facts = id => {

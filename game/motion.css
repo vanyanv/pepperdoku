@@ -49,10 +49,10 @@
 .mx .side .w{animation:mxhang 4.4s ease-in-out .3s infinite paused}@keyframes mxhang{25%{rotate:2.2deg;translate:0 -.11%}50%{rotate:0deg;translate:0 0}75%{rotate:-2deg;translate:0 -1.79%}}.mx .ghost .w{animation:none}
 .mx .side>.now .w{animation-play-state:running} /* .now: shop.js. rotate and translate, because the way in and out moves its transform: two animations of the same thing at once and Chrome leaves both to the page, for as long as they last, and this one never ends */
 /* a large card floats, and stands still in the hand that holds it. Next: it slides in under the leaving page. Out of the album it turns over (arrive.js); .over is its back */
-.mx .deal .kard.big{animation:mxfloat 5.4s ease-in-out .55s infinite}.mx .deal .kard.big:not(.came){animation:mxdeal .4s var(--soft) backwards,mxfloat 5.4s ease-in-out .55s infinite}.mx .deal .kard.big.held{animation-play-state:paused}
+.mx .deal .kard.big:not(.came){animation:mxdeal .4s var(--soft) backwards}
 @keyframes mxfloat{0%,100%{rotate:y 0deg;translate:0 0}25%{rotate:y 9deg}50%{translate:0 -2%}75%{rotate:y -9deg}}@keyframes mxdeal{0%{transform:translate(34%,6%) rotate(7deg)}}
-.mx .kard.big.pop .cat:not(.near){animation:mxpop .46s var(--bouncy) backwards}.mx .kard.big.edge.pop .cat{animation:none}@keyframes mxpop{0%{scale:.86}}
-.over img{width:100%;height:100%;object-fit:cover}.over{position:absolute;inset:0;z-index:5;overflow:hidden;background:var(--k);border:6px solid var(--paper)}
+
+.over img{width:100%;height:100%;object-fit:contain}.over{position:absolute;inset:0;z-index:5}
 .sec>.inkin{background:conic-gradient(var(--pink) 25%,#ff6cae 0 50%,var(--pink) 0 75%,#ff6cae 0) 0 0/80px 80px}
 .mx #wardrobe .pep{transform-origin:50% 68%}
 .mx .scr:is([inert],.away) :is(.art,.art::after,.w,.kard.big){animation-play-state:paused!important}

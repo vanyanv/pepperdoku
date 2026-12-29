@@ -23,29 +23,14 @@ const MONTH = 'January February March April May June July August September Octob
 export const opens = p => { const [m, d] = PACKS[p].season[0].split('-').map(Number); return `Back ${MONTH[m - 1]} ${d}`; };
 /** A card nobody has yet lies face down: Pepper's back, her tail a question mark. */
 export const turned = p => `<img class="turned" loading="lazy" decoding="async" src="t/back${p}.webp" alt="">`;
-const band = t => `<span class="band"><span>${t.name}</span>${marks(t.r)}</span>`;
 /** What a card's element is called. An outfit is as rare as a card with the same marks. */
 export const look = t => `r${t.r}${t.outfit ? ' suit' : ''}`;
-/** What the rarest kinds have around them: a frame with a gleam running over it, and for the two rarest a sun behind the card. */
-const frame = t => (t.r > 7 ? '<i class="rays"></i>' : '') + (t.r > 7 || t.outfit && t.r ? '<i class="rim"></i>' : ''), pi = t => t.outfit ? `style="--pi:${INK(t.ink)}"` : '';
-/** A card or an outfit as in a pack: one picture, for the size of a palm. */
-export const face = t => `${frame(t)}<span class="pic" ${pi(t)}><img decoding="async" src="m/${t.outfit ? 'o_' : ''}${t.id}.webp" alt=""></span>${band(t)}`;
-/** The same as a stamp, with nothing written on it. */
-export const stamp = t => `<span class="pic" ${pi(t)}><img decoding="async" width="180" height="240" src="t/o_${t.id}.webp" alt=""></span>`;
-/** The same, large: a room, and Pepper in front of it. t.art says what there is: f her on her own, e the same but she touches the edge, d where she is in the picture, v a film. */
-const large = t => {
-  const i = t.id, a = t.art; if (t.outfit) return `${frame(t)}<span class="pic" ${pi(t)}>${t.world ? `<span class="wall" style="background-image:url(t/o_${i}.webp)"><img decoding="async" src="l/o_${i}-b.webp" alt=""></span>` : ''}<img class="cat her" decoding="async" src="l/o_${i}-f.webp" alt=""></span>${band(t)}`;
-  return `${frame(t)}<span class="pic" style="background:url(t/${i}.webp) center/cover"><img class="back" decoding="async" src="l/${i}-b.webp" alt="">${a === 'f' || a === 'e' ? `<img class="cat" decoding="async" src="l/${i}-f.webp" alt="">` : a === 'd' ? `<img class="cat near" decoding="async" src="l/${i}-b.webp" alt="" style="-webkit-mask-image:url(l/${i}-d.webp);mask-image:url(l/${i}-d.webp)">` : ''}</span>${band(t)}`;
-};
-
-/** Tilting a card moves Pepper more than the room behind her. */
-function lean(k) {
-  if (calm.matches) return; const f = k.querySelector('.cat'), far = f?.matches('.near') ? 1.6 : 4; let from = null, x = 0, y = 0, due = 0; const born = performance.now();
-  const draw = () => { due = 0; k.style.transform = x || y ? `rotateY(${(x * 13).toFixed(2)}deg) rotateX(${(-y * 10).toFixed(2)}deg)` : ''; if (f) { f.style.setProperty('--mx', `${(x * far).toFixed(2)}%`); f.style.setProperty('--my', `${(y * far * .75).toFixed(2)}%`); } k.moves?.tilt(x, y); }, one = v => Math.max(-1, Math.min(1, v / 130));
-  k.onpointerdown = e => { from = [e.clientX, e.clientY]; try { k.setPointerCapture(e.pointerId); } catch { } k.classList.add('held'); if (performance.now() - born > 600) k.classList.add('came'); /* the way in is over: while it is still in the list, the page would have to do the way back from a tilt */ };
-  k.onpointermove = e => { if (!from) return; x = one(e.clientX - from[0]); y = one(e.clientY - from[1]); due ||= requestAnimationFrame(draw); };
-  k.onpointerup = k.onpointercancel = () => { from = null; x = y = 0; k.classList.remove('held'); due ||= requestAnimationFrame(draw); };
-}
+/** Behind the two rarest kinds stands a sun. */
+const rays = t => t.r > 7 ? '<i class="rays"></i>' : '';
+/** A printed card is one picture, with its shape, its name and how rare it is in it (tools/print.cjs). small: for the album. */
+export const printed = (t, small) => `${small ? 't/' : 'm/'}${t.outfit ? small ? 'c_' : 'o_' : ''}${t.id}.webp`;
+/** A card or an outfit as in a pack, for the size of a palm. */
+export const face = t => `${rays(t)}<img class="face" decoding="async" width="480" height="672" src="${printed(t)}" alt="">`;
 const LIES = 560; /* ms until a card that comes in lies still: nothing is built before that */
 /** Films on their way, and the last two that came: the one behind "Next" is here before the tap. */
 const films = new Map(), hush = id => { for (const [k, f] of films) if (k !== id && !f.here) { films.delete(k); f.stop.abort(); } }; // one that nobody waits for any more makes room on a slow line
@@ -54,34 +39,41 @@ function reel(id, priority) {
   films.delete(id); films.set(id, f); if (films.size > 2) { const [k, old] = films.entries().next().value; films.delete(k); if (!old.here) old.stop.abort(); } return f.film;
 }
 const moving = t => t.art === 'v' && !calm.matches && !navigator.connection?.saveData;
-/** Some cards move. The film comes from memory, because the page's rules allow no other kind. It is fetched while the card slides in, and starts once that lies still. */
-async function film(k, t) {
-  hush(t.id); if (!moving(t)) return; k.reel = reel(t.id, 'high').catch(() => { });
-  const still = new Promise(r => setTimeout(r, LIES)); try {
-    const b = await k.reel; await still; if (!b || !k.isConnected) return; const u = URL.createObjectURL(b), v = document.createElement('video'), off = () => { v.remove(); URL.revokeObjectURL(u); }; if (!k.isConnected) return off();
-    Object.assign(v, { muted: true, loop: true, playsInline: true, className: 'film', src: u, onerror: off }); v.setAttribute('aria-hidden', 'true'); k.querySelector('.pic').append(v); await v.play(); if (!k.isConnected) return off(); k.classList.add('live');
-    const seen = new IntersectionObserver(([e]) => { if (!k.isConnected) { seen.disconnect(); off(); } else if (e.isIntersecting) v.play().catch(() => { }); else v.pause(); }); seen.observe(k);
+/** The card itself, for the graphics chip: foil that answers to the light, depth, and what lives in the painting. Its picture lies there until the card can take over, in the same place. */
+let print = null; const press = () => print ||= Promise.all([import('./owned.js'), fetch('lines.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).catch(e => { print = null; throw e; });
+const ROOM = .8, FONT = 'anybody.woff2'; /* how much of its canvas a card takes: the rest is for the corners that lean out, and its shadow */
+async function wake(k, t, { hand = true } = {}) {
+  hush(t.id); const plays = moving(t); if (plays) k.reel = reel(t.id, 'high').catch(() => { }); const lies = new Promise(r => setTimeout(r, LIES)), here = () => k.isConnected && k.closest('.scr') === ui.cur;
+  let m = null; try {
+    const [{ mountOwned }, lines] = await press(); await lies; if (!here()) return; const c = document.createElement('canvas'); c.className = 'live'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = `inset:${(1 - 1 / ROOM) * 50}%;width:${100 / ROOM}%;height:${100 / ROOM}%`;
+    m = mountOwned(c, t.id, { pics: './l/', depth: './depth/', lines, font: FONT, room: ROOM }); if (!await m.ready || !here()) return m.dispose(); /* without a graphics chip its picture stays */
+    const fit = () => m.size(k.clientWidth / ROOM, k.clientHeight / ROOM, Math.min(devicePixelRatio || 1, 2.5)); fit(); k.card = m; let seen = true, till = 0, video = null, part = 0, last = 0;
+    const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }), box = new ResizeObserver(fit); eye.observe(k); box.observe(k); k.stir = () => { till = performance.now() + 1500; };
+    const step = now => { if (!k.isConnected) { eye.disconnect(); box.disconnect(); m.dispose(); if (video) { video.pause(); URL.revokeObjectURL(video.src); } return; } requestAnimationFrame(step); const on = seen && k.closest('.scr') === ui.cur; if (video && on === video.paused) on ? video.play().catch(() => { }) : video.pause(); if (!on || calm.matches && now > till) { last = now; return; } if (video?.readyState > 1 && part < 1) { part = Math.min(1, part + Math.min(50, now - last) / 700); m.film(video, part); } last = now; m.render(now); };
+    m.render(performance.now()); k.append(c); requestAnimationFrame(() => k.classList.add('on')); k.stir(); if (hand) lean(k, m); requestAnimationFrame(step);
+    if (plays) { const b = await k.reel; if (!b || !k.isConnected) return; const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, src: URL.createObjectURL(b) }); await v.play(); video = v; }
   } catch { }
 }
-/** The finest outfits are alive: their place, their light and their clothes move. */
-export async function alive(k, t) { if (!t.world || calm.matches) return; try { const lies = new Promise(r => setTimeout(r, LIES)), { live, over } = await import('./world.js'); over(); await lies; if (k.isConnected && k.closest('.scr') === ui.cur) k.moves = live(k.querySelector('.pic'), t, { card: true }); } catch { } }
-/** The room and Pepper come together: until both are here the small picture stands. Else a slow phone shows a room without her, or an empty card. */
-function together(k, t) {
-  const l = [...k.querySelectorAll('.pic img')]; let s; if (l.length < 2 && !t.outfit) return; if (t.outfit && !t.world) { s = new Image(); s.src = `t/o_${t.id}.webp`; s.alt = ''; k.querySelector('.pic').prepend(s); }
-  k.classList.add('wait'); Promise.allSettled(l.map(i => i.decode())).then(() => { k.classList.remove('wait'); s?.remove(); });
+/** The rarest card of a pack comes to life while the five lie there. */
+export const alive = (k, t) => { if (!calm.matches && !navigator.connection?.saveData) wake(k, t, { hand: false }); };
+/** A finger tilts the card and is a lamp on its foil. A tap turns it over. */
+function lean(k, m) {
+  let from = null, moved = 0; const one = v => Math.max(-1, Math.min(1, v / 110)), light = (e, on) => { const r = k.getBoundingClientRect(), p = (1 - ROOM) / 2; m.press(p + (e.clientX - r.left) / r.width * ROOM, p + (e.clientY - r.top) / r.height * ROOM, on); };
+  k.onpointerdown = e => { from = [e.clientX, e.clientY]; moved = 0; try { k.setPointerCapture(e.pointerId); } catch { } k.classList.add('held', 'came'); light(e, true); k.stir(); };
+  k.onpointermove = e => { if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; moved = Math.max(moved, Math.hypot(x, y)); if (moved > 6) m.tilt(one(x), one(y)); light(e, true); k.stir(); };
+  k.onpointerup = k.onpointercancel = e => { if (!from) return; from = null; k.classList.remove('held'); light(e, false); m.tilt(null); if (e.type === 'pointerup' && moved < 7) { m.flip(); feel('light'); } k.stir(); };
 }
 const got = new Set(); /** Fetches the large pictures of a card that is likely to be next. */
-function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.connection?.saveData) return; got.add(id); for (const x of t.outfit ? [t.world && 'o_%-b', 'o_%-f'] : ['%-b', /[ef]/.test(t.art) && '%-f', t.art === 'd' && '%-d']) if (x) new Image().src = `l/${x.replace('%', id)}.webp`; }
+function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.connection?.saveData) return; got.add(id); for (const x of [printed(t), `depth/${id}.webp`, ...(t.outfit ? [t.world && `l/o_${id}-b.webp`, `l/o_${id}-f.webp`] : [`l/${id}-b.webp`, t.art === 'f' && `l/${id}-f.webp`])]) if (x) new Image().src = x; }
 /** The one behind "Next", once this one is there. */
 const then = (k, id) => id && Promise.allSettled([...k.querySelectorAll('img')].map(i => i.decode())).then(() => setTimeout(async () => { if (!k.isConnected) return; ahead(id); await k.reel; /* its own film first */ const t = item(id); if (t && k.isConnected && moving(t) && !/[23]g/.test(navigator.connection?.effectiveType)) reel(id, 'low').catch(() => { }); }, 300));
 /** A large card that tilts, and moves if it can: an element for a .deal box. */
-export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard big pop ${look(t)} ${t.art === 'e' ? 'edge' : ''}`; k.innerHTML = large(t); k.of = id; const her = k.querySelector('.her'); if (her) her.onerror = () => { her.parentElement.outerHTML = stamp(t); }; /* offline, and never seen this large: the small one */ k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); together(k, t); lean(k); requestAnimationFrame(() => { if (k.isConnected) { ui.squeeze(k.parentElement); const s = k.closest('#one,#shared'); s ? tight(s) : shrink(k.querySelector('.band>span')); film(k, t); alive(k, t); } }); return k; }
+export function bigCard(id) { const t = item(id), k = document.createElement('div'); k.className = `kard print big ${look(t)}`; k.innerHTML = face(t); k.of = id; const i = k.querySelector('.face'); i.style.backgroundImage = `url(${printed(t, true)})`; /* the small one, until the large one is there */ i.onload = () => { i.style.backgroundImage = ''; }; k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${t.name}, ${kindOf(t)}`); requestAnimationFrame(() => { if (k.isConnected) { const s = k.closest('#one,#shared'); if (s) tight(s); wake(k, t); } }); return k; }
 
-/** A title that is too long even at its narrowest gets smaller, and so does the name on a card. */
+/** A title that is too long even at its narrowest gets smaller. */
 const shrink = e => { for (let i = 0; e && i < 4; i++) { const W = e.clientWidth, w = e.scrollWidth; if (!W || w <= W + 1) return; e.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(e).fontSize) * W / w * 9.8) / 10}px`; } };
-const NAME = ':is(.deal,.haul) .band>span:first-child';
-export const tight = s => { shrink(s.querySelector('.slab b')); s.querySelectorAll(NAME).forEach(shrink); };
-ui.onResize(() => { const s = ui.cur, b = s.querySelector('.slab b'); if (/^(one|treats|shared)$/.test(s.id)) { for (const e of [b, ...s.querySelectorAll(NAME)]) e.style.fontSize = ''; ui.head(b); ui.squeeze(s); tight(s); } });
+export const tight = s => shrink(s.querySelector('.slab b'));
+ui.onResize(() => { const s = ui.cur, b = s.querySelector('.slab b'); if (/^(one|treats|shared)$/.test(s.id)) { b.style.fontSize = ''; ui.head(b); tight(s); } });
 
 /* ---------- sharing a card, an outfit or a whole pack ---------- */
 /** A picture, words and a link. send() for the tap, ahead(button) so the picture is drawn while the finger is down. */
@@ -98,12 +90,12 @@ export const whole = p => { const l = PACK[p].filter(t => !secret(t)), n = l.len
 /* ---------- the album: what is yours, and the empty places for the rest ---------- */
 const CARDS = LIST.filter(t => !t.outfit), SECRETS = CARDS.filter(secret), PACK = LOOKS.map((_, p) => CARDS.filter(t => t.pack === p)), WON = PRIZES.filter(t => !t.outfit);
 /** A card that is there. tag: "New", or a tick on a friend's page. */
-const small = (t, n = cards.own(t.id), tag = cards.fresh.has(t.id) ? '<strong>New</strong>' : '') => `<button class="kard sm named r${t.kind}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : ''}"><span class="pic"><img decoding="async" width="300" height="400" src="t/${t.id}.webp" alt=""></span><span class="band"><span>${t.name}</span><i class="mk k${t.kind}"></i></span>${tag}${n > 1 ? `<em>x${n}</em>` : ''}</button>`;
+const small = (t, n = cards.own(t.id), tag = cards.fresh.has(t.id) ? '<strong>New</strong>' : '') => `<button class="kard print sm r${t.kind}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : ''}"><img class="face" decoding="async" width="300" height="420" src="t/${t.id}.webp" alt="">${tag}${n > 1 ? `<em>x${n}</em>` : ''}</button>`;
 /** The place of a card that isn't: no picture and no frame, so it can't be taken for one. The color is how rare it is. */
 const place = t => { const s = secret(t), n = cards.price(t.id); return `<button class="place r${t.kind}" data-id="${t.id}" aria-label="${s ? 'Secret card' : t.name}, ${kindOf(t)}, not found yet"><b>${s ? '?' : t.n || '?'}</b><span>${s ? 'Secret' : t.name}</span>${n ? `<small>${FISH}${n}</small>` : ''}</button>`; };
-/** How many cards a page takes, and how tall they may get: the pair of columns and rows that comes closest to a card of 125 by 185 px and leaves the least empty. */
+/** How many cards a page takes, and how tall they may get: the pair of columns and rows that comes closest to a card of 125 by 178 px and leaves the least empty. */
 function fits([W, H]) {
-  let best = null; for (let n = 3; n < 8; n++) for (let r = 1; r < 6; r++) { const w = (W - 20 - 8 * (n - 1)) / n, h = (H - 20 - 8 * (r - 1)) / r, k = h / w; if (w < 78 || k < 1.12) continue; const bad = Math.abs(Math.log(k / 1.5)) + .6 * Math.abs(Math.log(w / 125)) - .12 * Math.log(n * r); if (!best || bad < best.bad) best = { bad, n, r, h: Math.round(Math.min(h, w * 1.75)) }; }
+  let best = null; for (let n = 3; n < 8; n++) for (let r = 1; r < 6; r++) { const w = (W - 20 - 8 * (n - 1)) / n, h = (H - 20 - 8 * (r - 1)) / r, k = h / w; if (w < 78 || k < 1.12) continue; const bad = Math.abs(Math.log(k / 1.42)) + .6 * Math.abs(Math.log(w / 125)) - .12 * Math.log(n * r); if (!best || bad < best.bad) best = { bad, n, r, h: Math.round(Math.min(h, w * 1.45)) }; }
   best ??= { n: 3, r: 1, h: 150 }; return { ...best, per: best.n * best.r };
 }
 const grid = (f, l) => `<div class="pg-grid${f.h < 150 ? ' bare' : f.h < 178 ? ' low' : ''}" style="--n:${f.n};--r:${f.r};--h:${f.h}px">${l.join('')}</div>`;
@@ -152,7 +144,7 @@ VIEW.album = (at = -1, gaps = false) => {
 /** What a friend has. p: from theirs() in social.js, with p.has: { id: 1 }. at: 0 all of them, 1 the ones you lack, 2 their outfits. st: the order, the open pack and the first card on the page. */
 VIEW.theirs = (p, back = () => home(5), at = 0, st = { sort: 'rare', pack: -1, first: 0 }) => {
   const has = l => l.filter(t => Object.hasOwn(p.has, t.id)), all = byWorth(has([...LIST, ...PRIZES].filter(t => !t.outfit))), news = all.filter(t => !cards.own(t.id)), suits = has(SUITS), n = ui.esc(p.name); at = +at; if (at === 1 && !news.length || at === 2 && !suits.length) at = 0;
-  const card = t => { const i = cards.own(t.id); return !i && secret(t) ? `<div class="kard sm named r${t.kind}" role="img" aria-label="A secret card"><span class="pic secret"><b>?</b></span><span class="band"><span>A secret</span><i class="mk k${t.kind}"></i></span></div>` : small(t, 1, i ? '<u role="img" aria-label="You have it too"></u>' : ''); }, suit_ = t => `<span class="pg-suit" style="--c:${INK(t.ink)}"><img decoding="async" src="t/o_${t.id}.webp" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`;
+  const card = t => { const i = cards.own(t.id); return !i && secret(t) ? `<div class="kard print sm r${t.kind}" role="img" aria-label="A secret card"><img class="face" decoding="async" src="t/back.webp" alt=""></div>` : small(t, 1, i ? '<u role="img" aria-label="You have it too"></u>' : ''); }, suit_ = t => `<span class="pg-suit" style="--c:${INK(t.ink)}"><img decoding="async" src="t/o_${t.id}.webp" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`;
   const tabs = [['Theirs', 'tomato', all.length], ...(news.length ? [['New to you', 'pink', news.length]] : []), ...(suits.length ? [['Outfits', 'leaf', suits.length]] : [])], where = tabs.findIndex(t => t[0] === ['Theirs', 'New to you', 'Outfits'][at]), room = ui.area(TABS() + (at ? 0 : SEG()), true), f = fits(room), again = (o, i = at) => go('theirs', p, back, i, { ...st, ...o }), packs = !at && st.sort === 'pack', open = packs && st.pack >= 0, WONS = has(WON), of = q => q === EARNED ? WONS : has(PACK[q]); size = f.per + '|' + room;
   const l = at === 2 ? suits : at ? news : open ? of(st.pack) : all, paged = at || open, pages = paged ? Math.max(1, Math.ceil(l.length / f.per)) : 1, page = Math.min(pages - 1, st.first / f.per | 0), turn = i => again({ first: i * f.per }), shut = () => ui.turnTo(() => again({ pack: -1, first: 0 }), -1), color = open ? st.pack === EARNED ? 'paper' : LOOKS[st.pack].ink : tabs[where][1];
   const body = !l.length ? nobody('Not yet', ['box', 100, 0]) : packs && !open ? shelf([...PACK.map((_, q) => q), ...(WONS.length ? [EARNED] : [])].map(q => { const m = of(q), k = q === EARNED ? WONS.length : PACK[q].filter(t => !secret(t)).length, h = q === EARNED ? k : m.filter(t => !secret(t)).length; return [q, q === EARNED ? 'paper' : LOOKS[q].ink, q === EARNED ? 'Earned' : LOOKS[q].name, q === EARNED ? some(k, 'card') : `${h} of ${k}`, h / k]; })) : grid(f, l.slice(page * f.per, (page + 1) * f.per).map(at === 2 ? suit_ : card));
