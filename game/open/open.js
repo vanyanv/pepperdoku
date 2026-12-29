@@ -19,6 +19,8 @@ const PACKS = [['Snowed In', 'snow', '#4f7dff', '#0b1230', ['flake', 'dot', 'spa
   ['Make Believe', 'dream', '#a06bff', '#150a30', ['spark', 'star', 'dot'], ['#ffe680', '#cc99ff', '#ffffff'], ['spark', 7, -10, 15, 10]],
   ['Nine Lives', 'nine', '#2e210c', '#070504', ['spark', 'dot', 'star'], ['#ffd14d', '#fff2b3', '#dcec3a'], ['dot', 4, -12, 9, 14]],
   ['The Sin Pack', 'sin', '#4d0c12', '#0c0304', ['coin', 'spark', 'heart'], ['#ffd14d', '#ff3b3b', '#ff9a6b'], ['coin', 4, 84, 34, 10]]].map(([name, img, ink, deep, bits, cols, fall], i) => ({ i, name, img, ink, deep, bits, cols: cols.map(hex), fall }));
+/** The picture behind a rare card: the room it was painted in. The cards of the two packs that were printed ahead keep theirs beside the card. */
+const room = c => c.r === 7 ? c.world ? `../l/o_${c.id.slice(2)}-b.webp` : /^f_(w9|sin)_/.test(c.id) ? `../l/s_${c.id.slice(2)}-r.webp` : '' : /^l9_/.test(c.id) ? `../nine/${c.id}-bg.webp` : /^sin_/.test(c.id) ? `../sin/${c.id}-bg.webp` : `../l/${c.id}-b.webp`;
 function hex(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); }
 const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, io = t => { t = cl(t); return t * t * (3 - 2 * t); }, out = t => 1 - (1 - cl(t)) ** 3, seg = (t, a, b) => cl((t - a) / (b - a)), mixc = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), R = (a = 1, b = 0) => b + Math.random() * (a - b), nap = ms => new Promise(r => setTimeout(r, ms));
 const rank = c => c.r === 7 ? [0, 1, 2, 4, 8, 9][c.o] : c.r; // how rare it is, also for an outfit
@@ -89,7 +91,7 @@ const NAME = c => c.r === 7 ? c.kind : KINDS[c.r], told = o => [`${o.c.fresh ? '
 function turnTo(i) {
   if (!up) return; const o = S.deck[i], r = rank(o.c), last = i === S.deck.length - 1; S.i = i; S.phase = 'deck'; S.t = 0; S.idle = 0; S.pointer = null; S.hum.set(0); o.x = o.y = o.r = o.vx = o.vy = o.vr = 0; if (o.down) return dark(o);
   if (calm) for (const q of S.deck) q.el.style.display = q === o ? '' : 'none'; o.m.tilt(null); reel(o); color(GLOW[r]); say(...told(o), `${o.c.name}, ${NAME(o.c)}`, r ? 'kind' : ''); o.el.setAttribute('role', 'img'); o.el.setAttribute('aria-label', o.c.name); if (S.deck[i + 1] && o.c.id !== 'trumpet' && S.deck[i + 1].c.id === 'trumpet') getTune('a/tune.mp3'); if (o.c.id === 'trumpet') setTimeout(play, 300);
-  if (r) { SND.rare(r); buzz(r > 1 ? [20, 30, 40] : 18); S.lamp = .55 + r * .05; S.rays = r > 1 ? .5 : 0; if (r > 1) flash(.45); if (r === 3) { $('far').src = `../l/${o.c.id}-b.webp`; $('far').className = 'go'; } burst(calm ? 0 : 16 + r * 7, 360 + r * 40, {}); burst(calm ? 0 : 10 + r * 3, 300, { k: 'spark', add: 1, sz: 34, g: 0, d: 1.4, col: hex(GLOW[r]) }); } else { SND.land(i); buzz(8); S.lamp = .16; S.rays = 0; }
+  if (r) { SND.rare(r); buzz(r > 1 ? [20, 30, 40] : 18); S.lamp = .55 + r * .05; S.rays = r > 1 ? .5 : 0; if (r > 1) flash(.45); if (r === 3) { $('far').src = room(o.c); $('far').className = 'go'; } burst(calm ? 0 : 16 + r * 7, 360 + r * 40, {}); burst(calm ? 0 : 10 + r * 3, 300, { k: 'spark', add: 1, sz: 34, g: 0, d: 1.4, col: hex(GLOW[r]) }); } else { SND.land(i); buzz(8); S.lamp = .16; S.rays = 0; }
   last ? bar(['See them all', leave, 1]) : bar(['Next card', () => toss(R() < .5 ? -1 : 1), 1], ['Show all', leave]);
   if (last) S.phase = 'shown';
 }
@@ -105,7 +107,7 @@ function whole(o) {
 }
 /* the lights go out. Only her eyes, in the color of what she found. Then the card, face down */
 function dark(o) {
-  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; nine(true); if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = c.r === 7 ? c.world ? `../l/o_${c.id.slice(2)}-b.webp` : '' : `../l/${c.id}-b.webp`; S.ink = GLOW[r]; reel(o);
+  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; nine(true); if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = room(c); S.ink = GLOW[r]; reel(o);
   S.beat = setInterval(() => { if (me !== run || S.phase !== 'dark' || S.done) return clearInterval(S.beat); SND.lub(); buzz([12, 90, 10]); S.thump = 1; }, 950);
 }
 function reveal() {

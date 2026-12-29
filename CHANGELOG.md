@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.28.1 (2026-12-29)
+- In "My cards" the next page looks in at the right edge, slides aside once when it opens, and the line below says "Swipe for more." A tap on the edge turns the page, too.
+- The picture behind a rare card as it is pulled is there for Nine Lives and The Sin Pack too. It was looked for in the wrong folder.
+
 ## 2.28.0 (2026-12-29)
 - "My cards" shows every card you have, 16 a page on a phone, the newest or the rarest first. Before, it showed nine, and the rest only pack by pack. A friend's cards the same.
 - A pack grows out of the grid without missed pictures on slow phones: the opening gets ready on the grid, its steps are smaller and further apart, and the backs of the packs are finished pictures (`tools/rear.cjs`, `game/open/a/r*.webp`) instead of being painted on the phone. Only the packs next to the one in front load their large picture.
