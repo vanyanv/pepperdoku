@@ -53,5 +53,5 @@ export function lastBoard({ n, r, st, bad, last, why }, look, prints) {
   }
   const around = full ? why.cells : why?.at >= 0 ? [why.at] : [], ring = around.length ? `<g transform="scale(40)">${['u', 'o'].map(c => `<path class="${c}" d="${outline(n, around)}"/>`).join('')}</g>` : '';
   const name = last < 0 ? 'Your last board.' : `Your last guess: row ${(last / n | 0) + 1}, column ${last % n + 1}. ${why?.past || ''}`;
-  return `<div class="last" role="img" aria-label="${name.trim()}"><b>${last < 0 ? 'Your last board' : 'Your last guess'}</b><svg viewBox="${pic.box}">${pic.art.replace(/(id="|url\(#)t/g, '$1lt')}${below}${pic.lines}${above}${top}${ring}${mine}</svg>${why?.past ? `<p>${why.past}</p>` : ''}</div>`;
+  return `<div class="lastb" role="img" aria-label="${name.trim()}"><b>${last < 0 ? 'Your last board' : 'Your last guess'}</b><svg viewBox="${pic.box}">${pic.art.replace(/(id="|url\(#)t/g, '$1lt')}${below}${pic.lines}${above}${top}${ring}${mine}</svg>${why?.past ? `<p>${why.past}</p>` : ''}</div>`;
 }

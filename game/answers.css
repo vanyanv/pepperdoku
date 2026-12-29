@@ -6,7 +6,7 @@
 #cells .c.c.tgt.gp{outline-width:4px;outline-offset:-4px}
 #cells .c.tgt::before{display:none}
 [data-b=c] #cells .c.c:is(.no,.bad){background:#0f0d0e;box-shadow:inset 0 0 0 2px #fff}[data-b=c] #cells .c.c:is(.no,.bad)::after{background:#fff}
-#hintbar #doit{font-stretch:88%}.large #hintbar #doit{font-size:min(calc(24px*var(--tx)),28px,6.4cqw);font-stretch:68%}@container (max-width:350px){#hintbar #doit,.large #hintbar #doit{font-size:min(calc(21px*var(--tx)),6.4cqw);font-stretch:68%}}
+#hintbar #doit{font-stretch:88%}.large #hintbar #doit{font-size:min(calc(24px*var(--tx)),28px,max(15px,6.4cqw));font-stretch:68%}@container (max-width:350px){#hintbar #doit,.large #hintbar #doit{font-size:min(calc(21px*var(--tx)),max(15px,6.4cqw));font-stretch:68%}}
 
 /* The reason: everything else is pale. out: what the found Peppers rule out in the framed row, whether the player crossed it off or not */
 #cells .c.out::after{background:var(--m);clip-path:var(--x);opacity:.62}
@@ -14,7 +14,7 @@
 [data-b=c] #cells .c.out::after{clip-path:inset(36%)}
 #mark{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:3;pointer-events:none;visibility:hidden;contain:layout style}
 #mark.on{visibility:visible}
-#mark path{fill:none;stroke-linecap:square;stroke-linejoin:miter}#mark path,.last .u,.last .o{vector-effect:non-scaling-stroke}
+#mark path{fill:none;stroke-linecap:square;stroke-linejoin:miter}#mark path,.lastb .u,.lastb .o{vector-effect:non-scaling-stroke}
 #mark .u{stroke:#fff;stroke-width:12px}#mark .o{stroke:var(--k);stroke-width:7px}
 #mark.back{z-index:4}#mark.back .u{stroke:var(--k);stroke-width:8px}#mark.back .o{stroke:#fff;stroke-width:4px}
 #mark.fade{animation:tookback .42s ease-out forwards}@keyframes tookback{0%,45%{opacity:1}100%{opacity:0}}
@@ -27,20 +27,20 @@
 .mx #cost.on b{animation:costs .16s cubic-bezier(.2,.8,.2,1)}@keyframes costs{0%{transform:scale(.7);opacity:0}}
 
 /* No lives left: the number they just looked at, and the last board beside Pepper */
-#end:has(.last){--yarn:min(108cqw,56cqh);--lost:min(94cqw,51cqh);--lb:min(47cqw,31cqh)}
-#end:has(.last) .cat{left:auto;right:calc(var(--w)*-.2)}
-#end:has(.last) .poster .fit{bottom:max(var(--numb),var(--slab) + var(--lb) + 112px*min(var(--tx),1.35))}
-.last{position:absolute;left:0;bottom:var(--slab);width:calc(var(--lb) + 4px);background:#0f0d0e;color:#fff;text-align:left;z-index:2;padding-bottom:4px}
-.last b,.last p{display:block;padding:9px 8px 8px 12px;font-size:min(calc(17px*var(--tx)),22px);line-height:1.12;font-stretch:80%}.last b{font-weight:900;font-stretch:74%;white-space:nowrap}.last p{padding-top:7px}.last p{font-size:min(calc(15px*var(--tx)),20px);font-weight:750}
-.last svg{display:block;width:100%;height:auto;overflow:hidden}
-.last .no{fill:#0f0d0e}.last .pale{fill:#fff;opacity:.7}.last .last1{fill:none;stroke:#fff;stroke-width:5}
-.last path.u,.last path.o{fill:none;stroke-linecap:square}.last .u{stroke:#fff;stroke-width:7px}.last .o{stroke:#0f0d0e;stroke-width:4px}
-@media (min-aspect-ratio:1/1) and (max-height:540px){#end:has(.last){--yarn:min(72cqh,44cqw);--lost:30cqh;--lb:max(108px,33cqh)}#end:has(.last) .cat{right:0}.last{left:var(--sl)}.last p{padding-bottom:4px}}
+#end:has(.lastb){--yarn:min(108cqw,56cqh);--lost:min(94cqw,51cqh);--lb:min(47cqw,31cqh)}
+#end:has(.lastb) .cat{left:auto;right:calc(var(--w)*-.2)}
+#end:has(.lastb) .poster .fit{bottom:max(var(--numb),var(--slab) + var(--lb) + 112px*min(var(--tx),1.35))}
+.lastb{position:absolute;left:0;bottom:var(--slab);width:calc(var(--lb) + 4px);background:#0f0d0e;color:#fff;text-align:left;z-index:2;padding-bottom:4px}
+.lastb b,.lastb p{display:block;padding:9px 8px 8px 12px;font-size:min(calc(17px*var(--tx)),22px);line-height:1.12;font-stretch:80%}.lastb b{font-weight:900;font-stretch:74%;white-space:nowrap}.lastb p{padding-top:7px}.lastb p{font-size:min(calc(15px*var(--tx)),20px);font-weight:750}
+.lastb svg{display:block;width:100%;height:auto;overflow:hidden}
+.lastb .no{fill:#0f0d0e}.lastb .pale{fill:#fff;opacity:.7}.lastb .last1{fill:none;stroke:#fff;stroke-width:5}
+.lastb path.u,.lastb path.o{fill:none;stroke-linecap:square}.lastb .u{stroke:#fff;stroke-width:7px}.lastb .o{stroke:#0f0d0e;stroke-width:4px}
+@media (min-aspect-ratio:1/1) and (max-height:540px){#end:has(.lastb){--yarn:min(72cqh,44cqw);--lost:30cqh;--lb:max(108px,33cqh)}#end:has(.lastb) .cat{right:0}.lastb{left:var(--sl)}.lastb p{padding-bottom:4px}}
 
 /* Night: the squares around are dark, and a mistake keeps its black square, now with a thin frame, so that white stays the hint's */
 @media (prefers-color-scheme:dark){
 #cells .c.c.no,#cells .c.c.bad,#lens .c.c.no{background:#0d0b10;box-shadow:inset 0 0 0 2px var(--paper)}#cells .c.c.no::after,#cells .c.c.bad::after,#lens .c.c.no::after{background:var(--paper)}
 #cells .c.c.tgt{background:var(--paper)}
 #mark .u,#mark.back .o{stroke:var(--paper)}
-.last .pale{fill:#0d0b10;opacity:.66}
+.lastb .pale{fill:#0d0b10;opacity:.66}
 }
