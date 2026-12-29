@@ -184,7 +184,7 @@ const FOIL = { none: 0, etch: 1, ice: 2, leaf: 3, stars: 4, oil: 5, varnish: 6, 
 const BODY = { paper: [.010, .05, .022, 'lathe', 1, [.072, .042, .856, .645]], etched: [.013, .075, 0, 'etch', 0, [.034, .0243, .932, .9286]], life: [.019, .115, 0, 'etch', 0], outfit: [.012, .08, 0, 'etch', 0], box: [.085, .16, .17, 'etch', 0, [.08, .049, .84, .678]], back: [.013, 0, 0, 'lathe', 0] };
 const SHAPE = { tag: 1, pillow: 2, ears: 3, plaque: 4, crown: 5 }, ZOOM = { etched: .975, box: .97, own: 1 };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mix = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-let G = null, dead = false;
+let G = null, B = null, dead = false; // the chip, and the chip while it still builds its first program
 /** a program, and later the places of its numbers: asking for them waits until the chip has built it */
 function link(gl, text) {
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram(), f = sh(gl.FRAGMENT_SHADER, text); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, f); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return { p, f, u: null, at: performance.now() };
@@ -198,14 +198,19 @@ function best(g, card) {
   const c = card.living; if (!c || calmQ?.matches) return g.base; let m = g.more.get(c); if (!m) { g.more.set(c, m = link(g.gl, FS.replace('/*LIVING*/', () => c))); if (g.more.size > 6) { const [k, old] = g.more.entries().next().value; g.more.delete(k); g.gl.deleteProgram(old.p); } return g.base; }
   if (m.u) return m; if (m.bad || (g.par ? !g.gl.getProgramParameter(m.p, g.par.COMPLETION_STATUS_KHR) : performance.now() - m.at < 500)) return g.base; return known(g.gl, m) ? m : g.base;
 }
-function boot() {
-  if (G || dead) return G; const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) { dead = true; return null; }
+function start() {
+  if (G || B || dead) return; const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) { dead = true; return; } B = { cv, gl, base: null, par: gl.getExtension('KHR_parallel_shader_compile') };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const base = link(gl, FS); if (!known(gl, base)) { dead = true; return null; } gl.useProgram(base.p);
+  B.base = link(gl, FS);
+}
+function boot() {
+  if (G || dead) return G; start(); if (!B) return null; const { cv, gl, base, par } = B; B = null; if (!known(gl, base)) { dead = true; return null; } gl.useProgram(base.p);
   const blank = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, blank); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  const an = gl.getExtension('EXT_texture_filter_anisotropic'), g = { cv, gl, p: base.p, base, more: new Map(), par: gl.getExtension('KHR_parallel_shader_compile'), blank, an, tex: new Map(), lost: false };
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'), g = { cv, gl, p: base.p, base, more: new Map(), par, blank, an, tex: new Map(), lost: false };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); g.lost = true; if (G === g) G = null; }); return G = g;
 }
+/** the same without holding up the page: waits until the chip says that it is done */
+async function wake() { start(); for (let i = 0; i < 400 && B; i++) { if (B.par ? B.gl.getProgramParameter(B.base.p, B.par.COMPLETION_STATUS_KHR) : i > 15) break; await new Promise(r => setTimeout(r, 25)); } return !!boot(); }
 async function bitmap(url) {
   const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await r.blob(); if (window.createImageBitmap) try { return await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); } catch { }
   const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); URL.revokeObjectURL(i.src); return i;
@@ -276,4 +281,4 @@ export function mountCard(canvas, card, { assets = './a/', still = false, sway =
 /** is there a graphics chip we can use? */
 export const canShine = () => !!boot();
 /** the shared context and its helpers, for live.js, which makes a card's pictures on the phone */
-export const shared = { boot, bitmap };
+export const shared = { boot, wake, bitmap };

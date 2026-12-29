@@ -40,13 +40,16 @@ function reel(id, priority) {
 }
 const moving = t => t.art === 'v' && !calm.matches && !navigator.connection?.saveData;
 /** The card itself, for the graphics chip: foil that answers to the light, depth, and what lives in the painting. Its picture lies there until the card can take over, in the same place. */
-let print = null; const press = () => print ||= Promise.all([import('./owned.js'), fetch('lines.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).catch(e => { print = null; throw e; });
+let print = null; const press = () => print ||= Promise.all([import('./owned.js').then(async m => { await m.awake(); return m; }), fetch('lines.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).catch(e => { print = null; throw e; });
 const ROOM = .8, FONT = 'anybody.woff2'; /* how much of its canvas a card takes: the rest is for the corners that lean out, and its shadow */
+const PRESS = { pics: './l/', depth: './depth/', font: FONT, room: ROOM };
+/** The pack opening is a page in a frame (open/open.js): it shows the same card, made here. pause: waits for a quiet moment, between two steps of the work */
+export const lend = () => { window.pdCard ||= async (canvas, id, pause) => { const [m, lines] = await press(); return m.mountOwned(canvas, id, { ...PRESS, lines, pause }); }; press().catch(() => { }); };
 async function wake(k, t, { hand = true } = {}) {
   hush(t.id); const plays = moving(t); if (plays) k.reel = reel(t.id, 'high').catch(() => { }); const lies = new Promise(r => setTimeout(r, LIES)), here = () => k.isConnected && k.closest('.scr') === ui.cur;
   let m = null; try {
     const [{ mountOwned }, lines] = await press(); await lies; if (!here()) return; const c = document.createElement('canvas'); c.className = 'live'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = `inset:${(1 - 1 / ROOM) * 50}%;width:${100 / ROOM}%;height:${100 / ROOM}%`;
-    m = mountOwned(c, t.id, { pics: './l/', depth: './depth/', lines, font: FONT, room: ROOM }); if (!await m.ready || !here()) return m.dispose(); /* without a graphics chip its picture stays */
+    m = mountOwned(c, t.id, { ...PRESS, lines }); if (!await m.ready || !here()) return m.dispose(); /* without a graphics chip its picture stays */
     const fit = () => m.size(k.clientWidth / ROOM, k.clientHeight / ROOM, Math.min(devicePixelRatio || 1, 2.5)); fit(); k.card = m; let seen = true, till = 0, video = null, part = 0, last = 0;
     const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }), box = new ResizeObserver(fit); eye.observe(k); box.observe(k); k.stir = () => { till = performance.now() + 1500; };
     const step = now => { if (!k.isConnected) { eye.disconnect(); box.disconnect(); m.dispose(); if (video) { video.pause(); URL.revokeObjectURL(video.src); } return; } requestAnimationFrame(step); const on = seen && k.closest('.scr') === ui.cur; if (video && on === video.paused) on ? video.play().catch(() => { }) : video.pause(); if (!on || calm.matches && now > till) { last = now; return; } if (video?.readyState > 1 && part < 1) { part = Math.min(1, part + Math.min(50, now - last) / 700); m.film(video, part); } last = now; m.render(now); };

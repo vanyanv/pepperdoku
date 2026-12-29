@@ -10,7 +10,7 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
 import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH } from './packs.js';
-import { alive, face, kindOf, look, opens, parcel, tight, whole as set_ } from './album.js';
+import { alive, face, kindOf, lend, look, opens, parcel, tight, whole as set_ } from './album.js';
 import { night } from './night.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, VIEW, app, closeSheet, each, feel, go, home, lazy, onShow, pep, row, setBack, sheet, show, some, toast, topper } = ui;
@@ -158,11 +158,11 @@ const NEAR = new Set(['packs', 'open', 'haul', 'treats', 'stars', 'one']), SHOP 
 const at = p => new URL(p, document.baseURI).href, post = m => { frame?.contentWindow?.postMessage(m, location.origin); }; // in braces: Safari takes a last call in place of its caller, and then the message seems to come from the frame itself
 /** Everything the frame has to know about a card. */
 const told = ({ id, outfit }) => {
-  const t = item(id); if (outfit) return { id: 'f_' + id, name: t.name, r: 7, o: t.kind - 10, kind: kindOf(t), fx: t.fx, world: t.world, glow: t.glow, b: t.world ? at(`l/o_${id}-b.webp`) : '', f: at(`l/o_${id}-f.webp`), ray: HEX[t.ink] || HEX.cobalt, tag: LOOKS[t.pack].name };
-  return { id, name: t.name, r: t.kind, kind: kindOf(t), fx: t.fx, b: at(`l/${id}-b.webp`), f: t.art === 'f' || t.art === 'e' ? at(`l/${id}-f.webp`) : t.art === 'd' ? at(`l/${id}-d.webp`) : '', dep: t.art === 'd', film: t.art === 'v' ? at(`l/${id}.mp4`) : '', tag: secret(t) || t.kind === 8 ? LOOKS[t.pack].name : `${LOOKS[t.pack].name} ${t.n}/${cards.set(t.pack).all}` };
+  const t = item(id); if (outfit) return { id: 'f_' + id, name: t.name, r: 7, o: t.kind - 10, kind: kindOf(t), world: t.world, glow: t.glow, f: at(`l/o_${id}-f.webp`), ray: HEX[t.ink] || HEX.cobalt };
+  return { id, name: t.name, r: t.kind, kind: kindOf(t), film: t.art === 'v' ? at(`l/${id}.mp4`) : '' };
 };
 function boot() { // the frame loads, and gets its shaders ready
-  if (frame || state === 'plain') return; state = 'coming'; frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').replaceChildren(frame);
+  if (frame || state === 'plain') return; state = 'coming'; lend(); frame = Object.assign(document.createElement('iframe'), { className: 'openf', title: 'Opening your pack', src: 'open/index.html' }); $('#open').className = 'scr'; $('#open').replaceChildren(frame);
 }
 /** Gives the graphics memory back. */
 function drop() { clearTimeout(due); clearTimeout(late); if (!frame) return; post({ do: 'free' }); const f = frame; frame = null; readyFor = ''; if (state !== 'plain') state = 'off'; setTimeout(() => f.remove(), 60); }

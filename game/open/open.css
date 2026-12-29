@@ -32,7 +32,9 @@ img{display:block;max-width:none}
 #snd[aria-pressed=false] .w,#snd[aria-pressed=true] .m{display:none}
 #x:active,#snd:active{background:#fff;color:var(--k)}
 #mid{grid-row:2;width:100%;display:grid;place-items:center;perspective:1100px;position:relative;z-index:1}
-#gl{grid-area:1/1;touch-action:none;cursor:grab;width:calc(var(--w)*1.17);height:calc(var(--w)*1.638);margin:-200px;will-change:transform}
+/* the card, and over it what hides it. Both canvases are larger than the card: its corners lean out, and it casts a shadow (ROOM and 1.17 in open.js) */
+#gl{grid-area:1/1;touch-action:none;cursor:grab;position:relative;width:var(--w);height:calc(var(--w)*1.4);margin:-200px;will-change:transform}
+#gl canvas{position:absolute;pointer-events:none}.me{inset:-12.5%;width:125%;height:125%}#cover{inset:-8.5%;width:117%;height:117%}
 #pile{grid-area:1/1;position:relative;width:var(--w);aspect-ratio:1/1.4;margin:-200px;pointer-events:none}
 #pile img{position:absolute;inset:0;width:100%;height:100%;translate:calc(var(--k)*3px) calc(var(--k)*-4px);rotate:calc(var(--k)*1.1deg)}
 #fx{position:absolute;left:0;top:0;width:100%;height:calc(100% - 72px - var(--sab));z-index:3;touch-action:none}
