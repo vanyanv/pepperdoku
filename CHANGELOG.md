@@ -12,6 +12,10 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - Fixed: a hint asked for right after a mistake takes the mistake's frame and tag away; the lost heart no longer falls over the words on small phones; long names and level numbers fit their buttons; "My cards" stays on the packs page with free packs; Night mode has a short "Auto".
 - New tests: `why.mjs`, `answers.cjs`, `journey.cjs`, `moment.cjs`, `screens.cjs`, `kit.cjs`. No server or database change of its own; the release notes of 2.27.0 still count.
 
+## 2.29.1 (2026-12-29)
+- Look inside a pack: rare cards you don't have are face down too, regular ones you miss are pale once you have a card of that pack, and the line below says how many you have.
+- "Missing" hides the names of rare cards, too.
+
 ## 2.29.0 (2026-12-29)
 - "See inside" on every pack, or a tap on the pack itself: all its cards, the least rare first. Regular and rare ones show their picture, a tick says you have it, and special ones lie face down. "Missing" and a missing card's own page no longer say the name of a special one either.
 - The pages of "My cards", of a pack and of a friend's cards hang on the finger the whole way: they lie side by side and the browser moves them (`strip` and `swipe` in `game/album.js`). The next page looks in at the right edge and slides aside once, and a tap on the edge turns the page, too. The screen is no longer written anew for each page.
