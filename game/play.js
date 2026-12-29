@@ -531,7 +531,7 @@ function result(d, round) {
 }
 function lost() {
   const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0, board = lastBoard(G, look(), prints()); audio.play('lose'); wide(false);
-  end({ ink: 'paper', big: `${G.found} of ${n}`, art: still(ui.poseOf('yarn'), '1100/1086', 'var(--yarn)', 'auto', 'calc(var(--slab) - 2cqh)'), numb: 'calc(var(--slab) + var(--lost))', word: k > 2 ? 'No lives left' : 'So close', note: `You found ${G.found} of ${n}. ${e ? 'She moved to a new board.' : 'Try again: same board, turned around.'}`, main: e ? 'New board' : 'Try again', extra: board, go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] });
+  const s = end({ ink: 'paper', big: `${G.found} of ${n}`, art: still(ui.poseOf('yarn'), '1100/1086', 'var(--yarn)', 'auto', 'calc(var(--slab) - 2cqh)') + board, numb: 'calc(var(--slab) + var(--lost))', word: k > 2 ? 'No lives left' : 'So close', note: `You found ${G.found} of ${n}. ${e ? 'She moved to a new board.' : 'Try again: same board, turned around.'}`, main: e ? 'New board' : 'Try again', go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] }); const b = s.querySelector('.poster'); b.setAttribute('aria-label', `${b.getAttribute('aria-label')}. ${b.querySelector('.last').getAttribute('aria-label')}`); // a button says only its own label
 }
 function rushed(d) {
   const best = d.n > d.was || d.best === true, was = d.was ?? 0, most = S().rush.best, t = d.why === 'time'; audio.play(best ? 'win' : 'purr'); const away = () => leave(2); wide(false);
