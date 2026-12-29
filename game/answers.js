@@ -19,8 +19,8 @@ export function answers(board) {
     clear,
     /** Around a whole row, column or color. */
     frame: (n, list) => draw(n, outline(n, list), 'on'),
-    /** White frames for a moment. They fade by themselves. */
-    undone(n, list) { clear(); draw(n, boxes(n, list), calm.matches ? 'on back' : 'on back fade'); t = setTimeout(clear, calm.matches ? 900 : 420); },
+    /** White frames for a moment. They fade by themselves, but not while one undo follows the other: every motion that starts or ends takes a few pictures of the page's own. */
+    undone(n, list) { clear(); draw(n, boxes(n, list), 'on back'); t = setTimeout(calm.matches ? clear : () => { mark.setAttribute('class', 'on back fade'); t = setTimeout(clear, 230); }, calm.matches ? 900 : 190); },
     /** Beside square i, starting where the square starts, or as far left as it needs. off: squares it should leave free, so it goes above or below. */
     cost(n, i, text, heart, off = []) {
       on = true; const y = i / n | 0, x = i % n, taken = r => r < 0 || r >= n ? 2 : off.some(k => (k / n | 0) === r) ? 1 : 0, up = taken(y - 1) < taken(y + 1);

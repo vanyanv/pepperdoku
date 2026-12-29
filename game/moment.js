@@ -79,7 +79,8 @@ function move(s) {
 }
 
 /* ---------- the strip over the board ---------- */
-let told = '', toldAt = 0; /** A new line comes up into its place. Not in the tap itself, and not when they follow each other faster than anybody reads. */
-const strip = new MutationObserver(() => { const e = $('#msg'), t = e?.textContent, now = performance.now(); if (!t || t === told) return; const quick = now - toldAt < 260; told = t; toldAt = now; if (quick || !ui.moves.on || ui.cur.id !== 'play' || E.G?.won) return; line?.cancel(); line = go(e, [{ transform: 'translateY(9px)', opacity: 0 }, { transform: 'none', opacity: 1 }], STEP, OUT); });
+let told = '', toldAt = 0, touched = -1e4; for (const t of ['pointerdown', 'pointerup']) addEventListener(t, () => { touched = performance.now(); }, { capture: true, passive: true });
+/** A new line that comes by itself comes up into its place. Not after a touch: there the board answers (a hint, a mistake, an undo), one thing moves at a time, and every motion costs pictures. And not when they follow each other faster than anybody reads. */
+const strip = new MutationObserver(() => { const e = $('#msg'), t = e?.textContent, now = performance.now(); if (!t || t === told) return; const quick = now - toldAt < 260; told = t; toldAt = now; if (quick || now - touched < 200 || !ui.moves.on || ui.cur.id !== 'play' || E.G?.won) return; line?.cancel(); line = go(e, [{ transform: 'translateY(9px)', opacity: 0 }, { transform: 'none', opacity: 1 }], STEP, OUT); });
 let line = null; const heed = () => { const e = $('#msg'); if (e && heed.of !== e) { heed.of = e; told = e.textContent; strip.observe(e, { childList: true, characterData: true, subtree: true }); } }; E.on('start', heed); heed();
 E.on('start', () => { toldAt = performance.now(); }); // the first line comes with its board

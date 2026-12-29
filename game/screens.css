@@ -48,8 +48,9 @@
 #tools button>span{display:flex;align-items:center;gap:.4em}#tools i{font-style:normal;margin-left:-.12em}
 #tools b{min-width:1.45em;padding:.2em .25em;text-align:center;font-size:max(var(--t1),.92em);line-height:.9;box-shadow:inset 0 0 0 2px currentColor}#tools b:empty{display:none}
 #tools small{font-size:var(--t1);font-weight:800;line-height:1;font-stretch:var(--narrow);color:var(--marigold)}#tools button:has(small:not([hidden])) b{padding-block:.1em}
+#tools button,#hintbar button,#lead button{transform:translateY(0)} /* going from no transform to one lays the page out, at every press */
 #tools button:is(:active,.down){transform:translateY(var(--lip));box-shadow:none}
-#tools button[aria-disabled=true]{background:var(--off);color:var(--off-txt);box-shadow:none;transform:none}
+#tools button[aria-disabled=true]{background:var(--off);color:var(--off-txt);box-shadow:none;transform:translateY(0)}
 .mx #mode button.down{scale:1}.coming #mode{animation:none}.coming #mode button:not([aria-pressed=true]){background:var(--quiet)}
 #mode button:focus-visible,#tools button:focus-visible{outline:4px solid #fff;outline-offset:-7px;box-shadow:inset 0 0 0 10px var(--k)}
 @container (max-width:350px){#mode button{font-stretch:66%}#tools button,#tools #find{font-stretch:70%}#tools i{display:none}#tools #find{flex-grow:1.3}}

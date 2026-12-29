@@ -225,7 +225,7 @@ function onSlip(i) {
   const full = w.rule === 'full', on = new Set(w.cells), out = new Set(full ? w.out : []); light(k => k === i ? ' bad' : k === w.at ? ' at' : !on.size || on.has(k) ? out.has(k) && !G.st[k] ? ' out' : '' : ' dim');
   told = i; toldAt = now(); if (full) answer.frame(n, w.cells); answer.cost(n, i, tagOf(G.mode, G.treats), RULES[G.mode].lives > 1, full ? w.cells : w.at < 0 ? [] : [w.at]); cells[i].setAttribute('aria-label', nameOf(i));
   if (racing()) { stick(); act('duck'); ui.feel('error'); audio.play('wrong'); return; }
-  lives(true); tools(); found(); act('duck'); say(G.said, true, 'wrong'); jump(); aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
+  lives(true); tools(); found(); act('duck'); saySoon(G.said, true, 'wrong'); jump(); /* the words one frame later: see onHint */ aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
   if (G.treats <= 1) warm(ui.poseOf('yarn'));
 }
 const home = i => colOf(G.s, row(i)) === col(i);
