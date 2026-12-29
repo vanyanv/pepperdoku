@@ -28,6 +28,7 @@
 .busy::after{content:"";order:2;flex:none;width:28px;height:6px;opacity:.35;background:linear-gradient(currentColor,currentColor) 0 0/6px 6px no-repeat,linear-gradient(currentColor,currentColor) 11px 0/6px 6px no-repeat,linear-gradient(currentColor,currentColor) 22px 0/6px 6px no-repeat}
 .busy::before{content:"";order:3;flex:none;width:6px;height:6px;margin:0 0 0 -36px;translate:0 0;background:currentColor;animation:walk 1.05s steps(1) infinite}
 .busy.busy{padding-right:0;padding-left:0}@keyframes walk{0%{transform:none}33%{transform:translateX(11px)}66%{transform:translateX(22px)}}
+#lead .soft{--face:var(--quiet);--over:var(--quiet-hover);--low:var(--under);color:#fff}
 /* under a mouse */
 @media (hover:hover) and (pointer:fine){.btn:hover:not([aria-disabled=true]),.acts button:hover:not([aria-disabled=true]),.twin>button:hover,.poster:hover .twin>.go,#more:hover,.row.go:hover,.row.quiet:hover,#hintbar button:hover,#lead button:hover,#sure button:hover,.table .says button:hover{background:var(--over)}}
 /* under the finger */

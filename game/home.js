@@ -94,7 +94,7 @@ const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return tru
 /** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(force) {
   let any = gate() || force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (b.press) set(b.press, stage[p.id] || p.press()); if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; if (!p.ways) hits[i].setAttribute('aria-label', `${p.id === 'level' ? 'Play ' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
-  any = fed() || any; waits(); mineNow(); bandsNow(); trio(); pairs.forEach(([b, on]) => { b.hidden = !on(); }); { const l = pEls[CARDS].querySelectorAll('.twin button'), k = packs() > 0 ? 1 : 0; l.forEach((b, i) => b.classList.toggle('go', i === k)); } if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+  any = fed() || any; waits(); mineNow(); bandsNow(); trio(); pairs.forEach(([b, on]) => { b.hidden = !on(); }); { const l = pEls[CARDS].querySelectorAll('.twin button'), k = packs() > 0 ? 1 : 0; l.forEach((b, i) => b.classList.toggle('go', i === k)); } { const [board, race] = pEls[POSTERS.length - 1].querySelectorAll('.twin button'), on = !told() && people.on() && !!(people.run || people.awake) && !race.hidden; race.classList.toggle('go', on); board.classList.toggle('go', !on); } /* a race that waits, or somebody who is awake: the words above say "Tap 1v1" */ if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
 }
 /** The row of treats stands above the title once a pack is near. */
 const LEVEL = pEls[0], slot = LEVEL.querySelector('.slot');
