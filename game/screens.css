@@ -18,7 +18,7 @@
 #found.hard.big span::before{content:'Big'}
 .wide #found{--room:calc(min(100cqw,640px) - var(--w)*.62 - var(--of) - 22px)}
 @container (max-height:150px){#found span{font-size:min(calc(var(--t3)*var(--tx)),var(--t4))}#found.hard span::before{margin-bottom:5px;padding:3px 6px}#found{--high:calc(100cqh - var(--say) - 16px)}.count:has(.long,.mid) .talk{opacity:0}} /* no height for both: while Pepper explains something, only her words */
-.huge .nook{--w:0px}.huge #watch{display:none}.huge .count:has(.long) .talk{opacity:0}.huge .talk{left:14px;right:auto;height:100%}.huge #found{--high:min(100cqh - var(--say) - var(--two) - 14px,170px);--room:calc(100cqw - var(--of) - 40px)}
+.huge .nook{--w:0px}.huge #watch{display:none}.huge .count:has(.long) .talk{opacity:0}.huge .talk{left:14px;right:auto;height:100%}.huge #found{--high:min(100cqh - var(--say) - var(--two) - 14px,170px);--room:calc((100cqw - var(--of))*.8 - 38px)}
 
 /* ---------- What Pepper says ---------- say() in play.js writes into it, and nothing else does. #say can carry .wrong or .good: a mark in front of the words */
 #say{position:absolute;left:0;right:0;bottom:0;min-height:var(--say);max-height:100cqh;overflow:hidden;display:flex;align-items:center;gap:11px;padding:7px 16px 9px;background:var(--k);color:#fff;z-index:2}
