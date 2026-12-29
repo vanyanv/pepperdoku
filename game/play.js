@@ -471,8 +471,8 @@ function won(d) {
     came && [came[0], leaveTo(() => ui.home({ daily: 1, outfits: 4, friends: 5 }[came[1]]))],
     way && [way.hey, leaveTo(() => way.go())],
     up && [up, leaveTo(() => go('table'))],
-    friends && ['Today’s ranking', leaveTo(() => go('table', 'day'))],
     mend && [`Mend your streak: ${mend.days} days`, leaveTo(() => go('month'))], // only today
+    friends && ['Today’s ranking', leaveTo(() => go('table', 'day'))],
     pic && [`New picture: ${pic[1]}`, leaveTo(() => go('pictures', E.PICS.indexOf(pic))), 'pic'],
     d.mode === 'j' && d.best ? ['New best time', null, 'best'] : told.best >= 0 && [`New best time on level ${(told.best + 1).toLocaleString('en-US')}`, null, 'best'],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],

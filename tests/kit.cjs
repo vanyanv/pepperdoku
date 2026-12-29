@@ -24,6 +24,6 @@ run('kit', async open => {
   }
   for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) { // no word is wider than its button
     const p = await open({ ...SAVE, treats: 60 }, { viewport: { width, height } }); await p.evaluate(async () => (await import('./ui.js')).go('packs', 0)); await nap(900);
-    ok(`${width}x${height}: “Open, 15 treats” fits its button`, await p.evaluate(() => { const b = document.querySelector('#packs .acts .go'), r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), a = b.getBoundingClientRect(); return /treats/.test(b.textContent) && t.left >= a.left + 6 && t.right <= a.right - 6; })); await p.context().close();
+    ok(`${width}x${height}: “Open for 15” fits its button`, await p.evaluate(() => { const b = document.querySelector('#packs .acts .go'), r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), a = b.getBoundingClientRect(); return /Open for 15/.test(b.textContent) && t.left >= a.left + 6 && t.right <= a.right - 6; })); await p.context().close();
   }
 });
