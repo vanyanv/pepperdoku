@@ -6,7 +6,7 @@ import { LIST } from '../game/data.js';
 import { createHash } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); }, J = JSON.stringify, near = (a, b, by) => Math.abs(a - b) <= b * by;
 const list = madeUp(), S = '0123456789abcdef', day = n => new Date(Date.UTC(2027, 1, n)).toISOString().slice(0, 10), of = (k, p) => list.find(t => t.kind === k && (p === undefined || t.pack === p));
-ok('200 things to find: 172 cards and 28 outfits', list.length === 200 && list.filter(t => t.kind > 9).length === 28);
+ok('the made-up list has as many of everything as the real one', PACKS.every((_, p) => Array.from({ length: 16 }, (_, k) => k).every(k => list.filter(t => t.pack === p && t.kind === k).length === LIST.filter(t => t.pack === p && t.kind === k).length)));
 
 // What players own is worked out from places in this list, so nothing that is out may ever move, change its kind or go. New things only go at the end:
 // then add a line here with the new length. If the check fails, put the list back. Don't change the number.

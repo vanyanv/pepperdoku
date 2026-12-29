@@ -78,5 +78,5 @@ export const LOOKS = [
   { name: 'Deluxe', file: 'deluxe', ink: 'marigold', when: 'Super rare or better', does: 'Turn the lock' },
   { name: 'World Tour', file: 'tour', ink: 'sky', when: 'Places and giant food', does: 'Fly it up' },
   { name: 'Make Believe', file: 'dream', ink: 'violet', when: 'Full art or better', does: 'Draw the star' },
-  { name: 'Nine Lives', file: 'nine', ink: 'violet', when: 'New: nine lives, nine films', does: 'Wake the eyes' },
+  { name: 'Nine Lives', file: 'nine', ink: 'violet', when: 'New: nine lives, nine films', does: 'Wake the eyes', heard: true /* its films have sound: l/<id>.mp3 */ },
 ];

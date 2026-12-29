@@ -27,7 +27,9 @@ def sheets(c):
     return i
 
 
-def film(c): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{SRC}films/{c["id"]}.mp4', '-an', '-vf', 'scale=600:-2', '-c:v', 'libx264', '-crf', '32', '-preset', 'slow', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', f'{GAME}l/{new(c)}.mp4'], check=True); return new(c)
+def film(c):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{SRC}films/{c["id"]}.mp4', '-vn', '-af', 'loudnorm=I=-19:TP=-2:LRA=11,afade=t=in:d=0.05', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', f'{GAME}l/{new(c)}.mp3'], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{SRC}films/{c["id"]}.mp4', '-an', '-vf', 'scale=600:-2', '-c:v', 'libx264', '-crf', '32', '-preset', 'slow', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', f'{GAME}l/{new(c)}.mp4'], check=True); return new(c)
 
 
 def eyes(i): e = [float(v) for v in re.search(r'\n  ' + i + r': \{ eyes: \[([^\]]+)', open(GAME + 'stage.js').read()).group(1).split(',')]; return (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, abs(e[0] - e[2])
