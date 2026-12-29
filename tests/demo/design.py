@@ -29,7 +29,7 @@ import * as ui from './ui.js';
 import { E } from './engine.js';
 import { LIST } from './data.js';
 import * as K from './packs.js';
-await E.ready(); if (location.hash !== '#new') { const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = '';
+await E.ready(); if (NEW) { E.S.packs.seed ||= '0000000000bb5c0c'; } /* no server gives a new player seeds here, and the present after level 3 is a pack. With this one the first two packs hold cards whose pictures the short list has */ else { const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = '';
 for (let i = 0; i < 14; i++) if (K.step(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
 Object.assign(E.S.jar, { on: true, was: 9999, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 0, log }); window.THEIRS = Object.fromEntries(LIST.filter((t, i) => i % 2).map(t => [t.id, 1])); E.emit('cards'); const { cards } = await import('./collection.js'); E.S.jar.was -= cards.treats - 13; E.emit('cards'); ui.home(0); }
 </script>
@@ -47,6 +47,8 @@ if KEEP: # a page may have 512 files at most: what the game fetches (large pictu
         if len(buf) > 9e5: out()
     out(); cut = """<script>{ const AT = %s, root = new URL(location.pathname.includes('/open/') ? '../' : './', location.href).href, real = fetch, T = (() => { try { return top.PIECES ? top : parent.PIECES ? parent : self; } catch { return self; } })(), got = T.PIECES ||= new Map();
   globalThis.fetch = (u, o) => { const h = new URL(u?.url || u, location.href).href.split('?')[0], a = h.startsWith(root) && AT[decodeURI(h.slice(root.length))]; if (!a) return real(u, o); const [k, i, n] = a; if (!got.has(k)) got.set(k, real(root + 'b/' + k + '.webp').then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).catch(e => { got.delete(k); throw e; }));
-    return got.get(k).then(b => new Response(b.slice(i, i + n, 'image/webp'), { headers: { 'content-type': 'image/webp' } })); }; }</script>""" % json.dumps(where, separators=(',', ':'))
+    return got.get(k).then(b => new Response(b.slice(i, i + n, 'image/webp'), { headers: { 'content-type': 'image/webp' } })); };
+  // the same for a picture that is simply on the page, like the packs up close: it asks for its own file, which isn't there, and then gets its piece
+  addEventListener('error', e => { const i = e.target, u = i?.tagName === 'IMG' && i.src; if (u && u.startsWith(root) && AT[decodeURI(u.slice(root.length))]) fetch(u).then(r => r.blob()).then(b => { i.src = URL.createObjectURL(b); }).catch(() => { }); }, true); }</script>""" % json.dumps(where, separators=(',', ':'))
     h = h.replace('<script>history.pushState', cut + '<script>history.pushState', 1); q = open(O + 'open/index.html').read(); q2 = q.replace('<script type="module"', cut + '<script type="module"', 1); assert q != q2 and cut in h; open(O + 'open/index.html', 'w').write(q2)
 open(O + 'index.html', 'w').write(h); n = [f for f in glob.glob(O + '**/*', recursive=True) if os.path.isfile(f)]; print(len(n), 'files', round(sum(map(os.path.getsize, n)) / 1e6, 1), 'MB')
