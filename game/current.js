@@ -82,6 +82,6 @@ export function owned(id, line = '') {
   const t = all.find(c => c.id === id); if (!t) return null; const k = KIND[t.kind], s = parse(STYLE[id]), secret = t.kind === 6 || t.kind === 9;
   const place = PLACE[id] || [[0, 0, 1000]], ink = s.ink || (t.outfit ? INK[t.ink] : t.pack < 0 ? WON : INK[LOOKS[t.pack].ink]);
   return { id, kind: 'own', print: k.print, name: t.name, line, pack: t.pack, from: t.pack < 0 ? 'Won by playing' : LOOKS[t.pack].name, no: t.n ? `${t.n}/${count[t.pack]}` : secret ? 'Secret' : '', rank: k.word, step: k.step ?? 0, outfit: t.outfit, cut: t.outfit || t.art === 'f',
-    ink, foil: s.foil || k.foil || 'etch', tune: s.k ? [k.tune[0] * s.k, k.tune[1] + .1, k.tune[2], k.tune[3]] : k.tune, at: s.at || [.5, .4], body: k.body, shape: k.shape || '', hole: k.hole, core: k.core, join: s.join, place, eyes: k.print === 'ultra' ? [0, (700 - 1096) / 1000, .206, .0824] : null };
+    ink, foil: s.foil || k.foil || 'etch', tune: s.k ? [k.tune[0] * s.k, k.tune[1] + .1, k.tune[2], k.tune[3]] : k.tune, at: s.at || [.5, .4], body: k.body, shape: k.shape || '', hole: k.hole, core: k.core, join: s.join, place, eyes: null };
 }
 export const OWNED = all.map(c => c.id);
