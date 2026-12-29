@@ -363,8 +363,8 @@ const spotKey = () => G.st.join('').replaceAll('4', '0'), freeHint = () => !!G.h
 function price(k) {
   if (over() || !RULES[G.mode].help || (k === 'hints' && freeHint())) return null;
   const was = spent(), then = { ...was, [k]: was[k] + 1 };
-  if (pays()) { const p = levelPoints(G.id, was) - levelPoints(G.id, then); return p ? { short: `−${p} pts`, long: `costs ${p} ${p === 1 ? 'point' : 'points'}` } : null; }
-  if (people.api && G.mode === 'd' && !S.daily[G.id]) { const ms = penalty(G.id, then) - penalty(G.id, was); return { short: `+${inWords(ms, true)}`, long: `adds ${inWords(ms)}` }; }
+  if (pays()) { const p = levelPoints(G.id, was) - levelPoints(G.id, then); return p ? { short: `−${p} ${p === 1 ? 'point' : 'points'}`, long: `costs ${p} ${p === 1 ? 'point' : 'points'}` } : null; }
+  if (people.api && G.mode === 'd' && !S.daily[G.id]) { const ms = penalty(G.id, then) - penalty(G.id, was); return { short: `adds ${inWords(ms, true)}`, long: `adds ${inWords(ms)}` }; }
   return null; // nothing is counted here, so help is free
 }
 /** The next thing a player could work out. teach: for the first lesson, which may name the wrong cross itself. */
@@ -384,7 +384,7 @@ function nextHint(teach) {
 }
 /** The first lesson's next step, free and without opening a hint. null anywhere else. */
 const lesson = () => !over() && teaching() ? nextHint(true) : null;
-const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for this try. You can do it.' : 'Find only helps once per try.' : what === 'hints' ? 'No hints left. A daily nap or three new levels earns one.' : 'No finds left. A daily nap earns one.');
+const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for this try. You can do it.' : 'Find only helps once per try.' : what === 'hints' ? 'No hints left. A daily puzzle or three new levels earns one.' : 'No finds left. A daily puzzle earns one.');
 /** Shows a hint. Asked again while one is open, it does what the hint says. */
 function hint() {
   if (over() || !RULES[G.mode].help || step) return null; moving(); if (G.hint) { doHint(); return null; } const st = nextHint(); if (!st) return null;
@@ -408,7 +408,7 @@ function find() {
 
 /* ---------- winning and losing ---------- */
 const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [10, 'The berry'], [15, 'The blep'], [20, 'One pat, please'], [30, 'Bird report'], [40, 'Snack inspection'], [55, 'Four treats'], [75, 'Heard a noise'], [100, 'Private suite'], [150, 'Puddle patrol'], [200, 'Quilt inspector'], [300, 'A visitor'], [400, 'Paw cookies'], [500, 'First snow'], [750, 'Captain Pepper'], [1000, 'One more chapter'], [1500, 'Up, up and a nap'], [2500, 'Berry farmer'], [5000, 'Evening concert'], [10000, 'Space cat'], [15000, 'Queen Pepper']];
-const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a find'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
+const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a Find Pepper'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
 /** at: when the last one was found, as it was noted down. A hardcore board stops at that very moment, because it is what the run's time is added up from. */
 function win(at) {
   if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); } if (oneLife()) { G.won = G.zero + at; runClock(false); write(); return emit('safe', elapsed()); }

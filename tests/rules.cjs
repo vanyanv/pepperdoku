@@ -25,7 +25,7 @@ const PARTS = {
     const q = await phone({ lvl: 40 }); await q.evaluate(() => ui.home(2)); await wait(700); await q.tap('.bd.rush'); await wait(900); await q.look('rush-first'); ok('before the very first Rush: the same rules', /Each one adds 5 seconds/.test(await q.text('#end'))); await q.done('first Rush');
   },
   async daily() {
-    const p = await phone(DAILY, { api: true }); await p.evaluate(() => E.playDaily()); await wait(1300); await p.look('daily-0'); ok('the price is on the button', /\+2 min/.test(await p.text('#hint')), await p.text('#hint'));
+    const p = await phone(DAILY, { api: true }); await p.evaluate(() => E.playDaily()); await wait(1300); await p.look('daily-0'); ok('the price is on the button', /adds 2 min/.test(await p.text('#hint')), await p.text('#hint'));
     await p.tap('#pause'); await wait(400); await p.tap('[data-a=how]'); await wait(400); ok('the Daily: its own rules, with what help costs', /How the Daily works/i.test(await p.text('#panel')) && /three lives and 2 minutes\. A hint costs 2 minutes, too, and Find Pepper 4\./.test(await p.text('#panel')), await p.text('#panel')); await p.evaluate(() => ui.closeSheet()); await wait(300);
     await p.tap('#hint'); await wait(500); await p.look('daily-hint'); ok('a hint is on the clock at once', /^2:0\d$/.test(await p.text('#time')), await p.text('#time')); await p.tap('#nohint'); await wait(300); ok('closing it changes nothing', /^2:0\d$/.test(await p.text('#time')));
     await p.evaluate(() => { E.saveNow(); ui.home(1); }); await wait(700); await p.evaluate(() => E.playDaily()); await wait(1200); ok('it is still there after a visit to Home', /^2:/.test(await p.text('#time')), await p.text('#time'));

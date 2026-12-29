@@ -7,6 +7,8 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - The first levels are calm: the clock comes with level 6, Maybe with level 7, Find Pepper with level 8. A "?" on levels 2 to 5 opens How to play, which is also in More now. Hints are free on the first ten levels.
 - The home screen grows: Cards after level 3 (with a first pack as a present), Daily after 5, Outfits after 8, Friends after 10, Modes after 12. Pepper asks to sign up after level 8 instead of 3.
 - Clearer words for everybody: "color" everywhere instead of "patch", hints that give the reason, a wrong guess that says which rule it broke, and How to play pictures that follow the rules.
+- Plain words on every screen: "Daily puzzle", "Easy, Medium, Hard", "Leaderboard" and "mistake" are now called the same everywhere. The card shop says what treats and stars are and what they buy, and the leaderboard says in short sentences how points work.
+- The Level and Daily pages have a Play button of their own.
 - Who played before, or signs in, keeps every page and tool. Only a save that began with the new Hello has `intro`. The steps are in `game/steps.js`, the test is `tests/first.cjs`. No server or database change.
 
 ## 2.23.4 (2026-12-28)

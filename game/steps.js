@@ -22,5 +22,5 @@ export const TIPS = [
   ['If a color only fits in one row or column, no other color can use it.'],
   ['New: a clock. No hurry, it only counts.', 'Don’t guess. There is always a square you can be sure about.', 'You find How to play under Pause now.'],
   , , , ,
-  ['From here on your hints are counted. You can earn more.'],
+  ['From here on your hints are counted. You can earn more.', 'With a hint, a level gives half the leaderboard points.'],
 ];

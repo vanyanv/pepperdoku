@@ -53,7 +53,7 @@ const saySoon = (t, loud) => { clearTimeout(sayT); sayT = wait(() => say(t, loud
 const row = i => i / n | 0, col = i => i % n;
 
 const classOf = (i, st = G.st[i]) => `c k${patch[i]}${st === CROSS ? G.bad[i] ? ' x no' : ' x' : st === PEPPER ? ' p' : st === MAYBE ? ' m' : ''}`;
-const nameOf = i => `Row ${row(i) + 1}, column ${col(i) + 1}, patch ${patch[i] + 1}${{ [CROSS]: G.bad[i] ? ', not here' : ', crossed off', [PEPPER]: ', Pepper', [MAYBE]: ', maybe' }[G.st[i]] || ', empty'}`;
+const nameOf = i => `Row ${row(i) + 1}, column ${col(i) + 1}, color ${patch[i] + 1}${{ [CROSS]: G.bad[i] ? ', not here' : ', crossed off', [PEPPER]: ', Pepper', [MAYBE]: ', maybe' }[G.st[i]] || ', empty'}`;
 /** Puts square i on the screen as the engine has it. */
 function paint(i) { const c = classOf(i); if (shown[i] === c) return; shown[i] = cells[i].className = c; cells[i].setAttribute('aria-label', nameOf(i)); }
 /** The mark that just landed: one spare square, always in place, grows and settles over the real one. The squares themselves never move, so nothing is laid out again. */
@@ -85,7 +85,7 @@ const warm = src => { if (kept.has(src)) return; const i = new Image(); i.decodi
 const winner = () => ui.worn() === 'none' ? ui.poseOf('party') : ui.fitOf();
 
 /* ---------- opening a board ---------- */
-const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily nap', l: () => dayName(G.id), e: () => n > 9 ? `${n} by ${n}` : `Endless ${n}×${n}`, v: () => duel.title || `Round ${G.id}`, h: () => `Board ${kth() + 1}` }[G.mode]?.() || 'PepperDoku';
+const title = () => rushing() ? `${E.R?.n || 0} done` : { j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`, d: () => 'Daily', l: () => dayName(G.id), e: () => n > 9 ? `${n} by ${n}` : `${n} by ${n}`, v: () => duel.title || `Round ${G.id}`, h: () => `Board ${kth() + 1}` }[G.mode]?.() || 'PepperDoku';
 /** On a narrow phone a long number stands alone: "9,000" instead of "Level 9,0…". */
 let nameNow = ''; const named = () => { const t = title(); if (t === nameNow) return; nameNow = t; const m = /^(\D+)([\d,]{5,})$/.exec(t); nameEl.innerHTML = m ? `<span>${m[1]}</span>${m[2]}` : t; nameEl.classList.toggle('far', !!m); };
 const kth = () => +G.id.split('.')[1]; // hardcore: how many boards of the run are cleared
@@ -117,12 +117,12 @@ function newbie() {
 /** The first words on a board. */
 const greet = () => { if (mode === 'pepper') say(brave() ? 'Pepper is still on. A tap picks her square.' : 'Pepper is still on. A tap places her.'); else if (E.R?.n || G.found) say(E.R?.n ? 'Next one. Go!' : left()); else recite(); };
 /** The rules, one after the other, until she is found or something else has to be said. The one about touching is easily missed, so every other level starts with it. */
-const CROSSING = () => brave() ? 'Tap or slide to cross. Double tap where she naps.' : only() ? 'Tap or slide to cross. Choose Pepper below to place her.' : 'Tap or slide to cross. Double tap to place Pepper.';
+const CROSSING = () => brave() ? 'Tap or slide to cross. Double tap to place Pepper.' : only() ? 'Tap or slide to cross. Choose Pepper below to place her.' : 'Tap or slide to cross. Double tap to place Pepper.';
 const BASICS = ['One Pepper in each row, column and color.', 'Two Peppers never touch, not even at a corner.'], ONCE = 5000; let reciteT = 0;
 function recite() {
   const g = G, l = G.mode === 'j' && G.id % 2 ? [BASICS[1], BASICS[0]] : [...BASICS]; if (S().lvl < 3 && !S().intro || brave() && !kth()) l.unshift(CROSSING());
   const tip = starting() && early(LEARN + 1) ? TIPS[G.id] || Object.values(TOOLS).filter(t => t[0] === G.id && t[1]).map(t => t[1]) : null, slow = tip ? 8000 : ONCE; if (tip) l.splice(0, TIPS[G.id] ? 9 : 0, ...tip);
-  if (tough() || big()) { const what = big() ? 'A Big quilt' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
+  if (tough() || big()) { const what = big() ? 'A big one' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.worth(G.id), 'point')}.`);
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), slow); }; next();
 }
@@ -377,12 +377,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && ui.
 /** Pick how the board looks. The board behind changes at once, and nothing about the game does. Also opened from Settings. */
 export function styles(from = closeSheet) {
   const k = look(), redraw = () => { E.save(); if (G) { play.style.setProperty('--ink', INK(ground())); paper(); } };
-  sheet(`<h2>Pick your board</h2><div class="looks" role="radiogroup" aria-labelledby="sheetT">${LOOKS.map(([id, t]) => `<button role="radio" aria-checked="${id === k}" tabindex="${id === k ? 0 : -1}" data-look="${id}">${sample(id, prints(), ui.headOf())}<span>${t}</span></button>`).join('')}</div><p class="about" role="status">${LOOKS.find(l => l[0] === k)[2]}</p>${ui.sw('prints', 'Prints on the patches', prints())}${line('ok', 'Done', '', 'go')}`, { prints: () => { S().plain = prints(); redraw(); again('[data-a=prints]'); }, ok: from });
+  sheet(`<h2>Pick your board</h2><div class="looks" role="radiogroup" aria-labelledby="sheetT">${LOOKS.map(([id, t]) => `<button role="radio" aria-checked="${id === k}" tabindex="${id === k ? 0 : -1}" data-look="${id}">${sample(id, prints(), ui.headOf())}<span>${t}</span></button>`).join('')}</div><p class="about" role="status">${LOOKS.find(l => l[0] === k)[2]}</p>${ui.sw('prints', 'Patterns on the colors', prints())}${line('ok', 'Done', '', 'go')}`, { prints: () => { S().plain = prints(); redraw(); again('[data-a=prints]'); }, ok: from });
   const again = q => { styles(from); $('#panel ' + q)?.focus({ preventScroll: true }); }, all = [...$('#panel .looks').children];
   all.forEach((b, i) => { b.onclick = () => { S().set.look = b.dataset.look; S().set.own = true; all.forEach(q => { q.setAttribute('aria-checked', q === b); q.tabIndex = q === b ? 0 : -1; }); $('#panel .about').textContent = LOOKS[i][2]; b.focus({ preventScroll: true }); redraw(); ui.feel('selection', 1); }; /* the six samples stay as they are: making them again took longer than the board */ b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); all[(i + d + all.length) % all.length].click(); } }; });
 }
 const mini = (cs, m) => `<div class="mini" aria-hidden="true">${cs.split('').map((c, i) => `<i class="${{ x: 'x', p: 'p', b: 'b' }[m[i]] || ''}" style="background-color:${{ m: 'var(--marigold)', c: 'var(--cobalt)', p: 'var(--pink)', w: 'var(--paper)', l: 'var(--leaf)' }[c]}"></i>`).join('')}</div>`;
-export const how = (from = closeSheet) => { const g = G && G === E.G ? RULES[G.mode] : null; return sheet(`<h2>${g?.name ? `How ${g.name} works` : 'How to play'}</h2><div class="rules"><figure>${mini('mmcmmcppc', 'xxp..x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color.</figcaption></figure><figure>${mini('wlwlllwlw', 'xxxxpxxxx')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p><b>Where to start:</b> the color with the fewest free squares. If only one is left, she’s in it.</p><p>Tap squares where she can’t be, or slide across many. ${only() ? 'To place Pepper, switch to Pepper below.' : 'Tap a square twice to place Pepper, hold it, or switch to Pepper below.'} ${g ? g.how(timed()) : ANYWHERE} ${g && modes[1].hidden ? '' : 'Not sure yet? Maybe leaves a paw print that is never checked.'}</p>${line('ok', 'Got it', '', 'go')}`, { ok: from }); };
+export const how = (from = closeSheet) => { const g = G && G === E.G ? RULES[G.mode] : null; return sheet(`<h2>${g?.name ? `How ${g.name} works` : 'How to play'}</h2><div class="rules"><figure>${mini('mmcmmcppc', 'xxp..x..x')}<figcaption>One Pepper in every row and column.</figcaption></figure><figure>${mini('mmmmmcccc', 'xpxxx....')}<figcaption>One Pepper in every color.</figcaption></figure><figure>${mini('wlwlllwlw', 'xxxxpxxxx')}<figcaption>Two never touch, even at a corner.</figcaption></figure></div><p><b>Where to start:</b> the color with the fewest free squares. If only one is left, she’s in it.</p><p>Tap squares where she can’t be, or slide across many. ${only() ? 'To place Pepper, switch to Pepper below.' : 'Tap a square twice to place Pepper, hold it, or switch to Pepper below.'} ${g ? g.how(timed()) : ANYWHERE} ${g && modes[1].hidden ? '' : 'Not sure yet? The Maybe button leaves a paw print. It is only a note for you.'}</p>${line('ok', 'Got it', '', 'go')}`, { ok: from }); };
 
 /* ---------- what the engine says ---------- */
 let coached = false; // the first lesson has its own words, and the engine's come right after them
@@ -415,7 +415,7 @@ function hop() { if (calm.matches) return; if (ui.moves.on) return ui.moves.hop(
 /** Shows `fn` after a moment on the board, or at the first tap. */
 function after(ms, fn) { stopEnd(); const g = G, run = () => { stopEnd(); if (G === g && E.G === g && ui.cur === play) fn(); }; endT = wait(run, calm.matches ? Math.min(ms, 500) : ms); wait(() => { if (endT && G === g) addEventListener('pointerdown', skip = e => { if (ui.cur === play) ui.meant(e); run(); }, true); }, 380); }
 E.on('win', d => {
-  if (!G) return; letGo(); plain(); found(); hop(); time(true); say(d.perfect ? 'Perfect paws! No slips, no hints.' : 'That’s all of them.', true); ui.feel('success'); wait(() => d.perfect ? audio.finish() : audio.play('win'), 140);
+  if (!G) return; letGo(); plain(); found(); hop(); time(true); say(d.perfect && (d.mode !== 'j' || d.id) ? 'Perfect paws! No mistakes, no hints.' : 'That’s all of them.', true); ui.feel('success'); wait(() => d.perfect ? audio.finish() : audio.play('win'), 140);
   after(d.perfect ? 1250 : 850, () => won(d));
 });
 /** A round of a race is done. What comes next is up to both, so duel.js says it. */
@@ -431,9 +431,9 @@ const PACK = 15, DAY = 60, { some, end, esc, still, cheer, HIGH, go } = ui;
 const naps = () => { const k = cards.dailies || 0; return k % 7 || (k && S().daily[E.dayKey()] ? 7 : 0); };
 /** Treats earned drop straight into the next pack. After the daily, the row shows the seven naps instead. */
 export function earned(paid, nap) {
-  const today = Math.min(DAY, cards.today || 0); if (!paid) return `<div class="earn full" role="status">${ui.FISH}<span>${today >= DAY ? 'Her bowl is full for today. This still counts.' : 'No treats for this one.'}</span></div>`;
+  const today = Math.min(DAY, cards.today || 0); if (!paid) return `<div class="earn full" role="status">${ui.FISH}<span>${today >= DAY ? 'No more treats from levels today. The level still counts.' : 'No treats for this one.'}</span></div>`;
   const have = cards.treats, was = Math.max(0, have - paid), packs = have / PACK | 0, a = was % PACK, b = Math.min(PACK, a + paid);
-  return `<div class="earn" role="img" aria-label="${some(paid, 'treat')} earned. ${nap ? `${naps()} of 7 naps.` : `${today} of ${DAY} from boards today.`}${packs ? ` ${some(packs, 'pack')} ready.` : ''}">${ui.FISH}+${paid}${nap ? ui.seven(naps()) : `<u>${Array.from({ length: PACK }, (_, i) => `<i class="${i < a ? 'a' : i < b ? 'b' : ''}"></i>`).join('')}</u>`}<small>${nap ? `${naps()} of 7 naps` : packs ? `${some(packs, 'pack')} ready` : early(LEARN) ? `${PACK - b} more for a pack` : `${today} of ${DAY} today`}</small></div>`;
+  return `<div class="earn" role="img" aria-label="${some(paid, 'treat')} earned. ${nap ? `${naps()} of 7 daily puzzles.` : `${today} of ${DAY} from boards today.`}${packs ? ` ${some(packs, 'pack')} ready.` : ''}">${ui.FISH}+${paid}${nap ? ui.seven(naps()) : `<u>${Array.from({ length: PACK }, (_, i) => `<i class="${i < a ? 'a' : i < b ? 'b' : ''}"></i>`).join('')}</u>`}<small>${nap ? `${naps()} of 7 days` : packs ? `${some(packs, 'pack')} to open` : early(LEARN) ? `${PACK - b} more for a pack` : `${today} of ${DAY} today`}</small></div>`;
 }
 /** Large words on a short phone leave no room for the big number, so the line below says it. */
 const hidden = () => !ui.land.matches && innerHeight - 250 * (parseFloat(app.style.getPropertyValue('--tx')) || 1) < 330;
@@ -444,7 +444,7 @@ const outfitOf = id => { const o = item(id); return o?.outfit ? o.id : PLAIN.id;
 function weekly(d) {
   if (!d.counts) return null; const w = people.tally(d.points); if (!w || w.held || ui.land.matches || innerHeight < 600 || app.classList.contains('large')) return null;
   const c = chase(w, w.pals), them = c.even || c.up || c.down, both = them && innerHeight >= 740, part = Math.max(w.points, them?.points || 0), p = part && w.points < part ? Math.round(w.points / part * 100) : part ? 110 : 0, how = them && (c.even ? `Level with ${esc(them.name)}` : `${apart(w, them)} ${c.up ? 'behind' : 'ahead of'} ${esc(them.name)}`);
-  const why = d.points === d.worth ? d.hard ? 'Double for a hard one' : d.big ? 'Triple for a Big quilt' : 'For a perfect board' : d.points ? `Half of ${d.worth}, for one slip` : 'More than one slip';
+  const why = d.points === d.worth ? d.hard ? 'Double for a hard one' : d.big ? 'Triple for a big one' : 'For a perfect board' : d.points ? `Half of ${d.worth}, for one slip` : 'More than one slip';
   return { lift: both ? 134 : 70, html: `<div class="wk"><div><i class="gpaw big ${d.perfect ? '' : 'no'}"></i><span><b>${d.points ? `+${some(d.points, 'point')}` : 'No points'}</b><small>${them && !both ? how : why}</small></span><em>${w.points.toLocaleString('en-US')}<small>this week</small></em></div>${both ? `<div><img src="${ui.headOf()}" alt=""><span><u${p ? ` style="--p:${p}%"` : ''}></u><small>${how}</small></span><img src="${ui.headOf(outfitOf(them.wear))}" alt=""></div>` : ''}</div>` };
 }
 /** Short black labels on the picture: what else this board brought. [words, what it opens] */
@@ -464,7 +464,7 @@ function won(d) {
   const lead = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level', next = { j: () => E.play(d.id + 1), d: () => E.play(lvl), l: () => { E.quit(); go('month'); }, e: () => E.playEndless(true) }[d.mode], main = { j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`, d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`, l: 'Calendar', e: 'Another board' }[d.mode];
   const onward = () => { if (mine && joins(next)) return; next(); }, away = () => { const i = day || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0; if (mine && joins(() => leave(i))) return; leave(i); };
   const tight = ui.land.matches && innerHeight < 480 && app.classList.contains('large'); // large words beside the picture on a phone on its side: one short line
-  const bits = tight ? [extra || (day && d.seventh ? 'Seven naps!' : paid ? `${some(paid, 'treat')}.` : '')].filter(Boolean) : [extra, d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No slips, no hints.' : '', day && d.seventh ? 'Seven naps! 60 treats on top, enough for a Deluxe pack.' : day && paid ? `15 treats, exactly one pack. ${some(7 - naps() % 7, 'more nap')} for 60 on top.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a Big quilt' : d.hard ? 'a hard one' : 'you'}.` : ''].filter(Boolean);
+  const bits = tight ? [extra || (day && d.seventh ? 'Seven daily puzzles!' : paid ? `${some(paid, 'treat')}.` : '')].filter(Boolean) : [extra, d.mended ? `Streak mended: ${some(d.mended, 'day')} in a row.` : '', d.perfect && d.mode !== 'd' ? 'No mistakes, no hints.' : '', day && d.seventh ? 'Seven daily puzzles! That brings 60 extra treats.' : day && paid ? `15 treats, enough for a card pack. ${some(7 - naps() % 7, 'more daily puzzle')} for 60 extra.` : paid ? `${some(paid, 'treat')} for ${d.big ? 'a big one' : d.hard ? 'a hard one' : 'you'}.${mine && early(6) ? ' Treats open card packs.' : ''}` : ''].filter(Boolean);
   const music = mine && !calmly && !came && lvl > (S().intro ? 5 : 2) && lvl < (S().intro ? 10 : 7) && !S().set.music && !S().set.offered && !ask && d.pic == null; if (music) { S().set.offered = true; E.save(); }
   const k = day ? E.streak() : 0, mend = day && E.mend(), past = day ? Object.entries(S().daily).filter(([id, v]) => id !== d.id && v?.ms > 0).sort().slice(-30).map(([id, v]) => dayTime(id, v)).sort((a, b) => a - b) : [], usual = past.length > 2 ? past[past.length >> 1] : 0;
   const friends = day && people.on() && people.me().pals > 0; // your place among them takes the server a moment
@@ -473,7 +473,7 @@ function won(d) {
     way && [way.hey, () => { E.quit(); G = null; way.go(); }],
     d.pic != null && [`New picture: ${E.PICS[d.pic][1]}`, () => { E.quit(); go('pictures', d.pic); }],
     !ask && canJoin() && (day || mine && (lvl === 3 || lvl % 10 === 0)) && ['Sign up to keep this', () => go('guard', 'level', () => leave(day ? 1 : 0))],
-    !wk && d.points && d.mode === 'j' ? [d.points < d.worth ? `+${d.points} of ${d.worth} points` : `+${some(d.points, 'point')}`] : d.away && ['No points while offline'],
+    early(LEARN) ? null : !wk && d.points && d.mode === 'j' ? [d.points < d.worth ? `+${d.points} of ${d.worth} leaderboard points` : `+${some(d.points, 'leaderboard point')}`] : d.away && ['No leaderboard points while offline'],
     d.earn && !early(LEARN) && [d.earn.replace(/^.*in a row! /, '')],
     day && people.api && [people.on() ? 'Today’s ranking' : 'See today’s ranking', () => { E.quit(); go('table', 'day'); }, 'rank'],
     mend && [`Mend your streak: ${mend.days} days`, () => { E.quit(); go('month'); }],
@@ -491,7 +491,7 @@ function won(d) {
   if (native.app && mine && d.perfect && !ask && lvl >= 15 && S().set.rated !== E.VERSION) wait(() => { if (ui.cur !== s || document.hidden) return; S().set.rated = E.VERSION; E.save(); native.review(); }, 1600); // once a version, when things went well. Apple decides whether it shows
 }
 /** What was played, for whoever hears of it. */
-const sort = d => d.mode === 'j' ? `level ${(d.id + 1).toLocaleString('en-US')}` : d.mode === 'e' ? `endless ${n} by ${n}` : `daily nap, ${dayName(d.id)}`;
+const sort = d => d.mode === 'j' ? `level ${(d.id + 1).toLocaleString('en-US')}` : d.mode === 'e' ? `endless ${n} by ${n}` : `daily puzzle, ${dayName(d.id)}`;
 /** The line on a picture that is shared: with the nickname, when there is one. */
 const signed = t => { const name = people.on() && S().me.name; return name ? `${name}, ${t}` : t[0].toUpperCase() + t.slice(1); };
 const shareOf = s => s.querySelector('.acts button:nth-last-child(2)');

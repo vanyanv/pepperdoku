@@ -24,7 +24,7 @@ const mini = o => o.id === 'none' || !cards.own(o.id) ? '' : `<button class="min
 const inkFor = o => cards.own(o.id) ? o.ink : 'ash';
 const facts = id => {
   const o = item(id), own = !!cards.own(id), on = cards.wear === id, cost = cards.wish(id);
-  return { o, own, on, ink: inkFor(o), title: on ? 'Wearing it' : own ? 'It’s hers' : 'Not hers yet', note: on ? 'On every screen, and on the board.' : own ? 'Wear it and the whole game changes ink.' : o.by ? `${o.by}, and it’s yours.` : `Just trying it on. Hiding in ${LOOKS[o.pack].name}, or yours for ${cost} stars.`,
+  return { o, own, on, ink: inkFor(o), title: on ? 'Wearing it' : own ? 'You have it' : 'Not found yet', note: on ? 'On every screen, and on the board.' : own ? 'Wear it, and the game changes color too.' : o.by ? `${o.by} to get it.` : `You’re only trying it on. Find it in ${LOOKS[o.pack].name} packs, or get it for ${cost} stars.`,
     acts: [on ? ['Go play', () => home(0), 'go'] : own ? ['Wear it', () => wear(id), 'go'] : o.by ? ['Go play', () => home(0), 'go'] : ['Find it in packs', () => go('packs', o.pack, () => go('wardrobe', id)), 'go'], ...(own || o.by ? [] : [[`${cost} stars`, () => go('stars')]]), ['Random', s => s.to(s.luck())]] };
 };
 /** The grid's pictures (t/o_<id>.webp, 7 KB), all of them fetched and drawn once as soon as nothing else is going on, and then kept: the grid is whole in the first frame. */
@@ -51,8 +51,8 @@ function all() {
   const html = (o, i) => { const mine = cards.own(o.id), [a, b] = mine ? H : M, x = i ? 1 : wide(a), y = i ? 1 : wide(b); return `<button class="${mine ? 'own' : 'no'} ${x > 1 ? 'wide' : ''} ${y > 1 ? 'wide2' : ''} ${i ? '' : 'on'}" data-o="${o.id}" ${mine ? '' : `data-n="${o.name}"`} style="--c:${INK(o.ink)};--a:${120 / a * x};--b:${120 / b * y}" aria-label="${o.name}${i ? mine ? ', yours' : ', not found yet' : ', wearing it'}">${i ? '' : `<em>Wearing<br>${o.name}</em>`}${mine ? `<small>${o.name}</small>` : ''}</button>`; };
   const band = (t, n) => `<h2>${t}<b>${n}</b></h2>`;
   return {
-    ink: 'k', cls: 'grid', title: rest.length ? `${own} of ${L.length - 1}` : `All ${L.length - 1}`, note: rest.length ? 'The big ones are hers. Tap any to try it on.' : 'She has every single one. Tap one to try it on.', back: () => home(4),
-    body: `<div class="suits ${rest.length ? '' : 'full'}" role="group" aria-label="Outfits" style="--ra:${rows(hers.length, H[0])};--rb:${rows(hers.length, H[1])};--ma:${rows(rest.length, M[0]) || 1};--mb:${rows(rest.length, M[1]) || 1};--mc:${rows(rest.length, 6) || 1}">${band('Hers', own)}${hers.map(html).join('')}${rest.length ? band('Still to find', rest.length) + rest.map(o => html(o, 1)).join('') : ''}</div>`,
+    ink: 'k', cls: 'grid', title: rest.length ? `${own} of ${L.length - 1} outfits` : `All ${L.length - 1} outfits`, note: rest.length ? 'You find outfits in card packs. Tap one to try it on.' : 'She has every single one. Tap one to try it on.', back: () => home(4),
+    body: `<div class="suits ${rest.length ? '' : 'full'}" role="group" aria-label="Outfits" style="--ra:${rows(hers.length, H[0])};--rb:${rows(hers.length, H[1])};--ma:${rows(rest.length, M[0]) || 1};--mb:${rows(rest.length, M[1]) || 1};--mc:${rows(rest.length, 6) || 1}">${band('Found', own)}${hers.map(html).join('')}${rest.length ? band('Still to find', rest.length) + rest.map(o => html(o, 1)).join('') : ''}</div>`,
     wire: s => { hang(s.querySelector('.suits')); ui.each(s, '[data-o]', e => { feel('light', 1); closer(e); }); s.querySelectorAll('[data-o]').forEach(e => { e.onpointerdown = () => { tiny(e.dataset.o, true); picture(e.dataset.o, true); }; }); },
   };
 }

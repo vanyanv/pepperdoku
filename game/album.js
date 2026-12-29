@@ -110,8 +110,8 @@ VIEW.album = (at = -1, gaps = false) => {
   const all = cards.set(), mine = cards.newest.map(item).filter(t => t && !t.outfit), extra = mine.filter(secret).length, left = all.all - all.have, hid = SECRETS.length - extra, won = WON.filter(t => cards.prizes || cards.own(t.id)), none = !gaps && !mine.length;
   const of = p => p === EARNED ? won : PACK[p], some_ = p => of(p).filter(t => !cards.own(t.id) === gaps), again = g => go('album', -1, g ?? gaps), pack = gaps || was.sort === 'pack' ? was.pack : -1, open = pack >= 0 && !none && of(pack)?.length, seg = !gaps && !none, room = ui.area(TABS() + (seg ? SEG() : 0)), f = fits(room), put = gaps ? place : t => small(t);
   const shut = () => ui.turnTo(() => { was.pack = -1; was.first = 0; again(); }, -1), start = p => ui.turnTo(() => { was.pack = p; was.first = 0; again(); }, 1), name = p => p === EARNED ? 'Earned' : LOOKS[p].name, ink = p => p === EARNED ? 'paper' : LOOKS[p].ink; size = f.per + '|' + room;
-  let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, note, page = 0, pages = 1, turn, l = [], acts = [['Open a pack', () => go('packs'), 'go'], ['Stars', () => go('stars')]];
-  if (none) { body = nobody('Empty', ['box', 100, 0]); note = 'Your first pack fills this page.'; }
+  let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, note, page = 0, pages = 1, turn, l = [], acts = [['Open a pack', () => go('packs'), 'go'], ['Use stars', () => go('stars')]];
+  if (none) { body = nobody('Empty', ['box', 100, 0]); note = 'Open a pack to get your first cards.'; }
   else if (open) {
     l = some_(pack); pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; again(); }; const plain = l.filter(t => !secret(t)).length, m = l.length - plain, total = of(pack).filter(t => !secret(t)).length;
     title = name(pack); if (!gaps) color = ink(pack); body = l.length ? grid(f, l.slice(page * f.per, (page + 1) * f.per).map(put)) : gaps ? nobody('All yours', ['party', 84, 2]) : nobody('Not yet', ['box', 100, 0]);
@@ -119,8 +119,8 @@ VIEW.album = (at = -1, gaps = false) => {
     acts = ui.arrows(page, pages, turn, ['All packs', shut, 'go'], ...(pages < 2 && pack !== EARNED ? [['Open a pack', () => go('packs', pack, () => again())]] : []));
   } else if (gaps || was.sort === 'pack') {
     body = shelf([...PACK.map((_, p) => p), ...(won.length ? [EARNED] : [])].map(p => { const { have, all: n } = p === EARNED ? { have: won.filter(t => cards.own(t.id)).length, all: won.length } : cards.set(p), hide = p === EARNED ? 0 : of(p).filter(t => secret(t) && !cards.own(t.id)).length; return [p, ink(p), name(p), !gaps ? `${have} of ${n}` : n > have ? `${n - have} to find` : hide ? some(hide, 'secret') : 'All yours', have / n]; }));
-    note = gaps ? `${left ? 'Tap a pack to see what is missing.' : 'You found them all.'}${hid ? ` ${some(hid, 'secret')} on top.` : ''}` : 'Tap a pack to see its cards.';
-  } else { l = was.sort === 'rare' ? byWorth(mine) : mine; const n = Math.min(l.length, f.per); body = grid(f, l.slice(0, n).map(put)); note = l.length <= f.per ? 'Every card here is yours.' : was.sort === 'rare' ? `Your ${nine(n)} rarest.` : `The ${nine(n)} you found last.`; if (extra) note += ` ${some(extra, 'secret')} on top.`; l = []; }
+    note = gaps ? `${left ? 'Tap a pack to see what is missing.' : 'You found them all.'}${hid ? ` ${some(hid, 'secret')} to find as well.` : ''}` : 'Tap a pack to see its cards.';
+  } else { l = was.sort === 'rare' ? byWorth(mine) : mine; const n = Math.min(l.length, f.per); body = grid(f, l.slice(0, n).map(put)); note = l.length <= f.per ? 'Every card here is yours.' : was.sort === 'rare' ? `Your ${nine(n)} rarest.` : `The ${nine(n)} you found last.`; if (extra) note += ` And ${some(extra, 'secret card')}.`; l = []; }
   return {
     ink: gaps ? 'k' : 'pink', cls: gaps ? 'gone' : '', back: open ? shut : () => home(3), title, note, acts,
     body: `${ui.tabRow([['Mine', 'pink', all.have], ['Missing', 'ash', left]], gaps ? 1 : 0, 'Which cards')}<div class="pg-box">${seg ? sorts(SORTS, was.sort) : ''}<div class="pg" style="--c:${INK(color)}">${body}</div></div>`,
@@ -177,7 +177,7 @@ function suit(t, back = () => go('wardrobe', t.id)) { // an outfit that isn't he
   const id = t.id, n = cards.own(id), won = t.pack < 0, wish = cards.wish(id), on = cards.wear === id, try_ = () => go('wardrobe', id);
   const following = () => { const l = SUITS.filter(c => cards.own(c.id)); return l.length < 2 ? null : l[(l.indexOf(t) + 1) % l.length].id; }, next = () => { const to = following(); if (!to) return toast('This is her only outfit so far.'); wipe('var(--k)', () => go('one', to, back)); };
   return {
-    ink: n ? INKS[t.r] : 'ash', back, title: t.name, note: n ? `${kindOf(t)}, ${won ? 'won by playing' : LOOKS[t.pack].name}.${on ? ' She’s wearing it.' : n > 1 ? ` You have ${n}.` : ''}` : won ? `${t.by}, and it’s yours.` : `${kindOf(t)}. Hiding in ${LOOKS[t.pack].name}, or yours for ${wish} stars.`,
+    ink: n ? INKS[t.r] : 'ash', back, title: t.name, note: n ? `${kindOf(t)}, ${won ? 'won by playing' : LOOKS[t.pack].name}.${on ? ' She’s wearing it.' : n > 1 ? ` You have ${n}.` : ''}` : won ? `${t.by} to get it.` : `${kindOf(t)}. Find it in ${LOOKS[t.pack].name} packs, or get it for ${wish} stars.`,
     body: `<span class="fit rword"><span>${n ? 'Hers' : 'Missing'}</span></span><div class="deal"></div>`,
     acts: n ? [on ? ['Her wardrobe', try_, 'go'] : ['Wear it', () => ui.need('wardrobe').then(m => m?.wear(id)), 'go'], ['Next', next], ['Share', () => share(`${t.name}, ${kindOf(t)}. Pepper’s wearing it in PepperDoku.`)]]
       : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= wish ? [`${wish} stars`, () => go('stars'), 'go'] : ['Find in packs', () => go('packs', t.pack, () => go('one', id, back)), 'go'], ['Try it on', try_]],

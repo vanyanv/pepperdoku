@@ -21,10 +21,10 @@ let night = false;
 export const dim = on => { night = on; };
 export const BLACK = '#0f0d0e';
 export const LOOKS = [
-  ['q', 'Quilt', 'Pepper’s patchwork, as it always was. Every patch keeps its color, with a white cross on top.'],
-  ['e', 'Candy', 'The quilt in louder colors.'],
-  ['d', 'Clear', 'Strong colors, a print on every patch, thick lines and big crosses. The easiest to see, also if you’re color-blind.'],
-  ['c', 'Lights out', 'A crossed square goes dark, so only what’s left is lit.'],
+  ['q', 'Quilt', 'The normal board. Every color has its own pattern.'],
+  ['e', 'Candy', 'The normal board in brighter colors.'],
+  ['d', 'Clear', 'Strong colors, a pattern on every color, thick lines and big crosses. The easiest to see, also if you’re color-blind.'],
+  ['c', 'Dark', 'A crossed square goes dark, so you see what is left.'],
   ['b', 'Soft', 'A crossed square turns pale.'],
   ['a', 'Bright', 'Every square keeps its color.'],
 ];
