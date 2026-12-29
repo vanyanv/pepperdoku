@@ -40,7 +40,7 @@
 /* All packs at once. Every pack in its own ink, black between them. The rows share what is left of the height, and scroll when that is too little. */
 .pick{position:absolute;inset:0 0 var(--slab);background:var(--k);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:var(--rows);--row:calc(94px + 24px*var(--tx));gap:4px;padding-top:var(--st);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;align-content:stretch}
 .pick::-webkit-scrollbar{display:none}
-.pick .top{grid-column:1/-1;display:flex;justify-content:space-between}.pick .purse{position:static}
+.pick .top{grid-column:1/-1;display:flex;justify-content:space-between}.pick .purse{position:static}.pick .top:has(em) .purse{font-size:20px;gap:4px;padding:0 4px 0 8px}.pick .top:has(em) .purse em{padding:3px 6px;font-size:17px;font-stretch:80%}.pick .top:has(em) .purse small{font-stretch:76%}@container (max-width:385px){.pick .top .purse em{display:none}} /* the line under it says so, too */
 .pick .btn[data-album]{min-height:44px;margin:0 8px 4px 0;padding:0 14px}
 .pick h2{grid-column:1/-1;color:var(--paper);display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 12px 6px 14px;font-size:min(calc(26px*var(--tx)),34px,6.6cqw);font-weight:900;line-height:1;white-space:nowrap}
 .pick h2 small{font-size:min(calc(16px*var(--tx)),max(15px,5cqw));font-weight:800;font-stretch:84%;text-align:right}@container (max-width:300px){.pick h2{padding:5px 8px;gap:5px;font-stretch:80%}.pick h2 small{font-size:15px;font-stretch:75%}}
@@ -79,9 +79,9 @@
 .haul .kard:nth-child(n+4){grid-column:span 3;--cw:min(calc(var(--a)*1.48),46cqw)}
 .haul{isolation:isolate}.haul .kard:is(.r8,.r9){z-index:-1}.haul .rays::before{width:150%;margin:-75% 0 0 -75%}.haul .rays{inset:-14%}
 @keyframes deal{0%{translate:0 60cqh}40%{translate:0 -20px}70%{translate:0 8px}}
-.new{position:absolute;left:-8px;top:-8px;z-index:6;background:var(--k);color:var(--paper);font-weight:900;font-size:min(calc(16px*var(--tx)),22px);line-height:1.3;padding:6px 10px;display:inline-flex;align-items:center;gap:4px}
-.new .fish{width:22px;height:16px}
-@container (max-height:640px){#haul .rword{display:none}.haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 92px)/3.3)}.haul .new{padding:3px 7px}}
+.kard>.new{position:absolute;left:-8px;top:-8px;z-index:6;background:var(--k);color:var(--paper);font-weight:900;font-size:min(calc(16px*var(--tx)),22px);line-height:1.3;padding:6px 10px;display:inline-flex;align-items:center;gap:4px}
+.kard>.new .fish{width:22px;height:16px}
+@container (max-height:640px){#haul .rword{display:none}.haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 92px)/3.3)}.haul .kard>.new{padding:3px 7px}}
 @container (min-aspect-ratio:1/1){#haul .rword{display:block}.haul{top:calc(var(--st) + 18cqh - 12px);grid-template-columns:repeat(5,1fr);align-content:center;--a:min(18cqw,(82cqh - var(--st) - 60px)/1.36)}.haul .kard:nth-child(n){grid-column:auto;--cw:var(--a)}}
 
 /* Treats, stars, odds */
@@ -156,7 +156,7 @@
 @container (max-height:620px) and (min-aspect-ratio:1/1){.deal{--cw:min(60cqw,calc((100cqh - var(--st) - 88px)*.735))}}
 @container (max-width:300px){.huge #wardrobe .acts button:not(.go){font-size:15px}:is(#one,#shared,#treats,#stars,#packs,#wardrobe) .slab b{font-size:41px}}
 /* twice the text on a narrow phone: the words below the card already say its name */
-@container (max-width:389px) and (max-aspect-ratio:1/1){.huge :is(#one,#shared,#haul) .rword{display:none}.huge .deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:38px}.huge .haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 84px)/3.3)}.huge .new{font-size:16px;padding:2px 6px}}
+@container (max-width:389px) and (max-aspect-ratio:1/1){.huge :is(#one,#shared,#haul) .rword{display:none}.huge .deal{top:calc(var(--st) + 12px);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 88px)*.735));--kb:38px}.huge .haul{top:calc(var(--st) + 8px);--a:min(31cqw,(100cqh - var(--slab) - var(--st) - 84px)/3.3)}.huge .kard>.new{font-size:16px;padding:2px 6px}}
 
 /* Outfits */
 #wardrobe{touch-action:pan-y}

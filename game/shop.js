@@ -80,7 +80,7 @@ VIEW.packs = (p, from) => p == null ? all(from) : one(p, from);
 
 /* All packs on one screen, by price. The grid is always whole: when a row would have a gap, its first pack is wide. */
 /** What a price means for this player right now. */
-const enough = price => { const t = cards.treats, n = Math.floor(t / price).toLocaleString('en-US'), f = price <= 15 ? cards.free : 0; if (PACKS.some((P, p) => P.price === price && cards.why(p) === 'wait')) return off() ? 'Go online for more' : 'Fetching packs…'; return f ? `${f} free${t >= price ? `, then enough for ${n}` : ''}` : t >= price ? `Enough for ${n}` : `${price - t} more needed`; };
+const enough = price => { const t = cards.treats, n = Math.floor(t / price).toLocaleString('en-US'), f = price <= 15 ? cards.free : 0; if (PACKS.some((P, p) => P.price === price && cards.why(p) === 'wait')) return off() ? 'Go online for more' : 'Fetching packs…'; return f ? `${f} free${t >= price ? `, then ${n}` : ''}` : t >= price ? `Enough for ${n}` : `${price - t} more needed`; };
 let exit = null; // where the X on the grid leads, when that isn't Cards
 function all(from) {
   if (from || !NEAR.has(ui.cur.id)) exit = from || null; zoomed = null; const order = shelf(), prices = [...new Set(order.map(p => PACKS[p].price))], deep = n => { const l = order.filter(p => PACKS[p].price === n).length; return l % 3 === 2 && l === 2 ? 1 : Math.ceil(l / 3); };

@@ -30,6 +30,8 @@
 .duel #say{display:none}.duel #word{background:var(--k);color:#fff;min-height:40px;padding-inline:16px;font-weight:700;font-stretch:var(--normal);font-size:min(calc(var(--t2)*var(--tx)),24px,max(var(--t1),4.6cqw))}
 @media (max-height:600px){#play{--say:calc(13px + 20px*var(--tx));--two:0px}#say{padding-block:4px 5px}#msg{line-height:1.16}}
 
+.count:has(.lots) .talk{transform:scale(.84);transform-origin:100% 0}.large .count:has(.lots) .talk{opacity:0} /* the number stands clear of a third line */
+
 /* ---------- The tools ---------- one switch that says what a tap does, and under it what helps */
 #mode,.under{container-type:inline-size;background:var(--k)}
 #mode{--gap:10px;--h:56px;--lip:6px;padding:var(--gap) 12px 0}

@@ -2,6 +2,16 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.30.0 (2026-12-29)
+- One kit for every button (`game/press.css`): lime is the one next step on a screen, white is what is picked, everything else is quiet and dark. Hardcore is violet.
+- The board has a big number, "2 of 7", and a black strip with the full width for what Pepper says (`game/screens.css`). The small cats that counted are gone.
+- A wrong guess says why (`game/why.js`): the rule it breaks, or the row, column or color that would have no free square left, in a frame. It stays until the next touch, and a tag says what it cost. When no life is left, the last board stands beside Pepper. Undo marks what it changed.
+- After a win: a row of fifteen treats that fills up, with "Open" when a pack is ready, and after the pack the next level. One piece of news at a time, and three buttons: Play, Share, Home. The win opens out of the last Pepper's square, without confetti (`game/moment.js`).
+- The Menu has four picture tiles, Treats and Levels are new pages, and Friends shows the first three of this week. Pause has Sound, and says where Home leads.
+- Up close a pack has "Open" or "Get treats", "See inside" and "Odds". The words above say how many treats are missing.
+- Fixed: a hint asked for right after a mistake takes the mistake's frame and tag away; the lost heart no longer falls over the words on small phones; long names and level numbers fit their buttons; "My cards" stays on the packs page with free packs; Night mode has a short "Auto".
+- New tests: `why.mjs`, `answers.cjs`, `journey.cjs`, `moment.cjs`, `screens.cjs`, `kit.cjs`. No server or database change of its own; the release notes of 2.27.0 still count.
+
 ## 2.29.0 (2026-12-29)
 - "See inside" on every pack, or a tap on the pack itself: all its cards, the least rare first. Regular and rare ones show their picture, a tick says you have it, and special ones lie face down. "Missing" and a missing card's own page no longer say the name of a special one either.
 - The pages of "My cards", of a pack and of a friend's cards hang on the finger the whole way: they lie side by side and the browser moves them (`strip` and `swipe` in `game/album.js`). The next page looks in at the right edge and slides aside once, and a tap on the edge turns the page, too. The screen is no longer written anew for each page.

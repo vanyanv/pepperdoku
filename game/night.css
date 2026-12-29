@@ -55,18 +55,18 @@ body .poster,body .scr,body .nothing,.side>div{background-image:radial-gradient(
 #play.hc #watch::before{width:calc(var(--w)*.5);height:auto;border-radius:50%;left:calc(var(--w)*.01);bottom:calc(var(--w)*-.06)}
 
 /* Pages that are white by day */
-:root .plain,:root .form,:root .keep,:root .facts,:root .page,.rival .line,.rival .fold,.rival .bot,:root .case,.case.odd,.case.off,:root .earn,:root .pf-facts,.table .how,:root .ask1 input,:root .tell textarea,:root .size{background-color:var(--page);color:var(--txt)}
+:root .plain,:root .form,:root .keep,:root .facts,:root .page,.rival .line,.rival .fold,.rival .bot,:root .case,.case.odd,.case.off,:root .pf-facts,.table .how,:root .ask1 input,:root .tell textarea,:root .size{background-color:var(--page);color:var(--txt)}
 .broad .long .page{border-color:var(--rule)}.broad .long,
 .pf-s[style*="--paper"]{background-color:var(--page);background-image:none}
 .form input,.form select{color:var(--txt)}.form input::placeholder,.ask1 input::placeholder,.tell textarea::placeholder{color:var(--soft)}
 .form .two select{background-image:linear-gradient(45deg,transparent 50%,var(--txt) 0),linear-gradient(-45deg,transparent 50%,var(--txt) 0)}
 .form option{background:var(--page);color:var(--txt)}
-:root .line,:root .pay,.part-h~.part-h,:root .cap,:root .facts,:root .facts dl div,:root .form,:root .keep,:root .keep div+div,:root .two label+label,:root .six i+i,:root .case,:root .part,:root .days,.table li,:root .earn,:root .acchead,:root .hero,:root .set,:root .size,:root .pics,:root .pf-s,:root .pf-facts,:root .pf-facts div+div,:root .pf-only,:root .pf-shut,:root .pf-quip,:root .pf-switch,:root .pf-line,:root .pf-vs div,:root .pf-list li{border-color:var(--rule)}
+:root .line,:root .pay,.part-h~.part-h,:root .cap,:root .facts,:root .facts dl div,:root .form,:root .keep,:root .keep div+div,:root .two label+label,:root .six i+i,:root .case,:root .part,:root .days,.table li,:root .acchead,:root .hero,:root .set,:root .size,:root .pics,:root .pf-s,:root .pf-facts,:root .pf-facts div+div,:root .pf-only,:root .pf-shut,:root .pf-quip,:root .pf-switch,:root .pf-line,:root .pf-vs div,:root .pf-list li{border-color:var(--rule)}
 .sw{border-color:var(--seam)}
-:root .case button,:root .seven i,:root .bowl,:root .earn u i,:root .pips i{border-color:currentColor}.case button{background:none}.case button.sure{color:var(--k)}.pips i.on{background:currentColor}
+:root .case button,:root .seven i,:root .bowl,:root .pips i{border-color:currentColor}.case button{background:none}.case button.sure{color:var(--k)}.pips i.on{background:currentColor}
 .rival .up{background-color:#2b2219}.rival .off>.tag{background:none;color:var(--txt);border-color:var(--soft)}.rival .turn{border-color:var(--txt)}
 body .six .at,.seven i.on,:root .two2 em,body .halves [aria-pressed=true],body .halves [aria-selected=true],body .nums .cur,body .cal .y,body .cal .t,.cal .y b,:root .kard,.table li.me{color:var(--k)}.gone .halves [aria-pressed=true]{color:var(--txt)}
-.table li.me{background:var(--paper) none}.bowl{background:none}.earn u .a{background:var(--soft)}
+.table li.me{background:var(--paper) none}.bowl{background:none}
 .days i{background:#4a4350}.days [aria-pressed=true]{background:#2a2430}
 .cal>.f{background:#1b2030;color:#98a0bf}.pick b,.pick small{color:var(--txt)}
 body .pf-switch:active,body .pf-switch.down,.nums button:active,.nums button.down,.cal>button:active,.cal>button.down{background-image:none;color:var(--k)}.table li button:active,.table li button.down{color:var(--txt)}
@@ -82,11 +82,11 @@ body .pf-more,.pf-turn button{background:var(--paper);color:var(--k)}.pf-turn [a
 .pf-bar{background:none;border-color:var(--soft)}.pf-row>i i,.pf-ten i,.bed>i{border-color:var(--soft)}
 
 /* The leaderboard */
-.table .band,.table .pages,.table .last,:root .wk{background:var(--page);color:var(--txt);border-color:var(--rule)}.table .between{color:var(--txt)}
+.table .band,.table .pages,.table .last{background:var(--page);color:var(--txt);border-color:var(--rule)}.table .between{color:var(--txt)}
 body .counts section,.podium>div>div{background-image:var(--sh);border-color:var(--rule)}.scr.lastwk{background-image:var(--sh)}
 .podium .p1{--c:var(--marigold)}.podium .p2{--c:var(--sky)}.podium .p3{--c:var(--pink)}.podium>.me>div{background:var(--paper) none;color:var(--k)}
-.podium img,.wk img{background:radial-gradient(circle at 50% 50%,var(--c,var(--marigold)) 46%,transparent 47%)}
-.table li:not(.me) u,.wk u{border-color:var(--soft);background-color:transparent}.table li:not(.me) .gpaw.no,.wk .gpaw.no{background-color:var(--soft)}
+.podium img{background:radial-gradient(circle at 50% 50%,var(--c,var(--marigold)) 46%,transparent 47%)}
+.table li:not(.me) u{border-color:var(--soft);background-color:transparent}.table li:not(.me) .gpaw.no{background-color:var(--soft)}
 
 /* The board. In every style a wrong guess is a light square with a dark cross, and what Pepper points at is light too: dark is what all the others are */
 #play{background-color:#17131c}
