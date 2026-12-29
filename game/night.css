@@ -61,7 +61,7 @@ body .poster,body .scr,body .nothing,.side>div{background-image:radial-gradient(
 .form input,.form select{color:var(--txt)}.form input::placeholder,.ask1 input::placeholder,.tell textarea::placeholder{color:var(--soft)}
 .form .two select{background-image:linear-gradient(45deg,transparent 50%,var(--txt) 0),linear-gradient(-45deg,transparent 50%,var(--txt) 0)}
 .form option{background:var(--page);color:var(--txt)}
-:root .line,.part-h~.part-h,:root .cap,:root .facts,:root .facts dl div,:root .form,:root .keep,:root .keep div+div,:root .two label+label,:root .six i+i,:root .case,:root .part,:root .days,.table li,:root .earn,:root .acchead,:root .hero,:root .set,:root .size,:root .pics,:root .pf-s,:root .pf-facts,:root .pf-facts div+div,:root .pf-only,:root .pf-shut,:root .pf-quip,:root .pf-switch,:root .pf-line,:root .pf-vs div,:root .pf-list li{border-color:var(--rule)}
+:root .line,:root .pay,.part-h~.part-h,:root .cap,:root .facts,:root .facts dl div,:root .form,:root .keep,:root .keep div+div,:root .two label+label,:root .six i+i,:root .case,:root .part,:root .days,.table li,:root .earn,:root .acchead,:root .hero,:root .set,:root .size,:root .pics,:root .pf-s,:root .pf-facts,:root .pf-facts div+div,:root .pf-only,:root .pf-shut,:root .pf-quip,:root .pf-switch,:root .pf-line,:root .pf-vs div,:root .pf-list li{border-color:var(--rule)}
 .sw{border-color:var(--seam)}
 :root .case button,:root .seven i,:root .bowl,:root .earn u i,:root .pips i{border-color:currentColor}.case button{background:none}.case button.sure{color:var(--k)}.pips i.on{background:currentColor}
 .rival .up{background-color:#2b2219}.rival .off>.tag{background:none;color:var(--txt);border-color:var(--soft)}.rival .turn{border-color:var(--txt)}
@@ -90,11 +90,9 @@ body .counts section,.podium>div>div{background-image:var(--sh);border-color:var
 
 /* The board. In every style a wrong guess is a light square with a dark cross, and what Pepper points at is light too: dark is what all the others are */
 #play{background-color:#17131c}
-.talk *{-webkit-text-stroke:0}
 #watch::before{content:"";position:absolute;width:calc(var(--w)*.5);aspect-ratio:1;border-radius:50%;background:var(--ink);left:calc(var(--w)*.01);bottom:calc(var(--w)*-.06)}
 #lives svg{fill:#e07a2c;stroke:#e07a2c}#lives .gone{fill:none}
-#mode,#mode button+button,.lane,.duel #track{border-color:var(--rule)}#mode button[aria-pressed=true]{background:var(--here);color:var(--k)}#mode em{border-radius:50%;background-color:var(--ink)}
-#found.hard::before{background:var(--paper);color:var(--k)}
+.lane,.duel #track{border-color:var(--rule)}
 .lane{background-image:var(--sh)}.lane.me{background-color:var(--marigold)}.lane b{-webkit-text-stroke:0}.lane .on,.lane.me .on{background:var(--moon2,rgba(233,225,216,.16))}.lane.me .on{background:rgba(217,160,31,.55)}.lane i{border-color:rgba(233,225,216,.14)}
 #board,.sewn #board{background:var(--k);outline-color:var(--k)}
 .sewn .c.x:not(.no):not(.bad)::before{background:var(--k)}

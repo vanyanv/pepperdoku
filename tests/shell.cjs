@@ -44,7 +44,7 @@ run('shell', async open => {
   ok('bigger text shows at once', await p.evaluate(() => document.querySelector('#app').classList.contains('large')));
   /* levels */
   await go(p, 'levels'); ok('the next level is on the screen', await p.locator('.nums .cur').isVisible()); await p.locator('.nums .far').first().click({ force: true }); await wait(p, 200); ok('a closed level says why', /Solve level 25 first/.test(await txt('#toast')) && await cur(p) === 'levels');
-  await p.locator('#levels .acts button:not(.ar)').click(); await wait(p); await p.fill('#panel input', '12345'); await p.keyboard.press('Enter'); await wait(p); ok('a level can be looked up', await p.locator('[data-n="12344"].here').isVisible());
+  await p.locator('#levels [data-find]').click(); await wait(p); await p.fill('#panel input', '12345'); await p.keyboard.press('Enter'); await wait(p); ok('a level can be looked up', await p.locator('[data-n="12344"].here').isVisible());
   await p.locator('#levels .acts button:not(.ar)').click(); await wait(p); ok('and My level comes back', await p.locator('.nums .cur').isVisible());
   /* the calendar */
   await go(p, 'month'); const m0 = await txt('#month .slab b'); await p.click('[data-go="-1"]'); await wait(p); ok('the month before', await txt('#month .slab b') !== m0); await go(p, 'month', '2026-01'); ok('nothing before the first daily', await p.locator('[data-day="2026-01-04"]').count() === 0 && await p.locator('[data-go="-1"]').getAttribute('aria-disabled') === 'true');

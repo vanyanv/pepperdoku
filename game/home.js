@@ -26,9 +26,15 @@ export const weekNow = () => Math.floor((Date.now() / 864e5 + 3) / 7);
 async function ended() { const A = E.S.acct, w = weekNow(); if (A.over === w || told()?.week === w) return; const j = await people.standings('last', true), me = j.me || j.rows.find(r => r.me); if (me?.rank && !me.held && j.rows.length > 1) over = { ...j, me, week: w, who: A.email }; else { A.over = w; E.save(); } }
 const told = () => people.on() && over?.who === E.S.acct.email ? over : null;
 export const seenOver = () => { over = null; E.S.acct.over = weekNow(); E.save(); };
+/** Three from the list, with the player among them, for the poster. None before the first points of a week. */
+const near = rows => { const l = rows.filter(r => r.rank && r.points), i = l.findIndex(r => r.me); return i < 0 || l.length < 2 ? [] : l.slice(Math.max(0, Math.min(i - 1, l.length - 3))).slice(0, 3); };
+let led = ''; function trio() {
+  const l = people.on() && race?.near || [], h = l.map(r => `<span class="tr ${r.me ? 'me' : ''}"><b>${num(r.rank)}</b><img src="${ui.headOf(r.me ? ui.worn() : item(r.wear)?.outfit ? r.wear : 'none')}" alt=""><span>${r.me ? 'You' : ui.esc(r.name)}</span><b>${num(r.points)}</b></span>`).join('');
+  if (h === led) return; led = h; $('.trio').innerHTML = h; const p = $('.p-friends'); p.classList.toggle('led', !!h); p.style.setProperty('--rows', l.length); stale = true;
+}
 export async function standing(again) {
   if (!people.api || !people.on() || people.me().pals < 1 || document.hidden || !again && Date.now() - asked < 3e5) return; asked = Date.now();
-  try { const { rows } = await people.standings('best', true), i = rows.findIndex(r => r.me); race = i < 0 ? null : { me: rows[i], ...chase(rows[i], rows.filter(r => !r.me)), at: rows[i].rank || 0 }; await ended(); posters(); } catch { asked = 0; }
+  try { const { rows } = await people.standings('best', true), i = rows.findIndex(r => r.me); race = i < 0 ? null : { near: near(rows), me: rows[i], ...chase(rows[i], rows.filter(r => !r.me)), at: rows[i].rank || 0 }; await ended(); posters(); } catch { asked = 0; }
 }
 
 /** Today's board, before it is opened: "Today’s is 8 by 8, tricky, and pays a pack." */
@@ -56,7 +62,7 @@ const POSTERS = [
   { id: 'outfits', tab: 'Outfits', ink: 'leaf', big: () => outfits().have || 'Style', word: () => 'Her outfits', art: '<span class="pep" data-suit></span><span class="heads" data-heads></span>',
     duo: [['Her outfits', () => go('wardrobe'), 'go'], ['Open a pack', () => go('packs')]],
     note: () => { const { have, all } = outfits(); return !have ? 'You find outfits in card packs. They are rare.' : have < all ? `You have ${have} of ${all}. The rest are in card packs.` : 'She has every single one.'; }, go: () => go('wardrobe') },
-  { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span>', word: () => 'Friends',
+  { id: 'friends', tab: 'Friends', ink: 'tomato', art: '<span class="cat crowd"></span><span class="trio" aria-hidden="true"></span>', word: () => 'Friends',
     duo: [['Leaderboard', () => people.api ? go('table') : toast('That needs a connection.'), 'go'], ['1v1', () => go('rivals'), '', () => people.duels && !people.young()]], // the poster opens the leaderboard, too, and 1v1 while a race waits there
     big: () => { const m = people.on() && people.me(); if (m && people.run && !told()) return people.run.big; return !m ? people.duels && !people.api ? '1v1' : 'Race' : m.pals > 0 ? race?.at ? nth(race.at) : m.pals : 'Hi'; },
     note: () => { if (told()) return 'Last week is over. Tap to see how you did.'; if (people.run && people.on()) return people.run.note; if (people.awake && people.on()) return `${people.awake} is awake. Tap 1v1 to race them.`; if (people.duels && !people.api) return 'Race on the same board, best of three.'; if (!people.on()) return people.young() ? 'Friends come later. Everything else is yours.' : people.api ? 'Sign up for the leaderboard and races with friends.' : 'You need a connection for this one.';
@@ -88,7 +94,7 @@ const set = (e, t) => { if (e.textContent !== t) { e.textContent = t; return tru
 /** Today's facts. Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(force) {
   let any = gate() || force === true; POSTERS.forEach((p, i) => { const b = bits[i], t = [String(p.big()), p.word(), p.note()]; if (b.press) set(b.press, stage[p.id] || p.press()); if (set(b.big, t[0]) | set(b.word, t[1]) | set(b.note, t[2])) { any = true; if (!p.ways) hits[i].setAttribute('aria-label', `${p.id === 'level' ? 'Play ' : t[0] + ' '}${t[1]}. ${t[2]}`); } });
-  any = fed() || any; waits(); mineNow(); bandsNow(); pairs.forEach(([b, on]) => { b.hidden = !on(); }); { const l = pEls[CARDS].querySelectorAll('.twin button'), k = packs() > 0 ? 1 : 0; l.forEach((b, i) => b.classList.toggle('go', i === k)); } if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
+  any = fed() || any; waits(); mineNow(); bandsNow(); trio(); pairs.forEach(([b, on]) => { b.hidden = !on(); }); { const l = pEls[CARDS].querySelectorAll('.twin button'), k = packs() > 0 ? 1 : 0; l.forEach((b, i) => b.classList.toggle('go', i === k)); } if (any) stale = true; if (stale && !$('#home').hidden) { stale = false; room(); }
 }
 /** The row of treats stands above the title once a pack is near. */
 const LEVEL = pEls[0], slot = LEVEL.querySelector('.slot');

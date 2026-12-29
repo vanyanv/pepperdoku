@@ -139,7 +139,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--press);c
 .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:66px;padding:6px 16px;border-top:2px solid #5b5657;font-weight:900;font-size:36px;line-height:1;font-stretch:92%}
 .row>span:first-child{min-width:0}
 .row small{font-size:calc(15px*var(--tx));font-weight:650;font-stretch:88%;text-align:right;line-height:1.2;min-width:0;overflow-wrap:anywhere}
-.menu small{font-stretch:78%}.large .row:has(>small){flex-wrap:wrap;gap:0 12px}.large .row small{font-stretch:76%}
+.large .row:has(>small){flex-wrap:wrap;gap:0 12px}.large .row small{font-stretch:76%}
 .row:is(:active,.down){background:var(--press)}
 .row.sm{font-size:min(calc(21px*var(--tx)),max(21px,10cqw));line-height:1.1}
 .row[aria-disabled=true]{color:#a29c9d}
@@ -148,7 +148,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--press);c
 .sw::after{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:24px;background:var(--off-txt)}
 .sw::before{content:"Off";content:"Off"/"";position:absolute;right:5px;top:0;bottom:0;display:grid;place-items:center;color:var(--off-txt);font-weight:900;font-size:15px;line-height:1;font-stretch:72%}
 [aria-checked=true]>.sw::after{transform:translateX(36px);background:#fff}[aria-checked=true]>.sw::before{content:"On";content:"On"/"";left:6px;right:auto;color:#fff}
-@container (max-width:350px){.menu .row:has(>small){flex-wrap:wrap;gap:0 12px}.menu small{font-stretch:66%}.row{font-size:31px}#panel .ask2{font-size:36px}}
+@container (max-width:350px){.row{font-size:31px}#panel .ask2{font-size:36px}}
 #wipe{position:absolute;inset:-1px;z-index:15;visibility:hidden;pointer-events:none}
 #toast{position:absolute;left:0;right:0;top:0;background:var(--paper);color:var(--k);padding:calc(var(--st) + 8px) 16px 12px;font-weight:800;font-size:calc(16px*var(--tx));z-index:30;visibility:hidden;border-bottom:var(--line) solid var(--k);pointer-events:none}
 
@@ -275,7 +275,6 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--press);c
 .pics>*{overflow:hidden;contain:strict}.pics img{width:100%;height:100%;object-fit:cover}.pics button:is(:active,.down){outline:6px solid var(--paper);outline-offset:-6px}
 .pics div{background:#2a2628;color:#cfc9ca;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.pics b{font-size:min(23px,5.6cqw);line-height:1;font-weight:900;font-stretch:70%}.pics span{font-size:15px;line-height:1;font-weight:800;font-stretch:74%}
 .pic1{padding:0 16px 14px}.pic1 img{width:100%;max-height:56cqh;object-fit:contain}
-#panel:has(.menu){padding-top:0}.menu .row:first-child{border-top:0}.menu .row,.menu+.row{min-height:58px;font-size:30px}
 
 /* On a computer: the window around the game has the color of the screen (around() in ui.js), and a sheet dims all of it */
 @media (min-width:640px) and (min-height:541px){.p-daily .in{--w:min(100cqw,var(--free)*.95)}body:has(#sheet:not([hidden]))::before{content:"";position:fixed;inset:0;background:rgba(15,13,14,.55)}}

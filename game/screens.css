@@ -1,0 +1,106 @@
+/* The board around its squares, the menu, Treats, Levels and the leaderboard on Friends. Buttons and colors come from press.css.
+   Type: six sizes, each times --tx where it is read, and three widths (--slim is for bigger text, where a word would not fit otherwise).
+   Words that fill a poster are drawn to fit and stand outside of it. */
+:root{--t1:15px;--t2:17px;--t3:20px;--t4:25px;--t5:34px;--t6:46px;--narrow:76%;--normal:88%;--wide:112%;--slim:62%}
+
+/* ---------- The board: how many are found, as a poster number ----------
+   --say is the strip with one line in it. It lies at the bottom of the room above the board and grows upward, over Pepper, so the board stays where it is.
+   The number stands high enough for a second line. */
+#play{--say:calc(24px + 21px*var(--tx));--two:calc(21px*var(--tx))}
+.nook{bottom:var(--say);--w:min(82cqw,(100cqh - var(--say))*1.9,480px)}
+.talk{position:absolute;right:14px;bottom:0;height:min(100%,calc(var(--w)*.7));display:flex}
+#found{--of:calc(30px + 28px*min(var(--tx),1.4));--room:calc(min(100cqw,640px) - var(--w)*.56 - var(--of) - 22px);--high:min(100cqh - var(--say) - var(--two) - 14px,var(--w)*.7,170px);
+  display:flex;align-items:flex-end;gap:8px;height:fit-content;margin-top:6px;font-weight:900;white-space:nowrap}
+#found b{position:relative;top:.06em;font-size:min(var(--high)/.7,var(--room)/.6);line-height:.7;font-stretch:84%;color:var(--paper);-webkit-text-stroke:min(10px,.09em) var(--k);paint-order:stroke fill;font-kerning:none}
+#found.two b{font-size:min(var(--high)/.7,var(--room)/.86);font-stretch:60%}
+#found span{font-size:min(calc(var(--t4)*var(--tx)),var(--t5));line-height:.8;font-stretch:84%;white-space:pre}
+#found.hard span::before{content:'Hard';display:block;width:fit-content;margin:0 0 10px;padding:5px 7px;background:var(--k);color:var(--paper);font-size:max(var(--t1),.68em);line-height:1}
+#found.hard.big span::before{content:'Big'}
+.wide #found{--room:calc(min(100cqw,640px) - var(--w)*.62 - var(--of) - 22px)}
+@container (max-height:150px){#found span{font-size:min(calc(var(--t3)*var(--tx)),var(--t4))}#found.hard span::before{margin-bottom:5px;padding:3px 6px}#found{--high:calc(100cqh - var(--say) - 16px)}.count:has(.long,.mid) .talk{opacity:0}} /* no height for both: while Pepper explains something, only her words */
+.huge .nook{--w:0px}.huge #watch{display:none}.huge .count:has(.long) .talk{opacity:0}.huge .talk{left:14px;right:auto;height:100%}.huge #found{--high:min(100cqh - var(--say) - 14px,170px);--room:calc(100cqw - var(--of) - 40px)}
+
+/* ---------- What Pepper says ---------- say() in play.js writes into it, and nothing else does. #say can carry .wrong or .good: a mark in front of the words */
+#say{position:absolute;left:0;right:0;bottom:0;min-height:var(--say);max-height:100cqh;overflow:hidden;display:flex;align-items:center;gap:11px;padding:7px 16px 9px;background:var(--k);color:#fff;z-index:2}
+#msg{flex:1;min-width:0;font-size:min(calc(var(--t2)*var(--tx)),26px,max(var(--t1),7cqw));line-height:1.22;font-weight:700;font-stretch:var(--normal);overflow-wrap:break-word;text-wrap:pretty}
+#msg.loud{font-weight:800}#msg.long{font-stretch:var(--narrow)}
+.one{white-space:nowrap}
+#say:is(.wrong,.good)::before{content:"";flex:none;width:28px;height:28px;background:var(--erase) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%230f0d0e' stroke-width='5'%3E%3Cpath d='M7 7l14 14M21 7L7 21'/%3E%3C/svg%3E")}
+#say.good::before{background:var(--leaf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%230f0d0e' stroke-width='5'%3E%3Cpath d='M5 14l6 6L23 8'/%3E%3C/svg%3E")}
+.duel #say{display:none}.duel #word{background:var(--k);color:#fff;min-height:40px;padding-inline:16px;font-weight:700;font-stretch:var(--normal);font-size:min(calc(var(--t2)*var(--tx)),24px,max(var(--t1),4.6cqw))}
+@media (max-height:600px){#play{--say:calc(13px + 20px*var(--tx));--two:0px}#say{padding-block:4px 5px}#msg{line-height:1.16}}
+
+/* ---------- The tools ---------- one switch that says what a tap does, and under it what helps */
+#mode,.under{container-type:inline-size;background:var(--k)}
+#mode{--gap:10px;--h:56px;--lip:6px;padding:var(--gap) 12px 0}
+#mode button{display:flex;align-items:center;justify-content:center;gap:min(8px,1.9cqw);min-width:0;height:var(--h);background:var(--quiet);color:#fff;box-shadow:0 var(--lip) 0 var(--under);font-weight:900;font-size:clamp(var(--t1),5.1cqw,min(calc(var(--t3)*var(--tx)),26px));line-height:1;font-stretch:84%;overflow:hidden}
+#mode button[aria-pressed=true]{background:var(--here);color:var(--k);box-shadow:0 var(--lip) 0 var(--under)}
+#mode button:not([aria-pressed=true]):is(:active,.down){background:var(--press)}
+#mode svg{flex:none;width:1.1em;height:1.1em}#mode em{flex:none;width:1.7em;height:1.7em;background:var(--ink) var(--hd) center/100% 100% no-repeat}.hc #mode em{background-color:var(--hardcore)}
+#mode:not(:has([hidden])){grid-template-columns:1fr 1fr 1.16fr}
+.under{--gap:8px;--h:56px;--lip:6px}#tools{gap:10px;padding:var(--gap) 12px 0}
+#hintbar,#lead{padding-top:var(--gap);padding-bottom:0;align-items:flex-start}#hintbar button,#lead button{height:var(--h)}
+#tools button{flex:1.3 1 0;min-width:0;height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--quiet);color:#fff;box-shadow:0 var(--lip) 0 var(--under);font-weight:900;font-size:clamp(var(--t1),4.9cqw,min(calc(var(--t3)*var(--tx)),25px));line-height:1;font-stretch:84%;white-space:nowrap}
+#tools #undo{flex-grow:1.25}#tools #find{flex-grow:2.1;font-stretch:var(--narrow)} /* Hint stands beside the middle of the answer that takes its place: rules.cjs taps both fast */
+#tools button>span{display:flex;align-items:center;gap:.4em}#tools i{font-style:normal;margin-left:-.12em}
+#tools b{min-width:1.45em;padding:.2em .25em;text-align:center;font-size:max(var(--t1),.92em);line-height:.9;box-shadow:inset 0 0 0 2px currentColor}#tools b:empty{display:none}
+#tools small{font-size:var(--t1);font-weight:800;line-height:1;font-stretch:var(--narrow);color:var(--marigold)}#tools button:has(small:not([hidden])) b{padding-block:.1em}
+#tools button:is(:active,.down){transform:translateY(var(--lip));box-shadow:none}
+#tools button[aria-disabled=true]{background:var(--off);color:var(--off-txt);box-shadow:none;transform:none}
+.mx #mode button.down{scale:1}.coming #mode{animation:none}.coming #mode button:not([aria-pressed=true]){background:var(--quiet)}
+#mode button:focus-visible,#tools button:focus-visible{outline:4px solid #fff;outline-offset:-7px;box-shadow:inset 0 0 0 10px var(--k)}
+@container (max-width:350px){#mode button{font-stretch:66%}#tools button,#tools #find{font-stretch:70%}#tools i{display:none}#tools #find{flex-grow:1.3}}
+@container (max-width:300px){#mode button{font-stretch:var(--slim)}#mode em{width:1.4em;height:1.4em}#tools{gap:7px}}
+.large #mode button{font-stretch:58%;font-size:min(calc(var(--t3)*var(--tx)),26px,6cqw)}.large #tools button,.large #tools #find{font-stretch:var(--slim);font-size:min(calc(var(--t3)*var(--tx)),25px,6cqw)}.large #tools i{display:none}.large #tools #find{flex-grow:1.3}.large #tools small{font-stretch:56%}
+@media (max-height:720px){#mode{--gap:6px;--h:48px;--lip:4px}.under{--gap:6px;--h:44px;--lip:4px}#tools button{gap:1px}}
+@media (max-height:600px){#mode{--gap:4px;--h:44px;--lip:3px}.under{--gap:2px;--h:44px;--lip:3px}#tools small{line-height:.9}}
+@media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1/1){#mode,#tools{padding-inline:max(12px,50cqw - 320px)}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){#mode{--gap:6px;--h:46px;--lip:4px}.under{--gap:4px;--h:44px;--lip:4px}#mode,#tools{padding-inline:8px}#tools{gap:7px}}
+
+/* ---------- The menu ---------- four places as color tiles, the rest as quiet buttons */
+#panel:has(.menu){padding-top:0;padding-bottom:calc(var(--sb) + 4px)}
+.mtop{display:flex;align-items:center;justify-content:space-between;height:calc(42px + 24px*min(var(--tx),1.4));padding-right:4px}
+#panel .mtop h2{font-size:var(--t6);line-height:1;padding:0 16px;font-stretch:var(--wide);letter-spacing:-.01em}
+.x{flex:none;width:64px;height:60px;display:grid;place-items:center}.x svg{width:30px;height:30px}.x:is(:active,.down){background:var(--press)}
+.tiles,.quiets{container-type:inline-size}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tile{position:relative;overflow:hidden;min-height:clamp(88px,17.4cqh,170px);padding:12px 8px 8px 12px;background:var(--c);color:var(--k);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.tile b{font-weight:900;font-size:min(calc(var(--t3)*var(--tx)),30px,5.8cqw);line-height:1.1;font-stretch:var(--normal);white-space:nowrap}
+.tile small{position:relative;z-index:1;font-size:min(calc(var(--t2)*var(--tx)),25px,max(var(--t1),4.8cqw));font-weight:750;line-height:1.15;font-stretch:84%}
+.tile img{position:absolute;bottom:0;right:3%;height:52%}.tile .mc{height:66%;right:-14%}.tile .mw{height:60%}.tile .ms{height:62%}.tile .mp{height:52%;aspect-ratio:1;object-fit:cover}
+.tile:is(:active,.down){background:var(--press);color:#fff}
+.quiets{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding:14px 12px 6px}.quiets .btn{min-height:50px;padding:4px 6px}.quiets .btn:last-child:nth-child(odd){grid-column:1/-1}
+.quiets small{display:block;margin-top:2px;font-size:var(--t1);font-weight:700;line-height:1.1;font-stretch:var(--narrow);max-width:40cqw;overflow:hidden;text-overflow:ellipsis}.quiets .btn>span{min-width:0}
+.large .quiets .btn{font-stretch:66%}.large .tile b{font-size:min(calc(var(--t3)*var(--tx)),6.8cqw,34px);font-stretch:60%}.large .tile small{font-size:min(calc(var(--t2)*var(--tx)),6cqw,28px);font-stretch:64%}
+@media (max-height:600px),(max-height:700px) and (max-width:300px){.mtop{height:54px}#panel .mtop h2{font-size:var(--t5)}.x{height:52px}.quiets{--lip:4px;gap:9px 8px;padding-top:10px}.quiets .btn{min-height:44px}.tile{padding-top:8px;min-height:84px}.tile img{height:44%}.tile .mc{height:54%;right:-15%}.tile .mw{height:48%;right:0}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){.tile img{height:62%}.tile .mc{height:70%;right:-4%}.tile .mw{height:72%}}
+
+/* ---------- One kind of row ---------- how many, for what, and one short note. Treats */
+.pay{display:flex;align-items:center;gap:12px;min-height:calc(28px + 38px*var(--tx));padding:8px 16px;border-bottom:var(--thin) solid var(--k)}.pay:last-child{border-bottom:0}
+.pay>b{flex:none;width:calc(76px + 24px*var(--tx));font-weight:900;font-size:min(calc(var(--t4)*var(--tx)),var(--t5));line-height:1;font-stretch:var(--normal);white-space:nowrap}
+.pay>span{flex:1;min-width:0;font-weight:900;font-size:min(calc(var(--t3)*var(--tx)),32px);line-height:1.12;font-stretch:84%;overflow-wrap:break-word}
+.pay small{display:block;margin-top:3px;font-weight:700;font-size:min(calc(var(--t2)*var(--tx)),26px);line-height:1.2;font-stretch:84%}
+.pay .bowl{margin-top:6px}
+.large .pay>b{font-stretch:66%}.large .pay>span,.large .pay small{font-stretch:var(--narrow)}
+@container (max-width:350px){.pay{gap:8px;padding-inline:12px}.pay>b{width:calc(50px + 22px*var(--tx));font-stretch:66%}.pay>span,.pay small{font-stretch:72%}}
+#treats .list{display:flex;flex-direction:column}#treats .pay{flex:none}
+#treats .acchead{flex:1 0 auto;height:auto;min-height:calc(var(--st) + min(56cqw,24cqh));container-type:size}#treats .acchead>*{--u:min(1cqw,1.02cqh)}
+#treats .acchead .fit{left:6%;right:6%;top:calc(var(--st) + 2px);height:calc((100% - var(--st))*.56);z-index:0}
+
+/* ---------- Levels ---------- what is solved is in color, the next one white. Behind all the others Pepper sleeps: one picture, not one for each square */
+.lv-top .btn{font-size:min(calc(18px*var(--tx)),22px);padding:0 14px;background:var(--k);box-shadow:none}.lv-top .btn:is(:active,.down){background:var(--press);transform:none}
+@container (max-width:420px){.lv-top b{font-stretch:70%}}@container (max-width:350px){.lv-top{gap:8px;padding-right:8px}.lv-top b{font-size:min(calc(var(--t4)*var(--tx)),7.4cqw);font-stretch:62%}.lv-top .btn{font-stretch:68%;padding:0 9px;min-width:0}}
+.large .lv-top{gap:8px}.large .lv-top b{font-stretch:66%}.large .lv-top .btn{font-stretch:66%}
+.nums{background:var(--c);overflow:hidden}.nums .nap{position:absolute;left:50%;top:var(--at);width:108%;max-width:none;translate:-50% -50%}
+.nums :is(.done,.cur){outline:4px solid var(--k)}
+.nums .far{background:rgba(15,13,14,.68);color:#fff}.nums .far em{color:var(--marigold)}
+.nums .far:is(:active,.down){background:var(--press);color:#fff}
+
+/* ---------- Friends ---------- three from this week's list stand between the cats and the title. Only where there is height for them */
+.trio{display:none}
+@media (min-height:700px) and (max-aspect-ratio:1/1){
+#app:not(.huge) .p-friends.led{--tr:calc(18px + 28px*var(--tx));--lift:calc(var(--rows)*var(--tr))}
+#app:not(.huge) .p-friends.led .in{--free:(100cqh - var(--slab) - var(--lift));--numb:calc(var(--slab) + var(--lift) + 122*var(--u))}
+#app:not(.huge) .p-friends.led .cat{bottom:calc(var(--slab) + var(--lift))}
+#app:not(.huge) .p-friends.led .trio{display:block;position:absolute;left:0;right:0;bottom:var(--slab);background:var(--k);border-bottom:2px solid var(--quiet)}}
+.tr{display:flex;align-items:center;gap:12px;height:var(--tr);padding:0 16px;color:#fff;font-weight:900;font-size:min(calc(var(--t3)*var(--tx)),28px);line-height:1;font-stretch:84%}
+.tr.me{background:var(--here);color:var(--k)}.tr>b:first-child{min-width:1.1em}.tr img{height:92%;align-self:flex-end}.tr>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-block:.1em}
