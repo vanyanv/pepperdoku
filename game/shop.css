@@ -132,7 +132,7 @@
 .acts .ar{flex:0 0 76px}.acts .ar svg{width:18px;height:29px}.acts .ar:first-child:has(+.ar),.acts .ar+.ar{flex:1}
 @media (max-height:540px) and (min-aspect-ratio:1/1){.scr.has:has(>.acts .ar)>.slab{bottom:calc((var(--an) - 1)*(var(--act) + 2px) + var(--sb))}} /* the two arrows share a row */
 /* the first button stays the widest, whatever the others say */
-#one>.acts .go{min-width:40%}#shared>.acts .go{min-width:52%}
+#one>.acts .go{min-width:40%}@container (min-width:341px){#one>.acts .go.long{font-stretch:70%}#one>.acts .go.long~button{font-stretch:76%}}#shared>.acts .go{min-width:52%}
 .kard strong{position:absolute;left:0;top:0;z-index:2;background:var(--marigold);border:3px solid var(--k);padding:3px 7px;font-size:15px;font-weight:900;font-stretch:80%;line-height:1}
 .kard u,.pg-suit u{position:absolute;left:0;top:0;width:30px;height:30px;background:var(--k) var(--tick) center/20px no-repeat;z-index:2}
 .place{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;border:3px dashed var(--seam);color:#d6d0d1;text-align:center;overflow:hidden;padding:0 5px;background:#1d1a1b}

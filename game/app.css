@@ -52,7 +52,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .acts button+button{border-left:2px solid #6b6667}
 .acts .go{flex:1.7 1 auto}
 .acts button[aria-pressed=true]{background:var(--paper);color:var(--k)}
-.large{--act:66px}.large .acts button{font-stretch:70%;white-space:normal}.large .acts .go{font-stretch:72%}
+.large{--act:66px}.large .acts button{padding:0 3px;font-stretch:66%;white-space:normal}.large .acts .go{font-stretch:72%}
 @container (max-width:385px){.acts button{font-size:min(calc(16px*var(--tx)),19px);font-stretch:76%}.acts .go{font-size:min(calc(21px*var(--tx)),23px)}}
 @container (max-width:330px){.acts button{font-size:min(calc(15px*var(--tx)),17px);font-stretch:62%;white-space:normal;padding:0 4px}.acts .go{font-size:19px;font-stretch:70%}}
 
