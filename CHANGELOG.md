@@ -9,10 +9,14 @@ Versions are `big.feature.fix`: the middle number goes up for new features, the 
 - After a win: a row of fifteen treats that fills up, with "Open" when a pack is ready: it shows that pack up close with its price, and after the pack the next level. One piece of news at a time (a place gained, a new picture or a best time before a new way to play), and three buttons: Play, Share, Home. The win opens out of the last Pepper's square, without confetti (`game/moment.js`).
 - The Menu has four picture tiles, Treats and Levels are new pages, and Friends shows the first three of this week. Pause has Sound, and says where Home leads.
 - Up close a pack has "Open" or "Get treats", "See inside" and "Odds". The words above say how many treats are missing.
-- On small phones the time after a win is never behind Pepper, and an outfit's hat stays under it on every screen. Pepper and the number over the board are whole or not there. After a pack, "Yours" says how many stars you have and that 30 buy an outfit.
+- On small phones the time after a win is never behind Pepper, and an outfit's hat stays under it on every screen. Pepper and the number over the board move up when the words need more lines, and are whole or not there. After a pack, "Yours" says how many stars you have and that 30 buy an outfit.
 - 1v1 has a page of its own for practice, "Race Pepper", and without an account Practice is the lime button. "Open a pack" on the cards pages is lime only when there is one to open.
 - Fixed: a hint asked for right after a mistake takes the mistake's frame and tag away; the lost heart no longer falls over the words on small phones; long names and level numbers fit their buttons; "My cards" stays on the packs page with free packs; Night mode has a short "Auto".
 - New tests: `why.mjs`, `answers.cjs`, `journey.cjs`, `moment.cjs`, `screens.cjs`, `kit.cjs`. No server or database change of its own; the release notes of 2.27.0 still count.
+
+## 2.29.2 (2026-12-29)
+- Look inside a pack: every card shows its picture. The ones you don't have, rare ones too, are gray and can't be opened. Nothing lies face down any more, only secret cards stay out of the list.
+- "Missing" says the names of rare and special cards again.
 
 ## 2.29.1 (2026-12-29)
 - Look inside a pack: rare cards you don't have are face down too, regular ones you miss are pale once you have a card of that pack, and the line below says how many you have.

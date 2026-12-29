@@ -22,7 +22,7 @@ export const NEWS = [
     { name: 'Easier to find your way', text: 'The bright green button is always the next thing to do. The Menu has pictures now.', go: () => play(0) },
   ] },
   { v: '2.29.0', items: [
-    { name: 'Look inside a pack', text: 'Tap a pack to see what can be in it. The special ones stay face down.', go: () => go('packs', 7) },
+    { name: 'Look inside a pack', text: 'Tap a pack to see every card in it. The gray ones you still have to find.', go: () => go('packs', 7) },
   ] },
   { v: '2.28.0', items: [{ name: 'All your cards', text: 'Every one you have in one place, the newest or the rarest first.', go: () => go('album', -2) }] },
   { v: '2.27.0', letter: { title: 'Two new packs', note: 'Come and have a look.', go: () => go('packs', 7) }, items: [
