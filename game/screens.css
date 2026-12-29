@@ -31,7 +31,7 @@
 @container (max-height:100px){.large #msg.long{font-size:max(var(--t1),5.6cqw);line-height:1.1}.large #found{visibility:hidden}} /* the smallest phone with large words: the words are what counts */
 @media (max-height:600px){#play{--say:calc(13px + 20px*var(--tx));--two:0px}#say{padding-block:4px 5px}#msg{line-height:1.16}}
 
-.nocat #watch{opacity:0}.nonum #found{visibility:hidden}
+#found b{transform-origin:100% 100%}.nocat #watch{opacity:0}.nonum #found{visibility:hidden}
 .count:has(.lots) .talk{transform:scale(.84);transform-origin:100% 0}.large .count:has(.lots) .talk{opacity:0} /* the number stands clear of a third line */
 
 /* ---------- The tools ---------- one switch that says what a tap does, and under it what helps */

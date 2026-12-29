@@ -134,10 +134,12 @@ let poster = 0, made = ''; const keyNow = lv => [poster, lv.r, look(), prints(),
 export function ahead() {
   if (G || E.G || ui.cur === play || !play.hidden || poster > 2) return; const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl); if (!lv) return poster ? undefined : E.near(() => plan(50)); const key = keyNow(lv); if (made === key) return; const kind = 'jdx'[poster], id = poster ? E.dayKey() : E.S.lvl, c = E.S.cur[kind]; lay(lv, key, [ownInk(), 'cobalt', 'marigold'][poster], () => !G && ui.cur.id === 'home', kind, id, c?.id === id ? c : null);
 }
-/** Pepper and the number are there whole or not at all: where the strip has grown over her face or over a digit, they go. The browser says when it has another height, once that is laid out, so looking costs nothing. */
-const strip = msg.parentNode, row3 = strip.parentNode, fits = () => {
-  if (!strip.offsetHeight) return; const top = strip.getBoundingClientRect().top, a = watch.getBoundingClientRect(), b = foundEl.firstChild.getBoundingClientRect();
-  row3.classList.toggle('nocat', a.height > 0 && a.bottom - a.height * .12 > top); row3.classList.toggle('nonum', b.bottom > top + 1);
+/** Pepper and the number stand on the strip: where it grows they go up with it, the number smaller where the bar is in the way, and they are there whole or not at all. The browser says when it has another height, once that is laid out, so looking costs nothing. */
+const strip = msg.parentNode, row3 = strip.parentNode, nook = watch.parentNode, digit = foundEl.firstChild, fits = () => {
+  if (!strip.offsetHeight) return; nook.style.translate = foundEl.style.translate = digit.style.scale = '';
+  const top = strip.getBoundingClientRect().top, roof = row3.getBoundingClientRect().top, a = nook.getBoundingClientRect(), b = digit.getBoundingClientRect(), up = Math.max(0, a.bottom - top), over = Math.max(0, b.bottom - top), small = over > 1 ? Math.min(1, (b.height - over + b.top - roof - 6) / b.height) : 1;
+  const cat = !up || top - Math.min(a.width * .82, a.height * 1.9, 480) * .4 > roof /* her ears, by how wide she is: --w */, num = small === 1 || small * b.height > 56, go = cat ? up : 0; if (go) nook.style.translate = `0 ${-go}px`; if (num && over !== go) foundEl.style.translate = `0 ${go - over}px`; /* it goes along with her, or less far */ if (num && small < 1) digit.style.scale = small;
+  row3.classList.toggle('nocat', !cat); row3.classList.toggle('nonum', !num);
 }; { const eye = new ResizeObserver(fits); eye.observe(strip); eye.observe(row3); }
 /** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
 function lay(lv, key, ink, still, mode, id, c) {

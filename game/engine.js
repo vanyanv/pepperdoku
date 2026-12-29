@@ -362,7 +362,7 @@ function price(k) {
 /** What a Pepper on the board still rules out. Looked for before anything else, and without the answer: were it only given when no cross is wrong, it would tell for free that none is. */
 function reminder() {
   const n = G.n, sees = (p, i) => { const y = p / n | 0, x = p % n, Y = i / n | 0, X = i % n; return Y === y || X === x || G.r[i] === G.r[p] || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2; };
-  for (let p = 0; p < G.st.length; p++) if (G.st[p] === FOUND) { const cells = [...G.st.keys()].filter(i => (!G.st[i] || G.st[i] === MAYBE) && sees(p, i)); if (cells.length) return { kind: 'mark', tech: 'seen-by-pepper', cells, why: [p], text: 'She’s napping here, so her row, column, color and the squares around her are out.' }; }
+  for (let p = 0; p < G.st.length; p++) if (G.st[p] === FOUND) { const cells = [...G.st.keys()].filter(i => (!G.st[i] || G.st[i] === MAYBE) && sees(p, i)); if (cells.length) return { kind: 'mark', tech: 'seen-by-pepper', cells, why: [p], text: 'Her row, column, color and the squares around her are out.' }; }
   return null;
 }
 function nextHint(teach) {
@@ -379,7 +379,7 @@ const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for t
 /** Shows a hint. Asked again while one is open, it does what the hint says. */
 function hint() {
   if (over() || !RULES[G.mode].help || step) return null; moving(); if (G.hint) { doHint(); return null; } const st = nextHint(); if (!st) return null;
-  if (st.tech === 'seen-by-pepper' && !freeHint()) st.text += ' This reminder is free.'; // what a Pepper on the board rules out is the rules, not help
+  if (st.tech === 'seen-by-pepper' && !freeHint()) st.text += ' This one is free.'; // what a Pepper on the board rules out is the rules, not help
   else if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } if (!learning()) S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
   G.hint = st; emit('hint', st); emit('tools'); soon(); return st;
 }
