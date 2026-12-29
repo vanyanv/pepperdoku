@@ -36,7 +36,7 @@
 @media (max-height:540px) and (min-aspect-ratio:1/1){.in .list .three{--cw:calc((100cqw - var(--sl) - 20px - 8px*(var(--n) - 1))/var(--n))}.in .purse{padding-left:calc(10px + var(--sl))}.in .side .tag{padding:7px 14px calc(7px + var(--eb)) calc(14px + var(--sl))}.in .arr.l{left:var(--sl)}.in .rail{padding-left:var(--sl);height:calc(78px + var(--eb))}#wardrobe .in{--rail:calc(78px + var(--eb))}.in .haul{padding-left:calc(1.5cqw + var(--sl));--a:min((100cqw - var(--sl))*.18,(82cqh - var(--st) - 60px)/1.36)}}
 
 /* All packs at once. Every pack in its own ink, black between them. The rows share what is left of the height, and scroll when that is too little. */
-.pick{position:absolute;inset:0 0 var(--slab);background:var(--k);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:48px auto repeat(2,minmax(var(--row),1fr)) auto;grid-auto-rows:minmax(var(--row),1fr);--row:calc(94px + 24px*var(--tx));gap:4px;padding-top:var(--st);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;align-content:stretch}
+.pick{position:absolute;inset:0 0 var(--slab);background:var(--k);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:var(--rows);--row:calc(94px + 24px*var(--tx));gap:4px;padding-top:var(--st);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;align-content:stretch}
 .pick::-webkit-scrollbar{display:none}
 .pick .top{grid-column:1/-1;display:flex;justify-content:space-between}.pick .purse{position:static}
 .pick [data-album]{height:48px;padding:0 14px;color:var(--paper);font-weight:900;font-size:min(calc(20px*var(--tx)),max(17px,5cqw));font-stretch:86%;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}.pick [data-album]:is(:active,.down){background:var(--paper);color:var(--k)}
@@ -144,6 +144,7 @@
 
 /* One card */
 .deal{position:absolute;left:50%;top:calc(var(--st) + 13cqh);transform:translateX(-50%);--cw:min(88cqw,calc((100cqh - var(--slab) - var(--st) - 13cqh - 92px)*.735))}
+.filmb{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);z-index:3;min-height:44px;padding:8px 18px 8px 14px;border-radius:24px;background:var(--k);color:var(--paper);display:flex;align-items:center;gap:7px;font-weight:900;font-size:min(calc(17px*var(--tx)),24px);font-stretch:84%;line-height:1;white-space:nowrap}.filmb svg{width:16px}.filmb:is(:active,.down){background:var(--paper);color:var(--k)}
 .sec{background:conic-gradient(var(--pink) 25%,#ff6cae 0 50%,var(--pink) 0 75%,#ff6cae 0) 0 0/80px 80px}
 @container (min-aspect-ratio:1/1){.deal{top:calc(var(--st) + 18cqh);--cw:min(60cqw,calc((82cqh - var(--st) - 80px)*.75));--kb:38px}}
 /* on a small phone the card takes the place of the word */

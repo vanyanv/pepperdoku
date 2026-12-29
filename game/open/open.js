@@ -7,7 +7,7 @@
 //   deck    the cards are one real stack, face up. Push the top one away and see the next one under it
 //   dark    the best card, if it is a good one, lies face down. Pepper's eyes say how good. The finger turns the card over
 //   shown   it stays in the hand: lean it, and the light on it follows
-import { stage } from './pack.js'; import { pacer } from '../pace.js';
+import { stage } from './pack.js'; import { pacer } from '../pace.js'; import { cinema } from '../cinema.js';
 import { S as SND, chord, end as silence, getFilm, getTune, held, hush, play, playFilm, quiet as sound, rest as sleep, tone, wake } from '../hear.js';
 {
 const $ = i => document.getElementById(i), st = $('st'), root = document.documentElement.style, KINDS = ['Regular', 'Rare', 'Super rare', 'Full art', 'Legendary', 'Gold', 'Secret Baby', 'Outfit', 'Ultra rare', 'Mega rare'];
@@ -97,6 +97,12 @@ function turnTo(i) {
 function toss(dir, vx = 0, vy = 0) {
   const o = S.deck?.[S.i]; if (S.phase !== 'deck' || !o) return; $('far').className = ''; hush(); SND.slide(); buzz(10); S.hum.set(0); o.gone = 1; o.vx = Math.abs(vx) > 500 ? vx : dir * 1150; o.vy = vy || -140; o.vr = (o.vr || 0) + dir * 2.2; o.el.style.zIndex = 40; o.v?.pause(); if (calm) o.el.style.display = 'none'; turnTo(S.i + 1);
 }
+/* a film card: once it lies there, its film grows out of it, fills the screen, and settles back. While it does, the card under it needs no drawing */
+function whole(o) {
+  o.shown = true; if (o.v.currentTime > 2.4) { o.v.currentTime = 0; if (o.song) playFilm(o.song, () => o.v.currentTime); } o.m.tilt(null); S.hint = null; buzz([14, 40, 24]);
+  const c = cinema(o.v, { id: o.c.id, at: () => ({ x: P.cx, y: P.cy, w: P.w }), pic: `../t/${o.c.id}.webp`, inset: INS.sb, big: INS.tx, done: skipped => { setTimeout(() => { S.whole = null; }, 240); if (skipped) hush(); buzz(12); if (S.phase === 'deck') S.t = 0; } }); requestAnimationFrame(() => { if (!c.gone()) S.whole = c; });
+  S.film = c;
+}
 /* the lights go out. Only her eyes, in the color of what she found. Then the card, face down */
 function dark(o) {
   const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; nine(true); if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = c.r === 7 ? c.world ? `../l/o_${c.id.slice(2)}-b.webp` : '' : `../l/${c.id}-b.webp`; S.ink = GLOW[r]; reel(o);
@@ -115,7 +121,7 @@ function reveal() {
 let left = true;
 /* the end of every opening, also of one that went wrong */
 function leave() {
-  if (left) return; left = true; up = false; const me = ++run; S.phase = ''; clearInterval(S.beat); hush(); for (const k of ['paper', 'hum', 'purr']) S[k]?.stop(); tell('opened');
+  if (left) return; left = true; S.film?.shut(true); S.film = S.whole = null; up = false; const me = ++run; S.phase = ''; clearInterval(S.beat); hush(); for (const k of ['paper', 'hum', 'purr']) S[k]?.stop(); tell('opened');
   setTimeout(() => { if (me !== run || up) return; $('deck').replaceChildren(); FX.bits.length = 0; for (const o of S.deck || []) if (!ahead.has(o.c.key)) forget(o.c.key); for (const c of S.hand || []) if (!ahead.has(c.key)) forget(c.key); S.deck = null; sleep(); }, 600);
 }
 
@@ -176,7 +182,7 @@ function cardsMove(dt, now) {
     else if (j > S.i) { const k = Math.max(0, j - S.i - lift); y = k * P.h * .024; s = 1 - k * .024; r = Math.sin(j * 2.3) * .008 * Math.min(1, k); lit = 1 - Math.min(.5, k * .34); live = false; }
     if (S.phase === 'dark' && j !== S.i) { o.el.style.display = 'none'; return; }
     o.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${r.toFixed(4)}rad) scale(${s.toFixed(4)})`; if (Math.abs(o.lit - lit) > .004) { o.lit = lit; o.cv.style.filter = lit > .995 ? '' : `brightness(${lit.toFixed(3)})`; } const rim = j > S.i && !o.gone && (rank(o.c) || o.down) ? cl(lift * 1.2) * +(j === S.i + 1) : 0; if (o.rim !== rim) { o.rim = rim; o.el.style.setProperty('--rim', rim.toFixed(2)); }
-    if (live && !(j > S.i && o.down)) { if (o.film != null && o.v?.readyState > 1 && (S.phase !== 'dark' || S.done)) { if (o.snd) { const l = o.snd; o.snd = null; playFilm(l, () => o.v.currentTime); } o.film = Math.min(1, o.film + dt * 1.5); o.m.film(o.v, o.film); } dress(o); o.m.render(now); pace.frame(now, 'card'); }
+    if (live && !(j > S.i && o.down)) { if (o.film != null && o.v?.readyState > 1 && (S.phase !== 'dark' || S.done)) { if (o.snd) { o.song = o.snd; o.snd = null; playFilm(o.song, () => o.v.currentTime); } o.film = Math.min(1, o.film + dt * 1.5); o.m.film(o.v, o.film); if (!o.shown && o.film === 1 && !p && S.t > .8 && S.phase !== 'dark') whole(o); } if (S.whole) return; dress(o); o.m.render(now); pace.frame(now, 'card'); }
   });
 }
 
