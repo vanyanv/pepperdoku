@@ -6,6 +6,7 @@
 #cells .c.c.tgt.gp{outline-width:4px;outline-offset:-4px}
 #cells .c.tgt::before{display:none}
 [data-b=c] #cells .c.c:is(.no,.bad){background:#0f0d0e;box-shadow:inset 0 0 0 2px #fff}[data-b=c] #cells .c.c:is(.no,.bad)::after{background:#fff}
+#hintbar #doit{font-stretch:88%}.large #hintbar #doit{font-size:min(calc(24px*var(--tx)),28px,6.4cqw);font-stretch:68%}@container (max-width:350px){#hintbar #doit,.large #hintbar #doit{font-size:min(calc(21px*var(--tx)),6.4cqw);font-stretch:68%}}
 
 /* The reason: everything else is pale. out: what the found Peppers rule out in the framed row, whether the player crossed it off or not */
 #cells .c.out::after{background:var(--m);clip-path:var(--x);opacity:.62}
@@ -28,13 +29,13 @@
 /* No lives left: the number they just looked at, and the last board beside Pepper */
 #end:has(.last){--yarn:min(108cqw,56cqh);--lost:min(94cqw,51cqh);--lb:min(47cqw,31cqh)}
 #end:has(.last) .cat{left:auto;right:calc(var(--w)*-.2)}
-#end:has(.last) .poster .fit{bottom:max(var(--numb),var(--slab) + var(--lb) + 100px)}
+#end:has(.last) .poster .fit{bottom:max(var(--numb),var(--slab) + var(--lb) + 112px*min(var(--tx),1.35))}
 .last{position:absolute;left:0;bottom:var(--slab);width:calc(var(--lb) + 4px);background:#0f0d0e;color:#fff;pointer-events:none;z-index:2;padding-bottom:4px}
-.last b,.last p{display:block;padding:9px 8px 8px 12px;font-size:min(calc(17px*var(--tx)),22px);line-height:1.12;font-stretch:80%}.last b{font-weight:900}.last p{font-size:min(calc(15px*var(--tx)),20px);font-weight:750}
+.last b,.last p{display:block;padding:9px 8px 8px 12px;font-size:min(calc(17px*var(--tx)),22px);line-height:1.12;font-stretch:80%}.last b{font-weight:900;font-stretch:74%;white-space:nowrap}.last p{padding-top:7px}.last p{font-size:min(calc(15px*var(--tx)),20px);font-weight:750}
 .last svg{display:block;width:100%;height:auto;overflow:hidden}
 .last .no{fill:#0f0d0e}.last .pale{fill:#fff;opacity:.7}.last .last1{fill:none;stroke:#fff;stroke-width:5}
 .last path.u,.last path.o{fill:none;stroke-linecap:square}.last .u{stroke:#fff;stroke-width:7px}.last .o{stroke:#0f0d0e;stroke-width:4px}
-@media (min-aspect-ratio:1/1) and (max-height:1050px),(min-aspect-ratio:7/6){#end:has(.last){--yarn:min(66cqh,48cqw);--lost:44cqh;--lb:min(40cqh,26cqw)}#end:has(.last) .cat{right:-4%}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){#end:has(.last){--yarn:min(72cqh,44cqw);--lost:30cqh;--lb:max(108px,33cqh)}#end:has(.last) .cat{right:0}.last{left:var(--sl)}.last p{padding-bottom:4px}}
 
 /* Night: the squares around are dark, and a mistake keeps its black square, now with a thin frame, so that white stays the hint's */
 @media (prefers-color-scheme:dark){
