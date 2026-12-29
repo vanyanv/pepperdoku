@@ -11,7 +11,7 @@ import { native } from './native.js';
 import { colOf } from './logic.js';
 import { postcard } from './postcard.js';
 import { BIG, HARD } from './packs.js';
-import { ANYWHERE, RULES, RUSH } from './rules.js';
+import { ANYWHERE, RULES, RUSH, tagOf } from './rules.js';
 import { clock, dayRun, dayTime, went } from './points.js';
 import { PLAIN, item } from './data.js';
 import { apart, chase, nth } from './ranks.js';
@@ -20,6 +20,7 @@ import { heard, meet } from './modes.js';
 import { LEARN, TIPS, TOOLS, early, fresh } from './steps.js';
 import * as ui from './ui.js';
 import { LOOKS, choosePrints, dim, patchesOf, printed, sample, sewn, tints } from './sight.js';
+import { answers, lastBoard, shiver, tookBack } from './answers.js';
 
 const { $, app, INK, calm } = ui, now = () => performance.now(), wait = (fn, ms) => setTimeout(fn, ms);
 const EMPTY = 0, CROSS = 1, PEPPER = 2, MAYBE = 4;
@@ -37,7 +38,7 @@ play.innerHTML = `<div class="desk">
   <div class="under"><div id="tools"><button id="undo"><span>Undo</span></button><button id="hint"><span>Hint <b></b></span><small hidden></small></button><button id="find"><span>Find<i> Pepper</i> <b></b></span><small hidden></small></button><button data-say="meow"><span>Meow</span></button><button data-say="hiss"><span>Hiss</span></button></div>
   <div id="hintbar" class="off"><button id="doit">Do it</button><button id="nohint">Close</button></div><div id="lead" class="off"><button id="lead1">Next</button></div></div></div>`;
 const word = $('#word'), [board, box, press, pop, lens, msg, foundEl, watch, timeEl, livesEl, nameEl, stamp, artEl, linesEl] = ['board', 'cells', 'press', 'pop', 'lens', 'msg', 'found', 'watch', 'time', 'lives', 'name', 'stamp', 'art', 'lines'].map(id => $('#' + id));
-const panes = [...lens.children], modes = [...play.querySelectorAll('#mode button')];
+const panes = [...lens.children], modes = [...play.querySelectorAll('#mode button')], answer = answers(board);
 
 play.style.setProperty('--paw', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 42 38"><path fill="#0f0d0e" stroke="#fff" stroke-width="5" paint-order="stroke" d="${PAWS}"/></svg>`)}")`);
 
@@ -46,9 +47,9 @@ let laying = ''; // the kind of board that is being laid out before anybody open
 let G = null, n = 0, cells = [], shown = [], patch = []; // shown: the class each square has now, so an unchanged one is never touched
 let mode = 'cross', cur = 0, lesson = 0, slipped = false, readyAt = 0, geo = { x: 0, y: 0, w: 1 }, wearing = '';
 const over = () => !G || G !== E.G || !!G.won || !!G.lost, rushing = () => !!E.R || laying === 'x', racing = () => G?.mode === 'v', brave = () => G?.mode === 'h', held = () => over() || E.stuck() > 0;
-let sayT = 0; const say = (t, loud) => { clearTimeout(sayT); if (racing()) { if (word.textContent !== t) word.textContent = t; return; } if (msg.textContent !== t) msg.textContent = t; msg.className = `${loud ? 'loud' : ''}${t.length > 58 ? ' long' : ''}`; };
+let sayT = 0; const say = (t, loud, mark) => { clearTimeout(sayT); if (racing()) { if (word.textContent !== t) word.textContent = t; return; } if (msg.textContent !== t) msg.textContent = t; msg.className = `${loud ? 'loud' : ''}${t.length > 58 ? ' long' : ''}`; const s = $('#say'); if (s && s.className !== (mark || '')) s.className = mark || ''; }; // mark: 'wrong' or 'good', in front of the words
 /** The same two frames later. Setting type is the dearest thing a move does, and what the finger asked for goes first. The last words win, whichever way they came. */
-const saySoon = (t, loud) => { clearTimeout(sayT); sayT = wait(() => say(t, loud), 16); };
+const saySoon = (t, loud, mark) => { clearTimeout(sayT); sayT = wait(() => say(t, loud, mark), 16); };
 const row = i => i / n | 0, col = i => i % n;
 
 const classOf = (i, st = G.st[i]) => `c k${patch[i]}${st === CROSS ? G.bad[i] ? ' x no' : ' x' : st === PEPPER ? ' p' : st === MAYBE ? ' m' : ''}`;
@@ -97,7 +98,7 @@ const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'm
 const wide = on => { if (app.classList.contains('field') !== on && (!on || innerWidth > 480)) app.classList.toggle('field', on); };
 ui.onShow(id => { if (id !== 'play' && app.classList.contains('field')) { wide(false); ui.refit(); } }, true);
 export function open(g = E.G) {
-  if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); unask(); play.classList.toggle('hc', brave()); newbie(); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
+  if (!g) return; const again = ui.cur === play, ready = !again && !!made && made === keyNow(g), inkWas = play.style.getPropertyValue('--ink'); stopEnd(); letGo(); G = g; n = g.n; unstick(); unask(); play.classList.toggle('hc', brave()); newbie(); play.classList.toggle('duel', racing()); if (racing() !== $('#pause').leaves) { const b = $('#pause'); b.dataset.was ??= b.innerHTML; b.leaves = racing(); b.innerHTML = racing() ? ui.CLOSE : b.dataset.was; b.setAttribute('aria-label', racing() ? 'Leave the race' : 'Pause'); } patch = patchesOf(g.r); slipped = false; lesson = 0; lit = false; forget(); cur = 0; readyAt = rushing() && E.R.n ? now() + 160 : 0; // the next board of a rush comes by itself
   wide(true); ui.closeSheet(); const ink = INK(ground()); if (inkWas !== ink) play.style.setProperty('--ink', ink); /* everything on the board hears of it, even when it is the same */ squares(); paper(); for (let i = 0; i < n * n; i++) { paint(i); if (cells[i].tabIndex === 0) cells[i].tabIndex = -1; } cells[0].tabIndex = 0;
   dressed(); warm(ui.headOf()); wait(() => warm(winner()), 900);
   board.setAttribute('aria-label', `Board, ${n} by ${n}${tough() ? ', hard' : ''}`); foundEl.classList.toggle('hard', tough() || big()); foundEl.classList.toggle('big', big()); board.setAttribute('aria-rowcount', n); board.setAttribute('aria-colcount', n); named(); timeEl.hidden = noClock(); timeEl.classList.remove('hurry');
@@ -198,12 +199,16 @@ sureEl.addEventListener('click', e => { const b = e.target.closest('[data-sure]'
 let stuckT = 0; const unstick = () => { clearTimeout(stuckT); if (!play.classList.contains('stuck')) return; play.classList.remove('stuck'); stamp.hidden = true; plain(); };
 /** After a wrong guess in a race: how long she still sits in the yarn. */
 function stick() { const s = Math.ceil(E.stuck() / 1000); if (!s || over()) { unstick(); if (!over()) duel.word(); return; } play.classList.add('stuck'); stamp.textContent = `Stuck: ${s}`; stamp.hidden = false; stuckT = wait(stick, E.stuck() % 1000 + 5); }
-let lit = false, badT = 0;
+let lit = false, badT = 0, told = -1, toldAt = 0; // told: the wrong square whose reason is on the board
+const forget = () => { told = -1; answer.clear(); };
 /** Back to plain squares. Costs nothing when nothing was lit. */
-function plain() { clearTimeout(badT); if (!lit) return; lit = false; for (let i = 0; i < n * n; i++) { const c = classOf(i); if (shown[i] !== c) shown[i] = cells[i].className = c; } }
+function plain() { clearTimeout(badT); if (!lit) return; lit = false; forget(); for (let i = 0; i < n * n; i++) { const c = classOf(i); if (shown[i] !== c) shown[i] = cells[i].className = c; } }
+/** The reason of a wrong guess stays until the next touch, wherever that is. A tap too many on the wrong square itself isn't one. */
+const read = () => { if (told < 0) return; plain(); if (!over()) saySoon(left()); }, stray = i => i === told && now() - toldAt < 600;
+play.addEventListener('pointerdown', e => { if (told >= 0 && !racing() && !stray(at(e.clientX, e.clientY))) read(); }, true);
 /** Lights some squares and fades the rest. kind(i) gives extra classes for a square. */
 function light(kind) { clearTimeout(badT); lit = true; for (let i = 0; i < n * n; i++) { const c = classOf(i) + kind(i); if (shown[i] !== c) shown[i] = cells[i].className = c; } }
-const bars = [$('#hintbar'), $('#tools')], hintbar = on => { bars[0].classList.toggle('off', !on); bars[1].classList.toggle('off', on); };
+const bars = [$('#hintbar'), $('#tools')], hintbar = (on, what) => { if (what) $('#doit').textContent = what; bars[0].classList.toggle('off', !on); bars[1].classList.toggle('off', on); };
 const where = c => c.length > 4 ? ` ${c.length} squares.` : c.map(i => ` Row ${row(i) + 1}, column ${col(i) + 1}.`).join('');
 let hinting = false; const spoken = msg.parentNode.appendChild(Object.assign(document.createElement('p'), { className: 'vh one' })); spoken.setAttribute('role', 'status');
 /** For ears only: what a glance at the board already tells. */
@@ -211,14 +216,14 @@ let asideT = 0; const aside = t => { clearTimeout(asideT); asideT = wait(() => {
 function onHint(h) {
   if (!G) return; if (!h) { if (!hinting) return; hinting = false; plain(); const had = bars[0].contains(document.activeElement); hintbar(false); if (had) wait(() => { if (!hinting && ui.cur === play && !play.inert && (document.activeElement === document.body || bars[0].contains(document.activeElement))) $('#hint').focus({ preventScroll: true }); }, 60); /* not inside the tap: moving the focus makes the browser work out the whole board at once */ if (!over()) saySoon(left()); return; }
   hinting = true; const t = new Set(h.cells), w = new Set(h.why); wait(() => { if (hinting && G.hint === h) light(i => t.has(i) ? ` tgt${h.kind === 'place' ? ' gp' : h.kind === 'mark' ? ' gx' : ''}` : w.has(i) ? '' : ' dim'); }, 16); // the words first, the squares one frame later: both at once are too much for one
-  jump(); say(h.text, true); aside(where(h.cells)); hintbar(true); wait(() => { if (hinting) $('#doit').focus({ preventScroll: true }); }, 60); audio.play('hint'); ui.feel('light');
+  jump(); say(h.text, true); aside(where(h.cells)); hintbar(true, h.kind === 'place' ? 'Place her' : h.kind === 'mark' ? h.cells.length > 1 ? 'Cross them off' : 'Cross it off' : h.cells.length > 1 ? 'Clear them' : 'Clear it'); wait(() => { if (hinting) $('#doit').focus({ preventScroll: true }); }, 60); audio.play('hint'); ui.feel('light');
 }
 function onSlip(i) {
-  if (!G) return; slipped = true; letGo(); const { rule, at } = E.clash(i);
-  const line = k => rule === 'row' ? row(k) === row(i) : rule === 'col' ? col(k) === col(i) : rule === 'patch' ? patch[k] === patch[i] : rule === 'touch' ? Math.abs(row(k) - row(at)) < 2 && Math.abs(col(k) - col(at)) < 2 : true;
-  light(k => k === i ? ' bad' : k === at ? ' at' : line(k) ? '' : ' dim'); cells[i].setAttribute('aria-label', nameOf(i)); badT = wait(plain, 2600);
-  if (racing()) { clearTimeout(badT); stick(); act('duck'); ui.feel('error'); audio.play('wrong'); return; }
-  lives(true); tools(); found(); act('duck'); say(G.said, true); jump(); aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
+  if (!G) return; slipped = true; letGo(); let w = G.why || E.why(i); if (racing() && w.rule === 'full') w = { rule: 'none', at: -1, cells: [] }; // no help in a race
+  const full = w.rule === 'full', on = new Set(w.cells), out = new Set(full ? w.out : []); light(k => k === i ? ' bad' : k === w.at ? ' at' : !on.size || on.has(k) ? out.has(k) && !G.st[k] ? ' out' : '' : ' dim');
+  told = i; toldAt = now(); if (full) answer.frame(n, w.cells); answer.cost(n, i, tagOf(G.mode, G.treats), RULES[G.mode].lives > 1, full ? w.cells : w.at < 0 ? [] : [w.at]); cells[i].setAttribute('aria-label', nameOf(i));
+  if (racing()) { stick(); act('duck'); ui.feel('error'); audio.play('wrong'); return; }
+  lives(true); tools(); found(); act('duck'); say(G.said, true, 'wrong'); jump(); aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
   if (G.treats <= 1) warm(ui.poseOf('yarn'));
 }
 const home = i => colOf(G.s, row(i)) === col(i);
@@ -263,6 +268,8 @@ function place(i, tapped, meant) { if (held() || G.st[i] === PEPPER || G.bad[i] 
 const cleared = () => say(mode === 'pepper' ? 'Cross cleared. Tap again to place her.' : only() ? 'Cross cleared. Choose Pepper below to place her.' : 'Cross cleared. Tap twice to place her.');
 /** A guess with the Pepper tool or a key. A square that is crossed off is cleared first, so nobody pays for a square they had already ruled out. The words are the same whether she is there or not. */
 function guess(i, meant) { if (lesson || G.st[i] !== CROSS || G.bad[i]) return place(i, false, meant); if (held()) return; plain(); mark([i], false, CROSS); cleared(); }
+/** A tap where nothing can change: Pepper, or a mistake. Not right after the taps that put it there. */
+let foundAt = -1e4, lastFound = -1; function already(i) { if (stray(i) || G.st[i] === PEPPER && i === lastFound && now() - foundAt < 700) return; shiver(cells[i]); ui.feel('light', 1); audio.play('off'); if (!racing()) say(G.st[i] === PEPPER ? 'Pepper is already here.' : 'She isn’t here. You tried this one.'); }
 /** What a tap on square i means now: true to set, false to clear, null for nothing. */
 const wish = (i, what) => { const st = G.st[i]; return st === PEPPER || G.bad[i] ? null : st !== what; };
 
@@ -283,7 +290,7 @@ function zoom(i, x, y, kind) {
 }
 function letGo(more) { if (!more) owed = null; if (!hand) return; clearTimeout(hand.timer); clearTimeout(hand.peek); hand = null; press.style.visibility = 'hidden'; lensOff(); }
 /** The finger lifts, or the next one lands before it does: what it was about to do happens now. */
-function finish(h = hand) { if (h === hand) letGo(true); if (!h || h.at < 0 || over()) return; if (h.held || h.mode === 'pepper') guess(h.at, h.held); else if (!h.drawn && h.v !== null) mark([h.at], h.v, h.what); }
+function finish(h = hand) { if (h === hand) letGo(true); if (!h || h.at < 0 || over()) return; if (!h.drawn && !lesson && wish(h.at, CROSS) === null) return already(h.at); if (h.held || h.mode === 'pepper') guess(h.at, h.held); else if (!h.drawn && h.v !== null) { mark([h.at], h.v, h.what); if (h.slow && !h.v && G.st[h.at] === EMPTY && !lesson) say('To place Pepper, tap twice faster, or hold.'); } }
 function draw(i) { // the finger drags across square i
   const st = G.st[i]; if (st === PEPPER || G.bad[i]) return; if (hand.v ? hand.what === CROSS ? st === CROSS : st !== EMPTY : st !== hand.what) return; mark([i], hand.v, hand.what);
 }
@@ -293,11 +300,11 @@ board.addEventListener('pointerdown', e => {
   if (e.isPrimary) { down.clear(); pinched = false; } down.set(e.pointerId, [e.clientX, e.clientY]); if (pinched) return;
   if (hand?.drawn && now() - hand.t < 200) { pinched = true; const more = G.hist.length > hand.h; letGo(); if (more) E.undo(); return; } // the first finger of a pinch was quicker than the second
   if (hand) { if (hand.drawn || hand.held) return; owed = hand; letGo(true); } // two thumbs tapping fast: neither tap is lost. The first one counts when it lifts, for two fingers that move are a pinch
-  const again = lastTap.i === i && now() - lastTap.t < TWICE, off = again ? lastTap.off : G.st[i] === CROSS; lastTap = { i: again ? -1 : i, t: now(), off };
+  const again = lastTap.i === i && now() - lastTap.t < TWICE, slow = !again && lastTap.i === i && !lastTap.off && now() - lastTap.t < 700, off = again ? lastTap.off : G.st[i] === CROSS; lastTap = { i: again ? -1 : i, t: now(), off };
   if (again && (mode === 'cross' && !only() || mode === 'pepper' && off)) { try { board.setPointerCapture(e.pointerId); } catch { } return off ? cleared() : place(i, true, true); } // a double tap places her, and takes back what its first tap did. On a square that was crossed off, it only clears it
-  if (hinting) E.closeHint(); else if (lit && !lesson) plain();
+  if (hinting) E.closeHint(); else if (lit && !lesson && !stray(i)) plain();
   try { board.setPointerCapture(e.pointerId); } catch { }
-  const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = lesson ? true : wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0, t: now(), h: G.hist.length };
+  const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = lesson ? true : wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0, t: now(), h: G.hist.length, slow: slow && mode === 'cross' && !only() }; // slow: a double tap that took too long
   hand.kind = mode === 'pepper' ? 'gp' : v === null ? '' : v ? what === MAYBE ? 'gm' : 'gx' : 'go'; if (v !== null) show(i, hand.kind);
   if (mode === 'cross' && v && !only()) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say(brave() ? 'Lift to pick this square. Slide away to cancel.' : 'Lift to place her. Slide away to cancel.'); }, HOLD);
   if (n > 8 && hand.touch) hand.peek = wait(() => { const h = hand; if (h && h.at === i && !h.held) zoom(i, h.x, h.y, h.kind); }, 110); // a quick tap needs no magnifier
@@ -329,7 +336,7 @@ board.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault()
 board.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); // otherwise a fast drag can swallow the next tap
 /** VoiceOver, Switch Control and the like press a square without touching it. */
 box.addEventListener('click', e => { const i = cells.indexOf(e.target.closest('.c')); if (i < 0 || over() || now() - touchedAt < 900) return; if (hinting) E.closeHint(); unask(); press1(i); });
-const press1 = i => { if (mode === 'pepper') return guess(i); if (lesson && i === aim) return place(i, false, true); const what = mode === 'maybe' && !lesson ? MAYBE : CROSS, v = wish(i, what); if (v !== null) mark([i], v, what); };
+const press1 = i => { if (!lesson && wish(i, CROSS) === null) return already(i); if (mode === 'pepper') return guess(i); if (lesson && i === aim) return place(i, false, true); const what = mode === 'maybe' && !lesson ? MAYBE : CROSS, v = wish(i, what); if (v !== null) mark([i], v, what); };
 
 /* ---------- keys ---------- */
 const focus = i => { if (cells[cur]) cells[cur].tabIndex = -1; cur = i; cells[i].tabIndex = 0; cells[i].focus({ preventScroll: true }); };
@@ -340,7 +347,7 @@ addEventListener('keydown', e => {
   if (a) { e.preventDefault(); return focus(on ? clampd(row(cur) + a[1]) * n + clampd(col(cur) + a[0]) : cur); }
   if (on && (k === 'Home' || k === 'End')) { e.preventDefault(); return focus(e.ctrlKey ? k === 'Home' ? 0 : n * n - 1 : row(cur) * n + (k === 'Home' ? 0 : n - 1)); }
   if (e.repeat || picked >= 0 && !on) return; if (picked >= 0) { unask(); if (k !== 'Enter') say(left()); } if (k === 'z') { e.preventDefault(); return undo(); } if (k === 'h') return hint(); if (k === 'f') return find(); if (k === 'c' || k === 'p') { setMode(k === 'c' || mode === 'maybe' ? 'cross' : 'maybe'); return keepMode(); }
-  if (!on) return; if (k === 'x' || k === ' ') { e.preventDefault(); if (hinting) E.closeHint(); mode === 'pepper' && k === ' ' ? guess(cur) : mark([cur], wish(cur, mode === 'maybe' && !lesson ? MAYBE : CROSS), mode === 'maybe' && !lesson ? MAYBE : CROSS); } else if (k === 'Enter') { e.preventDefault(); if (hinting) E.closeHint(); guess(cur); }
+  if (!on) return; if ((k === 'x' || k === ' ' || k === 'Enter') && !lesson && wish(cur, CROSS) === null) { e.preventDefault(); if (hinting) E.closeHint(); return already(cur); } if (k === 'x' || k === ' ') { e.preventDefault(); if (hinting) E.closeHint(); mode === 'pepper' && k === ' ' ? guess(cur) : mark([cur], wish(cur, mode === 'maybe' && !lesson ? MAYBE : CROSS), mode === 'maybe' && !lesson ? MAYBE : CROSS); } else if (k === 'Enter') { e.preventDefault(); if (hinting) E.closeHint(); guess(cur); }
 });
 
 /* ---------- buttons: they answer when the finger lands, except the ones that cost something ---------- */
@@ -349,9 +356,12 @@ const tap = (b, fn) => { let last = -1e4; b.addEventListener('pointerdown', e =>
 /** Help costs something, so it waits until the finger lifts, and sliding off the button calls it off. */
 const lift = (b, fn) => { let id = null, last = -1e4; b.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; try { b.setPointerCapture(id); } catch { } }); b.addEventListener('pointercancel', () => { id = null; });
   b.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; last = now(); held2(e); const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) fn(); }); b.addEventListener('click', () => { if (now() - last > 900) fn(); }); };
-const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false; return say('A wrong guess can’t be undone.'); } if (!E.canUndo) return say('Nothing to undo.'); E.undo(); ui.feel('light'); audio.play('untap'); if (!lesson) say('Undone.'); };
-const hint = () => { if (over() || lesson || !RULES[G.mode].help) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); };
-const find = () => { if (over() || lesson || !RULES[G.mode].help) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } };
+/** A button that can't do it now says so on the spot, and why above the board. */
+const cannot = b => { shiver(b.firstElementChild); ui.feel('light', 1); audio.play('off'); };
+const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false; cannot(undoB); return say('A wrong guess can’t be undone.'); } if (!E.canUndo) { cannot(undoB); return say('Nothing to undo.'); }
+  const ev = G.hist.at(-1).filter(e => !G.bad[e[0]]), t = tookBack(ev, G.st); E.undo(); ui.feel('light'); audio.play('untap'); if (!lesson) { answer.undone(n, ev.map(e => e[0])); say(t); } };
+const hint = () => { if (over() || lesson || !RULES[G.mode].help) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); if (!hinting) cannot($('#hint')); };
+const find = () => { if (over() || lesson || !RULES[G.mode].help) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } else if (!E.left('finds')) cannot($('#find')); };
 const doIt = () => { if (!hinting) return; E.doHint(); };
 modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: brave() ? 'Tap a square to pick it. I ask once more before it counts.' : `Tap a square to place her. A wrong one costs ${RULES[G.mode].cost(timed())}.` }[mode]); }));
 play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); lift($('#hint'), hint); lift($('#find'), find);
@@ -389,21 +399,21 @@ let coached = false; // the first lesson has its own words, and the engine's com
 E.on('start', g => open(g || E.G));
 E.on('cells', ({ list, why }) => {
   if (!G || G !== E.G) return; if (why === 'slip' || why === 'found') { if (why === 'found') plain(); paint(list[0]); if (why === 'found') land(list[0]); return; }
-  if (lit && !lesson) plain(); const one = list.length === 1 && why !== 'undo'; for (const i of list) paint(i); if (one && G.st[list[0]]) land(list[0]); if (why === 'fill') return void wait(() => audio.play('ripple'), 60); if (why === 'undo') return found();
+  if (told >= 0) read(); else if (lit && !lesson) plain(); const one = list.length === 1 && why !== 'undo'; for (const i of list) paint(i); if (one && G.st[list[0]]) land(list[0]); if (why === 'fill') return void wait(() => audio.play('ripple'), 60); if (why === 'undo') return found();
   slipped = false; ui.feel('selection'); audio.play(list.length > 3 && !hand ? 'ripple' : why === 'clear' ? 'untap' : 'tap', { step: hand?.drawn ? hand.k = Math.min(20, (hand.k || 0) + 1) : 0 }); if (lesson === 2 && !all(j => row(j) === row(first()) && !G.st[j]).length) { letGo(); wait(() => { if (lesson === 2) coach(3); }, 450); } else if (lesson === 2) light(j => row(j) !== row(first()) ? ' dim' : G.st[j] ? '' : ' want');
 });
 E.on('found', i => {
-  if (!G || G !== E.G) return; slipped = false; found(); act('hop'); ui.feel('success'); audio.play('place', { step: G.found - 1, of: n }); aside(`Row ${row(i) + 1}, column ${col(i) + 1}.`);
+  if (!G || G !== E.G) return; slipped = false; found(); act('hop'); ui.feel('success'); audio.play('place', { step: G.found - 1, of: n }); aside(`Row ${row(i) + 1}, column ${col(i) + 1}.`); foundAt = now(); lastFound = i;
   if (E.teaching) { G.found === 1 && lesson ? coach(2) : alone(true); coached = true; queueMicrotask(() => { coached = false; }); } if (n - G.found === 2) warm(winner());
 });
 E.on('slip', onSlip);
 E.on('hint', onHint);
 E.on('tools', () => { if (G && G === E.G) { if (hinting) wait(tools, 60); else tools(); found(); lives(); } }); // a hint covers the tools: their new numbers get a frame of their own
-E.on('say', t => { if (G && !racing() && ui.cur === play && !coached) saySoon(t, true); });
+E.on('say', t => { if (G && !racing() && ui.cur === play && !coached) saySoon(t, true, told >= 0 && t === G.said ? 'wrong' : /^(Found her|That’s all)/.test(t) ? 'good' : ''); });
 E.on('second', () => { if (ui.cur === play && !over()) time(); });
 /** An open hint and the marks of a wrong guess end with their board, or the next board would think they are still there. */
 $('#ask').onclick = () => { if (!over()) { letGo(); how(); } };
-const shut = () => { clearTimeout(idleHint); lesson = 0; letGo(); unask(); unstick(); stopEnd(); clearTimeout(badT); lit = false; if (hinting) { hinting = false; hintbar(false); } G = null; };
+const shut = () => { clearTimeout(idleHint); lesson = 0; letGo(); unask(); unstick(); stopEnd(); clearTimeout(badT); lit = false; forget(); if (hinting) { hinting = false; hintbar(false); } G = null; };
 E.on('quit', shut);
 E.on('adopt', shut);
 E.on('rushclear', () => { letGo(); named(); time(true); hop(); audio.play('star', { step: 2 }); });
@@ -519,8 +529,8 @@ function result(d, round) {
   return `PepperDoku ${sort(d)}${r.again ? ', once more' : ''}: ${t}. ${d.best ? 'My new best time. ' : ''}${kind ? `${kind[0].toUpperCase()}${kind.slice(1)}! ` : ''}${row ? `${row}. ` : ''}${ask}`;
 }
 function lost() {
-  const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0; audio.play('lose'); wide(false);
-  end({ ink: 'paper', big: k, art: still(ui.poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))', word: k > 2 ? 'No lives left' : 'So close', note: `${G.why ? `${G.why} ` : ''}${early(LEARN) && !e ? 'Look for a square you can be sure about.' : `${some(k, 'Pepper')} to go.`} ${e ? 'She moved to a new board.' : 'Try again and the board is turned around.'}`, main: e ? 'New board' : 'Try again', go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] });
+  const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0, board = lastBoard(G, look(), prints()); audio.play('lose'); wide(false);
+  end({ ink: 'paper', big: `${G.found} of ${n}`, art: still(ui.poseOf('yarn'), '1100/1086', 'var(--yarn)', 'auto', 'calc(var(--slab) - 2cqh)'), numb: 'calc(var(--slab) + var(--lost))', word: k > 2 ? 'No lives left' : 'So close', note: `You found ${G.found} of ${n}. ${e ? 'She moved to a new board.' : 'Try again: same board, turned around.'}`, main: e ? 'New board' : 'Try again', extra: board, go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] });
 }
 function rushed(d) {
   const best = d.n > d.was || d.best === true, was = d.was ?? 0, most = S().rush.best, t = d.why === 'time'; audio.play(best ? 'win' : 'purr'); const away = () => leave(2); wide(false);

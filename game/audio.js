@@ -145,6 +145,12 @@ const SFX = {
     air(o, 0, 0.022, 1500, 800, 0.8, 0.35, snap);
     return o;
   }],
+  off: [0.045, () => { // nothing happens here
+    const o = secs(0.09);
+    ring(o, 0, 190, 0.5, 0.05, 0.002);
+    ring(o, 0, 383, 0.2, 0.03, 0.002);
+    return o;
+  }],
   untap: [0.05, () => {
     const o = secs(0.09);
     ring(o, 0, 560, 0.35, 0.035, 0.0012);
@@ -393,7 +399,7 @@ const buffer = (name, v = '') => bank.get(name + v) || store(name + v, compute(n
 
 // Everything beyond the first tap, the most likely sounds first.
 const JOBS = [
-  ['untap', ''], ...PENTA.map((_, i) => ['place', i]), ['ripple', ''], ['wrong', ''], ['treat', ''],
+  ['untap', ''], ...PENTA.map((_, i) => ['place', i]), ['ripple', ''], ['wrong', ''], ['off', ''], ['treat', ''],
   ...Object.keys(MUSIC).map((n) => [n, '']),
   ['purr', ''], ['purring', ''], ['meow', ''], ['zoom', ''], ['hint', ''], ['win', ''], ['finale', ''], ['star', 0], ['star', 1], ['star', 2],
   ['lose', ''], ['unlock', ''], ['ball', 'y'], ['ball', 'n'], ['ball', '?'],
