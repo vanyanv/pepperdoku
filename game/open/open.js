@@ -73,7 +73,7 @@ async function begin(p, hand) {
 async function torn() {
   if (S.phase !== 'pack') return; const me = run; S.phase = 'out'; S.t = 0; S.pointer = null; S.b.front = S.b.want = 1; S.paper.stop(); S.hum.stop(); buzz([25, 20, 60]); SND.rip(); SND.open(rank(S.hand.at(-1))); say(''); bar(); shake(12); flash(.75, 520);
   const b = S.b, y = b.y - b.h * .41; burst(calm ? 0 : 46, 640, { dir: -1.57, spread: 2.2, box: [b.w * .4, 8], g: 520, d: 1.1 }, b.x, y); burst(calm ? 0 : 22, 420, { k: 'dot', dir: -1.57, spread: 2.6, add: 1, sz: 40, box: [b.w * .4, 8], col: mixc(S.glow, [1, 1, 1], .4) }, b.x, y);
-  let l; try { l = await late(S.ready); } catch { return me === run && leave(); } if (me !== run) return;
+  let l; try { l = await late(S.ready, 9000); } catch (e) { console.warn('opening: ' + (e?.message || e)); return me === run && leave(); } if (me !== run) return;
   S.deck = l.map((o, j) => { o.c = S.hand[j]; const el = document.createElement('div'); el.className = 'card'; el.append(o.cv); el.style.zIndex = 20 - j; el.style.setProperty('--g', GLOW[rank(o.c)]); $('deck').append(el); dress(o); Object.assign(o, { el, x: 0, y: 0, r: 0, s: 1, lit: 1, gone: 0, still: 2, vx: 0, vy: 0, vr: 0, down: j === l.length - 1 && best(o.c) && !calm }); if (o.down) o.m.set(0, 0, 1); else { o.m.set(0, 0, 0); } o.m.render(performance.now()); o.m.draw(); return o; });
   S.i = 0; S.from = S.t; if (calm) { S.b = null; turnTo(0); }
 }
