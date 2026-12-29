@@ -90,11 +90,9 @@ body .counts section,.podium>div>div{background-image:var(--sh);border-color:var
 
 /* The board. In every style a wrong guess is a light square with a dark cross, and what Pepper points at is light too: dark is what all the others are */
 #play{background-color:#17131c}
-.talk *{-webkit-text-stroke:0}
 #watch::before{content:"";position:absolute;width:calc(var(--w)*.5);aspect-ratio:1;border-radius:50%;background:var(--ink);left:calc(var(--w)*.01);bottom:calc(var(--w)*-.06)}
 #lives svg{fill:#e07a2c;stroke:#e07a2c}#lives .gone{fill:none}
-#mode,#mode button+button,.lane,.duel #track{border-color:var(--rule)}#mode button[aria-pressed=true]{background:var(--here);color:var(--k)}#mode em{border-radius:50%;background-color:var(--ink)}
-#found.hard::before{background:var(--paper);color:var(--k)}
+.lane,.duel #track{border-color:var(--rule)}
 .lane{background-image:var(--sh)}.lane.me{background-color:var(--marigold)}.lane b{-webkit-text-stroke:0}.lane .on,.lane.me .on{background:var(--moon2,rgba(233,225,216,.16))}.lane.me .on{background:rgba(217,160,31,.55)}.lane i{border-color:rgba(233,225,216,.14)}
 #board,.sewn #board{background:var(--k);outline-color:var(--k)}
 .sewn .c.x:not(.no):not(.bad)::before{background:var(--k)}

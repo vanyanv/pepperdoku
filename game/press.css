@@ -76,12 +76,6 @@
 #index button[aria-current=page]::before{display:none}
 #index button:is(:active,.down){background:var(--quiet);color:var(--c)}#index button:is(:active,.down) span{color:var(--paper)}
 
-/* On the board: how many are found, to see at a glance */
-#pips{display:flex;gap:3px;max-width:100%}#pips i{flex:0 1 22px;min-width:0;aspect-ratio:1;background:currentColor;opacity:.3;--h:polygon(6% 4%,30% 24%,70% 24%,94% 4%,100% 42%,92% 78%,66% 100%,34% 100%,8% 78%,0 42%);clip-path:var(--h)}
-#pips .on{opacity:1}.duel #pips,.huge #pips{display:none}
-@container (max-height:110px){#pips{display:none}}
-@container (max-height:150px){.talk:has(.long) #pips{display:none}}
-
 @container (max-width:350px){.huge .acts button:not(.go){font-stretch:52%}.twin{left:10px;right:72px;gap:7px}.acts{gap:7px;padding-inline:10px}.acts button{min-width:44px;padding:0 3px}.acts .go{font-size:min(calc(21px*var(--tx)),24px);font-stretch:74%}.acts .go:nth-last-child(n+3){font-stretch:64%}.acts .go:nth-last-child(n+4){font-stretch:54%;font-size:min(calc(19px*var(--tx)),22px)}#more{right:10px;width:54px}.twin button{font-stretch:66%;font-size:min(calc(17px*var(--tx)),20px)}}
 @media (max-height:620px) and (max-aspect-ratio:1/1){#app{--act:68px}.poster.duos{--duo:calc(48px + 18px*var(--tx))}.twin{padding-bottom:14px}#more{bottom:calc(var(--nav) + var(--sb) + 14px);height:calc(32px + 18px*var(--tx))}}
 /* On its side: the buttons stand under each other on the right, each as high as app.css counts for it (--act + 2px), and Play is there, too, over the tabs */
