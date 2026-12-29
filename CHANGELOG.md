@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.24.0 (2026-12-29)
+- New players learn one thing at a time. Level 1 teaches each rule with its reason and mostly by doing: the color with one square, her row, her column, nobody touching, and then the next color with one free square. A wrong guess there costs nothing and says why. "I know how to play" skips it.
+- The first levels are calm: the clock comes with level 6, Maybe with level 7, Find Pepper with level 8. A "?" on levels 2 to 5 opens How to play, which is also in More now. Hints are free on the first ten levels.
+- The home screen grows: Cards after level 3 (with a first pack as a present), Daily after 5, Outfits after 8, Friends after 10, Modes after 12. Pepper asks to sign up after level 8 instead of 3.
+- Clearer words for everybody: "color" everywhere instead of "patch", hints that give the reason, a wrong guess that says which rule it broke, and How to play pictures that follow the rules.
+- Who played before, or signs in, keeps every page and tool. Only a save that began with the new Hello has `intro`. The steps are in `game/steps.js`, the test is `tests/first.cjs`. No server or database change.
+
 ## 2.23.4 (2026-12-28)
 - What the server asks the database at the same moment now goes there in one request. In 2.23.3 each question opened a connection of its own, and on the live server opening one takes about 6 ms of computing, so after a pause the look at which friends are awake took longer than before (about 59 ms instead of 46).
 - New test, `node site/server/together.test.mjs`. No database step.

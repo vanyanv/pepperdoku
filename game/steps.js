@@ -8,7 +8,7 @@ export const LEARN = 10;
 /** True while a new player has solved fewer than n levels. */
 export const early = n => E.S.intro && !people.on() && E.S.lvl < n;
 /** After how many levels each page of the home screen comes along, and what the button after that win says. */
-export const PAGES = { level: [0], cards: [3], daily: [5, 'New: a nap for every day'], outfits: [8, 'New: her outfits'], friends: [10, 'New: play with friends'], modes: [12] };
+export const PAGES = { level: [0], cards: [3], daily: [5, 'New: a puzzle for every day'], outfits: [8, 'New: her outfits'], friends: [10, 'New: play with friends'], modes: [12] };
 export const page = id => !early(PAGES[id]?.[0] ?? 0);
 /** The page that came with this win: [words, id], or nothing. Modes brings itself up, see meet() in modes.js, and the cards come as a present. */
 export const fresh = () => { if (!E.S.intro || people.on()) return null; const k = Object.keys(PAGES).find(k => PAGES[k][0] === E.S.lvl && PAGES[k][1]); return k ? [PAGES[k][1], k] : null; };
@@ -16,9 +16,11 @@ export const fresh = () => { if (!E.S.intro || people.on()) return null; const k
 export const TOOLS = { maybe: [6, 'New: Maybe. Mark a square you’re not sure about.'], find: [7, 'New: Find Pepper. She shows you one, once a level.'], clock: [5] };
 /** What she says first on each of the first levels: one idea at a time. */
 export const TIPS = [
-  [], ['Start with the smallest color. Tap twice to place Pepper.', 'Slide across squares to cross them off.', 'Two Peppers never touch, not even at a corner.'],
+  [], ['Start with the smallest color. Tap twice to place Pepper.', 'The hearts are your lives. A wrong guess costs one.', 'Slide across squares to cross them off.', 'Two Peppers never touch, not even at a corner.'],
   ['Stuck? Tap Hint. It shows the next step, and why. It’s free.', 'One Pepper in each row, column and color.'],
-  ['Look at a row. If it has only one color left, that color’s Pepper is in it.'],
-  ['If a color only fits in one column, no other color can use that column.'],
-  ['Don’t guess. There is always a square you can be sure about.'],
+  ['Look at the rows and columns. If one has only one color left, that color’s Pepper is in it.'],
+  ['If a color only fits in one row or column, no other color can use it.'],
+  ['New: a clock. No hurry, it only counts.', 'Don’t guess. There is always a square you can be sure about.', 'You find How to play under Pause now.'],
+  , , , ,
+  ['From here on your hints are counted. You can earn more.'],
 ];

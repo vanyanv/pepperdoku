@@ -242,5 +242,5 @@
 #mode:has([data-m=maybe][hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
 #lead{position:absolute;inset:0 0 var(--sb);display:flex}#lead button{flex:1;text-align:center;font-weight:900;font-size:min(calc(24px*var(--tx)),30px);line-height:1;font-stretch:84%;background:var(--paper);color:var(--k)}#lead button:is(:active,.down){background:var(--marigold)}
 .bar #ask{width:44px;height:44px;align-self:center;margin:0 10px 0 0;font-weight:900;font-size:26px;line-height:1}
-.c.want{z-index:2;outline:5px solid var(--k);outline-offset:-5px}.c.want::before{animation:none}
-.taught #msg{font-size:min(calc(18px*var(--tx)),max(15px,min(17cqh,7.4cqw)))}
+.c.want{z-index:2;outline:5px solid var(--k);outline-offset:-5px}.c.want::before{animation:none}.c.want.one{animation:oneup 1.1s ease-in-out infinite alternate}@keyframes oneup{to{transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){.c.want.one{animation:none}}.calm .c.want.one{animation:none}
+.taught #msg{font-size:min(calc(18px*var(--tx)),max(15px,min(17cqh,7.4cqw)))}@media (min-width:1000px) and (min-height:600px){.taught #msg{font-size:min(calc(24px*var(--tx)),9cqw)}}

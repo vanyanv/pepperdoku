@@ -121,7 +121,7 @@ const CROSSING = () => brave() ? 'Tap or slide to cross. Double tap where she na
 const BASICS = ['One Pepper in each row, column and color.', 'Two Peppers never touch, not even at a corner.'], ONCE = 5000; let reciteT = 0;
 function recite() {
   const g = G, l = G.mode === 'j' && G.id % 2 ? [BASICS[1], BASICS[0]] : [...BASICS]; if (S().lvl < 3 && !S().intro || brave() && !kth()) l.unshift(CROSSING());
-  const tip = starting() && early(LEARN) ? TIPS[G.id] || Object.values(TOOLS).filter(t => t[0] === G.id && t[1]).map(t => t[1]) : null, slow = tip ? 8000 : ONCE; if (tip) l.splice(0, TIPS[G.id] ? 9 : 0, ...tip);
+  const tip = starting() && early(LEARN + 1) ? TIPS[G.id] || Object.values(TOOLS).filter(t => t[0] === G.id && t[1]).map(t => t[1]) : null, slow = tip ? 8000 : ONCE; if (tip) l.splice(0, TIPS[G.id] ? 9 : 0, ...tip);
   if (tough() || big()) { const what = big() ? 'A Big quilt' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.worth(G.id), 'point')}.`);
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), slow); }; next();
@@ -231,7 +231,7 @@ const near = (i, k) => i !== k && Math.abs(row(k) - row(i)) < 2 && Math.abs(col(
 function lead(t, fn) { next = t ? fn : null; leadEl.classList.toggle('off', !t); if (t) { leadB.textContent = t; } }
 leadB.addEventListener('click', e => { if (e.detail && now() - touchedAt < 250) return; const f = next; if (f) { ui.feel('light', 1); f(); } });
 /** Lights these squares and fades the rest. mark: the one to press. */
-const show1 = (on, mark = -1) => { const s = new Set(on); light(k => k === mark ? ' tgt gp' : s.has(k) ? '' : ' dim'); };
+const show1 = (on, mark = -1) => { const s = new Set(on); light(k => k === mark ? ' want one' : s.has(k) ? '' : ' dim'); };
 const crossAll = list => { const l = list.filter(k => !G.st[k]); if (l.length) E.stroke(() => l.forEach(k => E.cross(k))); };
 const oneFree = () => { const l = E.lesson(); return l?.kind === 'place' ? l : null; };
 function coach(k) {
@@ -249,7 +249,7 @@ function alone(again) {
 /** Points at the color, not at the square. */
 function nudge(ms) { clearTimeout(idleHint); const g = G; idleHint = wait(() => { if (G !== g || over() || !E.teaching || lesson || ui.cur !== play) return; const s = oneFree(); if (!s) return; const q = patch[s.cells[0]], free = all(j => patch[j] === q && !G.st[j]); show1(free.length > 1 ? s.why : all(j => patch[j] === q)); say('Look here. Only one square is still free, so she’s in it. Tap it twice.', true); }, ms); }
 /** A tap that isn't what the lesson is about: the square to press jumps, so nobody thinks the game is stuck. */
-function notThat() { ui.feel('light', 1); const t = aim >= 0 ? [aim] : all(j => cells[j].className.includes('want')); if (lesson > 2 && next) return void (calm.matches || leadB.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 260 })); if (lesson === 5) say('Not that one. Tap the free square in the bright color, twice.', true); if (!calm.matches) for (const j of t) cells[j].animate([{ transform: 'none' }, { transform: 'scale(1.16) rotate(-4deg)' }, { transform: 'scale(1.16) rotate(4deg)' }, { transform: 'none' }], { duration: 320 }); }
+function notThat() { ui.feel('light', 1); const t = aim >= 0 ? [aim] : all(j => cells[j].className.includes('want')); if (lesson > 2 && next) return void (calm.matches || leadB.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 260 })); if (lesson === 1) say('Not that one. Tap the bright square, twice.', true); if (lesson === 2) say('Slide across the bright squares in her row.', true); if (lesson === 5) say('Not that one. Tap the free square in the bright color, twice.', true); if (!calm.matches) for (const j of t) cells[j].animate([{ transform: 'none' }, { transform: 'scale(1.16) rotate(-4deg)' }, { transform: 'scale(1.16) rotate(4deg)' }, { transform: 'none' }], { duration: 320 }); }
 /** A wrong guess on the first board: why not, and no life lost. */
 function whyNot(i) { const c = E.clash(i); say(c.text || 'Not here. Look for a color with only one free square.', true); ui.feel('error'); audio.play('untap'); act('duck'); if (c.at >= 0) light(k => k === i ? ' bad' : k === c.at ? ' at' : ' dim'); clearTimeout(badT); badT = wait(plain, 2600); nudge(3200); }
 
@@ -297,7 +297,7 @@ board.addEventListener('pointerdown', e => {
   if (again && (mode === 'cross' && !only() || mode === 'pepper' && off)) { try { board.setPointerCapture(e.pointerId); } catch { } return off ? cleared() : place(i, true, true); } // a double tap places her, and takes back what its first tap did. On a square that was crossed off, it only clears it
   if (hinting) E.closeHint(); else if (lit && !lesson) plain();
   try { board.setPointerCapture(e.pointerId); } catch { }
-  const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0, t: now(), h: G.hist.length };
+  const what = lesson ? CROSS : mode === 'maybe' ? MAYBE : CROSS, v = lesson ? true : wish(i, what); hand = { id: e.pointerId, at: i, first: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode, what, v, drawn: false, held: false, touch: e.pointerType !== 'mouse', timer: 0, t: now(), h: G.hist.length };
   hand.kind = mode === 'pepper' ? 'gp' : v === null ? '' : v ? what === MAYBE ? 'gm' : 'gx' : 'go'; if (v !== null) show(i, hand.kind);
   if (mode === 'cross' && v && !only()) hand.timer = wait(() => { const h = hand; if (!h || h.drawn || h.at !== h.first) return; h.held = true; lastTap.i = -1; show(h.at, 'gp'); lensOff(); ui.feel('light'); say(brave() ? 'Lift to pick this square. Slide away to cancel.' : 'Lift to place her. Slide away to cancel.'); }, HOLD);
   if (n > 8 && hand.touch) hand.peek = wait(() => { const h = hand; if (h && h.at === i && !h.held) zoom(i, h.x, h.y, h.kind); }, 110); // a quick tap needs no magnifier
@@ -433,7 +433,7 @@ const naps = () => { const k = cards.dailies || 0; return k % 7 || (k && S().dai
 export function earned(paid, nap) {
   const today = Math.min(DAY, cards.today || 0); if (!paid) return `<div class="earn full" role="status">${ui.FISH}<span>${today >= DAY ? 'Her bowl is full for today. This still counts.' : 'No treats for this one.'}</span></div>`;
   const have = cards.treats, was = Math.max(0, have - paid), packs = have / PACK | 0, a = was % PACK, b = Math.min(PACK, a + paid);
-  return `<div class="earn" role="img" aria-label="${some(paid, 'treat')} earned. ${nap ? `${naps()} of 7 naps.` : `${today} of ${DAY} from boards today.`}${packs ? ` ${some(packs, 'pack')} ready.` : ''}">${ui.FISH}+${paid}${nap ? ui.seven(naps()) : `<u>${Array.from({ length: PACK }, (_, i) => `<i class="${i < a ? 'a' : i < b ? 'b' : ''}"></i>`).join('')}</u>`}<small>${nap ? `${naps()} of 7 naps` : packs ? `${some(packs, 'pack')} ready` : `${today} of ${DAY} today`}</small></div>`;
+  return `<div class="earn" role="img" aria-label="${some(paid, 'treat')} earned. ${nap ? `${naps()} of 7 naps.` : `${today} of ${DAY} from boards today.`}${packs ? ` ${some(packs, 'pack')} ready.` : ''}">${ui.FISH}+${paid}${nap ? ui.seven(naps()) : `<u>${Array.from({ length: PACK }, (_, i) => `<i class="${i < a ? 'a' : i < b ? 'b' : ''}"></i>`).join('')}</u>`}<small>${nap ? `${naps()} of 7 naps` : packs ? `${some(packs, 'pack')} ready` : early(LEARN) ? `${PACK - b} more for a pack` : `${today} of ${DAY} today`}</small></div>`;
 }
 /** Large words on a short phone leave no room for the big number, so the line below says it. */
 const hidden = () => !ui.land.matches && innerHeight - 250 * (parseFloat(app.style.getPropertyValue('--tx')) || 1) < 330;
@@ -502,7 +502,7 @@ function result(d) {
 }
 function lost() {
   const k = n - G.found, e = G.mode === 'e', i = { d: 1, l: 1, e: 2 }[G.mode] || 0; audio.play('lose'); wide(false);
-  end({ ink: 'paper', big: k, art: still(ui.poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))', word: 'So close', note: `${G.why ? `${G.why} ` : ''}${some(k, 'Pepper')} to go. ${e ? 'She moved to a new board.' : 'Try again and the board is turned around.'}`, main: e ? 'New board' : 'Try again', go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] });
+  end({ ink: 'paper', big: k, art: still(ui.poseOf('yarn'), '1100/1086', 'min(118cqw,60cqh)', 'calc(50cqw - var(--w)*.526)', 'calc(var(--slab) - 6cqw)'), numb: 'calc(var(--slab) + min(94cqw,48cqh))', word: k > 2 ? 'No lives left' : 'So close', note: `${G.why ? `${G.why} ` : ''}${early(LEARN) && !e ? 'Look for a square you can be sure about.' : `${some(k, 'Pepper')} to go.`} ${e ? 'She moved to a new board.' : 'Try again and the board is turned around.'}`, main: e ? 'New board' : 'Try again', go: () => e ? E.playEndless(true) : E.restart(), back: () => leave(i), tabs: [['Home', () => leave(i)]] });
 }
 function rushed(d) {
   const best = d.n > d.was || d.best === true, was = d.was ?? 0, most = S().rush.best, t = d.why === 'time'; audio.play(best ? 'win' : 'purr'); const away = () => leave(2); wide(false);

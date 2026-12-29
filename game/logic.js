@@ -316,7 +316,7 @@ function lineInPatch(board, open) {
     const name = unitName(n, line);
     if (cells.length) {
       return step('mark', 'line-in-patch', cells, open[line],
-        `This ${name} has only one color left. Its Pepper goes here, so cross that color off everywhere else.`);
+        `This ${name} has only one color left. That color’s Pepper is somewhere in it, so cross it off elsewhere.`);
     }
   }
   return null;
