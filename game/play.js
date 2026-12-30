@@ -143,7 +143,7 @@ const strip = msg.parentNode, row3 = strip.parentNode, nook = watch.parentNode, 
 }; { const eye = new ResizeObserver(fits); eye.observe(strip); eye.observe(row3); }
 /** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
 function lay(lv, key, ink, still, mode, id, c) {
-  const was = G; made = ''; play.classList.toggle('duel', mode === 'v'); n = lv.n; patch = patchesOf(lv.r); squares(); paper();
+  const was = G; made = ''; play.classList.toggle('duel', mode === 'v'); play.classList.toggle('hc', mode === 'h'); n = lv.n; patch = patchesOf(lv.r); squares(); paper();
   const st = c && !c.turn && c.st?.length === n * n ? [...c.st] : []; G = { mode, slot: mode === 'j' && id < S().lvl ? 'r' + id : mode, id, st: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3' ? CROSS : +st[i] || 0), bad: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3'), found: st.filter(v => +v === PEPPER).length, treats: c?.treats ?? (RULES[mode].lives || 3) }; laying = mode;
   for (let i = 0; i < n * n; i++) paint(i); named(); lives(); if (!helpers[0].was || helpers[0].b.hidden !== rushing()) tools(); /* what help costs is only known once it is open, and mostly the same as last time */ setMode(modes.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross'); if (mode !== 'v') greet(); count(); foundEl.classList.toggle('hard', tough()); newbie(); timeEl.hidden = noClock(); clockAt(clock(mode === 'x' ? RUSH : (c?.ms || 0) + (mode === 'd' && c ? E.added(c) : 0))); G = was; laying = '';
  dressed(); play.style.setProperty('--ink', INK(ink)); aheadT = wait(() => { if (still()) { measure(); made = key; } }, 30); // the dear part, in a task of its own
@@ -189,11 +189,16 @@ const jump = () => { if (!timed() || clock(E.elapsed() + E.added()) === timeNow)
 const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches || !e?.animate) return; const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0']; e.animate(y.map(v => ({ transform: `translateY(${v})` })), { duration: k === 'duck' ? 900 : 300, easing: k === 'duck' ? 'steps(6)' : 'steps(4)' }); };
 
 /* ---------- pointing things out: a hint, a wrong guess, the first lesson ---------- */
+/** The next board of a race or a hardcore run, laid out while the page before it lies still, so that its first picture comes at once. In pieces, each laid out before the next one is begun. words: what stands around it. */
+export function prelay(lv, mode, id, ink, still, words) {
+  if (!play.hidden || ui.cur === play) return; clearTimeout(aheadT); const set = () => { n = lv.n; patch = patchesOf(lv.r); }, l = [words, () => { set(); squares(); }, () => { set(); paper(); }];
+  const next = () => { if (!play.hidden || !still()) return; const f = l.shift(); if (!f) return lay(lv, keyNow(lv), ink(), still, mode, id, null); f(); aheadT = wait(() => { play.offsetHeight; aheadT = wait(next, 30); }, 0); }; next();
+}
 /** What duel.js does on this screen: the words under the two lanes, a meow or a hiss, leaving. */
 export const duel = {
   title: '', word() { }, say() { }, leave() { },
-  /** The board of a round, laid out behind the countdown, so that the first picture of the race comes at once. */
-  lay(lv, id, still) { if (!play.hidden || ui.cur === play) return; clearTimeout(aheadT); lay(lv, keyNow(lv), ownInk(), still, 'v', id, null); },
+  /** The board of a round, behind the countdown. */
+  lay: (lv, id, still, words) => prelay(lv, 'v', id, ownInk, still, words),
 };
 /** What hardcore.js does on this screen. sum: how long the boards before this one took. */
 export const risk = { sum: 0, safe() { }, fallen() { }, leave() { } };
