@@ -153,6 +153,8 @@ const seen = [], first = []; /** fn(id, was) after every change of screen, once 
 export const onShow = (fn, now) => { (now ? first : seen).push(fn); };
 /** After the next picture is on the glass: for everything a tap doesn't have to wait for. */
 export const after = fn => { let done = false; const go = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 150); };
+/* For the dark around the game on a computer. As body:has(#sheet:not([hidden])) every piece of page that came or went made the browser look at the style of everything on the screen again, 15 ms a time on a slow phone. No :has() above a screen, or on one */
+for (const [id, on] of [['sheet', 'sheeted'], ['open', 'opening']]) { const e = $('#' + id); new MutationObserver(() => { document.body.classList.toggle(on, !e.hidden); }).observe(e, { attributes: true, attributeFilter: ['hidden'] }); }
 /** Only the screen under a sheet is inert; one that is away is hidden, which is enough. Changing it styles every element in it anew, so that is never done while a finger waits. */
 const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
@@ -209,7 +211,7 @@ let trip = 0;
 export function go(id, ...args) {
   const my = ++trip; if (!VIEW[id]) return need(where[id]).then(m => m && my === trip ? VIEW[id] ? go(id, ...args) : console.error('No screen ' + id) : null);
   closeSheet(); const v = VIEW[id](...args), s = $('#' + id) || app.insertBefore(Object.assign(document.createElement('section'), { id, hidden: true }), $('#wipe')); if (!v) return null; s.className = `scr${v.acts ? ' has' : ''} ${v.cls || ''}`; s.style.setProperty('--ink', INK(v.ink)); s.style.setProperty('--an', v.acts?.length || 0); backs[id] = v.back;
-  const rest = `${v.title ? `<div class="slab"><b role="heading" aria-level="1" tabindex="-1">${v.title}</b><i>${v.note || ''}</i></div>` : ''}${v.acts ? buttons(v.acts) : ''}${v.back === null ? '' : `<button class="corner" aria-label="Back">${CLOSE}</button>`}`;
+  const rest = `${v.title ? `<div class="slab${v.back === null ? ' lone' : ''}"><b role="heading" aria-level="1" tabindex="-1">${v.title}</b><i>${v.note || ''}</i></div>` : ''}${v.acts ? buttons(v.acts) : ''}${v.back === null ? '' : `<button class="corner" aria-label="Back">${CLOSE}</button>`}`;
   if (v.keep && cur === s) { s.querySelectorAll(':scope>:is(.slab,.acts,.corner)').forEach(e => e.remove()); s.insertAdjacentHTML('beforeend', rest); } /* the same page, one step on: its pictures stay */ else s.innerHTML = `<div class="in">${v.body || ''}</div>${rest}`;
   if (v.acts) onActs(s, v.acts);
   const b = s.querySelector(':scope>.corner'), sb = s.querySelector('.slab b'); if (b) b.onclick = v.back || (() => home());
