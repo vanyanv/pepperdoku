@@ -64,7 +64,7 @@ function land(i) {
 }
 /** The squares themselves, made only when the size of the board changes. */
 function squares() {
-  if (cells.length === n * n) return; app.style.setProperty('--n', n); play.style.setProperty('--n', n);
+  if (cells.length === n * n) return; board.style.setProperty('--n', n); // only the board: on the whole page it cost a slow phone 50 ms, because every element there hears of it
   box.innerHTML = ('<div class="r" role="row">' + '<div class="c" role="gridcell" tabindex="-1"></div>'.repeat(n) + '</div>').repeat(n); cells = [...box.querySelectorAll('.c')]; shown = [];
 }
 /** Patches and lines: once per board, and again when the style changes. */
@@ -72,7 +72,7 @@ let papered = '';
 function paper() {
   const k = look(), is = `${k}${prints()}${night()}${patch}`; if (papered === is) return; papered = is; const names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k; play.classList.toggle('sewn', sewn(k));
   for (const [e, d] of [[artEl, pic.art], [linesEl, pic.lines]]) { e.setAttribute('viewBox', pic.box); e.innerHTML = d; }
-  names.forEach(([ink], p) => { const t = tints(k, ink); for (const v in t) play.style.setProperty(`--${v}${p}`, t[v]); });
+  names.forEach(([ink], p) => { const t = tints(k, ink); for (const v in t) board.style.setProperty(`--${v}${p}`, t[v]); }); // on the board, not on the page around it: the words and buttons there would all be styled anew
 }
 /* By night the same board is in darker cloth. */
 dim(night()); onNight(on => { dim(on); if (G) paper(); else { made = ''; if (ui.cur.id === 'home') plan(50); } });
