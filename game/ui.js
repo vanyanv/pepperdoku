@@ -223,7 +223,12 @@ export function go(id, ...args) {
 /** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
 /** With large text the slab grows until its note fits. True when it had to. */
-function grow(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return false; const over = e.scrollHeight - e.clientHeight; if (over > 1) s.style.setProperty('--more', over + 'px'); return over > 1; }
+function grow(s) {
+  const e = s.querySelector(':scope>.slab'), key = e && !land.matches && [s.id, s.className, e.className, e.innerHTML, innerWidth, innerHeight, app.className, app.style.getPropertyValue('--tx')].join(), known = grown.get(key), was = s.style.getPropertyValue('--more'), put = v => { if (v !== was) if (v) s.style.setProperty('--more', v); else s.style.removeProperty('--more'); };
+  if (!key) { put(''); return false; } if (known != null) { put(known); return !!known; }
+  s.style.removeProperty('--more'); const over = e.scrollHeight - e.clientHeight, v = over > 1 ? over + 'px' : ''; if (v) s.style.setProperty('--more', v); if (grown.size > 60) grown.clear(); grown.set(key, v); return !!v;
+}
+const grown = new Map; // by the words and the window: the same page again is laid out once and not twice
 export const roomy = s => { if (grow(s)) refit(s); };
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
