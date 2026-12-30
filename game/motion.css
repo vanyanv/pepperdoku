@@ -13,8 +13,8 @@
 .mx #found{transform-origin:100% 0;align-self:flex-start;max-width:100%}.mx .huge #found{transform-origin:0 0}
 @media (min-aspect-ratio:1/1){.coming #mode{animation:mxband .53s steps(1)}@keyframes mxband{40%{background:var(--ink)}}} /* beside the board she passes behind the buttons */
 .coming .count{overflow:visible}.coming .nook{overflow:visible}.coming .bar,.coming #mode,.coming .under{z-index:2;position:relative}.coming #mode button:not([aria-pressed=true]){background:var(--ink)} /* on its side she comes past behind them */
-/* on a screen that is away, or under a sheet, nothing goes on: see .away in ui.js */
-.mx :is(.scr[inert],.away) :is(.cat,.crowd img,.k1,.k2,.w,.who,.kard.big),.mx :is(.scr[inert],.away) .in::before,.mx :is(.scr[inert],.away) .in::after,.mx :is(.scr[inert],.away) .art::after{animation-play-state:paused!important}
+/* on a screen that is away, or under a sheet, nothing goes on: see .away in ui.js. .kard.k1: a square of the board has a class k1, too, and all of those were styled anew */
+.mx :is(.scr[inert],.away) :is(.cat,.crowd img,.kard.k1,.kard.k2,.w,.who,.kard.big),.mx :is(.scr[inert],.away) .in::before,.mx :is(.scr[inert],.away) .in::after,.mx :is(.scr[inert],.away) .art::after{animation-play-state:paused!important}
 /* a pressed button sinks, and springs back */
 .mx :is(.acts button,#index button,#mode button,#tools button>*,.corner,.row,.seg button,.rail button,.pick>[data-p],.line>.sw,#more,.kard.sm){transition:scale .38s var(--bouncy)}
 .mx :is(.acts button,#index button,#mode button,.corner,.seg button,.rail button,.pick>[data-p],#more,.kard.sm).down{scale:.92;transition-duration:0s}
