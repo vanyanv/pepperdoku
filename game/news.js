@@ -129,5 +129,5 @@ VIEW.news = (back = () => home()) => {
   return { ink: 'cobalt', cls: 'sign news snug', title: `New in ${n.v.replace(/\.0$/, '')}`, note: `${at ? 'Update' : 'The newest update.'} ${at + 1} of ${all.length}.`, back,
     body: `<div class="page pg" style="--c:${INK('cobalt')}"><div class="hero pose"><span class="fit"><span>News</span></span>${topper('mail', 112, -30, 58)}</div>${l.map(i => `<button class="line two2"><span>${i.name}<small>${i.text}</small></span>${fresh.has(i) ? '<em>New</em>' : ''}</button>`).join('')}</div>`,
     acts: [['Newer', () => at && ui.turnTo(() => to(at - 1), -1), at ? '' : 'off'], ['Older', () => at < all.length - 1 && ui.turnTo(() => to(at + 1), 1), at < all.length - 1 ? '' : 'off']],
-    wire: s => { each(s, '.line', (e, i) => l[i].go()); ui.leaf(s, at, all.length, to); read(); } };
+    wire: s => { each(s, '.line', (e, i) => l[i].go()); ui.leaf(s, at, all.length, to); ui.after(read); } };
 };
