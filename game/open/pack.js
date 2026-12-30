@@ -76,7 +76,7 @@ export async function stage(cv, pace, rest = async () => { }) {
     async dress(img, back, rest = async () => { }) {
       for (const [k, i] of [['front', img], ['rear', back]]) {
         if (!self.createImageBitmap) { tex(k, i); await rest(); continue; }
-        const { width: w, height: h } = i, x = tex(k, null, w, h); for (let y = 0; y < h; y += 226) { const b = await createImageBitmap(i, 0, y, w, Math.min(226, h - y)); await rest(); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.texSubImage2D(g.TEXTURE_2D, 0, 0, y, g.RGBA, g.UNSIGNED_BYTE, b); b.close(); }
+        const { width: w, height: h } = i, x = tex(k, null, w, h); for (let y = 0; y < h; y += 151) { const b = await createImageBitmap(i, 0, y, w, Math.min(151, h - y)); await rest(); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.texSubImage2D(g.TEXTURE_2D, 0, 0, y, g.RGBA, g.UNSIGNED_BYTE, b); b.close(); }
       } return img.width / img.height;
     },
     free() { g.getExtension('WEBGL_lose_context')?.loseContext(); }
