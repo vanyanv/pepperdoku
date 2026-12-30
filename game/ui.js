@@ -73,9 +73,9 @@ export function fit(el, text, box) { if (text != null && el.firstElementChild.te
 /** Every .fit, title and card name inside `s`: first all reads, then all writes. slab: a new screen, whose slab may have to grow for its note. That is looked at first,
     so that costs no layout of its own. */
 export function refit(s = cur, slab) {
-  if (slab) grow(s); names(s);
+  if (slab) grow(s);
   const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e));
-  f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52));
+  names(s); f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52));
 }
 const room = e => { const c = getComputedStyle(e); return [e, e.clientWidth || e.offsetWidth, parseFloat(c.fontSize), parseFloat(c.letterSpacing) || 0]; };
 function narrow(e, W, size, gap, most, least) { // the widest it can be and still fit its box
@@ -219,7 +219,7 @@ export function go(id, ...args) {
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
 /** With large text the slab grows until its note fits. True when it had to. */
 function grow(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return false; const over = e.scrollHeight - e.clientHeight; if (over > 1) s.style.setProperty('--more', over + 'px'); return over > 1; }
-export const roomy = s => { if (grow(s)) refit(s); };
+export const roomy = (s, only) => { if (grow(s) && !only) refit(s); }; // only: nothing else on the screen depends on how high the slab is
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
 

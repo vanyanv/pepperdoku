@@ -7,7 +7,7 @@ import { item } from './data.js';
 import { GIFT_UNTIL, word } from './news.js';
 import { early } from './steps.js';
 import * as ui from './ui.js';
-const { $, app, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, refit, esc, pep, cat, some, calm, onShow, poseOf } = ui;
+const { $, app, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, refit, esc, pep, cat, some, calm, onShow, poseOf, moves } = ui;
 
 export const num = n => (Number(n) || 0).toLocaleString('en-US');
 export const owned = () => cards.found;
@@ -16,6 +16,12 @@ const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and 
 export const have = () => { const c = owned(), d = E.streak(); return list([`Level ${num(E.S.lvl + 1)}`, c > 0 && some(c, 'card'), d > 1 && `${num(d)} days`].filter(Boolean)); };
 /** A big word, Pepper under it, and the white field for typing with room for what went wrong. */
 export const frame = (word, art, form = '') => `<div class="step"><div class="top"><span class="fit rword"><span>${word}</span></span>${art}</div>${form.startsWith('<dl') ? form : form && `<form class="form" novalidate><p class="err" role="alert" hidden></p>${form}<button hidden></button></form>`}</div>`;
+
+/* ---------- what comes later than its page ---------- */
+export const frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
+let since = -1e9; onShow(() => { since = performance.now(); }, true);
+/** Resolves when the screen and everything on it lies still, and the one under it is away. What a server answers waits for that. It goes by the clock: to ask what still moves would make the browser style the page while it does. */
+export const settled = async () => { let ms, late = false; while ((ms = since + (moves.on ? 660 : 280) - performance.now()) > 0) { late = true; await new Promise(r => setTimeout(r, ms)); } if (late) await frames(1); };
 
 /* ---------- a step with a form ---------- */
 const here = id => ui.cur.id === id;

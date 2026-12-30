@@ -8,10 +8,10 @@ import { LADDER, byRun } from './ladder.js';
 import { apart, byPoints, nextTitle, nth } from './ranks.js';
 import * as ui from './ui.js';
 import { postcard } from './postcard.js';
-import { join, num } from './signin.js';
+import { frames, join, num, settled } from './signin.js';
 import { seenOver, weekNow } from './home.js';
 import { wears, who } from './profile.js';
-import { frames, invite, settled } from './social.js';
+import { invite } from './social.js';
 const { $, VIEW, go, home, toast, feel, each, esc, cat, some, headOf, onShow } = ui;
 
 const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
@@ -88,8 +88,9 @@ const says = (n, t, extra = '', title = '') => `<li class="says">${cat(n, 50, 0)
 const PLUS = '<i class="plus">+40</i>', CLOCK = '<svg class="watch" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="15" fill="#ffbe14" stroke="#0f0d0e" stroke-width="4"/><path d="M20 13v10h7M14 3h12" fill="none" stroke="#0f0d0e" stroke-width="4"/></svg>', NEXT = '<svg class="next" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
 /** What wins on this list, in one line. */
 const band = () => { const [a, b] = { best: ['Most points wins', 'Harder boards pay more.'], hard: ['Most boards on one life wins', 'Same number? The faster run goes first.'], day: ['Fastest time wins', `Same puzzle for all. A hint or mistake adds ${clock(HINT)}.`], all: ['Most points ever', 'This list never starts over.'] }[span]; return `<li class="band"><button data-how>${span === 'day' ? CLOCK : span === 'hard' ? EYES : PLUS}<span><strong>${a}</strong><small>${b}</small></span>${NEXT}<span class="vh">How it counts</span></button></li>`; };
-function rows(j) {
-  if (!j) return ''; const l = [...j.rows], f = near(), day = span === 'day', alone = f && !l.some(r => !r.me); let own = l.find(r => r.me);
+let drawn = ''; /* the rows that are on the screen */ const rows = j => drawn = listed(j);
+function listed(j) {
+  if (!j) return band(); /* what wins is known before the list is here */ const l = [...j.rows], f = near(), day = span === 'day', alone = f && !l.some(r => !r.me); let own = l.find(r => r.me);
   if (!own && signedIn() && (j.me || f)) own = { rank: null, perfect: 0, points: 0, boards: 0, ms: 0, ever: 0, total: null, ...j.me, name: E.S.me.name, me: true };
   if (own && j.near?.length && l.includes(own)) l.splice(l.indexOf(own), 1); // further down than the list goes
   const full = f && !day && span !== 'hard' && !alone ? Math.max(1, ...l.map(r => r.points)) : 0, [top, gap, by] = alone ? [[], 0, own ? [own] : []] : cut(l, own, j.near || []), all = [...top, ...by];
@@ -133,13 +134,15 @@ const arm = s => { const b = [...s.querySelectorAll(':scope>.acts button')].find
 VIEW.table = (when, side) => {
   if (side) once = side === 'friends';
   if (when && when !== span) { span = when; spot = page = 0; }
+  const h = people.heard; if (h && span === 'best' && near() && !kept.has(key()) && h.of === E.S.acct.email && h.day === E.dayKey() && Date.now() < h.j.ends) kept.set(key(), h.j); // home has just asked for this list, for its poster
   const young = people.young(), out = !people.on() && !young && wants(), j = kept.get(key()), f = near() || out, [title, note] = standing(j);
+  const all = out ? says('party', 'Only you and the friends you add, side by side. Sign up or log in first.') : rows(j), [set0, nc = ''] = /<li class="set0" (style="[^"]*")><\/li>/.exec(all) || [], list = set0 ? all.replace(set0, '') : all; // the width of the last column is there from the start: the names are fitted before wire()
   return { ink: INKS[span] || 'tomato', cls: `list-on ${f ? 'pals' : ''}`, title: esc(title), note: esc(note), back: () => home(5),
-    body: `<div class="table">${young ? '' : `<div class="seg" role="group" aria-label="Who">${['Friends', 'Everyone'].map((t, i) => `<button data-side="${i}" aria-pressed="${!f === !!i}">${t}</button>`).join('')}</div>`}<div class="seg four" role="group" aria-label="When">${SPANS.map(([k, t]) => `<button data-span="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div><ol tabindex="-1">${out ? says('party', 'Only you and the friends you add, side by side. Sign up or log in first.') : rows(j)}</ol></div>`,
+    body: `<div class="table">${young ? '' : `<div class="seg" role="group" aria-label="Who">${['Friends', 'Everyone'].map((t, i) => `<button data-side="${i}" aria-pressed="${!f === !!i}">${t}</button>`).join('')}</div>`}<div class="seg four" role="group" aria-label="When">${SPANS.map(([k, t]) => `<button data-span="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div><ol tabindex="-1" ${nc}>${list}</ol></div>`,
     acts: acts(j),
     wire: s => {
       each(s, '[data-side]', e => { once = null; E.S.acct.side = e.dataset.side === '0' ? 'friends' : 'all'; E.save(); turn(s); }); each(s, '[data-span]', e => { span = e.dataset.span; turn(s); });
-      const ol = s.querySelector('ol'); widths(ol); ol.onscroll = () => { spot = ol.scrollTop; }; if (spot) ol.scrollTop = spot; wireRows(s); arm(s); if (out) asked++; else load(s);
+      const ol = s.querySelector('ol'); widths(ol); ol.onscroll = () => { spot = ol.scrollTop; }; if (spot) ol.scrollTop = spot; wireRows(s); arm(s); const my = ++asked; if (!out) ui.after(() => { if (my === asked && here('table')) load(s); }); /* asking takes a moment, and the tap comes first */
     } };
 };
 /** The width of the last column goes from the list's first line to the list. */
@@ -153,18 +156,26 @@ function turn(s) {
 }
 function wireRows(s) { s.querySelector('ol').onclick = e => { const b = e.target.closest('[data-n],[data-how],[data-last],[data-page]'); if (!b) return; feel('light', 1); if (b.dataset.page) return leaf(s, b); if (b.dataset.n != null) who(b.dataset.n, () => go('table')); else if (b.dataset.last != null) lately(b); else go('how'); }; }
 /** The page before or after, with the finger still on the arrow. */
-function leaf(s, b) { if (b.getAttribute('aria-disabled') === 'true') return; const ol = s.querySelector('ol'), d = b.dataset.page; page += +d; ol.innerHTML = rows(kept.get(key())); widths(ol); ui.names(ol); ol.scrollTop = 0; const e = ol.querySelector(`[data-page="${d}"]`); e?.focus({ preventScroll: true }); }
+function leaf(s, b) { if (b.getAttribute('aria-disabled') === 'true') return; const ol = s.querySelector('ol'), d = b.dataset.page; page += +d; filling++; ol.innerHTML = rows(kept.get(key())); widths(ol); ol.scrollTop = 0; ol.querySelector(`[data-page="${d}"]`)?.focus({ preventScroll: true }); ui.names(ol); } // names last: it changes rows, and the two before it want to know where everything is
 /** The words in the slab and the buttons, when what came in changes them. */
-function dressed(s, j) { const [t, n] = standing(j), a = s.querySelector('.slab b'), b = s.querySelector('.slab i'); ui.swap(s, acts(j)); arm(s); if (a.textContent === t && b.textContent === n) return; a.textContent = t; b.textContent = n; ui.head(a); ui.roomy(s); }
-async function load(s) {
-  const my = ++asked, k = key(), ol = s.querySelector('ol'), live = () => my === asked && here('table') && k === key(), slow = kept.has(k) ? 0 : setTimeout(() => { if (live()) ol.innerHTML = band() + says('curl', 'Waking Pepper up…'); }, 250);
-  if (people.on() && !people.known() && signedIn()) people.pals().catch(() => { }); // the link for "Add a friend", fetched ahead: phones only share right after a tap
-  try { const j = await people.standings(span, near()); clearTimeout(slow); if (!live()) return; const same = kept.has(k) && JSON.stringify(kept.get(k)) === JSON.stringify(j); kept.set(k, j); await settled(s); if (!live()) return; // the same list again stays as it is
-    if (!same) { const at = spot; ol.innerHTML = rows(j); widths(ol); if (at) ol.scrollTop = at; ui.names(ol); await frames(1); if (!live()) return; } dressed(s, j); }
-  catch (e) { clearTimeout(slow); if (!live()) return; const say = e.told ? esc(e.message) : 'The leaderboard needs a connection. Everything else works without one.'; if (kept.has(k)) return toast(people.why(e), 4000); ol.innerHTML = says('box', say, '<button data-again>Try again</button>'); s.querySelector('.slab i').textContent = 'Pepper couldn’t fetch the list.'; each(s, '[data-again]', () => { ol.innerHTML = ''; s.querySelector('.slab i').textContent = standing()[1]; load(s); }); }
+function dressed(s, j) { const [t, n] = standing(j), a = s.querySelector('.slab b'), b = s.querySelector('.slab i'); ui.swap(s, acts(j)); arm(s); if (a.textContent === t && b.textContent === n) return; a.textContent = t; b.textContent = n; ui.head(a); ui.roomy(s, true); }
+/** A new list over the one that is there: a few rows in every picture, from the top down, and only those that say something else. */
+const same = e => e.outerHTML.replace(/ class="(down)?"/g, ''); // a button that was pressed keeps an empty class
+let filling = 0; async function fill(ol, j, live) {
+  const was = drawn, my = ++filling, html = rows(j); if (html === was && ol.querySelector('[data-how]')) return;   const t = document.createElement('div'); t.className = 'table'; t.innerHTML = `<ol>${html}</ol>`; const n = t.firstChild; widths(n); const w = n.style.getPropertyValue('--nc'); if (w && ol.style.getPropertyValue('--nc') !== w) ol.style.setProperty('--nc', w);
+  const l = [...n.children]; let like = ol.querySelector('[data-n] b'); if (like) ui.names(t, like);
+  for (let i = 0, put = 0; i < l.length; i++) { const old = ol.children[i]; if (old && same(old) === same(l[i])) continue; if (put === 2) { put = 0; await frames(1); if (!live() || my !== filling) return; } put++; if (old?.isConnected) old.replaceWith(l[i]); else ol.append(l[i]); if (!like && (like = l[i].querySelector('[data-n] b'))) { ui.names(l[i]); ui.names(t, like); } }
+  while (ol.children.length > l.length) ol.lastChild.remove();
 }
-E.on('hid', () => kept.clear());
-E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.email)) kept.delete(k); }); if (here('table') && $('#sheet').hidden) { ui.swap($('#table'), acts(kept.get(key()))); arm($('#table')); } });
+async function load(s) {
+  const my = ++asked, k = key(), ol = s.querySelector('ol'), live = () => my === asked && here('table') && k === key(); let came = false; const slow = kept.has(k) ? 0 : setTimeout(async () => { await settled(); if (live() && !came) ol.innerHTML = band() + says('curl', 'Waking Pepper up…'); }, 250);
+  if (people.on() && !people.known() && signedIn()) settled().then(() => people.pals()).catch(() => { }); // the link for "Add a friend", fetched ahead: phones only share right after a tap
+  try { const j = await people.standings(span, near()).finally(() => { came = true; clearTimeout(slow); }); if (!live()) return; await settled(); if (!live()) return; kept.set(k, j);
+    await fill(ol, j, live); await frames(1); if (live()) dressed(s, j); }
+  catch (e) { await settled(); if (!live()) return; const say = e.told ? esc(e.message) : 'The leaderboard needs a connection. Everything else works without one.'; if (kept.has(k)) return toast(people.why(e), 4000); ol.innerHTML = says('box', say, '<button data-again>Try again</button>'); s.querySelector('.slab i').textContent = 'Pepper couldn’t fetch the list.'; each(s, '[data-again]', () => { ol.innerHTML = ''; s.querySelector('.slab i').textContent = standing()[1]; load(s); }); }
+}
+E.on('hid', () => { kept.clear(); people.heard = null; });
+E.on('people', () => { kept.forEach((_, k) => { if (!k.endsWith('|' + E.S.acct.email)) kept.delete(k); }); settled().then(() => { if (here('table') && $('#sheet').hidden) { ui.swap($('#table'), acts(kept.get(key()))); arm($('#table')); } }); });
 
 /* ---------- how it counts ---------- */
 VIEW.how = () => {

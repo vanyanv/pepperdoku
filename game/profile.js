@@ -5,7 +5,7 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { LOOKS, PLAIN, item } from './data.js';
 import { TITLES, longest, nextTitle, titleOf } from './ranks.js';
-import { join, num, owned, sure } from './signin.js';
+import { join, num, owned, settled, sure } from './signin.js';
 import { native } from './native.js';
 import { postcard } from './postcard.js';
 import { clock, dayTime } from './points.js';
@@ -90,8 +90,8 @@ let looking = 0;
 /** Opens somebody's page: at once with their name, and the rest when it is here. */
 export async function who(name, back = () => go('table')) {
   if (name === E.S.me.name && signedIn()) return go('who', null, back); const my = ++looking; go('who', { name }, back);
-  const live = () => my === looking && here('who'); if (people.on() && !people.known() && signedIn()) people.pals().then(() => live() && $('#sheet').hidden && got && go('who', got, back), () => { }); let got = null;
-  try { got = theirs(await people.book(name)); if (live()) go('who', got, back); } catch (e) { if (live()) { back(); toast(people.why(e), 4000); } }
+  const live = () => my === looking && here('who'); let got = null; if (people.on() && !people.known() && signedIn()) settled().then(() => live() && people.pals()).then(() => { if (live() && $('#sheet').hidden && got && people.is(name) && people.is(name) !== (got.near ? 'friend' : '')) go('who', got, back); }, () => { }); /* a page that knew it already stays as it is */
+  try { const j = await people.book(name); await settled(); got = theirs(j); if (live()) go('who', got, back); } catch (e) { await settled(); if (live()) { back(); toast(people.why(e), 4000); } }
 }
 /** Your own page the way a friend or anybody else gets it, from the server. */
 async function mirror(b, as) { await press(b, async () => { const p = theirs(await people.book(E.S.me.name, as)); if (here('sees')) go('who', { ...p, as }, () => go('sees')); }); }
@@ -112,10 +112,10 @@ function mine(back) {
       ['Days', '#8fb0ff', `${fortnight(p)}${p.naps ? quip(asleep(p.naps)) : ''}`], ['Records', 'pink', best()], ['Cards', 'paper', shelf(p)],
       ['Friends', '#ff9a80', races() || rows ? `${races()}${rows ? part('#ff9a80', 'Your page', rows, '', 'rows') : ''}` : '']]),
     acts: [done ? [`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go'] : ['Play today’s', () => E.playDaily(), 'go'], ['Outfit', () => go('wardrobe')], ['Share', () => go('poster', again)]],
-    wire: s => { wire(s); if (people.on() && !stale) { stale = true; people.refresh(); setTimeout(() => { stale = false; }, 20000); } } };
+    wire: s => { wire(s); if (people.on() && !stale) { stale = true; settled().then(() => people.refresh()); setTimeout(() => { stale = false; }, 20000); } } };
 }
 let stale = false;
-E.on('races', () => { const old = here('who') && $('#who .races'); if (!old) return; const t = document.createElement('template'); t.innerHTML = races(); const s = t.content.firstElementChild; if (!s || s.innerHTML === old.innerHTML) return; const back = $('#who>.corner').onclick; each(s, '[data-n]', e => who(e.dataset.n, () => go('who', null, back))); each(s, '[data-k]', () => go('rivals')); old.replaceWith(s); });
+E.on('races', async () => { if (!here('who')) return; await settled(); const old = here('who') && $('#who .races'); if (!old) return; const t = document.createElement('template'); t.innerHTML = races(); const s = t.content.firstElementChild; if (!s || s.innerHTML === old.innerHTML) return; const back = $('#who>.corner').onclick; each(s, '[data-n]', e => who(e.dataset.n, () => go('who', null, back))); each(s, '[data-k]', () => go('rivals')); old.replaceWith(s); });
 
 /* ---------- somebody else's page ---------- */
 /** Their name where a line has room for it. The widest ones would break in the middle, and they are on top of the page anyway. */
@@ -210,7 +210,7 @@ VIEW.poster = (back = () => go('who')) => {
     wire: s => {
       const img = s.querySelector('.pf-pic img'), [send, save] = s.querySelectorAll('.acts button'), note = t => { const i = s.querySelector('.slab i'); if (i.textContent !== t) { i.textContent = t; ui.roomy(s); } }, wait = (b, on) => b && (on ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'));
       const draw = async () => { // the old picture goes at once, or somebody could still save it with the nickname they have just switched off
-        const my = ++turn, big = on ? E.S.me.name : 'Pepper'; drop(); img.removeAttribute('src'); img.alt = 'Pepper is posing…'; wait(send, true); wait(save, true); card = postcard({ ink: outfit(p.wear).ink, big, title: T, by: facts });
+        const my = ++turn, big = on ? E.S.me.name : 'Pepper'; drop(); img.removeAttribute('src'); img.alt = 'Pepper is posing…'; wait(send, true); wait(save, true); await settled(); if (my !== turn || !img.isConnected) return; card = postcard({ ink: outfit(p.wear).ink, big, title: T, by: facts });
         const b = await card.picture(); if (my !== turn || !img.isConnected) return; wait(send); if (!b) { img.alt = 'The picture didn’t come.'; feel('error', 1); return note('The picture didn’t come. You can still share the words.'); }
         note('You choose who gets it.'); img.src = held = URL.createObjectURL(b); img.alt = `${big}: Pepper in ${p.wear === 'none' ? 'her own fur' : outfit(p.wear).name}. ${T}. ${facts}.`; wait(save);
       }; draw();
