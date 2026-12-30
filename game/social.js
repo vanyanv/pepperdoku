@@ -10,8 +10,6 @@ const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, 
 
 const here = id => ui.cur.id === id, signedIn = () => people.on() && !!E.S.me.name;
 
-/** A moment, or until somebody scrolls. */
-const scrolls = e => new Promise(r => { e.addEventListener('scroll', r, { once: true, passive: true }); setTimeout(() => { e.removeEventListener('scroll', r); r(); }, 150); });
 export { who };
 
 /* ---------- who asks ---------- */
@@ -68,13 +66,13 @@ export async function arrive() {
 }
 
 /* ---------- looking after the leaderboard ---------- */
-/** far: how many pieces to draw at once. The rest follows, a few every other frame, three screens ahead of whoever scrolls, and then more slowly. */
+/** far: how many pieces to draw at once. The rest follows in a moment, and costs little: the browser looks at a card only when it comes near the screen, see .case in social.css. */
 VIEW.review = (page = null, far = Math.ceil(innerHeight / 120)) => {
   const all = page ? page.parts.flatMap((p, i) => [`<h2 class="part-h">${esc(p.title)}</h2>`, ...p.list.length ? p.list.map((r, k) => `<div class="case ${r.odd}"><b>${esc(r.name)}</b>${[r.why, ...r.signs].filter(Boolean).map(t => `<em>${esc(t)}</em>`).join('')}<p>${esc(r.facts)}</p><div>${r.acts.map((a, n) => `<button data-at="${i} ${k} ${n}">${esc(a.text)}</button>`).join('')}</div></div>`) : [`<p class="fine">${esc(p.none)}</p>`]]) : ['<p class="fine first" role="status">Fetching the list…</p>'];
   return { ink: 'violet', cls: 'sign', title: 'Lookout', note: 'Who waits for a look, and everybody on the board.', back: () => go('account'), body: `<div class="list plain cases">${all.splice(0, far).join('')}</div>`,
   wire: s => {
     if (!page) return void people.review().then(async j => { await settled(); if (here('review')) go('review', j); }, e => { if (here('review')) s.querySelector('.fine').textContent = people.why(e); });
-    const list = s.querySelector('.list'), more = async () => { while (await frames(2), all.length && list.isConnected && here('review')) if (list.scrollHeight - list.scrollTop < innerHeight * 4) list.insertAdjacentHTML('beforeend', all.splice(0, 3).join('')); else { await scrolls(list); if (all.length && list.isConnected) list.insertAdjacentHTML('beforeend', all.splice(0, 3).join('')); } }; setTimeout(more, 400);
-    list.onclick = e => { const b = e.target.closest('[data-at]'); if (!b) return; const [i, k, n] = b.dataset.at.split(' '), a = page.parts[i].list[k].acts[n]; if (a.twice && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to do it'; b.classList.add('sure'); return; } const y = list.scrollTop; press(b, async () => { const j = await people.judge(a); if (here('review')) go('review', j, [...list.children].filter(c => c.offsetTop < y + innerHeight).length).querySelector('.list').scrollTop = y; }); };
+    const list = s.querySelector('.list'); (async () => { while (await settled(), await frames(7), all.length && list.isConnected && here('review')) list.insertAdjacentHTML('beforeend', all.splice(0, 8).join('')); })();
+    list.onclick = e => { const b = e.target.closest('[data-at]'); if (!b) return; const [i, k, n] = b.dataset.at.split(' '), a = page.parts[i].list[k].acts[n]; if (a.twice && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to do it'; b.classList.add('sure'); return; } press(b, async () => { const j = await people.judge(a), y = list.scrollTop, l = [...list.children], top = l.findIndex(c => c.offsetTop + c.offsetHeight > y), off = y - l[top].offsetTop; if (!here('review')) return; const n = go('review', j, top + far).querySelector('.list'); n.scrollTop = off + (n.children[top] || n.lastChild).offsetTop; /* by the card on top: how high those above it are is only a guess */ }); };
   } };
 };
