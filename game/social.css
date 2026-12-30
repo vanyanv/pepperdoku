@@ -244,7 +244,7 @@
 @media not all and (max-height:540px) and (min-aspect-ratio:1/1){#versus.ready>.acts .go{flex:1 1 38%}#versus.ready>.acts button+button{flex:1 1 34%}#versus.ready>.acts button+button+button{flex:1 1 28%}}
 
 /* The tour */
-.mx #home:not([hidden]) #tour .slab>*{animation:none} /* the depth of a swiped poster (motion.css) took hold of the tour's words, too, and pushed them out on the left */
+.mx #home.scr #tour .slab>*{animation:none} /* never "[hidden] *" or "[hidden] x>*", here or in play.css: then the browser styles every element of home anew each time home goes away or comes back, 20 ms on a slow phone, on every page */ /* the depth of a swiped poster (motion.css) took hold of the tour's words, too, and pushed them out on the left */
 #home #tour .slab{padding-right:16px;padding-bottom:calc(var(--nav) + var(--sb) + var(--act) + 6px);z-index:4}#tour .slab b{width:calc(100% - 124px)}#tour .acts{z-index:5}
 .pips2{position:absolute;right:16px;bottom:calc(var(--slab) - 38px);display:flex;gap:5px;z-index:5}.pips2 i{width:13px;height:13px;border:2px solid var(--paper)}.pips2 i.on{background:var(--marigold);border-color:var(--marigold)}
 .touring #more{display:none}

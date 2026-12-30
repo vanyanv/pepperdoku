@@ -75,4 +75,4 @@
 .aura b{display:none}.aura.top b,.spot2 b{display:block;background:repeating-conic-gradient(color-mix(in srgb,var(--g),#fff 35%) 0 7deg,transparent 12deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent);mask:radial-gradient(closest-side,#000 20%,transparent);opacity:.55;animation:mxturn 60s linear infinite}@keyframes mxturn{to{rotate:360deg}}
 .spot2{position:absolute;pointer-events:none}.spot2 i,.spot2 b{position:absolute;inset:0;border-radius:50%}.spot2 i{background:radial-gradient(closest-side,transparent 55%,var(--g) 84%,transparent)}.spot2 b{opacity:var(--o)}
 .lights{position:absolute;inset:0;background:#08060a;opacity:.0;z-index:3;pointer-events:none}
-.mx :is(.scr[inert],.away) :is(.aura i,.aura b,.spot2 b){animation-play-state:paused!important}
+.mx .scr[inert] :is(.aura i,.aura b,.spot2 b){animation-play-state:paused!important}

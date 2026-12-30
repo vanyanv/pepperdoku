@@ -174,7 +174,7 @@
 #sure{grid-row:5/7;grid-column:1;contain:layout size;background:var(--k);color:var(--paper);border-top:var(--thin) solid var(--quiet);display:flex;flex-direction:column;z-index:2}#sure[hidden]{display:none}
 #sure b{padding:9px 16px 0;font-weight:900;font-size:min(calc(26px*var(--tx)),34px);line-height:1.05;font-stretch:90%}#sure p{padding:2px 16px 0;font-size:min(calc(16px*var(--tx)),22px);font-weight:700;line-height:1.2;font-stretch:84%}
 #sure div{margin-top:auto;display:flex;gap:10px;height:calc(var(--tl) + var(--sb));padding:2px 12px calc(var(--sb) + 2px)}#sure button{flex:1 1 0;min-width:0;height:calc(var(--tl) - 10px);font-weight:900;font-size:min(calc(20px*var(--tx)),28px);font-stretch:84%;text-align:center}#sure button:first-child{flex-grow:1.4}
-#play.asks:not([hidden]) :is(#mode,#mode [data-m],.under,.under *){visibility:hidden}
+#play.asks.scr :is(#mode,#mode [data-m],.under,.under *){visibility:hidden}
 #play.hc{color:var(--paper)}.hc .bar button{background:var(--paper);color:var(--k)}.hc .bar button:is(:active,.down){background:var(--press);color:var(--paper)}.hc #lives svg{fill:var(--hardcore);stroke:var(--hardcore)}.hc #lives .gone{fill:none}
 .hc #watch::before{content:"";position:absolute;left:0;bottom:0;width:calc(var(--w)*.56);height:calc(var(--w)*.5);background:var(--hardcore);border-radius:0}
 @media (max-height:720px){#sure b{padding-top:6px;font-size:22px}#sure p{padding-top:0;font-size:15px}}
@@ -197,7 +197,7 @@
 @media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){.fell .in>*{--P:min(100cqh,56cqw)}.fell .keys{font-stretch:70%}}
 
 /* A new player's first levels, see steps.js: less on the screen, and one button instead of the tools while Pepper explains. */
-#play.taught #mode{opacity:0;pointer-events:none}#play.taught:not([hidden]) :is(#mode *,#tools,#tools *,#time,#lives){visibility:hidden}.nofind #find{display:none}
+#play.taught #mode{opacity:0;pointer-events:none}#play.taught.scr :is(#mode *,#tools,#tools *,#time,#lives){visibility:hidden}.nofind #find{display:none}
 #mode:has([data-m=maybe][hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
 #lead{position:absolute;inset:0 0 var(--sb);display:flex}#lead button{flex:1;text-align:center;font-weight:900;font-size:min(calc(24px*var(--tx)),30px);line-height:1;font-stretch:84%}
 .bar #ask{width:44px;height:44px;align-self:center;margin:0 10px 0 0;font-weight:900;font-size:26px;line-height:1}
