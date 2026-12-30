@@ -3,14 +3,16 @@
 import './native.js'; // the iPhone app may put a newer save back, and that has to happen before load() below
 import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
-import { levelPoints, penalty, worth } from './points.js';
+import { DAILY as DAY_WORTH, dayPoints, levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 import { DAILY } from './packs.js';
+import { BONUS, RULES, RUSH, afterSlip, inWords } from './rules.js';
 import { isBig, isHard } from './hard.js';
+import { clash, why } from './why.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.12.1'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.30.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -28,13 +30,13 @@ function link(o) { if (o.people) people = o.people; if (o.cards) cards = o.cards
 const pay = (...a) => Math.max(0, Number(cards.pay?.(...a)) || 0);
 
 /* ---------- saved progress (this browser only) ---------- */
-const KEY = 'pepperdoku1', LOOKS = 'qedcab';
+const KEY = 'pepperdoku1', LOOKS = 'qedcab', SIZES = [6, 7, 8, 9, 10, 11, 12]; // of the boards in endless
 const fresh = () => ({
-  seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
+  seen: '', intro: false, age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, met: { day: '', rush: 0, endless: 0, duel: 0, hard: 0 }, lvl: 0, tell: { pic: -1, best: -1 }, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, ...freshPurse(),
-  set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, nap: false, napAt: 19, only: false, put: false, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
-  duel: { n: 8, tier: 3 }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
-  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [], suits: false, plain: false, mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 } }, // mine: what was picked here and when, see choices.js
+  set: { sound: true, music: false, buzz: true, fill: false, near: true, picked: false, prints: false, bold: false, look: 'q', own: false, large: false, clock: true, offered: false, night: 'phone', nap: false, napAt: 19, only: false, calm: false, put: false, rated: '', center: { on: false, who: '', done: [], points: 0, rush: 0 } },
+  duel: { n: 8, tier: 3 }, hard: { run: {}, sent: {}, week: {}, ever: {}, best: 0, wait: false }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, left: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], shut: {}, hid: {}, // met: how often Pepper has brought up each mode, 9 for one the player has opened, see modes.js. blocked, shut: the players this one hides, by nickname and by the server's word for them. hid: the same for players who have signed out here. left: what somebody did here after their account had signed them out
+  acct: { on: false, email: '', rev: 0, dirty: false, points: 0, perfect: 0, over: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, side: '', how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {}, owed: [], suits: false, plain: false, mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 } }, // mine: what was picked here and when, see choices.js
 });
 // Anything damaged or from an older version falls back to its default, field by field.
 const merge = (d, o) => {
@@ -56,7 +58,7 @@ function load() {
   const d = S = fresh();
   try { disk = localStorage.getItem(KEY); const o = JSON.parse(disk); S = merge(d, o); if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) if (!(k in S) && k !== '__proto__') S[k] = o[k]; if (o && S.lvl >= 0 && !('jar' in o)) rescue(); if (typeof o?.set?.near !== 'boolean' && (o?.lvl > 0 || o?.naps > 0 || o?.acct?.on)) S.set.near = false; } catch { } // what this copy doesn't know, such as a field of the packs or of a newer version, is kept as it is
   // near: only players who are new since 2.6 start with the squares around her crossed off. picked: it was chosen in Settings, so an account doesn't change it
-  S.lvl = Math.floor(S.lvl); if (![6, 7, 8, 9, 10].includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look) || S.set.look === 'd' && !S.set.own) S.set.look = 'q'; // 2.0 saved Clear for everybody who never picked a board: they get the quilt, whoever picked one keeps it
+  S.lvl = Math.floor(S.lvl); if (!SIZES.includes(S.endless.n)) S.endless.n = 8; if (![2, 3, 4].includes(S.endless.tier)) S.endless.tier = 2; if (S.set.look.length !== 1 || !LOOKS.includes(S.set.look) || S.set.look === 'd' && !S.set.own) S.set.look = 'q'; // 2.0 saved Clear for everybody who never picked a board: they get the quilt, whoever picked one keeps it
 }
 load();
 // A move is written down when the browser has a moment, at most a second or two later. A slip, a win, a pack, leaving a board and going to
@@ -90,16 +92,16 @@ function adopt(why) {
 }
 /** Signed out, or the account is gone. Open boards, and levels the server hasn't counted yet, wait for the same player, so signing out is not a fresh try. more: progress that the account doesn't have yet, which waits, too. */
 function reset(who, more) {
-  quit(); forget(); const { seen, age, join, set, blocked, shut, hid, cur, parked, held, wins, left } = S; S = fresh(); if (who && more) { left[who] = more; const all = Object.keys(left); if (all.length > 5) delete left[all[0]]; }
-  Object.assign(S, { seen, age, left, join: { ...join, lvl: true }, set, hid: who && blocked.length ? { ...hid, [who]: { blocked, shut } } : hid, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); emit('adopt', { why: 'reset', had: false });
+  quit(); forget(); const { seen, age, join, met, set, blocked, shut, hid, cur, parked, held, wins, left } = S; S = fresh(); if (who && more) { left[who] = more; const all = Object.keys(left); if (all.length > 5) delete left[all[0]]; }
+  Object.assign(S, { seen, age, left, join: { ...join, lvl: true }, met, set, hid: who && blocked.length ? { ...hid, [who]: { blocked, shut } } : hid, parked: who ? { ...parked, [who]: cur } : parked, held: who && Object.keys(wins).length ? { ...held, [who]: wins } : held }); saveNow(); emit('adopt', { why: 'reset', had: false });
 }
 function unpark(who) { const c = S.parked[who]; if (c) { S.cur = { ...S.cur, ...c }; delete S.parked[who]; } if (S.held[who]) { S.wins = { ...S.wins, ...S.held[who] }; delete S.held[who]; }
   const h = S.hid[who]; if (h) { if (Array.isArray(h.blocked)) S.blocked = [...new Set([...S.blocked, ...h.blocked.filter(n => typeof n === 'string')])].slice(-500); S.shut = { ...S.shut, ...h.shut }; delete S.hid[who]; }
   const more = S.left[who]; delete S.left[who]; return more; }
 /** Erasing is not a second go at today's puzzle, or a refill. */
 function erase() {
-  quit(); forget(); const { seen, age, join, set, hints, finds, daily, late, cur, me, post, blocked, shut, hid, left } = S, k = dayKey(); people.forget?.(); S = fresh();
-  Object.assign(S, { seen, age, join, set, blocked, shut, hid, left, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) });
+  quit(); forget(); const { seen, age, join, met, set, hints, finds, daily, late, cur, me, post, blocked, shut, hid, left } = S, k = dayKey(); people.forget?.(); S = fresh();
+  Object.assign(S, { seen, age, join, met, set, blocked, shut, hid, left, me, post, hints: Math.min(5, hints), finds: Math.min(5, finds) });
   if (daily[k]) S.daily[k] = daily[k]; if (late[k]) S.late[k] = late[k]; if (cur.d?.id === k) S.cur.d = cur.d; if (cur['l' + k]) S.cur['l' + k] = cur['l' + k]; saveNow(); emit('adopt', { why: 'erase', had: false });
 }
 
@@ -174,11 +176,11 @@ const HUSH = 300, HELP = { hints: 3, finds: 1 }; // the most help one try can us
 let G = null, R = null; // R is the Rush being played, or null. Its boards are ordinary ones in mode 'x', which is never saved, logged or scored
 let step = null, last = null; // step: the crosses of the stroke being drawn, all one Undo. last: the stroke before, which may still go on
 let rolling = false; // the find is on its way
-const over = () => !G || !!G.won || G.lost, racing = () => G?.mode === 'v', stuck = () => racing() ? Math.max(0, G.stuck - now()) : 0; // 'v' is a 1v1. Its clock is the one both players share, so nothing stops it, and duel.js knows the rest
+const over = () => !G || !!G.won || G.lost, racing = () => G?.mode === 'v', oneLife = () => G?.mode === 'h', shared = () => racing() || oneLife(), stuck = () => racing() ? Math.max(0, G.stuck - now()) : 0; // 'v' is a 1v1. Its clock is the one both players share, so nothing stops it, and duel.js knows the rest. 'h' is a board of a hardcore run, see hardcore.js: one life, no help, and the server's clock
 
 /* The clock runs only while the board can be seen: not paused, and not in the background. */
 let clockOn = false, clockFrom = 0, paused = false, asleep = false, beat = 0, lastSec = -1;
-const elapsed = () => racing() ? Math.max(0, (G.won || now()) - G.zero) : G ? G.ms + (clockOn ? now() - clockFrom : 0) : 0;
+const elapsed = () => shared() ? Math.max(0, G.won ? Math.round(G.won - G.zero) : now() - G.zero) : G ? G.ms + (clockOn ? now() - clockFrom : 0) : 0;
 function runClock(on) {
   if (on === clockOn || !G) return; if (on) clockFrom = now(); else G.ms += now() - clockFrom; clockOn = on;
   clearTimeout(beat); if (on) next(120);
@@ -186,9 +188,9 @@ function runClock(on) {
 /** Wakes up when the second on the clock changes, and not in between. */
 function next(ms = (R ? timeLeft() % 1000 || 1000 : 1000 - elapsed() % 1000) + 2) { beat = setTimeout(() => { if (!clockOn) return; next(); tick(); }, ms); }
 const run = () => { if (!over() && !paused && !asleep) runClock(true); };
-function pause() { if (racing()) return; paused = true; if (G) { runClock(false); soon(); } }
+function pause() { if (shared()) return; paused = true; if (G) { runClock(false); soon(); } }
 function resume() { paused = false; run(); }
-function rest() { asleep = true; if (G && !racing()) runClock(false); whole = true; write(); } // to the background. The app hears it from iOS as well as from the page
+function rest() { asleep = true; if (G && !shared()) runClock(false); whole = true; write(); } // to the background. The app hears it from iOS as well as from the page
 function wake() { asleep = false; run(); }
 /** Whoever makes a move is looking at the board, so a pause nobody ended can't stop the clock for them. */
 function moving() { if (!clockOn && !over()) { paused = false; asleep = !!globalThis.document?.hidden; run(); } }
@@ -213,7 +215,7 @@ const settled = () => !G || write() !== undefined;
 function start(mode, id, own, from) {
   const wait = mode === 'x' && G?.won && paused; if (G) runClock(false); if (mode !== 'x') R = null; step = last = null; rolling = false;
   const turn = from?.turn || 0, lv = turned(own, turn), n = lv.n, m = n * n;
-  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), hist: [], tool: '', treats: mode === 'x' ? 1 : 3, zero: 0, stuck: 0, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, won: 0, lost: false, log: [] };
+  G = { mode, id, slot: slotOf(mode, id), n, r: lv.r, s: lv.s, t: lv.t, own, turn, losses: 0, used: { hints: 0, finds: 0 }, hush: 0, st: new Uint8Array(m), bad: new Uint8Array(m), hist: [], tool: '', treats: RULES[mode].lives || 3, added: 0, zero: 0, stuck: 0, hints: 0, finds: 0, asked: '', ms: 0, found: 0, clean: new Set(), hint: null, why: null, last: -1, won: 0, lost: false, log: [] }; // why, last: the reason of the last wrong guess, and its square
   if (from) {
     from.st.split('').forEach((c, i) => { if (c === '3') { G.st[i] = CROSS; G.bad[i] = 1; } else G.st[i] = +c; }); G.found = G.st.reduce((c, v) => c + (v === FOUND), 0);
     for (const k of ['treats', 'hints', 'finds', 'asked', 'ms', 'zero', 'stuck']) G[k] = from[k] ?? G[k]; G.treats = Math.min(3, Math.floor(G.treats)) || 0;
@@ -231,7 +233,7 @@ function steps(s, m) {
 }
 function stash() {
   if (!G || G.mode === 'x' || racing()) return; const key = G.slot, gone = () => { if (S.cur[key]?.id === G.id) delete S.cur[key]; };
-  if (G.won) return gone();
+  if (G.won || oneLife() && G.lost) return gone();
   let st = ''; for (let i = 0; i < G.st.length; i++) st += G.bad[i] ? 3 : G.st[i];
   if (!/[1-4]/.test(st) && key !== 'd' && !(G.hints || G.finds || G.losses || G.treats < 3 || G.log?.length || elapsed() > 2000)) return gone(); // anything spent stays spent, also on an empty board
   S.cur[key] = { id: G.id, st, treats: G.treats, hints: G.hints, finds: G.finds, asked: G.asked, s: String(G.own.s), turn: G.turn, clean: answerText(G.clean), losses: G.losses, used: G.used, ms: Math.round(elapsed()), hist: G.hist.length ? G.hist.map(word).join(' ') : undefined, tool: G.tool || undefined, log: (G.mode === 'd' || G.mode === 'j') && G.log ? G.log : undefined, lv: key === 'e' ? G.own : undefined };
@@ -251,16 +253,23 @@ async function playLate(k) {
   const lv = await fetched(() => dailyOf(k)); if (!lv || !settled()) return false; if (S.cur.d?.id === k) { S.cur['l' + k] = S.cur.d; delete S.cur.d; }
   return start('l', k, lv, kept(slotOf('l', k), 'l', k, lv));
 }
+/** A quilt made before it is asked for, while the player still picks: a big one takes a slow phone a few seconds. */
+let early = null; const endlessKey = () => `${S.endless.n} ${S.endless.tier}`;
+async function bakeEndless() {
+  const k = endlessKey(); if (early?.k === k) return; const seed = (Math.random() * 1e9 | 0) + 1, e = early = { k, seed, lv: null };
+  e.lv = ready().then(ok => ok && early === e ? makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed }) : null).catch(() => null); if (!await e.lv && early === e) early = null;
+}
 /** again: a new quilt, also when one is waiting. Its size and kind of clue are S.endless.n and S.endless.tier. */
 async function playEndless(again) {
   if (!again) { if (!settled()) return false; const c = S.cur.e; if (c?.lv?.r) { nav++; return start('e', c.id, c.lv, saved('e', c.id, c.lv)); } }
-  const seed = (Math.random() * 1e9 | 0) + 1, lv = await fetched(() => makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); return !!lv && settled() && start('e', seed, lv);
+  const e = early?.k === endlessKey() ? early : null; early = null; let seed = e?.seed || (Math.random() * 1e9 | 0) + 1;
+  const lv = await fetched(async () => await e?.lv || makeQuilt({ n: S.endless.n, tier: S.endless.tier, seed })); return !!lv && settled() && start('e', seed, lv);
 }
 function quit() { nav++; step = last = null; rolling = false; R = null; if (!G) return; runClock(false); if (write() === undefined) return; G = null; emit('quit'); }
 // Starting over clears the board and nothing else: lives, help, time and mistakes stay with the level.
 // Only losing brings new lives, and then the board comes back turned.
 async function restart() {
-  if (!G || G.won || racing()) return false; if (R) return G.lost ? rush() : false;
+  if (!G || G.won || shared()) return false; if (R) return G.lost ? rush() : false;
   if (G.lost && G.mode === 'e') { delete S.cur.e; runClock(false); G = null; return playEndless(true); }
   const { mode, id, n, own, hints, finds, asked, log, losses, treats, used, turn, clean } = G, lost = treats <= 0;
   const keep = { st: '0'.repeat(n * n), hints, finds, log, clean: answerText(clean), ms: elapsed(), ...(lost ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) } : { treats, losses, used, turn, asked }) };
@@ -299,35 +308,29 @@ function place(i, ev = [], sure, stays) {
   if (R && !timeLeft()) { timeUp(); return ''; }
   closeHint(); const n = G.n, y = i / n | 0, x = i % n; note('p', cellOf(G.turn, n, i)); last = null; const at = Math.floor(elapsed());
   if (colOf(G.s, y) !== x) {
-    const why = clash(i), g = G; put(i, CROSS, [], 1); if (racing()) { G.stuck = now() + STUCK; cells([i], 'slip'); emit('slip', i); emit('guess', [at, i]); return 'slip'; } G.hush = now() + HUSH; G.treats--; if (!G.treats) { G.lost = true; runClock(false); }
-    cells([i], 'slip'); emit('slip', i); emit('tools'); write(); if (G !== g) return 'slip'; // saving can find that another tab has moved on
-    say(why.text); if (!G.treats) setTimeout(() => { if (G === g) lose(); }, 750); return 'slip';
+    const g = G; put(i, CROSS, [], 1); if (racing()) { G.stuck = now() + STUCK; cells([i], 'slip'); emit('slip', i); emit('guess', [at, i]); return 'slip'; } const was = added(); G.hush = now() + HUSH; G.treats--; if (!G.treats) { G.lost = true; runClock(false); }
+    G.why = why(G, i); G.last = i; const said = afterSlip(G.mode, { why: G.why.text, lost: G.lost, hints: left('hints'), added: added() - was });
+    cells([i], 'slip'); G.said = said; emit('slip', i); emit('tools'); if (oneLife()) emit('risk', [at, i]); write(); if (G !== g) return 'slip'; // saving can find that another tab has moved on
+    say(said); if (!G.treats) setTimeout(() => { if (G === g) lose(); }, 750); return 'slip';
   }
   put(i, FOUND, ev); G.found++; S.naps++; if (!slipped()) G.clean.add(rowOf(i)); cells([i], 'found');
-  if (racing()) emit('guess', [at, i]); else if (S.set.fill || S.set.near) { // in a race both do their own crossing off. Else cross off the squares around her, or with fill every square she rules out
+  if (oneLife()) stays = true; /* the server knows her now, so she stays */ if (racing()) emit('guess', [at, i]); else if (RULES[G.mode].crosses && (S.set.fill || S.set.near) && !(teaching() && G.found === 1)) { // the first lesson crosses off around its first Pepper together with the player
+    // in a race both do their own crossing off. Else cross off the squares around her, or with fill every square she rules out
     const all = S.set.fill;
     const out = []; for (let j = 0; j < n * n; j++) if (!G.st[j] || G.st[j] === MAYBE) { const Y = j / n | 0, X = j % n; if (all && (Y === y || X === x || G.r[j] === G.r[i]) || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2) { put(j, CROSS, ev); out.push(j); } }
     cells(out, 'fill', i);
   }
   if (stays) { ev = ev.filter(e => e[0] !== i); G.hist = G.hist.map(h => h.filter(e => e[0] !== i)).filter(h => h.length); }
-  emit('found', i); commit(ev); const k = n - G.found; say(k ? `Found her. ${k} still napping.` : 'That’s all of them.'); if (!k) win(); return 'found';
+  emit('found', i); commit(ev); if (oneLife()) emit('risk', [at, i]); const k = n - G.found; say(k ? `Found her. ${k} still napping.` : 'That’s all of them.'); if (!k) win(at); return 'found';
 }
 function undo() {
   if (over() || stuck() || step || !G.hist.length) return false; moving(); closeHint(); const list = [];
   for (const [i, v, b] of [...G.hist.pop()].reverse()) { if (G.bad[i]) continue; if (G.st[i] === FOUND) G.found--; G.st[i] = v; G.bad[i] = b; list.push(i); }
   cells([...new Set(list)], 'undo'); emit('tools'); soon(); return true;
 }
-/** Which rule a square breaks with the Peppers found so far: { rule: 'row'|'col'|'patch'|'touch'|'none', at: her square or -1, text }. */
-function clash(i) {
-  const n = G.n, y = i / n | 0, x = i % n;
-  for (let k = 0; k < n * n; k++) if (G.st[k] === FOUND && k !== i) {
-    const dy = Math.abs((k / n | 0) - y), dx = Math.abs(k % n - x), rule = !dy ? 'row' : !dx ? 'col' : G.r[k] === G.r[i] ? 'patch' : dy < 2 && dx < 2 ? 'touch' : '';
-    if (rule) return { rule, at: k, text: rule === 'touch' ? 'Too close. Two Peppers never touch, not even at a corner.' : `This ${rule === 'col' ? 'column' : rule} already has its Pepper.` };
-  }
-  return { rule: 'none', at: -1, text: 'She isn’t napping there. No found Pepper rules it out yet, so a hint may help.' };
-}
-
 /* Perfect Paws: one print for every Pepper found before the first miss, hint or find. What was spent stays with the level, so a slip does too. */
+/** Wrong guesses on this board, as the server will count them. */
+const missed = () => (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length;
 const slipped = () => !!G && !!(G.treats < 3 || G.losses || G.hints || G.finds);
 const rowOf = i => cellOf(G.turn, G.n, i) / G.n | 0; // in the level's own rows, so a turned board keeps them
 function cleanFrom({ clean, log }) {
@@ -338,42 +341,46 @@ function cleanFrom({ clean, log }) {
 const paws = () => { let k = 0; if (G && !R) G.st.forEach((v, i) => { if (v === FOUND && G.clean.has(rowOf(i))) k++; }); return k; };
 
 /* ---------- help ---------- */
-const left = k => Math.max(0, G ? Math.min(S[k], HELP[k] - G.used[k]) : Math.min(S[k], HELP[k]));
+/** The first ten levels of a new player: hints don't run out while somebody learns. They still count, so a board with one isn't perfect. */
+const learning = () => S.intro && !!G && G.mode === 'j' && G.id < 10 && G.id === S.lvl;
+const left = k => k === 'hints' && learning() ? 9 : Math.max(0, G ? Math.min(S[k], HELP[k] - G.used[k]) : Math.min(S[k], HELP[k]));
 // What this level still pays, or what the daily adds, so the price of help is on the button before it is pressed.
 const spent = () => ({ misses: 3 * G.losses + 3 - G.treats, hints: G.hints, finds: G.finds });
+/** What help and wrong guesses have put on the clock of today's daily so far, in milliseconds. c: that board as it was left. Only the first time counts, so playing it again is free. */
+const added = c => c ? people.api && !S.daily[c.id] ? penalty(c.id, { misses: 3 * (c.losses || 0) + 3 - (c.treats ?? 3), hints: c.hints || 0, finds: c.finds || 0 }) : 0 : G?.mode !== 'd' ? 0 : G.won ? G.added : added(G);
 const pays = () => !!people.api && !!G.log && G.mode === 'j' && G.slot === 'j' && G.id < total() && people.scores(G.id);
 const teaching = () => !!G && G.mode === 'j' && G.id === 0 && S.stars[0] == null; // the very first level teaches itself, and its hints are free
 const spotKey = () => G.st.join('').replaceAll('4', '0'), freeHint = () => !!G.hint || teaching() || (!!G.asked && G.asked === spotKey()); // asking again about the same position is free
 function price(k) {
-  if (over() || R || racing() || (k === 'hints' && freeHint())) return null;
+  if (over() || !RULES[G.mode].help || (k === 'hints' && freeHint())) return null;
   const was = spent(), then = { ...was, [k]: was[k] + 1 };
-  if (pays()) { const p = levelPoints(G.n, was) - levelPoints(G.n, then); return p ? { short: `−${p} pts`, long: `costs ${p} ${p === 1 ? 'point' : 'points'}` } : null; }
-  if (people.api && G.mode === 'd' && !S.daily[G.id]) { const s = (penalty(G.id, then) - penalty(G.id, was)) / 1000; return s < 60 ? { short: `+${s} s`, long: `adds ${s} seconds` } : { short: `+${s / 60} min`, long: `adds ${s / 60} minutes` }; }
+  if (pays()) { const p = levelPoints(G.id, was) - levelPoints(G.id, then); return p ? { short: `−${p} ${p === 1 ? 'point' : 'points'}`, long: `costs ${p} ${p === 1 ? 'point' : 'points'}` } : null; }
+  if (people.api && G.mode === 'd' && !S.daily[G.id]) { const ms = penalty(G.id, then) - penalty(G.id, was); return { short: `adds ${inWords(ms, true)}`, long: `adds ${inWords(ms)}` }; }
   return null; // nothing is counted here, so help is free
 }
 /** The next thing a player could work out. teach: for the first lesson, which may name the wrong cross itself. */
 /** What a Pepper on the board still rules out. Looked for before anything else, and without the answer: were it only given when no cross is wrong, it would tell for free that none is. */
 function reminder() {
   const n = G.n, sees = (p, i) => { const y = p / n | 0, x = p % n, Y = i / n | 0, X = i % n; return Y === y || X === x || G.r[i] === G.r[p] || Math.abs(Y - y) < 2 && Math.abs(X - x) < 2; };
-  for (let p = 0; p < G.st.length; p++) if (G.st[p] === FOUND) { const cells = [...G.st.keys()].filter(i => (!G.st[i] || G.st[i] === MAYBE) && sees(p, i)); if (cells.length) return { kind: 'mark', tech: 'seen-by-pepper', cells, why: [p], text: 'Pepper is already napping here, so these squares are ruled out.' }; }
+  for (let p = 0; p < G.st.length; p++) if (G.st[p] === FOUND) { const cells = [...G.st.keys()].filter(i => (!G.st[i] || G.st[i] === MAYBE) && sees(p, i)); if (cells.length) return { kind: 'mark', tech: 'seen-by-pepper', cells, why: [p], text: 'Her row, column, color and the squares around her are out.' }; }
   return null;
 }
 function nextHint(teach) {
   const st = (!teach && !freeHint() && reminder()) || nextStep({ n: G.n, r: G.r, s: G.s, state: G.st.map(v => v === MAYBE ? 0 : v) }); if (!st) return null; st.why ||= [];
   if (st.kind === 'fix') {
     if (teach) { st.cells = st.cells.slice(0, 1); st.text = 'This cross is in the wrong place. Clear it.'; }
-    else { const y = st.cells[0] / G.n | 0; st.cells = [...Array(G.n).keys()].map(x => y * G.n + x).filter(i => G.st[i] === CROSS && !G.bad[i]); st.text = 'One of the crosses in this row is wrong. Clear them and look again.'; } // the row only: naming the square would give Pepper away
+    else { const y = st.cells[0] / G.n | 0; st.cells = [...Array(G.n).keys()].map(x => y * G.n + x).filter(i => G.st[i] === CROSS && !G.bad[i]); st.text = st.cells.length > 1 ? 'One of the crosses in this row is wrong. Clear them and look again.' : 'The cross in this row is wrong. Clear it and look again.'; } // the row only: naming the square would give Pepper away
   }
   return st;
 }
 /** The first lesson's next step, free and without opening a hint. null anywhere else. */
 const lesson = () => !over() && teaching() ? nextHint(true) : null;
-const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for this try. You can do it.' : 'Find only helps once per try.' : what === 'hints' ? 'No hints left. A daily nap or three new levels earns one.' : 'No finds left. A daily nap earns one.');
+const none = what => say(S[what] ? what === 'hints' ? 'That’s every hint for this try. You can do it.' : 'Find only helps once per try.' : what === 'hints' ? 'No hints left. A daily puzzle or three new levels earns one.' : 'No finds left. A daily puzzle earns one.');
 /** Shows a hint. Asked again while one is open, it does what the hint says. */
 function hint() {
-  if (over() || R || racing() || step) return null; moving(); if (G.hint) { doHint(); return null; } const st = nextHint(); if (!st) return null;
-  if (st.tech === 'seen-by-pepper' && !freeHint()) st.text += ' This reminder is free.'; // what a Pepper on the board rules out is the rules, not help
-  else if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
+  if (over() || !RULES[G.mode].help || step) return null; moving(); if (G.hint) { doHint(); return null; } const st = nextHint(); if (!st) return null;
+  if (st.tech === 'seen-by-pepper' && !freeHint()) st.text += ' This one is free.'; // what a Pepper on the board rules out is the rules, not help
+  else if (!freeHint()) { if (!left('hints')) { none('hints'); return null; } if (!learning()) S.hints--; G.hints++; G.used.hints++; note('h'); G.asked = spotKey(); people.changed(); }
   G.hint = st; emit('hint', st); emit('tools'); soon(); return st;
 }
 function closeHint() { if (G?.hint) { G.hint = null; emit('hint', null); emit('tools'); } }
@@ -383,7 +390,7 @@ function doHint() {
 }
 /** Finds one Pepper for the player. She turns up a moment later, and only then is it spent. */
 function find() {
-  if (over() || rolling || R || racing() || step) return false; moving(); if (!left('finds')) { none('finds'); return false; } closeHint(); rolling = true; say('Looking for her…'); const g = G;
+  if (over() || rolling || !RULES[G.mode].help || step) return false; moving(); if (!left('finds')) { none('finds'); return false; } closeHint(); rolling = true; say('Looking for her…'); const g = G;
   setTimeout(() => {
     if (G !== g) return; rolling = false; if (over()) return; const rows = [...Array(G.n).keys()].filter(y => G.st[y * G.n + colOf(G.s, y)] !== FOUND), y = rows[Math.random() * rows.length | 0];
     S.finds--; G.finds++; G.used.finds++; note('f'); people.changed(); place(y * G.n + colOf(G.s, y), [], true, true);
@@ -392,31 +399,33 @@ function find() {
 
 /* ---------- winning and losing ---------- */
 const PICS = [[1, 'On duty'], [3, 'Incoming'], [6, 'Best shelf in the house'], [10, 'The berry'], [15, 'The blep'], [20, 'One pat, please'], [30, 'Bird report'], [40, 'Snack inspection'], [55, 'Four treats'], [75, 'Heard a noise'], [100, 'Private suite'], [150, 'Puddle patrol'], [200, 'Quilt inspector'], [300, 'A visitor'], [400, 'Paw cookies'], [500, 'First snow'], [750, 'Captain Pepper'], [1000, 'One more chapter'], [1500, 'Up, up and a nap'], [2500, 'Berry farmer'], [5000, 'Evening concert'], [10000, 'Space cat'], [15000, 'Queen Pepper']];
-const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a find'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
-function win() {
-  if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); }
-  G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, away = false, treats = 0, hard = false, big = false;
+const give = both => { const got = []; if (S.hints < 9) { S.hints++; got.push('a hint'); } if (both && S.finds < 9) { S.finds++; got.push('a Find Pepper'); } return got.length ? `You earned ${got.join(' and ')}` : ''; };
+/** at: when the last one was found, as it was noted down. A hardcore board stops at that very moment, because it is what the run's time is added up from. */
+function win(at) {
+  if (R) return cleared(); if (racing()) { G.won = now(); runClock(false); return emit('raced', elapsed()); } if (oneLife()) { G.won = G.zero + at; runClock(false); write(); return emit('safe', elapsed()); }
+  G.added = added(); G.won = now(); runClock(false); const g = G, ms = Math.round(G.ms), stars = Math.max(1, Math.min(G.treats, G.losses || G.hints + G.finds ? 2 : 3)); let pic = null, best = false, earn = '', anew = !G.losses && (G.mode === 'j' ? S.stars[G.id] == null : G.mode === 'e' || !S.daily[G.id] && !S.late[G.id]), points = 0, counts = false, away = false, treats = 0, hard = false, big = false; const again = G.mode === 'j' ? G.slot !== 'j' : /[dl]/.test(G.mode) && !!(S.daily[G.id] || S.late[G.id]);
   if (G.mode === 'j' && G.id < total()) {
-    const miss = (G.log || []).filter(e => e[1] === 'p' && colOf(G.own.s, e[2] / G.n | 0) !== e[2] % G.n).length, p = people.solved(G.id, G.n, ms, G.log, { misses: miss, hints: G.hints, finds: G.finds });
-    if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else points = p; }
+    const p = people.solved(G.id, G.n, ms, G.log, { misses: missed(), hints: G.hints, finds: G.finds });
+    if (people.api && G.log && G.slot === 'j') { if (p == null) away = true; else { points = p; counts = true; } }
   }
   if (G.mode === 'j') {
     best = S.best[G.id] != null && ms < S.best[G.id]; set('best', G.id, Math.min(ms, S.best[G.id] ?? 1e12)); set('stars', G.id, Math.max(stars, S.stars[G.id] || 0));
     if (G.id === S.lvl) { S.lvl++; if (S.lvl % 3 === 0) earn = give(false); const p = PICS.findIndex(p => p[0] === S.lvl); if (p >= 0) pic = p; hard = isHard(G.id); big = isBig(G.id); treats = pay(big ? 'big' : hard ? 'hard' : 'level', stars, dayKey()); } // only a first solve pays
   }
   if (G.mode === 'd' && !S.daily[G.id]) {
-    const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds }; const k = streak(); // a day already solved from the calendar has no time to hand in
+    const first = !S.late[G.id]; if (first) earn = give(true); S.daily[G.id] = { ms, stars, hints: G.hints, finds: G.finds, misses: spent().misses, added: G.added }; const k = streak(); // a day already solved from the calendar has no time to hand in
     if (first && k && k % 7 === 0) { const h = S.hints, f = S.finds; S.hints = Math.max(h, Math.min(9, h + 2)); S.finds = Math.max(f, Math.min(9, f + 1)); earn = `${k} days in a row! ${S.hints > h || S.finds > f ? 'Pepper brought extra hints and a find.' : 'Your hints and finds are full.'}`; }
     if (first) treats = pay('daily', stars, G.id); // for the day of the puzzle, which past midnight is no longer today
     if (people.api) { if (G.log && first) { S.post = { id: G.id, ms, log: G.log, at: Date.now() }; people.post(); } else S.daily[G.id].off = true; }
   }
+  if (G.mode === 'd' && people.api && !S.daily[G.id].off && S.daily[G.id].ms === ms) { counts = true; points = dayPoints({ misses: missed(), hints: G.hints, finds: G.finds }); }
   let mended = 0; if (G.mode === 'l') { const was = streak(); S.late[G.id] = { ms: Math.min(ms, S.late[G.id]?.ms ?? 1e12), stars: Math.max(stars, S.late[G.id]?.stars || 0) }; const is = streak(); if (is > was) mended = is; }
   if (G.mode === 'e') { S.endless.won++; treats = pay('endless', stars, dayKey()); }
   if (anew && !G.hints && !G.finds) S.fast[G.n] = Math.min(ms, S.fast[G.n] ?? 1e12); /* a board known by heart, or with help, is no quickest find */ people.changed(); write(); if (G !== g) return;
-  emit('win', { mode: G.mode, id: G.id, ms, stars, perfect: !slipped(), best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, worth: worth(G.n), mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
+  emit('win', { mode: G.mode, id: G.id, ms, added: G.added, time: ms + G.added, /* what is shown */ stars, perfect: !slipped(), ...spent(), losses: G.losses, again, /* played before */ best, pic, earn, seventh: G.mode === 'd' && treats > DAILY, /* the bowl counts every seventh nap, the streak only naps in a row */ points, counts, worth: G.mode === 'j' ? worth(G.id) : DAY_WORTH, mended, away, treats, hard, big, bowl: cards.today || 0, first: G.slot === 'j' });
 }
 function lose() {
-  if (!G) return; G.lost = true; runClock(false); if (!R) return emit('lose');
+  if (!G) return; G.lost = true; runClock(false); if (oneLife()) { save(); return emit('fallen'); } if (!R) return emit('lose');
   stock(0); emit('rushend', { n: R.n, best: R.n > R.was, was: R.was, why: R.why, treats: R.treats });
 }
 
@@ -427,13 +436,18 @@ function race({ n, r, round, zero, trail = [] }) {
   if (!settled()) return false; const st = Array(n * n).fill('0'); for (const [, i, hit] of trail) st[i] = hit ? '2' : '3'; const l = trail.at(-1); nav++;
   start('v', round, { n, r, s: solve(n, r) }, { st: st.join(''), log: null, zero, stuck: l && !l[2] ? zero + l[0] + STUCK : 0 }); return !!G;
 }
+/** A board of a hardcore run. id: the run and how many boards it has cleared, "3f…9.4". zero: when its clock began, on this page's clock. trail: the guesses the server knows of, [ms, square, right?]. The crosses are kept on this device. */
+function brave({ id, n, r, zero, trail = [] }) {
+  if (!settled()) return false; const lv = { n, r, s: solve(n, r) }, old = saved('h', id, lv), st = old ? [...old.st].map(c => c === '2' || c === '3' ? '0' : c) : Array(n * n).fill('0'); for (const [, i, hit] of trail) st[i] = hit ? '2' : '3'; nav++;
+  if (!start('h', id, lv, { ...(old && { hist: old.hist, tool: old.tool }), st: st.join(''), log: null, treats: trail.some(m => !m[2]) ? 0 : 1, zero })) return false; return true;
+}
 /** The two clocks are matched again with every answer. A quicker answer is a better match, so the start only ever moves back. */
 const match = zero => { if (racing() && !G.won && zero < G.zero) { G.stuck -= G.stuck ? G.zero - zero : 0; G.zero = zero; } };
-/** A race that was won pays, inside what boards pay a day. */
-const prize = () => { const got = pay('race', 1, dayKey()); people.changed(); save(); return got; };
+/** A race that was won pays, and so does a cleared hardcore board, inside what boards pay a day. */
+const prize = (what = 'race') => { const got = pay(what, 1, dayKey()); people.changed(); save(); return got; };
 
 /* ---------- Pepper Rush: small boards against the clock ---------- */
-const RUSH = 180000, BONUS = 5000, shelf = {}; // boards made ahead, by their place in a run
+const shelf = {}; // boards made ahead, by their place in a run
 const LADDER = [[5, 1], [5, 2], [6, 1], [6, 2], [7, 2], [7, 3], [8, 2], [8, 3], [8, 3], [8, 4], [8, 4], [9, 3], [9, 4]];
 const stitchUp = k => shelf[k] ??= (async () => {
   const [n, tier] = LADDER[Math.min(k, LADDER.length - 1)], opts = { n, tier, seed: 'rush' + Math.random() }; let t = 0;
@@ -453,7 +467,7 @@ function rush() {
 async function fetchedQuilt(my) { let told = false; const t = setTimeout(() => { if (my === nav) { told = true; emit('busy', true); } }, 250), lv = await nextQuilt(0); clearTimeout(t); if (told) emit('busy', false); return lv; }
 function cleared() {
   const g = G; G.won = now(); runClock(false); R.left = timeLeft() + BONUS; G.ms = 0; R.n++; S.rushed++; S.rush.best = Math.max(S.rush.best, R.n); R.treats += pay('rush', 1, dayKey()); people.changed(); saveNow(); if (G !== g) return; // the best counts at once, so leaving keeps it
-  const next = nextQuilt(R.n); emit('rushclear', { n: R.n, left: R.left }); say('Found them all! 5 more seconds.');
+  const next = nextQuilt(R.n); emit('rushclear', { n: R.n, left: R.left }); say(`Found them all! ${BONUS / 1000} more seconds.`);
   setTimeout(async () => { const lv = await next; if (G !== g) return; if (!lv) { quit(); return toast('That quilt did not work out. Your best is saved.', 5000); } start('x', R.n, lv); }, 400);
 }
 function timeUp() { if (over()) return; const g = G; closeHint(); G.lost = true; runClock(false); step = last = null; R.why = 'time'; emit('tools'); say('Time’s up!'); setTimeout(() => { if (G === g) lose(); }, 750); }
@@ -463,9 +477,9 @@ on('people', () => { if (!over()) emit('tools'); });
 ready();
 
 export const E = {
-  get S() { return S; }, get G() { return G; }, get R() { return R; }, get over() { return over(); }, get canUndo() { return !over() && G.hist.length > 0; }, get teaching() { return teaching(); },
+  get S() { return S; }, get G() { return G; }, get R() { return R; }, get over() { return over(); }, get canUndo() { return !over() && G.hist.length > 0; }, get teaching() { return teaching(); }, get learning() { return learning(); },
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
-  play, playDaily, playLate, playEndless, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
-  cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(i) : null,
-  race, match, prize, stuck, quilt: makeQuilt, elapsed, timeLeft, isHard, isBig, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
+  play, playDaily, playLate, playEndless, bakeEndless, SIZES, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
+  cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(G, i) : null, why: i => G ? why(G, i) : null,
+  race, brave, match, prize, stuck, quilt: makeQuilt, elapsed, added, timeLeft, isHard, isBig, worth, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
 };

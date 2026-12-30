@@ -13,7 +13,7 @@ import { BATCH, PRICE, SEED, bookOf, earned, favourite, hasSeeds } from './cards
 import { choose, chosen, noted } from './choices.js';
 import { packSteps, packsIn } from './packs.js';
 import * as purse from './purse.js';
-import { RULE, levelPoints, pointsBy } from './points.js';
+import { daySlips, dayTime, levelPoints } from './points.js';
 
 const meta = name => document.querySelector(`meta[name="${name}"]`)?.content || '';
 const ONLINE = 'That did not go through. Check your connection and try again.', GONE = 'You are signed out on this device. Your progress is still here.';
@@ -38,7 +38,7 @@ function createPeople() {
   let era = 0; const mark = () => `${era} ${on()} ${S().acct.email}`; // changes whenever somebody signs in or out, also in another tab, so an answer that was on its way for the one before is not taken for the next
 
   /* ---------- telling the screens ---------- */
-  const me = () => { const A = S().acct, yes = on(); return { on: yes, name: S().me.name, email: yes ? A.email : '', points: yes ? A.points : 0, levels: yes ? A.levels : 0, rank: yes ? A.rank : 0, days: yes ? A.days : 0, best: yes ? A.best : 0, how: { ...A.how }, asks: yes ? A.asks : 0, pals: yes ? Math.max(0, A.pals) : 0, boss: yes && boss, suits: yes && A.suits, lent: yes && A.suits && !A.plain }; };
+  const me = () => { const A = S().acct, yes = on(); return { on: yes, name: S().me.name, email: yes ? A.email : '', points: yes ? A.points : 0, perfect: yes ? A.perfect : 0, levels: yes ? A.levels : 0, rank: yes ? A.rank : 0, days: yes ? A.days : 0, best: yes ? A.best : 0, how: { ...A.how }, asks: yes ? A.asks : 0, pals: yes ? Math.max(0, A.pals) : 0, boss: yes && boss, suits: yes && A.suits, lent: yes && A.suits && !A.plain }; };
   const facts = () => JSON.stringify([me(), young(), S().age.ok, S().blocked]); let shown = '';
   function show() { const now = facts(); if (now === shown) return; shown = now; E.emit('people'); } // only when there is something new, so a screen may ask again on every 'people'
 
@@ -93,9 +93,11 @@ function createPeople() {
   }
   let begun = Promise.resolve(), posting = null;
   const begin = day => { if (API && !young()) begun = board({ do: 'start', day }).then(save, () => { }); };
+  /** The server's time of a daily is the one that counts, because it knows how long the board was left alone. It is kept with the day, so every screen says the same. */
+  const timed = (id, total) => { const d = S().daily[id]; if (!d || d.off || !Number.isInteger(total) || total === dayTime(id, d)) return; d.misses = daySlips(id, d); d.ms = Math.min(d.ms, total); d.added = total - d.ms; save(); changed(); E.emit('timed', id); };
   const post = () => posting ??= (async () => { // hands in the finished daily; kept until the server has answered
     const { id, ms, log, at } = S().post; if (young()) S().post = {}; if (!API || !id || young()) return; await begun; await telling; if (young()) return; // the age may be answered meanwhile
-    try { await board({ do: 'finish', day: id, ms, log, ago: at ? Math.max(0, Date.now() - at) : 0 }); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
+    try { timed(id, (await board({ do: 'finish', day: id, ms, log, ago: at ? Math.max(0, Date.now() - at) : 0 })).total); } catch (e) { if (!e.no) return; if (S().daily[id]) S().daily[id].off = true; }
     if (S().post.id === id) S().post = {}; save();
   })().finally(() => { posting = null; });
 
@@ -105,17 +107,17 @@ function createPeople() {
   const WATCH = document.querySelector('meta[name="pd-watched"]')?.content || '9999', seen = new Set(); let opening = null, rest = 0;
   const watch = i => { if (API && !young() && !opening && navigator.onLine && !seen.has(i) && Date.now() > rest) opening = board({ do: 'open', lvl: i }).then(() => { seen.add(i); if (E.G?.mode === 'j' && E.G.id === i && !E.G.won && !E.G.lost) E.emit('tools'); }, () => { rest = Date.now() + 4000; }).finally(() => { opening = null; }); };
   const scores = i => !young() && (seen.has(i) || dayKey() < WATCH);
-  const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return Math.min(pointsBy(w.rule, +i, w.n, { misses: w.miss || 0, hints: n('h'), finds: n('f') }), w.prior ? levelPoints(w.n, w.prior) : Infinity); };
+  const worthOf = (i, w) => { const n = k => w.log.filter(e => e[1] === k).length; return Math.min(levelPoints(+i, { misses: w.miss || 0, hints: n('h'), finds: n('f') }), w.prior ? levelPoints(+i, w.prior) : Infinity); };
   function solved(i, n, ms, log, how) { // answers the points it will bring, or null when it brings none
     if (!API || !log) return null; const F = S().first; if (young()) { F[i] ??= how; return 0; } if (!scores(i)) { F[i] ??= how; return null; } // finished offline: a replay counts, but for no more than this first go
-    const w = { n, ms, log, miss: how.misses, rule: RULE, ...(F[i] && { prior: F[i] }) }, W = S().wins; if (W[i]) return worthOf(i, W[i]); // the first solve is the one that counts
+    const w = { n, ms, log, miss: how.misses, ...(F[i] && { prior: F[i] }) }, W = S().wins; if (W[i]) return worthOf(i, W[i]); // the first solve is the one that counts
     W[i] = w; const all = Object.keys(W); if (all.length > 3000) delete W[all[0]]; return worthOf(i, w);
   }
   let counting = null, batch = 40;
   const count = () => counting ??= (async () => {
     while (on()) {
       const W = S().wins, ids = Object.keys(W).slice(0, batch); if (!ids.length) break; const sent = ids.map(i => W[i]);
-      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log, rule: sent[k].rule, prior: sent[k].prior })) }).catch(e => { if (e.status === 413 && ids.length > 1) return 'less'; if (e.no && e.status !== 401) return null; throw e; }); if (j === 'less') { batch = Math.ceil(ids.length / 2); continue; } // long games: fewer at a time
+      const j = await board({ do: 'solve', list: ids.map((i, k) => ({ i: +i, ms: sent[k].ms, log: sent[k].log, prior: sent[k].prior })) }).catch(e => { if (e.status === 413 && ids.length > 1) return 'less'; if (e.no && e.status !== 401) return null; throw e; }); if (j === 'less') { batch = Math.ceil(ids.length / 2); continue; } // long games: fewer at a time
       const later = new Set(j?.later); ids.forEach((i, k) => { if (S().wins[i] === sent[k] && !later.has(+i)) delete S().wins[i]; }); if (j) Object.assign(S().acct, { points: j.points, levels: j.levels }); saveNow(); if (later.size) break; // the server takes the rest another day
     }
   })().catch(() => { }).finally(() => { counting = null; show(); });
@@ -135,7 +137,7 @@ function createPeople() {
   }
   function absorb(k) { // brings the account's progress together with this device's, keeping the better of each
     const s = S(); k = obj(k); if (!s.set.picked && whole(k.lvl, 0) > s.lvl) s.set.near = k.near === true; /* a new phone does what the player is used to */ s.lvl = Math.max(s.lvl, whole(k.lvl, 0)); s.stars = join(s.stars, obj(k.stars), Math.max); s.best = join(s.best, obj(k.best), Math.min);
-    s.daily = join(s.daily, obj(k.daily), (_, b) => b); s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
+    s.daily = join(s.daily, obj(k.daily), (a, b) => a?.ms === b?.ms && a?.added > (b?.added || 0) ? a : b); /* with the time away, when only one of them knows about it */ s.late = join(s.late, obj(k.late), (a, b) => ({ ms: Math.min(whole(a?.ms, 1e12), whole(b?.ms, 1e12)), stars: Math.max(whole(a?.stars, 0), whole(b?.stars, 0)) })); s.endless.won = Math.max(s.endless.won, whole(k.won, 0)); s.naps = Math.max(s.naps, whole(k.naps, 0));
     s.rushed = Math.max(s.rushed, whole(k.rushed, 0)); s.rush.best = Math.max(s.rush.best, whole(k.rushBest, 0)); s.rush.runs = Math.max(s.rush.runs, whole(k.rushRuns, 0)); if (choose(s, k)) E.emit('chosen'); s.fast = join(s.fast, obj(k.fast), (a, b) => Math.min(whole(a, 1e12), whole(b, 1e12))); s.cards = books(s.cards, obj(k.cards));
     if (purse.absorb(s, k)) toast(TWICE, 6000);
     const A = s.acct; const mine = A.sent[k.tag]; if (Array.isArray(mine)) [A.had, A.hadF] = mine; A.sent = {}; // our own save, whose answer never arrived
@@ -187,7 +189,7 @@ function createPeople() {
   const changed = (wait = 1200) => { refill(); repack(); if (!on()) return; S().acct.dirty = true; clearTimeout(soon); soon = setTimeout(() => { sync(); count(); }, wait); };
   const tagOf = email => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of email) { const x = c.codePointAt(0); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return `p${a >>> 0}-${b >>> 0}-${email.length}`; }; // names whose boards are waiting, without leaving the address on a shared phone
   let boss = false; // may this account look after the leaderboard? Asked anew on every visit
-  function take(j) { const A = S().acct; boss = !!j.boss; A.suits = !!j.suits; const left = g.unpark(tagOf(j.email)); if (left) { absorb(left); if (S().packs.log && !S().packs.keys && typeof left.keys === 'string') S().packs.keys = left.keys; } /* what they did here after the account had signed them out */ Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
+  function take(j) { const A = S().acct; boss = !!j.boss; A.suits = !!j.suits; const left = g.unpark(tagOf(j.email)); if (left) { absorb(left); if (S().packs.log && !S().packs.keys && typeof left.keys === 'string') S().packs.keys = left.keys; } /* what they did here after the account had signed them out */ Object.assign(A, { on: true, email: j.email, points: j.points, levels: j.levels, rank: j.rank, days: j.days, best: j.best || 0, asks: j.asks || 0 }); befriended(j.pals || 0); if (j.how) A.how = j.how; A.perfect = j.perfect || 0; S().me.name = j.name || ''; if (j.save) { absorb(j.save); } if (j.rev !== A.rev) { A.rev = j.rev; A.dirty = true; } }
   function befriended(n) { const A = S().acct; if (A.pals >= 0 && n > A.pals) { if (E.G || E.R) return; toast('You have a new friend! See who under Friends.', 4500); } A.pals = n; } // somebody said yes. Never in the middle of a game, so then it waits
   async function refresh() { if (!on()) return; const my = mark(); try { await post(); await count(); if (!on() || my !== mark()) return; const j = await account({ do: 'me', rev: S().acct.rev }); if (!on() || my !== mark()) return; take(j); await sync(); saveNow(); show(); pals.tidy(); } catch { } }
   /** A browser that lost its saved game may still be signed in: only the server knows. Answers true when a player came back, with everything they had. */
@@ -198,19 +200,27 @@ function createPeople() {
   const all = () => { post(); refill(); repack(); if (on()) { count(); sync(); } };
 
   /* ---------- the leaderboards ---------- */
-  /** span: 'best' this week, 'day' today, 'all'. Answers { rows, me, of }: me is null when not on it, and me.held when Pepper is double-checking. A day's rows have total and helps, the others points and levels. off: today's time stayed on this device. */
+  /** span: 'best' this week, 'day' today, 'all', or 'last' for how last week ended among friends. Answers { rows, me, of, near, ends, day }: me is null when not on it, and me.held when Pepper is double-checking.
+      Rows have points (which decide) and perfect. On a day they have total too, extra (what was added to it) and perfect as yes or no, and friends who haven't played have no total. rank is null for whoever has nothing yet.
+      near: whoever is right above and below you, when the list ends before your place. ends: when the week is over. off: today's time stayed on this device. */
   async function standings(span = 'best', friends = false) {
-    const none = { rows: [], me: null, of: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
+    const none = { rows: [], me: null, of: 0, near: [], ends: 0, off: false }, day = dayKey(); if (friends && (!on() || young())) return none; const my = mark();
     if (S().post.id) await post(); if (on() && Object.keys(S().wins).length) await count();
     if (friends && !on()) throw refuse(GONE, { status: 401 });
-    const j = await talk(`${API}?day=${day}&span=${span}${friends ? '&of=friends' : ''}`); if (my === mark()) know(j.rows.filter(r => !r.me).map(r => [r.name, r.id])); const rows = j.rows.filter(r => r.me || !S().blocked.includes(r.name));
+    const j = await talk(`${API}?day=${day}&span=${span}&v=2${friends ? '&of=friends' : ''}`); if (my === mark()) know([...j.rows, ...j.near || []].filter(r => !r.me).map(r => [r.name, r.id])); const seen = r => r.me || !S().blocked.includes(r.name), rows = j.rows.filter(seen);
     if (on() && my === mark()) { if (!j.me) refresh(); if (span === 'all' && !friends) { S().acct.rank = j.me?.rank || 0; show(); } }
-    return { rows, me: j.me || null, of: j.of || 0, off: span === 'day' && !!S().daily[day]?.off };
+    if (span === 'best' && friends && on() && my === mark()) { const m = j.me || rows.find(r => r.me); wk = { who: S().acct.email, ends: j.ends || 0, held: !!m?.held, points: m?.points || 0, pals: rows.filter(r => !r.me) }; }
+    if (span === 'day' && my === mark()) timed(day, (j.me || rows.find(r => r.me))?.total);
+    return { day, rows, me: j.me || null, of: j.of || 0, near: (j.near || []).filter(seen), ends: j.ends || 0, off: span === 'day' && !!S().daily[day]?.off };
   }
+  let wk = null; /** Your week so far and your friends', as last heard: { points, pals, held, ends }, or null. */
+  const week = () => on() && wk && wk.who === S().acct.email && (!wk.ends || Date.now() < wk.ends) ? wk : null;
+  /** A board was finished: what the server will say in a moment, so the poster after it needn't wait. */
+  function tally(points) { const w = week(); if (!w) return null; w.points += points; return w; }
   /** Levels the server hasn't counted yet, and the points they will bring. */
   const waiting = () => { const W = Object.entries(S().wins); return { levels: W.length, points: W.reduce((s, [i, w]) => s + worthOf(i, w), 0) }; };
   /** Another player's page: { name, how, rank, points, levels, naps, rush, streak, own, shiny, fav }. */
-  const book = name => talk(`${API}?book=${encodeURIComponent(name)}`);
+  const book = (name, as = '') => talk(`${API}?book=${encodeURIComponent(name)}${as && `&as=${as}`}`); // as: your own page the way a 'friend' or 'anybody' gets it
 
   /* ---------- a player who shouldn't be up there ---------- */
   const report = twice('report', async (name, what) => { await board({ do: 'report', who: name, what: what === 'name' ? 'name' : 'other' }); }); // to whoever looks after the leaderboard
@@ -261,8 +271,8 @@ function createPeople() {
   return {
     api: !!API, duels: !!meta('pd-duel'), /* 1v1 is there: not in builds made with DUEL=0 */ race: (what, body) => board({ do: what, ...body }), on, young, me, why, show: unhide,
     entry, prepare, age, recall, sendCode, wait, enterCode, setName, signOut, signOutOthers, erase,
-    standings, waiting, book, report: (name, what) => report(name, what), trouble, hide, hiddenNames: () => [...S().blocked],
-    pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy,
+    standings, week, tally, waiting, book, report: (name, what) => report(name, what), trouble, hide, hiddenNames: () => [...S().blocked],
+    pals: pals.pals, known: pals.known, is: pals.is, ask: pals.ask, answer: pals.answer, drop: pals.drop, newLink: pals.newLink, setShy: pals.setShy, setClosed: pals.setClosed, races: null, /* the friends with their 1v1 scores, from duel.js */
     linked: () => !!API && pals.linked(), invited: async () => API ? pals.invited() : null, accept: pals.accept, decline: pals.decline,
     /** For an account that may try every outfit: all of them, or only the ones that were found. */
     lend(yes) { S().acct.plain = !yes; saveNow(); show(); E.emit('cards'); },

@@ -25,12 +25,12 @@ const whole = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v),
 const real = k => { const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN; return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k; };
 /** A player's jar. was: the treats earned before these rules, which stay. days: for each day, how many levels, the treats from everything but the daily, and 1 if the daily was finished. */
 export const newJar = (was = FIRST) => ({ was, days: {} });
-/** Pays for something finished on a day ("2027-02-01") and tells how many treats that was. what: 'daily', 'level', 'hard' (a hard level), 'big' (a Big quilt), 'endless' or 'rush'. left: the treats left at the end of a level, 3 only without a slip or a hint. An ordinary level pays 1, or 2 without a slip. After the first ten of a day only one without a slip still pays, 1. Only a first finish is worth a call, a level played again pays nothing. */
+/** Pays for something finished on a day ("2027-02-01") and tells how many treats that was. what: 'daily', 'level', 'hard' (a hard level), 'big' (a Big quilt), 'endless', 'hardcore' or 'rush'. left: the treats left at the end of a level, 3 only without a slip or a hint. An ordinary level pays 1, or 2 without a slip. After the first ten of a day only one without a slip still pays, 1. Only a first finish is worth a call, a level played again pays nothing. */
 export function pay(jar, day, what, left = 1) {
   const d = jar.days[day] ??= [0, 0, 0];
   if (what === 'daily') { if (d[2]) return 0; d[2] = 1; return DAILY + (dailies(jar) % 7 ? 0 : SEVENTH); }
   const plain = () => (left > 2 ? 2 : 1) - (d[0] > FULL ? 1 : 0); if (what === 'level' || what === 'hard' || what === 'big') d[0]++;
-  const n = { endless: ENDLESS, rush: RUSH, race: RACE, hard: HARD, big: BIG }[what] ?? plain(), got = Math.min(n, MOST - d[1]); d[1] += got; return got;
+  const n = { endless: ENDLESS, rush: RUSH, race: RACE, hardcore: ENDLESS, hard: HARD, big: BIG }[what] ?? plain(), got = Math.min(n, MOST - d[1]); d[1] += got; return got;
 }
 export const dailies = jar => Object.values(jar.days).reduce((s, d) => s + d[2], 0);
 export const earnedIn = jar => jar.was + Object.values(jar.days).reduce((s, d) => s + d[1], 0) + dailies(jar) * DAILY + Math.floor(dailies(jar) / 7) * SEVENTH;
@@ -58,6 +58,8 @@ export const PACKS = [
   { id: 'deluxe', price: 60, stars: 4, low: 2, slots: five([{ 3: .2 }, { 3: .35, 5: .03, 8: .02, outfit: 1.5 / 100 }, { 3: .3, 5: .1, 8: .05, 9: 1 / 200, outfit: 1.5 / 60 }]) },
   { id: 'tour', price: 15, stars: 1, low: 0, by: 30, slots: five([{ 1: .1, 3: .01 }, { 1: .3, 3: .05, 4: .01 }, { 1: .25, 3: .18, 4: .05 }]) },
   { id: 'dream', price: 60, stars: 4, low: 3, by: 30, slots: five([{ 4: .03 }, { 4: .12, 8: .02 }, { 4: .3, 8: .12 }]) },
+  { id: 'nine', price: 15, stars: 1, low: 0, by: 30, slots: five([{ 1: .12, 4: .004 }, { 1: .4, 4: .02, 8: .001, outfit: 1.5 / 400 }, { 1: .5, 4: .04, 8: .003, outfit: 1.5 / 200 }]) },
+  { id: 'sin', price: 15, stars: 1, low: 0, by: 30, slots: five([{ 1: .1, 2: .02, 3: .005, 4: .003 }, { 1: .3, 2: .1, 3: .04, 4: .012, 5: .004, 8: .001, outfit: 1.5 / 400 }, { 1: .22, 2: .2, 3: .12, 4: .03, 5: .012, 6: 1 / 250, 8: .003, outfit: 1.5 / 200 }]) },
 ];
 export const inSeason = ({ season }, day) => { if (!season) return true; const d = day.slice(5), [a, b] = season; return a <= b ? d >= a && d <= b : d >= a || d <= b; };
 export const FREE = 10;

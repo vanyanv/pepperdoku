@@ -27,7 +27,7 @@ let fails = 0; const ok = (n, c, more = '') => { if (!c) fails++; console.log(c 
     const go1 = async k => { await tap(await tab(5)); await wait(900); await tap(await at('.poster.on')); await wait(k); const back = await p.evaluate(() => { const s = document.querySelector('.scr:not([hidden]):not(#home)'), e = s?.querySelector('.corner'); if (!e) return null; const r = { x: e.offsetLeft + e.offsetWidth / 2, y: e.offsetTop + e.offsetHeight / 2 }; return [r.x, r.y]; }); const there = await id(); if (back) await tap(back); await wait(900); return [there, await id(), !!back]; };
     for (const k of [40, 120, 220]) { const r = await go1(k); ok(`back again ${k} ms after opening a screen works: ${r}`, r[2] && r[0] !== 'home' && r[1] === 'home', r); }
     { const x = await tab(1), y = await tab(3); await tap(x); await wait(900); await tap(y); await wait(60); await tap(x); await wait(1200); ok('two tabs, one right after the other: the last one counts', await p.evaluate(() => document.querySelector('#index [aria-current="page"]') === document.querySelector('#index button'))); }
-    { await tap(await at('#more')); await wait(60); const s = await at('#panel button.row, #panel .row'); await tap(s); await wait(1200); ok('a tap in a sheet that is still sliding in is not lost', await p.evaluate(() => ui.cur.id !== 'home' || document.querySelector('#sheet').hidden)); }
+    { await tap(await at('#more')); await wait(60); const s = await at('#panel [data-a=levels]'); await tap(s); await wait(1200); ok('a tap in a sheet that is still sliding in is not lost', await p.evaluate(() => ui.cur.id !== 'home' || document.querySelector('#sheet').hidden)); }
     ok(`no errors ${p.errs}`, !p.errs.length); await c.close();
 
     /* ---------- downloads ---------- */

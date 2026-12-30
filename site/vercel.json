@@ -7,26 +7,31 @@
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/support", "destination": "/support.html" },
+    { "source": "/s/(angel|mitten|radiator|frost|cocoa|burrito|boot|icicle|soup|general|birds|deep|sled|igloo|judge|fishing|globe|sculptor|skater|cable|northern|queen|dragon|star|ninja|bigair|goalie|yeti|avalanche|penguin|oneflake|lanterns|icecave|nighttrain|pawprints|greenhouse|walk1|walk2|walk3|g_skater|g_queen|g_sculptor|santa|unopened|snow|kitchen|stocking|fire|carol|roof|paper|leftovers|returns|tree|resolution|midnight|cork|ribbons|lastfirework|quiet|g_midnight|hall|sill|laundry|study|bath|moving|street|bakery|bed|hallway|sofa|garden|fort|cloud|leaves|tulips|birthday|beach|stage|ship|balcony|podium|moon|throne|salmon|disco|wizard|rocket|sunflowers|neonrain|koi|library|yarn1|yarn2|yarn3|g_throne|g_moon|g_ship|g_bakery|trumpet|diner|drivein|burger|phoenix|portal|thunder|deepglow|arcade|glass|seasons|w_paris|w_holland|w_egg|w_pancake|w_taco|w_surfla|w_venice|w_santorini|w_boba|w_sushi|w_sundae|w_donut|w_cappadocia|w_tokyo|w_india|w_pyramids|w_ramen|w_pizza|w_star|w_moontarot|w_suntarot|w_magician|w_empress|w_hermit|w_wheel|w_strength|w_world|w_pixelpep|w_papercut|w_woodblock|w_popart|w_stitch|w_watercolor|w_artdeco|w_neon|w_noir|w_monster|w_western|w_kungfu|w_heist|w_clock|w_vampire|w_starship|w_singing|w_kitsune|w_pegasus|w_kraken|w_genie|w_forest|w_unicorn|w_viking|w_sunyarn|w_starlake|galaxy|phoenixgown|baroque|butterfly|icedragon|samurai|gala|pharaoh|mermaid|frostqueen|burgerhat|kimono|masquerade|astronaut|witch|hero|bee|pirate|strawberry|polar|ballerina|cowgirl|raincoat|pyjamas|detective|bow|bandana|knit|l9_storm|l9_temple|l9_ronin|l9_whale|l9_moon|l9_deep|l9_racer|l9_garden|l9_ninth|l9_goblet|l9_bedside|l9_liquid|l9_vacuum|l9_works|l9_biscuits|l9_everywhere|l9_meeting|l9_starving|l9_can|l9_honey|l9_snail|l9_bird|l9_belly|l9_dot|l9_edge|l9_wolf|l9_peak|l9_fish1|l9_fish2|l9_fish3|l9_box|l9_sunspot|l9_door|l9_sink|l9_fridge|l9_zoom|l9_laundry|l9_birdtv|l9_lap|l9_tail|l9_rain|l9_glass|l9_vet|l9_yarn|l9_keys|l9_plant|l9_curtain|l9_bath|l9_shoe|l9_piano|l9_roll|l9_fly|l9_sock|l9_corner|l9_butter|l9_printer|l9_blanket|l9_stairs|w9_storm|w9_glass|w9_koi|w9_moon|w9_diver|w9_mech|w9_garden|w9_clock|sin_jar|sin_vase|sin_night|sin_twice|sin_chair|sin_roll|sin_bribe|sin_curtain|sin_sock|sin_box|sin_piggy|sin_climb|sin_cake|sin_water|sin_stash|sin_carrier|sin_scarf|sin_fishbowl|sin_bath|sin_chess|sin_nip|sin_hat|sin_laundry|sin_piano|sin_roses|sin_laptop|sin_butter|sin_blinds|sin_sausage|sin_dogbed|sin_envy|sin_sloth|sin_slot|sin_getaway|sin_poker|sin_casino|sin_gluttony|sin_pride|sin_heist|sin_boss|sin_catnip|sin_fallen|sin_house|sin_apple|sin_greed|sin_wrath|sin_throne|sin_wheel|sin_dream|sin_gold|sin_roller|sin_devil|sin_halo|sin_queen|daily|level|rush|endless|hardcore|duel|week|month|friend|secret|play)", "destination": "/s/$1.html" },
+    { "source": "/s/((?!.*\\.(?:jpg|js)$).*)", "destination": "/s/play.html" },
     { "source": "/a/b-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/b-f8eb289b15/$2" },
-    { "source": "/a/album-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/album-40fa705e83/$2" },
-    { "source": "/a/fit-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/fit-312caa91d2/$2" },
-    { "source": "/a/l-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/l-c69d703164/$2" },
-    { "source": "/a/m-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/m-c42bb1a92c/$2" },
-    { "source": "/a/t-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/t-5ddf91f507/$2" },
-    { "source": "/a/open-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/open-a032df4ca2/$2" }
+    { "source": "/a/album-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/album-436c0e25b4/$2" },
+    { "source": "/a/depth-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/depth-90804cdb68/$2" },
+    { "source": "/a/fit-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/fit-0fea80c30f/$2" },
+    { "source": "/a/l-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/l-9382bd43a8/$2" },
+    { "source": "/a/m-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/m-03838c3a4a/$2" },
+    { "source": "/a/nine-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/nine-f0de01838d/$2" },
+    { "source": "/a/sin-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/sin-c08a330ccb/$2" },
+    { "source": "/a/t-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/t-7a7fdf7ae7/$2" },
+    { "source": "/a/open-([0-9a-f]{10})/(.*\\.(?:webp|mp4|webm|avif|mp3|jpg|png|gif|svg))", "destination": "/a/open-a1fa8d66c3/$2" }
   ],
   "headers": [
     {
-      "source": "/((?!a/open-a032df4ca2/).*)",
+      "source": "/((?!a/open-a1fa8d66c3/).*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-dfti/gxcRG5bKJzv90H1J9RZKSl/y4C8CiZYmZFkboI='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-Pn1AOFXfSDdB32TwD5w78P6qMZ3AtBUsQOgUSiH4WWA='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-d/rUqabOg4ZjVEgNq0I5m6HSf3FHmMUej9ljVLc05N8='; worker-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-QclNFAt6W/8tBXbtjpCP/zAOlrNpUOH5GtDygTRXsVY=' 'sha256-CHlEMJ5prI8tmotb/p5GPuIl2Z4+JRxAmTc1iLuWEGg=' 'sha256-31aplPRZCS4i+6RUUMxiGhy4wqGKUad0Jnc4Wge7rcs=' 'sha256-/eotCg5H27w930tymvnKKHErHlMKy3KzkTGqY5dpDaE='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
         { "key": "X-Frame-Options", "value": "DENY" }
       ]
     },
     {
-      "source": "/a/open-a032df4ca2/(.*)",
+      "source": "/a/open-a1fa8d66c3/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-QJvhg0R/vfzBJkYdooZvrpZnDygYu484OLbuSm8IUeU='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-i2hhmnD9WG4abGpQfCAgEbuFgabbSLdotR+hT2+rELw='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
       ]
     },
@@ -51,6 +56,17 @@
     {
       "source": "/((?!a/).*)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/s/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, noimageindex" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    },
+    {
+      "source": "/s/(.*\\.jpg)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ]
 }

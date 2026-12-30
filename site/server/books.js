@@ -83,23 +83,24 @@ export function books({ sql, now, list, box }) {
   const busy = () => { throw new Refuse('busy', 503); };
   const again = async fn => { for (let i = 0; i < 5; i++) { const r = await fn(); if (r) return r; } return busy(); };
   /** Things in the list of what is owned that the log doesn't show. There are none, unless the rules were changed: then they stay all the same. */
-  const more = async (pid, b) => { const l = await sql`select item from owned where pid = ${pid}`; return l.map(o => o.item).filter(id => !b.own[id]); };
+  const more = (had, b) => had.map(o => o.item).filter(id => !b.own[id]);
   return {
     read, settle, write, things, snowIn, better,
-    /** The book of an account as it is now, with everything that was given. The answer is for the phone. */
+    /** The book of an account as it is now, with everything that was given. The answer is for the phone. ready: false for a player whose packs have no secret yet. */
     look: pid => again(async () => {
-      const p = await read(pid); if (!has || !p.luck) return { log: p.log ?? text(obj(p.save.packs).log), more: [] }; const s = settle(p);
+      const [p, had] = await Promise.all([read(pid), sql`select item from owned where pid = ${pid}`]); if (!has || !p.luck) return { ready: !has, log: p.log ?? text(obj(p.save.packs).log), more: [] }; const s = settle(p);
       if (s.changed || s.gifts?.length) { if (await write(p, { log: s.log, own: things(s.f), gifts: s.gifts, snow: snowIn(s.log), part: p.has ? { packs: { ...obj(p.save.packs), log: s.log } } : {} }) === null) return null; }
-      return { log: s.log, more: await more(pid, (s.f || follow(p, s.log)).b) };
+      return { ready: true, log: s.log, more: more(had, (s.f || follow(p, s.log)).b) };
     }),
     /**
      * Opens a pack, makes a card or takes something for stars. id: made up by the phone for this one tap, so asking again after a lost answer
      * doesn't open a second one. at: how many steps the phone thinks there were. jar: its last days, which may be newer than the saved game.
+     * may: a promise that has to come true before anything is written.
      */
-    async act(pid, { id, at, step: what, jar, rev }) {
+    async act(pid, { id, at, step: what, jar, rev }, may) {
       if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || !Number.isInteger(at) || at < 0 || typeof what !== 'string' || what[0] === '=' || packSteps(what).join() !== what || !what) throw new Refuse('bad request');
       return again(async () => {
-        let p = await read(pid); if (!p.has) return { ok: false, why: 'save' }; if (!p.jar || !p.luck) { await box.deal(pid, ''); p = await read(pid); if (!p.jar) return { ok: false, why: 'save' }; }
+        let [p] = await Promise.all([read(pid), may]); if (!p.has) return { ok: false, why: 'save' }; if (!p.jar || !p.luck) { await box.deal(pid, ''); p = await read(pid); if (!p.jar) return { ok: false, why: 'save' }; }
         const s = settle(p), f = s.f || follow(p, s.log), { b } = f, n = packSteps(s.log).length, tell = o => ({ log: s.log, ...o });
         if (p.last?.id === id) return tell({ ok: true, rev: p.rev, near: false, got: p.last.got }); // the answer was lost, not the pack
         if (n !== at) { if (s.changed && await write(p, { log: s.log, own: things(f), gifts: s.gifts, snow: snowIn(s.log), part: { packs: { ...obj(p.save.packs), log: s.log } } }) === null) return null; return tell({ ok: false, why: 'moved' }); }

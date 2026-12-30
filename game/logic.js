@@ -16,7 +16,7 @@ export const answerText = (cols) => Array.from(cols, (c) => c.toString(36)).join
 export const TECHNIQUES = {
   'wrong-pepper':   { tier: 1, weight: 0 },
   'wrong-cross':    { tier: 1, weight: 0 },
-  'last-in-patch':  { tier: 1, weight: 1 },
+  'last-in-color':  { tier: 1, weight: 1 },
   'last-in-row':    { tier: 1, weight: 2 },
   'last-in-column': { tier: 1, weight: 2 },
   'seen-by-pepper': { tier: 1, weight: 0 },
@@ -108,15 +108,92 @@ export function solve(n, r) {
   return s;
 }
 
-/** A solution different from `sol`, or null when `sol` is the only one. */
-function otherSolution(n, patch, sol) {
-  let found = null;
-  eachSolution(n, patch, (cols) => {
-    if (cols.every((c, row) => c === sol[row])) return false;
-    found = Array.from(cols);
-    return true;
-  });
-  return found;
+// Ends of boards that are known to have no solution: which columns and patches are left and where the last Pepper is, and
+// when that was found out. It holds until a square in the rows it is about moves, so one search spares the next ones work.
+const DEAD = 1 << 14, deadKey = new Int32Array(DEAD), deadAt = new Int32Array(DEAD);
+let clock = 0;
+
+/**
+ * Finds solutions of a board other than `sol`, in the order of eachSolution, while its borders move square by square.
+ * After a move only two kinds of solution can come first: one through the square that moved, or one after the last
+ * rival, since everything before that has been looked at. So a whole nudging costs about as much as one search.
+ */
+function rivals(n, patch, sol) {
+  const all = (1 << n) - 1, cols = new Uint8Array(n), last = new Uint8Array(n);
+  // Columns where patch p has squares: here[row * n + p] in this row, from[row * n + p] in this row or lower.
+  const here = new Uint16Array(n * n), from = new Uint16Array((n + 1) * n);
+  for (let i = 0; i < n * n; i++) here[Math.floor(i / n) * n + patch[i]] |= 1 << i % n;
+  for (let k = n * n - 1; k >= 0; k--) from[k] = from[k + n] | here[k];
+  const changed = new Int32Array(n + 1).fill(++clock); // when a square in this row or lower last moved
+
+  let viaRow = -1, viaCol = 0; // when set, a solution has to go through this square
+  // side: 1 while the rows so far are those of `last` and only what comes after it counts, -1 the same for before, else 0
+  // own: are the rows so far those of `sol`?
+  const dfs = (row, freeCols, freePatches, lastBit, side, own) => {
+    if (row === n) return !side && !own;
+    if (row === viaRow) { // its column and patch were set aside from the start
+      const bit = 1 << viaCol;
+      if (bit & (lastBit << 1 | lastBit >> 1) || side && viaCol > last[row]) return false;
+      cols[row] = viaCol;
+      return dfs(row + 1, freeCols, freePatches, bit, side && viaCol === last[row] ? side : 0, own && viaCol === sol[row]);
+    }
+    let m = freeCols & ~(lastBit << 1 | lastBit >> 1);
+    if (row === viaRow - 1) m &= ~(5 << viaCol >> 1);
+    if (side) m &= side > 0 ? -1 << last[row] : (2 << last[row]) - 1;
+    if (!m) return false;
+
+    const alone = !side && !own && row > viaRow; // how it goes on no longer depends on the rows so far
+    const key = freeCols | freePatches << 12 | 31 - Math.clz32(lastBit) << 24;
+    const slot = Math.imul(key, 0x9e3779b1) >>> 18;
+    if (alone && deadKey[slot] === key && deadAt[slot] >= changed[row]) return false;
+
+    // A patch without a free column further down gets its Pepper in this row. Only one patch can.
+    let now = -1;
+    for (let q = freePatches, below = (row + 1) * n; q; q &= q - 1) {
+      const p = 31 - Math.clz32(q & -q);
+      if (from[below + p] & freeCols) continue;
+      if (now >= 0) return false;
+      now = p;
+    }
+    if (now >= 0) m &= here[row * n + now];
+    for (; m; m &= m - 1) {
+      const bit = m & -m, c = 31 - Math.clz32(bit), p = 1 << patch[row * n + c];
+      if (!(freePatches & p)) continue;
+      cols[row] = c;
+      if (dfs(row + 1, freeCols ^ bit, freePatches ^ p, bit, side && c === last[row] ? side : 0, own && c === sol[row])) return true;
+    }
+    if (alone) { deadKey[slot] = key; deadAt[slot] = clock; }
+    return false;
+  };
+
+  let moved = -1;
+  return {
+    /** Square i now belongs to patch q. */
+    move(i, q) {
+      const c = i % n, bit = 1 << c, p = patch[i];
+      patch[i] = q; moved = i; clock++;
+      here[i - c + p] &= ~bit; here[i - c + q] |= bit;
+      for (let k = i - c, row = Math.floor(i / n); row >= 0; k -= n, row--) {
+        from[k + p] = from[k + n + p] | here[k + p];
+        from[k + q] = from[k + n + q] | here[k + q];
+        changed[row] = clock;
+      }
+    },
+    /** The next rival as columns, good until the next call, or null when `sol` is the only solution. */
+    next() {
+      let found;
+      if (moved < 0) found = dfs(0, all, all, 0, 0, true);
+      else {
+        viaRow = Math.floor(moved / n); viaCol = moved % n;
+        found = dfs(0, all ^ 1 << viaCol, all ^ 1 << patch[moved], 0, -1, true);
+        viaRow = -1;
+        found ||= dfs(0, all, all, 0, 1, true);
+      }
+      if (!found) return null;
+      last.set(cols);
+      return last;
+    },
+  };
 }
 
 const patchNumbers = (r) => Uint8Array.from(r, (ch) => ch.charCodeAt(0) - 97);
@@ -145,7 +222,7 @@ function sees(board, a, b) {
     patch[a] === patch[b] || touches(board, a, b);
 }
 
-const unitName = (n, u) => (u < n ? 'patch' : u < 2 * n ? 'row' : 'column');
+const unitName = (n, u) => (u < n ? 'color' : u < 2 * n ? 'row' : 'column');
 const popcount = (m) => { let c = 0; for (; m; m &= m - 1) c++; return c; };
 const WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
 
@@ -189,8 +266,8 @@ function singleCandidate(board, state, open, peppers) {
     const blockers = peppers.filter((p) => unmarked.some((i) => sees(board, p, i)));
     return step('place', `last-in-${name}`, [cell], [...units[u], ...blockers],
       units[u].length === 1
-        ? 'This patch is just one square, so Pepper must nap right here.'
-        : unmarked.length ? `Pepper goes here. Every other open square in this ${name} is ruled out by a Pepper you found.`
+        ? 'This color has just one square, so Pepper must nap right here.'
+        : unmarked.length ? `Only this square is left in this ${name}. The Peppers you found rule out the others.`
           : `Only one square is still free in this ${name}, so Pepper goes here.`);
   }
   return null;
@@ -202,7 +279,7 @@ function seenByPepper(board, state, peppers) {
     for (let i = 0; i < state.length; i++) if (state[i] === EMPTY && sees(board, p, i)) cells.push(i);
     if (cells.length) {
       return step('mark', 'seen-by-pepper', cells, [p],
-        'Pepper likes her space: cross out her row, column, patch and every touching square.');
+        'Pepper likes her space: cross out her row, column, color and every touching square.');
     }
   }
   return null;
@@ -221,7 +298,7 @@ function patchInLine(board, open) {
       const name = unitName(n, line);
       if (cells.length) {
         return step('mark', 'patch-in-line', cells, open[p],
-          `This patch only has room in one ${name}, so the rest of that ${name} is out.`);
+          `This color only fits in one ${name}. Its Pepper takes that ${name}, so no other color can use it.`);
       }
     }
   }
@@ -239,7 +316,7 @@ function lineInPatch(board, open) {
     const name = unitName(n, line);
     if (cells.length) {
       return step('mark', 'line-in-patch', cells, open[line],
-        `This ${name} can only use this patch, so the patch's other squares are out.`);
+        `This ${name} has only one color left. That color’s Pepper is somewhere in it, so cross it off elsewhere.`);
     }
   }
   return null;
@@ -285,13 +362,13 @@ function confinedSets(board, open, k) {
       unitsIn(lines).flatMap((l) => open[offset + l].filter((i) => !(set >> patch[i] & 1))));
     if (byPatch) {
       return step('mark', `patches-${suffix}`, byPatch.cells, unitsIn(byPatch.set).flatMap((p) => open[p]),
-        `These ${WORDS[k]} patches need these ${WORDS[k]} ${name}s, so other patches can't use them.`);
+        `These ${WORDS[k]} colors need these ${WORDS[k]} ${name}s, so no other color can use them.`);
     }
     const byLine = findSet(n, k, (l) => maskOf(open[offset + l], (i) => patch[i]), (set, patches) =>
       unitsIn(patches).flatMap((p) => open[p].filter((i) => !(set >> lineOf(i) & 1))));
     if (byLine) {
       return step('mark', `lines-${suffix}`, byLine.cells, unitsIn(byLine.set).flatMap((l) => open[offset + l]),
-        `These ${WORDS[k]} ${name}s fill these ${WORDS[k]} patches, so the patches' other squares are out.`);
+        `These ${WORDS[k]} ${name}s hold only these ${WORDS[k]} colors, so cross those colors off everywhere else.`);
     }
   }
   return null;
@@ -455,21 +532,27 @@ function growPatches(n, sol, rand, nextTo, withTiny) {
   const appetite = sol.map(() => 0.2 + 3 * rand() ** 2);
   const blobby = sol.map(() => rand() * 3 - 1);
   const edge = sol.map((c, row) => nextTo[row * n + c].slice()); // free squares beside each patch
+  const pull = Float64Array.from({ length: 5 * n }, (_, k) => Math.exp(blobby[Math.floor(k / 5)] * (1 - k % 5))); // by how many sides already touch the patch
   const tiny = withTiny ? Math.floor(rand() * n) : -1;
   if (tiny >= 0) appetite[tiny] = 1e-9;
 
   const growOnce = (p) => {
     let bestKey = -1, cell = -1;
-    for (const i of edge[p]) {
+    const mine = edge[p];
+    for (let e = 0; e < mine.length; e++) {
+      const i = mine[e], near = nextTo[i];
       let same = 0;
-      for (const k of nextTo[i]) if (patch[k] === p) same++;
-      const key = rand() ** Math.exp(blobby[p] * (1 - same)); // weighted random choice
+      for (let k = 0; k < near.length; k++) if (patch[near[k]] === p) same++;
+      const key = rand() ** pull[5 * p + same]; // weighted random choice
       if (key > bestKey) { bestKey = key; cell = i; }
     }
     if (cell < 0) return false;
     patch[cell] = p;
-    for (let q = 0; q < n; q++) edge[q] = edge[q].filter((i) => i !== cell);
-    for (const j of nextTo[cell]) if (patch[j] === 255 && !edge[p].includes(j)) edge[p].push(j);
+    for (const j of nextTo[cell]) { // only the patches beside it had it in their list
+      const at = patch[j] === 255 ? -1 : edge[patch[j]].indexOf(cell);
+      if (at >= 0) edge[patch[j]].splice(at, 1);
+    }
+    for (const j of nextTo[cell]) if (patch[j] === 255 && !mine.includes(j)) mine.push(j);
     return true;
   };
 
@@ -489,16 +572,29 @@ function growPatches(n, sol, rand, nextTo, withTiny) {
   }
 }
 
+// kept between calls, so nothing has to be made anew for each square
+const queue = new Uint8Array(144), seenIn = new Int32Array(144);
+let flood = 0;
 /** Is patch p still in one piece without square `gone`? */
 function connectedWithout(patch, p, gone, nextTo, size) {
-  const start = nextTo[gone].find((j) => patch[j] === p);
-  if (start === undefined) return false;
-  const seen = new Set([gone, start]);
-  const queue = [start];
-  for (const i of queue) {
-    for (const j of nextTo[i]) if (patch[j] === p && !seen.has(j)) { seen.add(j); queue.push(j); }
+  const near = nextTo[gone];
+  let sides = 0, start = -1;
+  for (let k = 0; k < near.length; k++) if (patch[near[k]] === p) { sides++; if (start < 0) start = near[k]; }
+  if (sides < 2) return sides === 1; // at the end of the patch
+  flood++;
+  seenIn[gone] = seenIn[start] = flood;
+  queue[0] = start;
+  let count = 1;
+  for (let at = 0; at < count; at++) {
+    const beside = nextTo[queue[at]];
+    for (let k = 0; k < beside.length; k++) {
+      const j = beside[k];
+      if (patch[j] !== p || seenIn[j] === flood) continue;
+      seenIn[j] = flood; queue[count++] = j;
+      if (near.includes(j) && --sides === 1) return true; // all its sides hang together
+    }
   }
-  return queue.length === size - 1;
+  return count === size - 1;
 }
 
 /**
@@ -509,21 +605,22 @@ function makeUnique(n, patch, sol, rand, nextTo) {
   const size = new Uint8Array(n);
   for (const p of patch) size[p]++;
   const minSize = n >= 7 ? 2 : 1;
+  const search = rivals(n, patch, sol), square = new Uint8Array(4 * n), to = new Uint8Array(4 * n);
   for (let round = 0; round < 6 * n; round++) {
-    const rival = otherSolution(n, patch, sol);
+    const rival = search.next();
     if (!rival) return true;
-    const moves = [];
+    let moves = 0;
     for (let row = 0; row < n; row++) {
       if (rival[row] === sol[row]) continue;
       const i = row * n + rival[row], p = patch[i];
       if (size[p] <= minSize || !connectedWithout(patch, p, i, nextTo, size[p])) continue;
-      for (const j of nextTo[i]) if (patch[j] !== p) moves.push([i, patch[j]]);
+      for (const j of nextTo[i]) if (patch[j] !== p) { square[moves] = i; to[moves++] = patch[j]; }
     }
-    if (!moves.length) return false;
-    const [i, q] = moves[Math.floor(rand() * moves.length)];
+    if (!moves) return false;
+    const pick = Math.floor(rand() * moves), i = square[pick], q = to[pick];
     size[patch[i]]--;
     size[q]++;
-    patch[i] = q;
+    search.move(i, q);
   }
   return false;
 }

@@ -15,16 +15,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const PROTO_ROUTES = 'level,daily,rush,cards,outfits,friends,menu,how,board,big,hint,wrong,pause,style,win,windaily,lose,rushend,packs,odds,deluxe,treats,stars,haul,album,card,locked,mystery,wardrobe,try,table,everyone,friend,me,invite,asks,month,levels,settings,news,letter,update,privacy,age,young,email,code,nick,hi,account,signout,erase,gone,guard,tour,join,gift'.split(',');
 // In the page, with { E, ui, cards, people } at hand. Each may be a promise.
 const GAME_ROUTES = {
+  hard: 'ui.go("table", "hard")',
   ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`home${i}`, `ui.home(${i})`])),
   play: 'E.play(0)', big: '(E.S.lvl = 4321, E.play(4321))', quilt: '(E.S.lvl = 4549, E.play(4549))', daily: 'E.playDaily()', rush: 'E.rush()', hint: 'E.play(150).then(() => E.hint())', pause: 'E.play(150).then(() => document.querySelector("#pause").click())',
   win: 'E.play(0).then(async () => { const s = await solution(); for (let y = 0; y < s.length; y++) E.guess(y * s.length + +s[y]); await wait(2600); })',
   lose: 'E.play(1).then(async () => { const s = await solution(), n = s.length; for (let y = 0, k = 0; y < n && k < 3; y++) { E.guess(y * n + (+s[y] + 1) % n); k++; await wait(750); } await wait(1500); })',
   menu: 'ui.home(0); document.querySelector("#more").click()',
-  ...Object.fromEntries('packs treats stars album wardrobe table stats month levels endless pictures settings privacy hidden news update duel hello age young email code nick hi account who gone guard asks gift review'.split(' ').map(v => [v, `ui.go("${v}")`])),
-  stranger: 'people.book("WWWWWWWWWWWWWW").then(j => ui.go("who", { ...j, name: "WWWWWWWWWWWWWW" }))',
+  ...Object.fromEntries('packs treats stars album wardrobe table stats paws records poster month levels endless pictures settings privacy hidden news update duel hardcore hello age young email code nick hi account who gone guard asks gift review'.split(' ').map(v => [v, `ui.go("${v}")`])),
+  ...Object.fromEntries(Object.entries({ who: 5, paws: 2, records: 2, sees: 3 }).flatMap(([v, n]) => Array.from({ length: n - 1 }, (_, i) => [`${v}${i + 2}`, `Promise.resolve(ui.go("${v}")).then(async () => { await wait(300); document.querySelector("#${v} [role=tab]:nth-child(${i + 2})").click(); })`]))),
+  stranger: 'ui.lazy("profile").then(async m => ui.go("who", m.theirs({ ...await people.book("WWWWWWWWWWWWWW"), name: "WWWWWWWWWWWWWW" })))',
   card: 'ui.go("one", cards.LIST?.[0]?.id ?? "angel")', locked: 'ui.go("one", "dragon")', odds: 'Promise.resolve(ui.go("packs", 0)).then(async () => { await wait(300); [...document.querySelectorAll("#packs .acts button")].find(b => /odds/i.test(b.textContent)).click(); })',
 };
-const MEANT = { big: 'play', quilt: 'play', daily: 'play', rush: 'play', hint: 'play', pause: 'play', win: 'end', lose: 'end', menu: 'home', stranger: 'who', card: 'one', locked: 'one', odds: 'packs' }, SHEETS = new Set(['pause', 'menu', 'odds']);
+const MEANT = { hard: 'table', big: 'play', quilt: 'play', daily: 'play', rush: 'play', hint: 'play', pause: 'play', win: 'end', lose: 'end', menu: 'home', stranger: 'who', ...Object.fromEntries(['who2', 'who3', 'who4', 'who5', 'paws2', 'records2', 'sees2', 'sees3'].map(v => [v, v.slice(0, -1)])), card: 'one', locked: 'one', odds: 'packs' }, SHEETS = new Set(['pause', 'menu', 'odds']);
 const names = ['WWWWWWWWWWWWWW', 'Mochi', 'BlanketThief99', 'Nova', 'MidnightMochi7', 'illililiilil', 'Captain Nap', 'Ö'], person = (name, i) => ({ rank: i ? i * 137 : 1, name, days: 12, total: 3723000 - i * 9e4, helps: i % 3, levels: 14999 - i * 1500, points: 1234567 - i * 154320, me: i === 4, fav: 'northern', wear: 'astronaut' });
 const SERVER = { ok: true, rows: names.map(person), me: person(names[4], 4), of: 12345, friends: names.slice(0, 4).map(person), asks: ['Captain Nap', 'WWWWWWWWWWWWWX'], sent: ['Ö'], shy: false, code: 'abcdefghij', name: names[0], how: { perfect: 1234, one: 88, more: 12 }, naps: 98765, points: 1234567, levels: 14999, rank: 137, streak: 365, rush: 14, cards: 120, own: { northern: 1, queen: 2, angel: 9 }, favs: ['northern', 'queen', 'angel'], days: [] };
 const only = process.env.ROUTES?.split(',');

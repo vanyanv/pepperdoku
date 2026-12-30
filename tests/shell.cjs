@@ -9,7 +9,7 @@ const cur = p => p.evaluate(async () => (await import('./ui.js')).cur.id), wait 
 const faults = p => p.evaluate(() => {
   const out = [], W = innerWidth, H = innerHeight, sheet = document.querySelector('#sheet:not([hidden]) #panel'), scr = sheet || [...document.querySelectorAll('.scr')].find(s => !s.hidden && !s.inert); if (document.documentElement.scrollWidth > W) out.push('scrolls sideways');
   for (const e of scr.querySelectorAll('*')) {
-    const r = e.getBoundingClientRect(), c = getComputedStyle(e), n = `${e.tagName} "${e.textContent.trim().slice(0, 20)}"`; if (!r.width || c.visibility === 'hidden' || e.closest('.kard,[aria-hidden=true]')) continue; if (e.closest('.poster') && !e.closest('.poster.on')) continue;
+    const r = e.getBoundingClientRect(), c = getComputedStyle(e), n = `${e.tagName} "${e.textContent.trim().slice(0, 20)}"`; if (!r.width || c.visibility === 'hidden' || e.closest('.kard,.vh,[aria-hidden=true]')) continue; if (e.closest('.poster') && !e.closest('.poster.on')) continue;
     if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) { if (parseFloat(c.fontSize) < 15) out.push('small text ' + n); const air = e.closest('.fit') ? 14 : 1; /* the empty side of a big letter */ if (r.left < -air || r.right > W + air) out.push('off the side ' + n); if (c.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) out.push('cut off ' + n); }
     if (e.matches('button,a,input') && (r.width < (W < 300 ? 39 : 43.5) || r.height < (H < 500 ? 38 : 43.5))) out.push(`small target ${r.width | 0}x${r.height | 0} ${n}`);
   }
@@ -36,21 +36,28 @@ run('shell', async open => {
   await p.click('#more'); await wait(p); await p.mouse.click(190, 40); await wait(p); ok('so does a tap outside', await p.evaluate(() => document.querySelector('#sheet').hidden));
   /* the way back */
   await p.click('#more'); await wait(p); await p.goBack(); await wait(p); ok('back closes the menu first', await cur(p) === 'home' && await p.evaluate(() => document.querySelector('#sheet').hidden));
-  await p.click('#more'); await wait(p); await p.click('#panel [data-a=settings]'); await wait(p, 700); ok('More leads to Settings', await cur(p) === 'settings'); await p.click('[data-k=privacy]'); await wait(p); ok('and on to Privacy', await cur(p) === 'privacy');
+  await p.click('#more'); await wait(p); await p.click('#panel [data-a=settings]'); await wait(p, 700); ok('More leads to Settings', await cur(p) === 'settings'); await p.click('#settings [role=tab]:last-child'); await wait(p); await p.click('[data-k=privacy]'); await wait(p); ok('and on to Privacy', await cur(p) === 'privacy');
   await p.goBack(); await wait(p); ok('back leads to Settings', await cur(p) === 'settings'); await p.goBack(); await wait(p); ok('and then home', await cur(p) === 'home');
   await go(p, 'settings'); await p.click('.scr:not([hidden]) > .corner'); await wait(p); ok('the corner button too', await cur(p) === 'home');
   /* settings are kept */
-  await go(p, 'settings'); for (const k of ['large', 'sound', 'music', 'buzz', 'clock']) { const b = p.locator(`[data-k=${k}]`), was = await b.getAttribute('aria-checked'); await b.click(); await wait(p, 340); ok(`${k} switches and is kept`, await b.getAttribute('aria-checked') !== was && String((await p.sv()).set[k]) !== was); }
+  await go(p, 'settings'); for (const k of ['large', 'calm', 'sound', 'music', 'buzz', 'clock']) { await p.click(`#settings [role=tab]:nth-child(${/sound|music|buzz/.test(k) ? 3 : k === 'clock' ? 2 : 1})`); await wait(p, 200); const b = p.locator(`[data-k=${k}]`), was = await b.getAttribute('aria-checked'); await b.click(); await wait(p, 340); ok(`${k} switches and is kept`, await b.getAttribute('aria-checked') !== was && String((await p.sv()).set[k]) !== was); }
   ok('bigger text shows at once', await p.evaluate(() => document.querySelector('#app').classList.contains('large')));
   /* levels */
   await go(p, 'levels'); ok('the next level is on the screen', await p.locator('.nums .cur').isVisible()); await p.locator('.nums .far').first().click({ force: true }); await wait(p, 200); ok('a closed level says why', /Solve level 25 first/.test(await txt('#toast')) && await cur(p) === 'levels');
-  await p.locator('#levels .acts .go').click(); await wait(p); await p.fill('#panel input', '12345'); await p.keyboard.press('Enter'); await wait(p); ok('a level can be looked up', await p.locator('[data-n="12344"].here').isVisible());
-  await p.locator('#levels .acts .go').click(); await wait(p); ok('and My level comes back', await p.locator('.nums .cur').isVisible());
+  await p.locator('#levels [data-find]').click(); await wait(p); await p.fill('#panel input', '12345'); await p.keyboard.press('Enter'); await wait(p); ok('a level can be looked up', await p.locator('[data-n="12344"].here').isVisible());
+  await p.locator('#levels .acts button:not(.ar)').click(); await wait(p); ok('and My level comes back', await p.locator('.nums .cur').isVisible());
   /* the calendar */
   await go(p, 'month'); const m0 = await txt('#month .slab b'); await p.click('[data-go="-1"]'); await wait(p); ok('the month before', await txt('#month .slab b') !== m0); await go(p, 'month', '2026-01'); ok('nothing before the first daily', await p.locator('[data-day="2026-01-04"]').count() === 0 && await p.locator('[data-go="-1"]').getAttribute('aria-disabled') === 'true');
   await p.click('[data-day="2026-01-05"]'); await wait(p, 1500); ok('a late day opens its board', await cur(p) === 'play'); await p.goBack(); await wait(p, 700); ok('back pauses the board first', await cur(p) === 'play' && await p.evaluate(() => !document.querySelector('#sheet').hidden)); await p.click('#panel [data-a=home]'); await wait(p, 700); ok('and Home leaves it', await cur(p) === 'home');
   /* endless */
   await go(p, 'endless'); await p.locator('#endless .acts .go').click(); await p.waitForTimeout(2500); ok('endless makes a board', await cur(p) === 'play'); ok('no errors', !p.errs.length); if (p.errs.length) console.log(p.errs); await p.context().close();
+  /* the biggest board, and less motion */
+  const b = await open(SAVE, { viewport: { width: 280, height: 653 } }); await go(b, 'endless');
+  await b.locator('[data-e=n][data-v="12"]').click(); await b.locator('#endless .acts .go').click(); await b.waitForFunction(() => document.querySelector('#play')?.hidden === false, null, { timeout: 15000 }); await wait(b, 500); // plain, because a promise counts as true here
+  ok('12 by 12, also on the narrowest phone', await b.evaluate(async () => (await import('./engine.js')).E.G.n) === 12 && await b.evaluate(() => { const n = document.querySelector('#name'); return n.scrollWidth <= n.clientWidth + 1; }));
+  const still = () => b.evaluate(async () => { const u = await import('./ui.js'), c = document.documentElement.classList; return u.calm.matches && !u.moves.on && c.contains('calm') && !c.contains('mx'); });
+  await b.evaluate(async () => (await import('./ui.js')).home(0)); await go(b, 'settings'); await b.click('[data-k=calm]'); await wait(b); ok('less motion counts at once', await still()); await b.reload(); await wait(b, 1500); ok('and after a new start', await still() && await b.evaluate(() => document.getAnimations().length) === 0);
+  await go(b, 'settings'); await b.click('[data-k=calm]'); await wait(b); ok('and goes away again', !await still() && !b.errs.length); await b.context().close();
   /* two quick taps, and petting */
   const q = await open(SAVE); await q.mouse.dblclick(195, 750 - 60); await wait(q, 1500); ok('two quick taps open one board', await cur(q) === 'play' && !q.errs.length); await q.evaluate(async () => (await import('./ui.js')).home(0)); await wait(q, 800);
   await q.mouse.move(195, 470); await q.mouse.down(); await wait(q, 700); ok('holding her makes her purr', await q.locator('.poster.petted').count() === 1); await q.mouse.up(); await wait(q, 500); ok('and doesn’t start a board', await cur(q) === 'home'); await q.context().close();

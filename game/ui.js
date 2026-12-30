@@ -10,7 +10,11 @@
 let D = {}; // engine, people, cards, audio, native
 export const link = o => { D = { ...D, ...o }; };
 export const $ = s => document.querySelector(s), app = $('#app'), INK = k => k.startsWith('var(') || k[0] === '#' ? k : `var(--${k})`;
-export const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const less = matchMedia('(prefers-reduced-motion:reduce)'), quieter = new Set();
+/** Less motion: the phone asks for it, or the player switched it on in Settings. The class is for the style sheets. */
+export const calm = { get matches() { return less.matches || D.E?.S.set.calm === true; }, addEventListener: (_, f) => quieter.add(f) };
+let wasCalm; export const calmer = () => { const on = calm.matches; if (on === wasCalm) return; wasCalm = on; document.documentElement.classList.toggle('calm', on); quieter.forEach(f => f()); };
+less.addEventListener?.('change', calmer);
 /** Filled by motion.js. While `on` is false every screen does without it. */
 export const moves = { on: false };
 /** A phone on its side: the picture on the left, the words and buttons on the right. The same query as in app.css. */
@@ -35,6 +39,7 @@ export const CLOSE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4l
 export const HEART = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 25L3 13V7l4-4h4l3 3 3-3h4l4 4v6z"/></svg>';
 export const FISH = '<svg class="fish" viewBox="0 0 30 22" aria-hidden="true"><path fill="#ffbe14" stroke="#0f0d0e" stroke-width="2.5" d="M2 11L10 3h9l5 5 5-5v16l-5-5-5 5h-9z"/><path fill="#0f0d0e" d="M8 8h4v4H8z"/></svg>';
 export const PAW = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0f0d0e" d="M5 12l3-3h4l3 3v4l-2 2-3-1-3 1-2-2zM1 7l2-2 2 2v3L3 11 1 9zM5 3l2-2 2 2v3L7 7 5 6zM11 3l2-2 2 2v3l-2 1-2-1zM15 7l2-2 2 2v2l-2 2-2-1z"/></svg>';
+app.style.setProperty('--paw', uri(PAW.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))); // the gold paw of a perfect board: <i class="gpaw">
 /** The seven naps of the daily, `n` of them found. */
 export const seven = n => `<span class="seven" role="img" aria-label="${n} of 7 naps found">${Array.from({ length: 7 }, (_, i) => `<i class="${i < n ? 'on' : ''}">${PAW}</i>`).join('')}</span>`;
 
@@ -50,25 +55,28 @@ function measured(t) { // a nickname in another script: the system's own letters
   probe.font = '900 100px system-ui,sans-serif'; const w = probe.measureText(rest).width * 10.3; return sum.map(v => (v + w) / 1000);
 }
 const LB = w => .055 * (w - 50) / 100; // side bearing grows with the width axis
+/** How much of that the last letter has on its right: a 7 or a y goes nearly to its edge, and ran out of the box ("57"). */
+const RB = t => /[7vxXYKV]$/.test(t) ? .2 : /[149wykALPQRWO]$/.test(t) ? .6 : 1;
 const sized = new WeakMap();
 function draw(el, W, H) {
   const s = el.firstElementChild; if (!W || H < 8) { s.style.visibility = 'hidden'; sized.delete(el); return; }
   const t = s.textContent, was = sized.get(el), key = `${t}|${W}|${H}`; if (was === key) return; sized.set(el, key); if (!t) return;
-  const tall = /[dfklhbtij]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * 2);
+  const tall = /[dfklhbtij]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * (1 + RB(t)));
   const w = W <= m[0] ? 50 : W >= m[2] ? 150 : W < m[1] ? 50 + 50 * (W - m[0]) / (m[1] - m[0]) : 100 + 50 * (W - m[1]) / (m[2] - m[1]);
   const real = w < 100 ? m[0] + (m[1] - m[0]) * (w - 50) / 50 : m[1] + (m[2] - m[1]) * (w - 100) / 50, sx = Math.min(1.3, W / real);
   s.style.cssText = `font-size:${F.toFixed(2)}px;font-stretch:${w.toFixed(1)}%;transform:translate(${((W - real * sx) / 2 - F * LB(w) * (/^[\dCGOQS]/.test(t) ? .62 : 1) * sx).toFixed(2)}px,${(H - F * .7775).toFixed(2)}px) scaleX(${sx.toFixed(4)})`;
 }
+/** How wide a text is at 1 px and this font-stretch, without looking at the page. */
+export const textWide = (t, st) => { const [a, b] = widths(t); return a + (b - a) * (st - 50) / 50; };
 /** Fits the text of a .fit box to that box. box: its width and height, when they are known. */
 export function fit(el, text, box) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, box ? box[0] : el.clientWidth, box ? box[1] : el.clientHeight); }
 /** Every .fit, title and card name inside `s`: first all reads, then all writes. slab: a new screen, whose slab may have to grow for its note. That is looked at first,
     so that costs no layout of its own. */
 export function refit(s = cur, slab) {
   if (slab) grow(s); names(s);
-  const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e)), k = [...s.querySelectorAll(BAND)].map(e => room(e));
-  f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52)); k.forEach(a => narrow(...a, 84, 50));
+  const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e));
+  f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52));
 }
-const BAND = '.kard:not(.sm) .band>span:first-child';
 const room = e => { const c = getComputedStyle(e); return [e, e.clientWidth || e.offsetWidth, parseFloat(c.fontSize), parseFloat(c.letterSpacing) || 0]; };
 function narrow(e, W, size, gap, most, least) { // the widest it can be and still fit its box
   if (!W) return; const w = stretch(e.textContent, W, size, gap, most, least); if (e.style.fontStretch !== w) e.style.fontStretch = w;
@@ -78,7 +86,7 @@ function stretch(t, W, size, gap, most, least) {
 }
 let extra = 0; /** Browsers on some computers round every letter up to whole pixels, so small text is wider than it should be there. How much, measured once. */
 function whole() { if (extra) return; const e = document.createElement('span'), t = 'Strawberries'; e.textContent = t; e.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:900;font-stretch:50%'; app.append(e); extra = Math.max(1, Math.min(1.25, e.getBoundingClientRect().width / 15 / widths(t)[0])); e.remove(); }
-const NAMES = '#stars .band>span:first-child,.ask b,#hidden .line>span,.table li b'; // one word can be as wide as fourteen W
+const NAMES = '#stars .nm,.rq b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
 /** Names in a narrow place: the longest word condenses until it fits, and only then gets smaller, down to 15 px. First all reads, then all writes. */
 export function names(s = cur, like) { // like: a name in a row of the table that is on the screen already, so that new rows needn't be laid out to be measured
   if (s.querySelector(NAMES)) whole();  const l = [...s.querySelectorAll(NAMES)]; if (!l.length) return; l.forEach(e => { if (e.style.fontSize || e.style.fontStretch) e.style.fontSize = e.style.fontStretch = ''; });
@@ -92,8 +100,6 @@ export function names(s = cur, like) { // like: a name in a row of the table tha
 export function head(e, t) { if (t) e.textContent = t; narrow(...room(e), 112, 52); }
 /** The width that title would get for each of these texts, with one look at its box. */
 export const heads = (e, texts) => { const [, W, size, gap] = room(e); return texts.map(t => W ? stretch(t, W, size, gap, 112, 52) : ''); };
-/** The same for the names on cards. */
-export const squeeze = s => [...s.querySelectorAll(BAND)].map(e => room(e)).forEach(a => narrow(...a, 84, 50));
 
 /* ---------- bigger text: the phone's own setting, or the switch in Settings ---------- */
 /** Every size of text that is read is written calc(17px * var(--tx)). Twice as large is the most. */
@@ -117,15 +123,21 @@ export let cur = $('#home');
 // the second tap of a double tap, and a tap in the first moment of a screen that came by itself, which was meant for the one before.
 let quiet = 0, changed = -1e9, surprise = 0, tapped = { t: -1e9, x: 0, y: 0 }, finger = null, waiting = 0;
 /** Something else is in front from now on, and it takes `ms` to arrive. */
-export const hush = (ms = 0) => { changed = performance.now(); quiet = Math.max(quiet, changed + ms); if (changed - tapped.t > 900) surprise = changed + 320; };
-const TWICE = 260, stop = e => { e.stopPropagation(); e.preventDefault(); };
+export const hush = (ms = 0) => { changed = performance.now(); quiet = Math.max(quiet, changed + ms); if (changed - tapped.t > 900) surprise = changed + SURPRISE; };
+/** A tap that itself brings up the next screen, before the click of it: that screen is no surprise. */
+export const meant = e => { tapped = { t: performance.now(), x: e.clientX, y: e.clientY }; };
+/** The screen or the sheet in front is still on its way: what is under a finger now isn't what will be there. */
+const sliding = () => [cur, $('#panel')].some(e => e.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity));
+/** Two taps so close in time and place that they are one double tap. */
+export const twin = (e, was) => performance.now() - was.t < TWICE && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 30;
+const TWICE = 260, SURPRISE = 200 /* nobody has aimed at something sooner than that */, stop = e => { e.stopPropagation(); e.preventDefault(); };
 app.addEventListener('pointerdown', e => {
   if (!e.isTrusted || e.button || !e.isPrimary) return; const t = performance.now(), on = e.target.closest('#board'), twice = changed >= tapped.t && t - tapped.t < TWICE && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30;
   finger = twice || !on && t < surprise ? 'no' : !on && t < quiet ? 'later' : ''; if (finger) stop(e); if (finger !== 'no') press(e.target.closest('button,a'));
 }, true);
 app.addEventListener('click', e => {
   if (!e.isTrusted || !e.detail) return; const was = finger, now = performance.now(), { clientX: x, clientY: y } = e; finger = ''; if (was) stop(e); if (was === 'no') return; tapped = { t: now, x, y };
-  if (was) { clearTimeout(waiting); waiting = setTimeout(() => document.elementFromPoint(x, y)?.closest('button,a')?.click(), Math.max(0, quiet - now)); }
+  if (was) { clearTimeout(waiting); const s = cur, press = () => { if (cur !== s) return; const late = performance.now() > quiet + 400; if (!late && sliding()) { waiting = setTimeout(press, 16); return; } const b = document.elementFromPoint(x, y)?.closest('button,a'); if (b) b.click(); else if (!late) waiting = setTimeout(press, 16); }; waiting = setTimeout(press, Math.max(0, quiet - now)); }
 }, true);
 // The look of a pressed button, in the very frame the finger lands: :active comes up to a tenth of a second later on a touch screen, or not at all
 // after a quick tap. In a list that scrolls it waits a moment, so that a swipe doesn't light up what it starts on.
@@ -145,8 +157,10 @@ export const after = fn => { let done = false; const go = () => { if (!done) { d
 const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
 const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* the album under one of its cards: aside() in arrive.js */ if (/^(home|play)$/.test(s.id)) s.classList.add('away'); /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
+/** A long page takes the whole window of a computer, see "On a computer" in social.css. */
+const broad = s => app.classList.toggle('broad', s.classList.contains('long'));
 export function show(id, back, slab) {
-  const a = cur, b = $('#' + id); if (a === b) return; hush(calm.matches ? 0 : 140); /* by then it is as good as there */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
+  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 220); /* until it lies still: at 140 it can be 40 px short, and a tap on a button at the bottom hit what is above it */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
   document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); if (id !== 'home') refit(b, slab); /* home keeps its layout, and home.js has fitted what is new on it */
   const an = moves.on ? moves.enter(b, a, back) : lead(b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' }));
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
@@ -162,20 +176,22 @@ export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt)
 /* ---------- the modules that are not needed on the home screen ---------- */
 /** A module, and what it needs: asked for together and not one after the other. */
 const both = (...l) => Promise.all(l).then(m => m[0]);
-const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), duel: () => both(import('./duel.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
-const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table who asks find stats review', tour: 'hello gift update duel', duel: 'rivals setup asking versus round', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
+const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./table.js'), import('./profile.js'), import('./album.js'), import('./signin.js')), profile: () => both(import('./profile.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), shared: () => both(import('./shared.js'), import('./album.js')), duel: () => both(import('./duel.js'), import('./play.js')), hardcore: () => both(import('./hardcore.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
+const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs inside', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', shared: 'shared', duel: 'rivals versus round', hardcore: 'hardcore fallen', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
 export const knows = id => id in where && !/^(play|end|open|odds)$/.test(id);
 const loaded = {};
 /** The module, loaded once. Rejects when it can't be reached, and the next call tries again. */
 // Right after a release a file can be missing for a moment. guard.js, on the website, asks for it until it is there, and then it is loaded once more.
-const WITH = { shop: ['album'], wardrobe: ['album'], social: ['album', 'signin'] }, mend = (name, stuck) => window.pdMend && navigator.onLine ? pdMend([name, ...(WITH[name] || [])], stuck) : Promise.resolve(false);
+const WITH = { shop: ['album'], shared: ['album'], wardrobe: ['album'], social: ['table', 'profile', 'album', 'signin'], profile: ['album', 'signin'] }, mend = (name, stuck) => window.pdMend && navigator.onLine ? pdMend([name, ...(WITH[name] || [])], stuck) : Promise.resolve(false);
 export const lazy = name => loaded[name] ??= MODS[name]().catch(async e => { if (!await mend(name)) throw e; return MODS[name]().catch(e => { e.there = true; throw e; }); }).catch(e => { delete loaded[name]; throw e; });
 // Some browsers never ask again for a script that failed, or that got stuck. Then the page itself has to load again, once, and only from the home screen with nothing open. A board that was about to start is in the save.
 const afresh = () => cur.id === 'home' && $('#sheet').hidden && D.E.saveNow() === true && !!window.pdReload?.();
+/** Play on home says by itself that it waits: see board() in home.js. */
+export const carried = () => !!$('#home .twin .busy');
 /** The same, for something a player pressed: says so when it takes long or fails, and then resolves to null. */
-export async function need(name) { const t = setTimeout(() => toast('One moment…', 0), 350); let m = null, no = false; const slow = setTimeout(async () => { if (await mend(name, true) && !m && !no) afresh(); }, 10000); try { m = await lazy(name); } catch (e) { no = true; console.error(e); if (e?.there && afresh()) return null; } clearTimeout(t); clearTimeout(slow); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
+export async function need(name) { const t = setTimeout(() => { if (!carried()) toast('One moment…', 0); }, 350); let m = null, no = false; const slow = setTimeout(async () => { if (await mend(name, true) && !m && !no) afresh(); }, 10000); try { m = await lazy(name); } catch (e) { no = true; console.error(e); if (e?.there && afresh()) return null; } clearTimeout(t); clearTimeout(slow); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
 
 /* ---------- every other screen: one shape, a poster with a black slab ---------- */
 export const VIEW = {};
@@ -183,16 +199,21 @@ const backs = {}; /** Where the back gesture leads from a screen that go() doesn
 export const setBack = (id, fn) => { backs[id] = fn; };
 /** What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to. */
 export function goBack() { if (!$('#sheet').hidden) { shut(); return true; } if (cur.id === 'home') return false; const f = backs[cur.id]; if (f === null) return true; (f || (() => home()))(); return true; }
-const buttons = acts => `<div class="acts">${acts.map(([t, , c = '']) => `<button class="${c}" ${c === 'off' ? 'aria-disabled="true"' : ''} ${c === 'sel' ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>`;
+const LONG = 15, long = (t, c) => /^go\b/.test(c) && t.replace(/<[^>]*>/g, '').length > LONG ? `${c} longgo` : c; // "Race Tuna Tornado", "Play level 12,341": more letters than a button beside two others holds
+const buttons = acts => `<div class="acts">${acts.map(([t, , c = '']) => `<button class="${long(t, c)}" ${/\boff\b/.test(c) ? 'aria-disabled="true"' : ''} ${c === 'sel' ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>`;
+const onActs = (s, acts) => s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); acts[i][1](b); }; });
+/** Other buttons on a screen that stays. The ones that are there are only taken away when they say something else. */
+export function swap(s, acts) { const e = s.querySelector(':scope>.acts'), is = [...e.children].map(b => b.textContent).join('|'); if (is !== acts.map(a => a[0]).join('|')) { e.outerHTML = buttons(acts); s.style.setProperty('--an', acts.length); } onActs(s, acts); }
 let trip = 0;
 /** Opens VIEW[id](...args) and returns its section. When its module is still on the way it returns a promise of that. */
 export function go(id, ...args) {
   const my = ++trip; if (!VIEW[id]) return need(where[id]).then(m => m && my === trip ? VIEW[id] ? go(id, ...args) : console.error('No screen ' + id) : null);
   closeSheet(); const v = VIEW[id](...args), s = $('#' + id) || app.insertBefore(Object.assign(document.createElement('section'), { id, hidden: true }), $('#wipe')); if (!v) return null; s.className = `scr${v.acts ? ' has' : ''} ${v.cls || ''}`; s.style.setProperty('--ink', INK(v.ink)); s.style.setProperty('--an', v.acts?.length || 0); backs[id] = v.back;
-  s.innerHTML = `<div class="in">${v.body || ''}</div>${v.title ? `<div class="slab"><b role="heading" aria-level="1" tabindex="-1">${v.title}</b><i>${v.note || ''}</i></div>` : ''}${v.acts ? buttons(v.acts) : ''}${v.back === null ? '' : `<button class="corner" aria-label="Back">${CLOSE}</button>`}`;
-  s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); v.acts[i][1](b); }; });
+  const rest = `${v.title ? `<div class="slab"><b role="heading" aria-level="1" tabindex="-1">${v.title}</b><i>${v.note || ''}</i></div>` : ''}${v.acts ? buttons(v.acts) : ''}${v.back === null ? '' : `<button class="corner" aria-label="Back">${CLOSE}</button>`}`;
+  if (v.keep && cur === s) { s.querySelectorAll(':scope>:is(.slab,.acts,.corner)').forEach(e => e.remove()); s.insertAdjacentHTML('beforeend', rest); } /* the same page, one step on: its pictures stay */ else s.innerHTML = `<div class="in">${v.body || ''}</div>${rest}`;
+  if (v.acts) onActs(s, v.acts);
   const b = s.querySelector(':scope>.corner'), sb = s.querySelector('.slab b'); if (b) b.onclick = v.back || (() => home());
-  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) refit(s, true); else show(id, false, true); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
+  around(/^(paper|k)$/.test(v.ink) ? s.querySelector('.in [style*="--c:"]')?.style.getPropertyValue('--c').trim() || 'k' : v.ink); if (cur === s) { broad(s); refit(s, true); } else show(id, false, true); v.wire?.(s); if (sb && !s.querySelector('form')) focusOn(sb); return s;
 }
 /** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
@@ -202,6 +223,46 @@ export const roomy = s => { if (grow(s)) refit(s); };
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
+/* ---------- tabs and pages instead of a long list ---------- */
+// One row of tabs on top says what this is about, a second row (.seg) only orders it, and what is under them fits the screen. A longer list gets pages.
+const ARROW = d => `<svg viewBox="0 0 20 32" aria-hidden="true"><path d="${d < 0 ? 'M16 4L5 16l11 12' : 'M4 4l11 12L4 28'}" fill="none" stroke="currentColor" stroke-width="6"/></svg>`, edges = {}, edge = k => { if (edges[k] == null) { const e = document.createElement('i'); e.style.cssText = `position:absolute;height:var(--${k})`; app.append(e); edges[k] = e.offsetHeight; e.remove(); } return edges[k]; };
+/** The room a screen has under what is on top of it, in px, without asking the page. top: how high that is. acts: whether it has buttons. */
+export function area(top = 0, acts = true) {
+  const w = app.clientWidth, h = app.clientHeight, tx = +app.style.getPropertyValue('--tx') || 1; if (land.matches) return [w - Math.max(282, Math.min(innerWidth * .4, 370)) - edge('sl'), h - edge('st') - top];
+  return [w, h - edge('st') - edge('sb') - 40 * tx - (acts ? tx > 1.15 ? 134 : 128 : 66) - top];
+}
+export const large = v => v * (+app.style.getPropertyValue('--tx') || 1);
+/** l: [name, ink, count]. The open one has the color of what is under it. */
+export const tabRow = (l, on, name) => `<div class="halves" role="tablist" aria-label="${name}">${l.map(([t, c, n], i) => `<button role="tab" aria-selected="${i === on}" tabindex="${i === on ? 0 : -1}" style="--c:${INK(c)}"><span>${t}</span>${n == null ? '' : `<b>${n.toLocaleString('en-US')}</b>`}</button>`).join('')}</div>`;
+/** A tap, or the arrow keys. */
+export function onTabs(s, show) { const l = [...s.querySelectorAll('.halves [role=tab]')]; l.forEach((b, i) => { b.onclick = () => { if (b.getAttribute('aria-selected') !== 'true') show(i); }; b.onkeydown = e => { const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: l.length - 1 }[e.key]; if (l[k]) { e.preventDefault(); l[k].focus({ preventScroll: true }); if (k !== i) show(k); } }; }); }
+/** A finger that goes sideways: f(1) for the next one, f(-1) for the one before. */
+export function sideways(e, f) {
+  let x = 0, y = 0; e.addEventListener('touchstart', v => { x = v.touches.length === 1 ? v.touches[0].clientX : NaN; y = v.touches[0].clientY; }, { passive: true });
+  e.addEventListener('touchend', v => { const t = v.changedTouches[0], a = t.clientX - x, b = t.clientY - y; if (Math.abs(a) > 50 && Math.abs(a) > 1.6 * Math.abs(b)) f(a < 0 ? 1 : -1); }, { passive: true });
+}
+/** What is new comes from the side it lies on. dir 0: from nowhere. */
+export const glide = (e, dir) => { if (e && dir && !calm.matches) e.animate([{ transform: `translateX(${28 * dir}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' }); };
+/** Another tab, order or page of the same screen. again() opens it, and the finger or the keyboard stays on the button it was on. */
+export function turnTo(again, dir = 0) {
+  feel('selection', 1); const s = cur, a = document.activeElement, i = [...s.querySelectorAll('.acts button')].indexOf(a), at = !s.contains(a) ? null : i >= 0 ? i : a.matches('[role=tab]') ? '[role=tab][aria-selected=true]' : a.matches('.seg button') ? '.seg [aria-pressed=true]' : null;
+  again(); if (cur !== s) return; glide(s.querySelector('.pg'), dir); if (at != null) (typeof at === 'number' ? s.querySelectorAll('.acts button')[at] : s.querySelector(at))?.focus({ preventScroll: true });
+}
+/** The buttons of a page that is one of several: an arrow at each side, and what else there is between them. to(page) opens another one. */
+export const arrows = (at, of, to, ...mid) => of < 2 ? mid : [[`${ARROW(-1)}<span class="vh">${at ? `Back to page ${at} of ${of}` : 'This is the first page'}</span>`, () => at && turnTo(() => to(at - 1), -1), at ? 'ar' : 'ar off'], ...mid, [`${ARROW(1)}<span class="vh">${at < of - 1 ? `On to page ${at + 2} of ${of}` : 'This is the last page'}</span>`, () => at < of - 1 && turnTo(() => to(at + 1), 1), at < of - 1 ? 'ar' : 'ar off']];
+/** The same by swiping over the page. */
+export const leaf = (s, at, of, to) => { if (of > 1) sideways(s.querySelector('.pg'), d => { if (at + d >= 0 && at + d < of) turnTo(() => to(at + d), d); }); };
+export const pageOf = (at, of) => of > 1 ? ` Page ${at + 1} of ${of}.` : '';
+/** Tabs whose panels are all in the page from the start, so a tap only shows one. l: [name, ink, what is in it]. key: whose tabs, so that coming back from a page behind a tab ends at that tab. */
+const kept = new Map(); export const openTab = (key, i) => kept.set(key, i); onShow(id => { if (id === 'home' || id === 'table') kept.clear(); });
+export const tabs = (key, l) => { l = l.filter(t => t[2]); const at = Math.min(kept.get(key) || 0, l.length - 1), id = key.split(' ')[0]; return `<div class="page tabbed" data-key="${key}"><div class="halves pf-tabs" role="tablist">${l.map(([t, c], i) => `<button role="tab" id="${id}-t${i}" aria-controls="${id}-p${i}" aria-selected="${i === at}" tabindex="${i === at ? 0 : -1}" style="--c:${INK(c)}">${t}</button>`).join('')}</div><div class="pf-cols">${l.map(([, c, b], i) => `<div class="pf-tab${i === at ? ' on' : ''}" role="tabpanel" id="${id}-p${i}" aria-labelledby="${id}-t${i}" style="--c:${INK(c)}">${b}</div>`).join('')}</div></div>`; };
+/** A tap, the arrow keys, or a finger that goes sideways. */
+export function tabbed(s, shown) {
+  const page = s.querySelector('.tabbed'); if (!page) return; const bs = [...page.querySelectorAll('[role=tab]')], ps = [...page.querySelectorAll('.pf-tab')], now = () => Math.min(kept.get(page.dataset.key) || 0, bs.length - 1);
+  const show = (i, from = now()) => { if (i === from || !bs[i]) return; kept.set(page.dataset.key, i); feel('selection', 1); bs.forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; }); ps.forEach((e, k) => e.classList.toggle('on', k === i)); page.scrollTop = 0; ps[i].querySelectorAll('.fit').forEach(e => fit(e)); /* a hidden name has no size to be fitted to */ glide(ps[i], i > from ? 1 : -1); shown?.(i); };
+  onTabs(page, i => show(i)); sideways(page, d => show(now() + d));
+}
+
 /* ---------- Pepper ---------- */
 /** Pepper in an outfit. Her eyes are in the same place in every picture. */
 export const pep = (id = worn(), now = '') => `<span class="pep ${now}" data-pep><img src="${fitOf(id)}" alt="">${id === 'none' ? '<img class="shut" src="fit/none2.webp" alt="">' : ''}</span>`;
@@ -209,31 +270,57 @@ export const still = (img, a, w, l, b) => `<span class="cat" style="--w:${w};--a
 export const cat = (n, w, y, x = 50) => `<img class="who" src="${poseOf(n)}" alt="" style="--w:${w};--y:${y};--x:${x}%">`;
 /** The picture at the top of a page: her in what she wears, or in a pose of her own while she wears nothing. */
 export const topper = (...pose) => worn() === 'none' ? cat(...pose) : `<span class="pep hat" data-pep><img src="${fitOf()}" alt=""></span>`;
-export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '1000/1093', 'min(132cqw,66cqh)', 'calc(50cqw - var(--w)*.447)', 'calc(var(--slab) - var(--w)*.09)') : `<span class="cat" style="--w:100%;--a:auto;--l:0;--b:0;height:100%"><span class="pep" style="--w:min(205cqw,104cqh);--b:calc(var(--slab) + ${up}px - min(205cqw,104cqh)*.5)"><img src="${fitOf()}" alt=""></span></span>`;
-export const HIGH = 'calc(var(--slab) + min(118cqw,60cqh))';
+/** What the number on such a poster needs at the top: a sixth of the picture. On a short phone she is smaller for it, on a tall one there is room for both. */
+const UNDER = '(100cqh - var(--slab) - var(--lift,0px))*.84 - var(--st) - 8px';
+export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '1000/1093', `min(132cqw,66cqh - var(--lift,0px),${UNDER})`, 'calc(50cqw - var(--w)*.447)', 'calc(var(--slab) + var(--lift,0px) - var(--w)*.09)') : `<span class="cat" style="--w:100%;--a:auto;--l:0;--b:0;height:100%"><span class="pep" style="--w:min(205cqw,104cqh - var(--lift,0px)*1.6,(${UNDER} - ${up}px)/.6);--b:calc(var(--slab) + var(--lift,0px) + ${up}px - var(--w)*.5)"><img src="${fitOf()}" alt=""></span></span>`;
+export const HIGH = `calc(var(--slab) + var(--lift,0px) + min(118cqw,60cqh - var(--lift,0px),${UNDER}))`;
 
-/** The poster after a board, a rush or a new outfit: one big word or number, Pepper, and what to do next. */
-export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs = [], extra = '', back }) {
-  closeSheet(); trip++; const s = $('#end'), acts = [[main, go, 'go'], ...tabs]; s.style.setProperty('--ink', INK(ink)); around(ink); s.style.setProperty('--an', acts.length); s.className = `scr has ${moves.on ? '' : 'slam'}`; backs.end = back;
+/** The poster after a board, a rush or a new outfit: one big word or number, Pepper, and what to do next. lift: how much of it `extra` takes at the bottom, so Pepper stands above that. */
+export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs = [], extra = '', back, lift = 0 }) {
+  closeSheet(); trip++; const s = $('#end'), acts = [[main, go, 'go'], ...tabs]; s.style.setProperty('--ink', INK(ink)); around(ink); s.style.setProperty('--an', acts.length); s.style.setProperty('--lift', lift + 'px'); s.className = `scr has ${moves.on ? '' : 'slam'}`; backs.end = back;
   s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
   const p = s.querySelector('.poster'); p.setAttribute('aria-label', [big, ...[...s.querySelector('.slab').children].map(e => e.textContent), main].join('. ').replace(/([.!?])\. /g, '$1 ')); let own = false; s.onpointerdown = () => { own = true; }; // the finger that won by holding still has to lift: that is not a tap here
   const mine = f => e => { if (own || !e.detail) f(e.currentTarget); }; p.onclick = mine(go); [...s.lastElementChild.children].forEach((e, i) => { e.onclick = mine(acts[i][1]); });
   if (cur === s) refit(s, true); else show('end', false, true); if (moves.on) moves.ended(s); focusOn(s.querySelector('.slab b')); return s;
 }
-/** Text, and a picture when there is one ({ blob, name }). */
-export async function share(t, { blob, name = 'pepperdoku.png' } = {}) {
-  if (!/https?:/.test(t)) t += ` ${D.native?.app ? D.native.home : location.origin}`; // whoever gets it can play right away
+/** The game's own address, with a slash at the end. */
+export const site = () => D.native?.app ? D.native.home.replace(/\/*$/, '/') : new URL('.', document.querySelector('link[rel="canonical"]')?.href || location.href.split(/[?#]/)[0]).href;
+/** The address of something in the game: 'snow' (a card or an outfit), 'daily#2026-12-28.102', 'level#342.68', 'rush#12'. Each has a page of its own with a preview, made by build.mjs, that opens the game right there (see shared.js). */
+export const linkTo = (to = '') => site() + (to && 's/' + to);
+const SHARED = 'pepperdoku.jpg'; let sharing = false;
+const canSend = (data = { text: 'PepperDoku' }) => { try { return !!navigator.share && (!navigator.canShare || navigator.canShare(data)); } catch { return false; } };
+/** Whether a picture can go into this device's own share sheet. */
+export const sendsPictures = () => { try { return !!D.native?.app || !!navigator.canShare?.({ files: [new File([''], SHARED, { type: 'image/jpeg' })] }) && !!navigator.share; } catch { return false; } };
+/** Shares words, a link and a picture. to: what the link opens, see linkTo(); words that have a link already keep it. picture(): makes the picture, a Blob or null, and keeps it.
+ *  The phone's own share sheet where there is one. Everywhere else, and when that one says no, a sheet of ours: copy, save, look at it. Resolves to 'sent', 'closed' or 'menu'. */
+export async function share(text, { to = '', picture } = {}) {
+  if (sharing) return 'closed'; sharing = true; if (!/https?:/.test(text)) text += ` ${linkTo(to)}`; // the link is in the words: next to a picture, phones lose or double one that comes by itself
   try {
-    if (D.native?.app) return await D.native.share({ text: t, blob, name });
-    const f = blob && new File([blob], name, { type: blob.type }), files = f && navigator.canShare?.({ files: [f] }) ? { files: [f] } : {};
-    if (navigator.share) await navigator.share({ text: t, ...files }); else { await navigator.clipboard.writeText(t); toast('Copied.'); }
-  } catch (e) { if (e?.name !== 'AbortError') toast(t, 6000); }
+    if (!D.native?.app && !canSend()) return shareMenu(text, picture);
+    let blob = null; if (picture && sendsPictures()) { const slow = setTimeout(() => toast('Drawing the picture…', 6000), 450); blob = await Promise.race([picture(), new Promise(r => setTimeout(r, 6000))]).catch(() => null); clearTimeout(slow); toast(''); }
+    if (D.native?.app) { await D.native.share({ text, blob, name: SHARED }); return 'sent'; }
+    const files = blob ? [new File([blob], SHARED, { type: blob.type })] : null; await navigator.share(files && canSend({ files, text }) ? { files, text } : { text }); return 'sent';
+  } catch (e) { return e?.name === 'AbortError' ? 'closed' : shareMenu(text, picture); } finally { sharing = false; } // a phone only opens its sheet right after a tap: in ours the next tap is a new one
+}
+const png = async blob => { const i = await createImageBitmap(blob), e = document.createElement('canvas'); e.width = i.width; e.height = i.height; e.getContext('2d').drawImage(i, 0, 0); i.close(); return new Promise((yes, no) => e.toBlob(b => b ? yes(b) : no(new Error('no picture')), 'image/png')); }; // the only kind a clipboard takes
+/** Everything that can be shared, to take along by hand. The words can be selected, in case copying isn't allowed. */
+function shareMenu(text, picture) {
+  const copies = !!picture && !!navigator.clipboard?.write && typeof ClipboardItem === 'function', again = canSend(); let url = '', got = null;
+  const p = sheet(`<h2 class="ask2">Share it</h2>${picture ? '<div class="sh-pic"><img alt="The picture to share" hidden></div>' : ''}<p class="sh-words" tabindex="0"></p>${again ? row('send', 'Send', 'words and picture', 'go sm') : ''}${row('words', 'Copy words and link', '', again ? 'sm' : 'go sm')}${copies ? row('copy', 'Copy picture', '', 'sm') : ''}${picture ? row('save', 'Save picture', '', 'sm') : ''}`, {
+    send: async () => { const files = got && [new File([got], SHARED, { type: got.type })]; try { await navigator.share(files && canSend({ files, text }) ? { files, text } : { text }); closeSheet(); } catch (e) { if (e?.name !== 'AbortError' && e?.name !== 'InvalidStateError') toast('That didn’t work. Copy it instead.', 4000); } },
+    words: async () => { try { await navigator.clipboard.writeText(text); toast('Copied. Paste it anywhere.'); } catch { const r = document.createRange(), g = getSelection(); r.selectNodeContents(words); g.removeAllRanges(); g.addRange(r); let ok = false; try { ok = document.execCommand('copy'); } catch { } toast(ok ? 'Copied. Paste it anywhere.' : 'The words are selected. Copy them from here.', 4000); } },
+    copy: async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(got || picture()).then(png) })]); toast('Picture copied. Paste it anywhere.'); } catch { toast('This browser can’t copy pictures. Save it instead.', 4000); } }, // the promise goes in unfinished, or Safari has forgotten the tap
+    save: () => { if (!url) return toast('The picture isn’t there yet.'); Object.assign(document.createElement('a'), { href: url, download: SHARED }).click(); toast('Saved with your downloads.'); },
+  }), words = p.querySelector('.sh-words'), img = p.querySelector('.sh-pic img'); words.textContent = text;
+  if (img) { const wait = k => p.querySelectorAll('[data-a="copy"],[data-a="save"]').forEach(b => k ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled')); wait(true);
+    Promise.resolve(picture()).catch(() => null).then(b => { if (!img.isConnected) return; if (!b) { img.parentNode.remove(); p.querySelectorAll('[data-a="copy"],[data-a="save"]').forEach(e => e.remove()); return; } got = b; url = URL.createObjectURL(b); setTimeout(() => URL.revokeObjectURL(url), 6e5); img.onload = () => { img.hidden = false; }; img.src = url; wait(false); }); }
+  return 'menu';
 }
 
 /* ---------- home: home.js fills these in ---------- */
 export const pager = $('#pager');
 const plugs = {}; export const plug = o => Object.assign(plugs, o);
-/** The posters; with a number, that one: 0 level, 1 daily, 2 rush, 3 cards, 4 outfits, 5 friends. */
+/** The posters; with a number, that one: 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. */
 export const home = i => { closeSheet(); trip++; plugs.home?.(i); };
 /** Posters with today's facts. */
 export const posters = () => plugs.posters?.();
@@ -246,7 +333,7 @@ export const onSheet = fn => { opened.push(fn); };
 /** Rows from the bottom edge. wire maps each data-a to what it does; it gets the button. */
 export function sheet(html, wire = {}, { ink, shut: leave } = {}) {
   const s = $('#sheet'), p = $('#panel'), was = s.hidden; if (was) { from = document.activeElement; if (cur.id === 'play') { held = true; D.E?.pause(); } }
-  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 100 : 0);
+  s.style.setProperty('--ink', ink ? INK(ink) : cur.id === 'play' ? cur.style.getPropertyValue('--ink') : 'rgba(15,13,14,.55)'); p.innerHTML = html; $('#sheet .out').innerHTML = ''; s.left = leave; hush(was && !calm.matches ? 160 : 0);
   const hd = p.querySelector('h2') || p.querySelector('.row'); hd.id = 'sheetT'; if (hd.tagName === 'H2') hd.tabIndex = -1; s.hidden = false; if (!was) p.scrollTop = 0;
   p.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { feel('light', 1); wire[b.dataset.a]?.(b); }; }); p.querySelectorAll('.fit').forEach(e => fit(e)); after(() => { if (!was) under(); if (hd.isConnected && !s.hidden && !p.contains(document.activeElement)) hd.focus({ preventScroll: true }); });
   if (was) lead(p.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3,.7,.1,1)' }));
@@ -271,3 +358,4 @@ export const sw = (a, t, on = D.E?.S.set[a]) => `<button class="row sm" role="sw
 let rt = 0; const again = []; /** fn() after the window changed size, before the next frame. */
 export const onResize = fn => { again.push(fn); };
 addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { text(); refit(cur); roomy(cur); $('#panel').querySelectorAll('.fit').forEach(e => fit(e)); again.forEach(f => f()); }); });
+onResize(() => { for (const k in edges) delete edges[k]; });

@@ -1,5 +1,5 @@
 // Friends: two players who both said yes. One asks, by nickname or by opening the other's link, and the other answers. Nobody is ever added without that answer.
-// Friends see nothing of each other that the leaderboard doesn't show to everybody, but for one thing: who is awake for a 1v1 (races.js). Whoever is turned down or removed is not told.
+// Friends see more of each other's page than strangers do, see cardbook() in board.js, and who is awake for a 1v1 (races.js). Whoever is turned down or removed is not told.
 import { randomBytes } from 'node:crypto';
 import { DAY, MINUTE, Refuse, called, lasting, mark, pairId } from './shared.js';
 
@@ -32,12 +32,12 @@ export function friends({ sql, now, limit, favourites, salt, single }) {
   const byCode = async code => { const [p] = typeof code === 'string' && CODE.test(code) ? await sql`select p.pid, p.name from players p join accounts a on a.pid = p.pid where p.friend = ${code} and p.name is not null` : []; if (!p) throw new Refuse('This link doesn’t work any more. Ask your friend for a new one.', 404); return p; };
   async function room(pid, theirs) { const n = (await sql`select count(*)::int as n from friends where state = 'yes' and (a = ${pid} or b = ${pid})`)[0].n; if (n >= MOST) throw new Refuse(theirs ? 'They have as many friends as Pepper can remember.' : `Pepper can remember ${MOST} friends, and you have them all.`); }
   async function list(pid) {
-    const all = await sql`select f.state, p.pid, f.a = ${pid} as mine, extract(epoch from f.at)::float8 * 1000 as at, p.name, p.levels, case when p.odd is null then p.points else 0 end as points
-      from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`;
+    const [all, [open]] = await Promise.all([sql`select f.state, p.pid, f.a = ${pid} as mine, extract(epoch from f.at)::float8 * 1000 as at, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown, case when p.odd is null then coalesce(w.score, 0) else 0 end as points
+      from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end left join accounts a on a.pid = p.pid left join weeks w on w.pid = p.pid and w.monday = '1970-01-01' where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`, sql`select shy, closed from players where pid = ${pid}`]);
     const yes = all.filter(f => f.state === 'yes'), asks = all.filter(f => f.state === 'asked' && !f.mine), fav = await favourites([...yes, ...asks.slice(0, 50)]); // the first screens of requests are enough to dress
     // a no looks like still waiting, and after a month either is gone from the list
     const sent = all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY);
-    return { ok: true, ids: Object.fromEntries([...yes, ...asks, ...sent].map(f => [f.name, pairId(salt, pid, f.pid)])), shy: (await sql`select shy from players where pid = ${pid}`)[0].shy, friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...fav.get(name) })), asks: asks.map(f => f.name), wears: Object.fromEntries(asks.map(f => [f.name, fav.get(f.name)?.wear]).filter(a => a[1])), sent: sent.map(f => f.name) };
+    return { ok: true, ids: Object.fromEntries([...yes, ...asks, ...sent].map(f => [f.name, pairId(salt, pid, f.pid)])), ...open, friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...fav.get(name) })), asks: asks.map(f => f.name), wears: Object.fromEntries(asks.map(f => [f.name, fav.get(f.name)?.wear]).filter(a => a[1])), sent: sent.map(f => f.name) };
   }
   /** One row for each pair, whoever asked, so two people asking each other at once become friends. */
   async function ask(me, you, no) { // no: they turned this player down on an account that is gone. It looks like any other request that waits
@@ -69,6 +69,9 @@ export function friends({ sql, now, limit, favourites, salt, single }) {
       },
       async shy({ account, on }) { // only people with this player's link can ask
         const { pid } = need(account); await sql`update players set shy = ${on === true} where pid = ${pid}`; return list(pid);
+      },
+      async closed({ account, on }) { // only friends can open this player's page. The leaderboards stay as they are
+        const { pid } = need(account); await sql`update players set closed = ${on === true} where pid = ${pid}`; return list(pid);
       },
       async ask({ account, name }) {
         const { pid } = need(account), p = await named(name, pid), [{ shy }] = await sql`select shy from players where pid = ${p.pid}`;

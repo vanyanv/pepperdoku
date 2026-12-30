@@ -8,6 +8,7 @@ import { troubleKey } from './mail.js';
 import { JARS, books, better } from './books.js';
 import { chests, keeps, packSeed } from './chests.js';
 import { pals } from './friends.js';
+import { lists } from './lists.js';
 
 const YEAR = 365 * DAY, COOKIE = 'pd', PASS = 'pg', PASS_FOR = 20 * MINUTE, MAX_SAVE = 600_000, SMALL = 16_000, REVIEWER = 'app-review'; // the account App Review signs in to. It has no record at Neon Auth
 const RELOAD = 'Signing up has changed a little. Please load the page again, then try once more.'; // a page from before the age question. It says so itself, since only it can't ask
@@ -28,7 +29,7 @@ export function tidy(save, to = '9999') {
   if ('cards' in s && JSON.stringify(s.cards ?? null).length > 61000) s.cards = {}; return s;
 }
 
-export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = MAILS.web, person = async () => true, unsure = MAILS.unsure, min, review, list = [] }) {
+export function accounts({ sql, auth, rude = () => false, salt = '', now = () => Date.now(), daily = MAILS.web, person = async () => true, unsure = MAILS.unsure, min, review, list = [], tops = lists({ sql, now }) }) {
   const limit = limiter({ sql, salt, now }), book = chests({ sql, now, list }), own = books({ sql, now, list, box: book });
   /** The session's token: the website keeps it in a cookie, the app sends it along. A cookie never counts for the app. */
   const token = req => { const m = !isApp(req) && /(?:^|;\s*)pd=([0-9a-f]{64})(?:;|$)/.exec(req.headers.get('cookie') || '') || /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('authorization') || ''); return m ? hash('session:' + m[1]) : ''; };
@@ -65,11 +66,12 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
     return (await sql`select save, rev from accounts where uid = ${a.uid}`)[0];
   }
   async function profile(a, rev) { // all at once: nothing in here waits for anything else
-    const [[t], [p], k, how, circle] = await Promise.all([sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`,
-      sql`select points, levels, (select count(*)::int + 1 from players q join accounts b on b.pid = q.pid where q.name is not null and q.odd is null and q.points > p.points) as rank from players p where pid = ${a.pid}`,
+    const [[t], [p], ever, k, how, circle] = await Promise.all([sql`select count(*)::int as days, min(total)::int as best from scores where pid = ${a.pid}`,
+      sql`select levels from players where pid = ${a.pid}`,
+      tops.ever(a.pid),
       rev === a.rev ? undefined : whole(a), solvedHow(sql, a.pid), pals(sql, a.pid)]);
     const had = k === null ? Number.isInteger(rev) && rev !== a.rev ? rev : -1 : k ? k.rev : a.rev; // without the saved game, the phone keeps the number it had, or it would save on top of what it hasn't seen
-    return { ok: true, name: a.name, email: a.email, rev: had, points: p.points, levels: p.levels, rank: p.rank, days: t.days, best: t.best, ...(a.boss && { boss: true, suits: true }), how, ...circle, ...(k ? { save: k.save } : {}) };
+    return { ok: true, name: a.name, email: a.email, rev: had, points: ever.points, levels: p.levels, rank: ever.rank, perfect: ever.perfect, days: t.days, best: t.best, ...(a.boss && { boss: true, suits: true }), how, ...circle, ...(k ? { save: k.save } : {}) };
   }
   const doing = {
     async code(req, b) {
@@ -138,20 +140,19 @@ export function accounts({ sql, auth, rude = () => false, salt = '', now = () =>
       return { ok: true, name: s };
     },
     async sync(req, b) { // saves only on top of the version this device last saw, so two phones never overwrite each other
-      const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev) || Math.abs(b.rev) > 2e9) throw new Refuse('bad save'); await limit(null, 'sync:' + a.uid, 60 * MINUTE, 400);
-      if (b.rev === a.rev) {
-        let save = tidy(b.save, new Date(now() + 2 * DAY).toISOString().slice(0, 10)); const p = await own.read(a.pid, JSON.stringify(save));
+      const a = await need(req); if (!b.save || typeof b.save !== 'object' || Array.isArray(b.save) || !Number.isInteger(b.rev) || Math.abs(b.rev) > 2e9) throw new Refuse('bad save'); const may = limit(null, 'sync:' + a.uid, 60 * MINUTE, 400); may.catch(() => { }); // waited for below, before anything is written
+      if (b.rev !== a.rev) await may; else {
+        let save = tidy(b.save, new Date(now() + 2 * DAY).toISOString().slice(0, 10)); const [p] = await Promise.all([own.read(a.pid, JSON.stringify(save)), may]);
         // A damaged phone, or a copy of the game that doesn't know everything yet, never takes away what was reached: the best of both stays, and the phone gets it back
         if (p.less) { const k = await whole(a); if (!k) throw new Refuse('Later, please.', 429); save = better(k.save, save); }
         const said = b.save.packs?.log, s = own.settle({ ...p, save: { ...p.save, cards: save.cards } }, save.packs); if (s.log != null) save.packs = { ...save.packs, log: s.log, of: packSeed(p, 0) }; else if (save.packs) save.packs.log = save.packs.log.split('=')[0];
         let shown = null; try { shown = book.showcase({ ...p, save }); } catch (e) { console.error('showcase', e.message); } // a damaged save is kept all the same
-        if (save.cards?.log) await book.seen(a.pid, save.cards.log, '');
-        const rev = p.rev === b.rev ? await own.write(p, { save, shown, log: s.log, own: s.changed ? own.things(s.f) : [], gifts: s.gifts, snow: s.log ? own.snowIn(s.log) : 0 }) : null; if (rev !== null) return { ok: true, rev, ...(s.log != null && s.log !== said && { log: s.log }), ...(p.less && { save }) };
+        const [rev] = await Promise.all([p.rev === b.rev ? own.write(p, { save, shown, log: s.log, own: s.changed ? own.things(s.f) : [], gifts: s.gifts, snow: s.log ? own.snowIn(s.log) : 0 }) : null, save.cards?.log && book.seen(a.pid, save.cards.log, '')]); if (rev !== null) return { ok: true, rev, ...(s.log != null && s.log !== said && { log: s.log }), ...(p.less && { save }) };
       }
       const k = await whole(a); if (!k) throw new Refuse('Your game was sent back and forth a lot just now. It stays safe on this phone and is saved again later.', 429); return { ok: false, rev: k.rev, save: k.save };
     },
     /** A pack, a card or a wish. The server opens it and writes it down before anybody sees it. */
-    async open(req, b) { const { pid } = await need(req); await limit(null, 'open:' + pid, 60 * MINUTE, 400); return own.act(pid, b); },
+    async open(req, b) { const { pid } = await need(req), may = limit(null, 'open:' + pid, 60 * MINUTE, 400); may.catch(() => { }); /* act() waits for it, unless the request is no good anyway */ return own.act(pid, b, may); },
     async others(req) { const a = await need(req), gone = await sql`delete from sessions where uid = ${a.uid} and token <> ${token(req)} returning 1 as ok`; return { ok: true, count: gone.length }; }, // signs out every other device
     async out(req) { const t = token(req); if (t) await sql`delete from sessions where token = ${t}`; return { ok: true, cookie: cookie('', 0) }; },
     async delete(req) { // the account, its saved game, times, nickname and email

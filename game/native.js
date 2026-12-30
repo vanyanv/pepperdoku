@@ -52,18 +52,18 @@ function buzz(p) { // patterns as in navigator.vibrate: on, off, on. The rest is
 const base64 = blob => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
 /** Opens the share sheet, with a picture when there is one. Closing it is fine; anything else that goes wrong rejects. */
 async function share({ text, blob, name }) {
-  const files = blob && [(await call('Filesystem', 'writeFile', { path: name, data: await base64(blob), directory: 'CACHE' }, 8000)).uri];
+  let files = null; if (blob) try { files = [(await call('Filesystem', 'writeFile', { path: name, data: await base64(blob), directory: 'CACHE' }, 8000)).uri]; } catch { } // no room for the picture: the words still go
   const open = call('Share', 'share', { text, ...(files && { files }) }, 0).catch(e => { if (!/cancel/i.test(e?.message || '')) throw e; }); // it answers when the player is done with it
   await Promise.race([open, new Promise(r => setTimeout(r, 1500))]); open.catch(() => { });
 }
 
 /* ---------- the daily reminder: one for each of the next two weeks, so it stops by itself when nobody comes back ---------- */
 const DAYS = 14, ids = Array.from({ length: DAYS }, (_, i) => ({ id: 100 + i })); let planned = '', planning = Promise.resolve();
-const WORDS = ['I found a new spot. Bet you can’t find me.', 'Today’s nap has started. Come and look.', 'It’s quiet here. Too quiet. Come find me?', 'New quilt, same cat. Where am I?'];
+const WORDS = ['I found a new spot. Bet you can’t find me.', 'Today’s puzzle is here. Come and look.', 'It’s quiet here. Too quiet. Come find me?', 'New puzzle, same cat. Where am I?'];
 /** hour: when to remind, or null for never. done: today's nap has been found already. */
 function remind(hour, done) {
   const day = new Date(), plan = `${hour} ${done} ${day.toDateString()}`; if (!app || plan === planned) return; planned = plan;
-  const list = hour == null ? [] : ids.map(({ id }, i) => ({ id, title: 'Daily nap', body: WORDS[(day.getDate() + i) % WORDS.length], schedule: { at: new Date(day.getFullYear(), day.getMonth(), day.getDate() + i, hour) } })).filter((n, i) => n.schedule.at > Date.now() + 60000 && (i || !done));
+  const list = hour == null ? [] : ids.map(({ id }, i) => ({ id, title: 'Daily puzzle', body: WORDS[(day.getDate() + i) % WORDS.length], schedule: { at: new Date(day.getFullYear(), day.getMonth(), day.getDate() + i, hour) } })).filter((n, i) => n.schedule.at > Date.now() + 60000 && (i || !done));
   planning = planning.then(async () => { const again = () => { if (planned === plan) planned = ''; }; await call('LocalNotifications', 'cancel', { notifications: ids }).catch(again); if (list.length) await call('LocalNotifications', 'schedule', { notifications: list }).catch(again); });
 }
 const mayRemind = async () => (await quiet('LocalNotifications', 'requestPermissions', {}, 0))?.display === 'granted';
