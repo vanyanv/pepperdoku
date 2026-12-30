@@ -18,7 +18,7 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 [hidden]{display:none!important}
 /* The two screens a player goes back and forth between keep their layout while they are away, so coming back costs nothing. Nothing in them is drawn or moves. */
 #home[hidden],#play[hidden]{display:block!important;visibility:hidden;transform:translateX(-102%)} /* not content-visibility:hidden: Chrome 159 then sometimes stops restyling the whole page, and the board stays away after signing up */
-#pager,#index,#more,#board{visibility:visible} /* also while home is away, outside of the window: what is invisible is inherited, and turning the posters, the tabs or the squares off and on again styled every element of them, 10 ms of every way there and back. home.js keeps the keys and screen readers out of them */
+#pager,#index,#more{visibility:visible} /* also while home is away, outside of the window: what is invisible is inherited, and turning the posters and the tabs off and on again styled every element of them, 10 ms of every way there and back. home.js keeps the keys and screen readers out of them */
 /* Under a sheet, or behind the next screen, nothing moves either. */
 :is(.scr[inert],.away) :is(.cat,.shut,.r1,.r2,.kard.k2){animation-play-state:paused!important}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

@@ -154,15 +154,18 @@ export const onShow = (fn, now) => { (now ? first : seen).push(fn); };
 /** After the next picture is on the glass: for everything a tap doesn't have to wait for. */
 export const after = fn => { let done = false; const go = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 150); };
 /** Only the screen under a sheet is inert; one that is away is hidden, which is enough. Changing it styles every element in it anew, so that is never done while a finger waits. */
-const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
+const under = () => { const on = !$('#sheet').hidden; cancelAnimationFrame(bit); for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.id === 'home') bits(s, v); else if (s.inert !== v) s.inert = v; } };
+/** Home gets it piece by piece, one in every picture: the whole of it at once was 170 elements to style, 25 ms and more on a slow phone. What a finger can reach is free again at once, the posters to its left and right after that. */
+let bit = 0; const bits = (s, v) => {
+  const l = [...s.children].flatMap(e => e === pager ? [...e.children] : e).filter(e => e.inert !== v), step = () => { const e = l.shift(); if (e) { e.inert = v; bit = requestAnimationFrame(step); } else if (s.inert !== v) s.inert = v; };
+  if (!v) { if (s.inert) s.inert = false; l.splice(0).forEach(e => { if (e.matches('.poster:not(.on)')) l.push(e); else e.inert = false; }); } step();
+};
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
-const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* the album under one of its cards: aside() in arrive.js */ if (/^(home|play)$/.test(s.id)) (s.querySelector('.poster.on') || s).classList.add('away'); /* on home only the poster in front moves, and only that is styled anew */ /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s === cur) return; if (s.id === 'play') bare(true); s.hidden = true; }); };
-/** The squares stay visible outside of the window, see #pager in app.css. So keys and screen readers are kept out of them here; play.js gives the first square back to the keys with every board. */
-const bare = off => { const b = $('#board'), c = b?.querySelector('[tabindex="0"]'); if (!b) return; b.ariaHidden = off ? 'true' : null; if (off && c) { c.blur(); c.tabIndex = -1; } };
+const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* the album under one of its cards: aside() in arrive.js */ if (/^(home|play)$/.test(s.id)) (s.querySelector('.poster.on') || s).classList.add('away'); /* on home only the poster in front moves, and only that is styled anew */ /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
 /** A long page takes the whole window of a computer, see "On a computer" in social.css. */
 const broad = s => app.classList.toggle('broad', s.classList.contains('long'));
 export function show(id, back, slab) {
-  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 220); /* until it lies still: at 140 it can be 40 px short, and a tap on a button at the bottom hit what is above it */ cur = b; b.hidden = false; (b.querySelector('.poster.away') || b).classList.remove('away'); if (b.inert) b.inert = false; if (id === 'play') bare(); b.style.zIndex = 5; a.style.zIndex = 1;
+  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 220); /* until it lies still: at 140 it can be 40 px short, and a tap on a button at the bottom hit what is above it */ cur = b; b.hidden = false; (b.querySelector('.poster.away') || b).classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
   document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); if (id !== 'home') refit(b, slab); /* home keeps its layout, and home.js has fitted what is new on it */
   const an = moves.on ? moves.enter(b, a, back) : lead(b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' }));
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
