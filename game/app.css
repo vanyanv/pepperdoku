@@ -244,11 +244,11 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--press);c
 .month .cal{max-height:calc(100% - var(--slab));overflow-y:auto;scrollbar-width:none;position:absolute;left:0;right:0;bottom:var(--slab);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--k);z-index:2}
 .cal>i{height:26px;display:grid;place-items:center;font-size:15px;font-weight:800;font-style:normal;color:var(--paper)}
 .cal>button,.cal>span{position:relative;height:calc(var(--ch) + 3px);border:solid var(--k);border-width:0 3px 3px 0;background-clip:padding-box;background:var(--cobalt);overflow:hidden;font-weight:900;font-size:17px;line-height:1;padding:5px 6px;text-align:left}
-.cal>button>span{position:absolute;inset:0;padding:5px 6px;display:grid;align-content:center;justify-items:start}.cal>button b{position:relative;font-weight:900;-webkit-text-stroke:4px var(--c1,transparent);paint-order:stroke fill}
+.cal>button>span{position:absolute;inset:0;padding:5px 6px;display:grid;align-content:center;justify-items:start;-webkit-text-stroke:4px var(--c1,transparent);paint-order:stroke fill}
 .cal>.f{background:#2f4fae;color:#dfe6ff}
-.cal img{position:absolute;height:108%;width:auto;left:50%;bottom:-18%;transform:translateX(-42%);max-width:none}
+.cal>:is(.y,.l)>span{background:var(--hd) calc(50% + var(--ch)*.0864) calc(var(--ch)*.1)/auto calc(var(--ch)*1.08) no-repeat} /* her head: every one is a square */
 .cal .y{background:var(--marigold);--c1:var(--marigold)}.cal .l{background:var(--sky);--c1:var(--sky)}
-.cal .t{background:var(--paper);--c1:var(--paper)}.cal .t:not(.y) b{font-size:24px}.cal .y.t{background:var(--marigold);--c1:var(--marigold);outline:4px solid var(--paper);outline-offset:-4px}
+.cal .t{background:var(--paper);--c1:var(--paper)}.cal .t:not(.y)>span{font-size:24px}.cal .y.t{background:var(--marigold);--c1:var(--marigold);outline:4px solid var(--paper);outline-offset:-4px}
 .cal .m{background:var(--pink);--c1:var(--pink)}.cal .m::after{content:"";position:absolute;inset:3px;border:4px dashed var(--k)}
 .cal>button:is(:active,.down){background:var(--paper)}
 .turn{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:48px;color:var(--paper)}
