@@ -3,7 +3,7 @@ import { E } from './engine.js';
 import * as ui from './ui.js';
 import { rig } from './alive.js';
 import { colOf } from './logic.js';
-import { $, $$, BOUNCY, OK, OUT, box, fx, go, hold, later, rnd } from './moves.js';
+import { $, $$, BOUNCY, OK, OUT, box, fx, go, hold, later, plain, rnd } from './moves.js';
 import { OPEN } from './moment.js';
 const { app, moves } = ui;
 /* ---------- the board ---------- */
@@ -36,7 +36,7 @@ export function sew(wait = 0, quick, end = 0) {
   sewing?.(0); if (!moves.on || !E.G || E.G.won || flight) return; /* somebody was quicker */ spot = null; const { L, e } = cut(E.G.n), over = quick ? 80 : 120, ms = quick ? 170 : 260, last = wait + Math.max(...L.map(q => q.at)) * over + ms, all = Math.max(end, last + 160), gone = (last + 160) / all;
   ready = null; e.style.visibility = ''; const lines = $('#lines').animate([{ opacity: 0 }, { opacity: 0, offset: last / all }, { opacity: 1, offset: last / all }, { opacity: 1 }], all); // the pieces bring their own lines
   const own = L.map((q, k) => { const a = (wait + q.at * over) / all, from = `rotate(${q.r.toFixed(3)}rad) scale(.25) translateY(${(-4000 / q.h).toFixed(2)}%)`, to = 'rotate(0rad) scale(1) translateY(0%)';
-    return e.children[k].animate([{ transform: from, opacity: 0 }, { transform: from, opacity: 0, offset: a }, { transform: from, opacity: 1, offset: a, easing: DROP }, { transform: to, opacity: 1, offset: a + ms / all }, { transform: to, opacity: 1 }], all); });
+    return e.children[k].animate(plain([{ transform: from, opacity: 0 }, { transform: from, opacity: 0, offset: a }, { transform: from, opacity: 1, offset: a, easing: DROP }, { transform: to, opacity: 1, offset: a + ms / all }, { transform: to, opacity: 1 }]), all); });
   let fade = e.animate([{ opacity: 1 }, { opacity: 1, offset: last / all }, { opacity: 0, offset: gone }, { opacity: 0 }], { duration: all, fill: 'forwards' }); const off = () => { if (sewing === done) sewing = null; e.remove(); own.forEach(a => a.cancel()); };
   const done = sewing = (ms = 160) => { sewing = null; lines.cancel(); fade.onfinish = null; if (!ms) return off(); fade.cancel(); fade = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); fade.onfinish = off; }; fade.onfinish = off;
 }
@@ -60,7 +60,7 @@ function settle() { const f = flight; flight = null; if (!f) return; f.an.cancel
 export function land(i, pepper, pop, at) {
   sewing?.(0); settle(); const s = E.G, was = s.st[i]; look(i);
   const fly = (an, hid) => { const f = flight = { i, was, an, hid }; an.onfinish = () => { if (flight === f) flight = null; }; return an; };
-  if (!pepper) { if (was === 1) threads([i]); return fly(pop.animate([{ transform: `${at} scale(1.7) rotate(-28deg)`, opacity: 1 }, { transform: `${at} scale(1)`, opacity: 1 }], { duration: 260, easing: BOUNCY })); }
+  if (!pepper) { if (was === 1) threads([i]); return fly(pop.animate(plain([{ transform: `${at} scale(1.7) rotate(-28deg)`, opacity: 1, easing: BOUNCY }, { transform: `${at} scale(1) rotate(0deg)`, opacity: 1 }]), 260)); }
   const n = s.n, light = ripple(i, s);
   later(() => { if (!here(s) || s.st[i] !== 2) return; again($('#play .spot'), [{ translate: '0 0', easing: 'ease-out' }, { translate: '0 5px', offset: .13, easing: 'ease-out' }, { translate: '0 -2px', offset: .27, easing: 'ease-out' }, { translate: '0 0', offset: .4 }, { translate: '0 0' }], ALL, 'linear');
     light(); spray(i, n);
