@@ -33,9 +33,9 @@
 #art,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lines{z-index:1}
 #cells{position:absolute;inset:0;display:flex;flex-direction:column}
 .r{flex:1 1 0;min-height:0;display:flex}.r>.c{flex:1 1 0;min-width:0}
-.c{position:relative;font-style:normal;--x:polygon(38% 32%,50% 44%,62% 32%,68% 38%,56% 50%,68% 62%,62% 68%,50% 56%,38% 68%,32% 62%,44% 50%,32% 38%)}
-#pop{--x:polygon(38% 32%,50% 44%,62% 32%,68% 38%,56% 50%,68% 62%,62% 68%,50% 56%,38% 68%,32% 62%,44% 50%,32% 38%)}
-[data-b=d] :is(.c,#pop),#press{--x:polygon(31% 21%,50% 40%,69% 21%,79% 31%,60% 50%,79% 69%,69% 79%,50% 60%,31% 79%,21% 69%,40% 50%,21% 31%)}
+.c{font-style:normal}
+#board{--x:polygon(38% 32%,50% 44%,62% 32%,68% 38%,56% 50%,68% 62%,62% 68%,50% 56%,38% 68%,32% 62%,44% 50%,32% 38%)} /* the shapes are said once for all squares: said on each of them, every move worked them out again */
+[data-b=d] #board,#press{--x:polygon(31% 21%,50% 40%,69% 21%,79% 31%,60% 50%,79% 69%,69% 79%,50% 60%,31% 79%,21% 69%,40% 50%,21% 31%)}
 .k0{--c:var(--c0);--g:var(--ground0);--m:var(--mark0);--h:var(--home0);--f:var(--faint0)}
 .k1{--c:var(--c1);--g:var(--ground1);--m:var(--mark1);--h:var(--home1);--f:var(--faint1)}
 .k2{--c:var(--c2);--g:var(--ground2);--m:var(--mark2);--h:var(--home2);--f:var(--faint2)}
@@ -48,12 +48,12 @@
 .k9{--c:var(--c9);--g:var(--ground9);--m:var(--mark9);--h:var(--home9);--f:var(--faint9)}
 .k10{--c:var(--c10);--g:var(--ground10);--m:var(--mark10);--h:var(--home10);--f:var(--faint10)}
 .k11{--c:var(--c11);--g:var(--ground11);--m:var(--mark11);--h:var(--home11);--f:var(--faint11)}
-/* Both layers of a square are always there and only change what they show, so a move never needs a new layout. */
-.c::before,.c::after{content:"";position:absolute;inset:0;pointer-events:none}.c:where(.x,.no,.bad)::after{clip-path:var(--x)} /* only where there is a cross: at every touch the browser works out each cut-out shape on the board, to find what the finger is on */
-.r>.c{contain:layout size}
-.c.x{background:var(--g)}
-.c.x::after{background:var(--m)}
-[data-b=c] .c.x:not(.no):not(.bad)::after{clip-path:inset(36%)}
+/* A square is one thing with a picture on it: --X the cross, --Y the pale one for a square that steps back, both made in play.js. With layers of their own and a cut-out shape on each, a board full of crosses
+   had 350 more things to go through at every touch and in every picture. Only the few squares that need more than one picture have layers. */
+.c::before,.c::after{position:absolute;inset:0;pointer-events:none}.c:where(.p,.out)::before,.c:where(.p,.no,.bad,.tgt,.out,.gx,.gp,.gm,.dim.m)::after{content:""}.c:where(.p,.no,.bad,.tgt,.out,.dim.m){position:relative}.c:where(.no,.bad)::after{clip-path:var(--x)}
+.k0.x{--X:var(--X0,var(--Xs));--Y:var(--Y0,var(--Ys))}.k1.x{--X:var(--X1,var(--Xs));--Y:var(--Y1,var(--Ys))}.k2.x{--X:var(--X2,var(--Xs));--Y:var(--Y2,var(--Ys))}.k3.x{--X:var(--X3,var(--Xs));--Y:var(--Y3,var(--Ys))}.k4.x{--X:var(--X4,var(--Xs));--Y:var(--Y4,var(--Ys))}.k5.x{--X:var(--X5,var(--Xs));--Y:var(--Y5,var(--Ys))}.k6.x{--X:var(--X6,var(--Xs));--Y:var(--Y6,var(--Ys))}.k7.x{--X:var(--X7,var(--Xs));--Y:var(--Y7,var(--Ys))}.k8.x{--X:var(--X8,var(--Xs));--Y:var(--Y8,var(--Ys))}.k9.x{--X:var(--X9,var(--Xs));--Y:var(--Y9,var(--Ys))}.k10.x{--X:var(--X10,var(--Xs));--Y:var(--Y10,var(--Ys))}.k11.x{--X:var(--X11,var(--Xs));--Y:var(--Y11,var(--Ys))}
+.c.x{background:var(--X) center/100% 100% no-repeat var(--g)}[data-b=c] .c.x{background-size:28% 28%}
+.c.m{background:var(--paw) center/66% no-repeat}
 .c.no,.c.bad{background:var(--k)}.c.no::after,.c.bad::after{background:var(--paper)}
 [data-b=c] .c.no,[data-b=c] .c.bad{background:var(--paper)}[data-b=c] .c.no::after,[data-b=c] .c.bad::after{background:var(--k)}
 .c.bad{z-index:3;animation:shake .32s steps(1)}
@@ -62,22 +62,20 @@
 .c::before{inset:-24% -12% 0}
 .c.p::before{background:var(--hd) center/100% 100% no-repeat}
 [data-b=c] .c.p{outline:0;z-index:3}
-.c.m.m.m.m::after,.c.gm.gm.gm::after{clip-path:none}.c.m::after,#press.gm::after,.c.gm::after{background:var(--paw) center/66% no-repeat}
-/* Sewn boards: a cross is a white stitch on the fabric, and Pepper lies on a round patch of it. The cross is two cut-out shapes, a dark
-   one under a white one: a picture in every square takes twice as long to paint, which a hint on a big board can't afford. */
+.c.dim.m::after,#press.gm::after,.c.gm::after{background:var(--paw) center/66% no-repeat}
+/* Sewn boards: a cross is a white stitch on the fabric, and Pepper lies on a round patch of it. The cross is a white shape on a dark one. */
 .sewn #board{background:#2a1524;outline-color:#2a1524}
-.sewn .c{--x:polygon(28.43% 36.64%,26.73% 32.53%,28.43% 28.43%,32.53% 26.73%,36.64% 28.43%,50% 41.8%,63.36% 28.43%,67.47% 26.73%,71.57% 28.43%,73.27% 32.53%,71.57% 36.64%,58.2% 50%,71.57% 63.36%,73.27% 67.47%,71.57% 71.57%,67.47% 73.27%,63.36% 71.57%,50% 58.2%,36.64% 71.57%,32.53% 73.27%,28.43% 71.57%,26.73% 67.47%,28.43% 63.36%,41.8% 50%);--y:polygon(25.11% 39.96%,22.03% 32.53%,25.11% 25.11%,32.53% 22.03%,39.96% 25.11%,50% 35.15%,60.04% 25.11%,67.47% 22.03%,74.89% 25.11%,77.97% 32.53%,74.89% 39.96%,64.85% 50%,74.89% 60.04%,77.97% 67.47%,74.89% 74.89%,67.47% 77.97%,60.04% 74.89%,50% 64.85%,39.96% 74.89%,32.53% 77.97%,25.11% 74.89%,22.03% 67.47%,25.11% 60.04%,35.15% 50%)}
-.sewn .c.x:not(.no):not(.bad)::before{inset:0;background:#2a1524;clip-path:var(--y)}
+.sewn #cells,.sewn #lens{--x:polygon(28.43% 36.64%,26.73% 32.53%,28.43% 28.43%,32.53% 26.73%,36.64% 28.43%,50% 41.8%,63.36% 28.43%,67.47% 26.73%,71.57% 28.43%,73.27% 32.53%,71.57% 36.64%,58.2% 50%,71.57% 63.36%,73.27% 67.47%,71.57% 71.57%,67.47% 73.27%,63.36% 71.57%,50% 58.2%,36.64% 71.57%,32.53% 73.27%,28.43% 71.57%,26.73% 67.47%,28.43% 63.36%,41.8% 50%);--y:polygon(25.11% 39.96%,22.03% 32.53%,25.11% 25.11%,32.53% 22.03%,39.96% 25.11%,50% 35.15%,60.04% 25.11%,67.47% 22.03%,74.89% 25.11%,77.97% 32.53%,74.89% 39.96%,64.85% 50%,74.89% 60.04%,77.97% 67.47%,74.89% 74.89%,67.47% 77.97%,60.04% 74.89%,50% 64.85%,39.96% 74.89%,32.53% 77.97%,25.11% 74.89%,22.03% 67.47%,25.11% 60.04%,35.15% 50%)}
 .sewn #pop.x:not(.no){clip-path:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg opacity='1' stroke-linecap='round'%3E%3Cpath d='M10 10l20 20M30 10L10 30' stroke='%232a1524' stroke-width='12'/%3E%3Cpath d='M10 10l20 20M30 10L10 30' stroke='%23fff' stroke-width='6.6'/%3E%3C/g%3E%3C/svg%3E") center/70% no-repeat}
 .sewn .c.p{outline:0;background:none}.sewn .c.p::before{z-index:1}.sewn .c.p::after{inset:7%;border-radius:17%;clip-path:none;background:var(--h)}
 .sewn #lens .c.p{background:var(--h)}
-.sewn #lens .c.x:not(.no){background:var(--c)}
+.sewn #lens .c.x:not(.no){background-color:var(--c)}.sewn #lens .c.x.go::before{content:"";background:#2a1524;clip-path:var(--y)}
 /* What a hint, a wrong guess or the first lesson points at. The rest steps back. */
-.c.dim:not(.p):not(.x):not(.m):not(.no)::after{background:var(--paper);opacity:.8;clip-path:none}
+.c.dim:not(.p):not(.x):not(.m):not(.no){background:rgba(255,255,255,.8)}
 .c.dim.m{background:rgba(255,255,255,.8)}[data-b=c] .c.dim.m{background:rgba(15,13,14,.74)}
-.c.dim.x::after{opacity:.3}.sewn .c.dim.x:not(.no):not(.bad)::before{opacity:.3}.c.dim.m::after{opacity:.3}
-[data-b=a] .c.dim.x:not(.no),[data-b=b] .c.dim.x:not(.no),.sewn .c.dim.x:not(.no){background:var(--f)}
-[data-b=c] .c.dim:not(.p):not(.x):not(.m)::after{background:var(--k);opacity:.74}
+.c.dim.x:not(.no){background-image:var(--Y)}.c.dim:is(.x,.m)::after{opacity:.3}
+[data-b=a] .c.dim.x:not(.no),[data-b=b] .c.dim.x:not(.no),.sewn .c.dim.x:not(.no){background-color:var(--f)}
+[data-b=c] .c.dim:not(.p):not(.x):not(.m){background:rgba(15,13,14,.74)}
 [data-b=c] .c.dim.p:not(.no):not(.bad)::after{clip-path:none;background:var(--k);opacity:.5}
 .c.tgt{background:var(--k);z-index:2}
 .c.tgt.tgt.tgt.tgt::after{background:var(--paper);clip-path:var(--x)}
@@ -98,10 +96,10 @@
 #pop.x{background:var(--m);clip-path:var(--x)}#pop.m{background:var(--paw) center/66% no-repeat}#pop.p{background:var(--hd) center 100%/124% 124% no-repeat}
 [data-b=c] #pop.x{clip-path:inset(36%)}
 #lens{position:absolute;left:0;top:0;width:138px;height:138px;border:5px solid var(--paper);outline:4px solid var(--k);background:var(--k);z-index:6;visibility:hidden;pointer-events:none;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:1px;overflow:hidden;will-change:transform}
-#lens .c{background:var(--c)}#lens .c.x{background:var(--g)}#lens .c.no{background:var(--k)}#lens .c.p{background:var(--h);outline:0}#lens .c.off{background:var(--k)}
+#lens .c{position:relative;background:var(--c)}#lens .c.x{background:var(--X) center/100% 100% no-repeat var(--g)}[data-b=c] #lens .c.x{background-size:28% 28%}#lens .c.m{background:var(--paw) center/66% no-repeat var(--c)}#lens .c.no{background:var(--k)}#lens .c.p{background:var(--h);outline:0}#lens .c.off{background:var(--k)}
 #lens .c:nth-child(5){outline:5px solid var(--k);outline-offset:-5px;z-index:3}
 #lens .c.gx{background:var(--paper)}#lens .c.gx::after{background:var(--k);clip-path:var(--x)}#lens .c.gp{background:var(--paper)}#lens .c.gp::after{background:var(--hd) center/88% 88% no-repeat;clip-path:none}#lens .c.gm::after{clip-path:none}
-#lens .c.go::after{background:none}
+#lens .c.go{background-image:none}
 #stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);background:var(--k);color:var(--paper);border:5px solid var(--paper);outline:5px solid var(--k);padding:.16em .4em .2em;font-weight:900;font-size:calc(var(--B)*.115);line-height:1;font-stretch:84%;white-space:nowrap;z-index:7;pointer-events:none}
 
 /* What a tap does, and help */
