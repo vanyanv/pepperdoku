@@ -2,7 +2,7 @@
 // seeds for the chests it is at and a few more, so chests open without a connection too, but nobody can pick a lucky one.
 import { randomBytes } from 'node:crypto';
 import { BATCH, CARDS, SEED, bookOf, chestsIn, earned, favourite, stepsOf } from '../../game/cards.js';
-import { LATE, LONGEST, PACKS, believed, collection, freePacks, packOf, packSteps, packsIn, paidBy, tidyJar } from '../../game/packs.js';
+import { LATE, LONGEST, PACKS, TRUST, believed, collection, freePacks, packOf, packSteps, packsIn, paidBy, tidyJar } from '../../game/packs.js';
 import { item } from '../../game/data.js';
 import { DAY, hash } from './shared.js';
 
@@ -86,8 +86,8 @@ export function chests({ sql, now, list = [] }) {
       const old = box.shown(a, Math.min(150 + 3 * a.levels + 60 * days, earned(a.save))), liked = favourite(obj(a.save.cards).fav, old);
       // naps and Rush are counted on the phone, so they are capped at what somebody could have done
       const all = { v: SHOWN, n: list.length, day: day(), lv: a.levels, own: old.own, shiny: old.shiny, fav: liked, head: liked, naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * days), rush: whole(a.save.rushBest, 60) };
-      if (!list.length || !a.jar) return all; // Five-card packs, once there is a list of what they hold. Playing by their rules pays up to 90 treats a day, and what the levels pay
-      const { own, steps } = box.found(a, old, 150 + LATE + Math.max(3 * a.levels, paidBy(a.levels)) + 90 * days), P = obj(a.save.picks), has = (id, outfit) => Object.hasOwn(own, id) && list.some(t => t.id === id && t.kind > 9 === outfit) ? id : '';
+      if (!list.length || !a.jar) return all; // Five-card packs, once there is a list of what they hold. Playing by their rules, a day pays up to 30 for the daily and what believed() takes for the rest
+      const { own, steps } = box.found(a, old, 150 + LATE + Math.max(3 * a.levels, paidBy(a.levels)) + (TRUST + 30) * days), P = obj(a.save.picks), has = (id, outfit) => Object.hasOwn(own, id) && list.some(t => t.id === id && t.kind > 9 === outfit) ? id : '';
       const card = String(P.card || '').split(' ').filter(id => has(id, false) || Object.hasOwn(own, id) && !list.some(t => t.id === id)).join(' '); return { ...all, steps, found: own, wear: a.boss && item(P.wear)?.outfit ? P.wear : has(P.wear, true), /* whoever looks after the game may try every outfit */ card, head: card.split(' ')[0] || liked };
     },
     /** Is what others see of a player out of date? s: { v, n, day, lv } from the last time, levels: how many they have now. */

@@ -1,8 +1,9 @@
 // The rules for five-card packs, without a browser: node tests/packs.mjs
 import { newSeed } from '../game/cards.js';
-import { KIND, LATE, MAKING, PACKS, REPEAT, STARS, SURE, believed, collection, earnedIn, freePacks, inSeason, joinJars, makingStep, newJar, odds, openStep, packOf, packSteps, packsIn, paidBy, pay, starStep, step, tidyJar } from '../game/packs.js';
+import { KIND, LATE, MAKING, PACKS, REPEAT, STARS, SURE, TRUST, believed, collection, earnedIn, freePacks, inSeason, joinJars, makingStep, newJar, odds, openStep, packOf, packSteps, packsIn, paidBy, pay, starStep, step, tidyJar } from '../game/packs.js';
 import { madeUp } from './packs-list.mjs';
 import { LIST } from '../game/data.js';
+import { isBig, isHard } from '../game/hard.js';
 import { createHash } from 'node:crypto';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); }, J = JSON.stringify, near = (a, b, by) => Math.abs(a - b) <= b * by;
 const list = madeUp(), S = '0123456789abcdef', day = n => new Date(Date.UTC(2027, 1, n)).toISOString().slice(0, 10), of = (k, p) => list.find(t => t.kind === k && (p === undefined || t.pack === p));
@@ -22,7 +23,7 @@ ok('a log has room for 1,296 places, two characters each: before the list gets l
 { const t = tidyJar({ was: 900, days: { [day(1)]: [5, 999, 7], [day(2)]: [2, 4, 1], '2027-02-31': [1, 1, 1], '2026-01-01': [1, 9, 1], [day(9)]: [1, 1, 1], x: 5 } }, { was: 300, from: day(1), to: day(5) }); ok('a changed jar is cut to what can be', J(t) === J({ was: 300, days: { [day(1)]: [5, 120, 0], [day(2)]: [2, 4, 1] } }), t); ok('junk is an empty jar', [null, 7, [], { days: [] }, { was: 'x', days: { a: 1 } }].every(x => earnedIn(tidyJar(x)) === 0)); }
 { const a = { was: 15, days: { [day(1)]: [4, 9, 0], [day(2)]: [1, 3, 1] } }, b = { was: 15, days: { [day(1)]: [2, 5, 1], [day(3)]: [1, 1, 0] } }; ok('two phones: the better of each day', J(joinJars(a, b)) === J({ was: 15, days: { [day(1)]: [4, 9, 1], [day(2)]: [1, 3, 1], [day(3)]: [1, 1, 0] } })); }
 
-{ const many = newJar(0); for (let i = 0; i < 1000; i++) pay(many, day(1), 'level', 3); ok('what a phone says of its levels counts as far as they were checked', earnedIn(many) === 1010 && believed(many, 1000) === 1010 && believed(many, 0) === 60 + LATE && believed(many, 100) === 60 + LATE + paidBy(100), [believed(many, 0), paidBy(100)]); ok('sixty a day need no check', believed({ was: 5, days: { [day(1)]: [0, 60, 1] } }, 0) === 80);
+{ const many = newJar(0); for (let i = 0; i < 1000; i++) pay(many, day(1), 'level', 3); ok('what a phone says of its levels counts as far as they were checked', earnedIn(many) === 1010 && believed(many, 1000) === 1010 && believed(many, 0) === TRUST + LATE && believed(many, 100) === TRUST + LATE + paidBy(100), [believed(many, 0), paidBy(100)]); { const guest = newJar(0); let i = 0; for (let d = 1; d < 6; d++) for (let n = 0; n < 100; n++, i++) pay(guest, day(d), isBig(i) ? 'big' : isHard(i) ? 'hard' : 'level', 3); ok('a guest with a hundred levels a day keeps every treat', believed(guest, 0) === earnedIn(guest) && earnedIn(guest) > 800, earnedIn(guest)); } ok('sixty a day need no check', believed({ was: 5, days: { [day(1)]: [0, 60, 1] } }, 0) === 80);
   const a = { was: 0, days: { [day(1)]: [9, 80, 0, 40] } }, b = { was: 0, days: { [day(1)]: [12, 30, 1] } }; ok('days of two lengths go together', J(joinJars(a, b)) === J(joinJars(b, a)) && J(joinJars(a, b).days[day(1)]) === '[12,80,1,40]'); }
 
 // packs

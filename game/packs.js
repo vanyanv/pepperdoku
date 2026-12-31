@@ -40,8 +40,8 @@ export const dailies = jar => Object.values(jar.days).reduce((s, d) => s + d[2],
 export const earnedIn = jar => jar.was + Object.values(jar.days).reduce((s, d) => s + d[1], 0) + dailies(jar) * DAILY + Math.floor(dailies(jar) / 7) * SEVENTH;
 /** The most that a player's first so many levels can have paid. */
 const sums = [0]; export const paidBy = levels => { for (let i = sums.length - 1; i < levels; i++) sums.push(sums[i] + (isBig(i) ? BIG : isHard(i) ? HARD : 2)); return sums[Math.max(0, levels | 0)]; };
-/** A phone counts its own levels. What it says is taken up to MOST a day, and above that as far as the levels this server has checked can have paid. LATE: a little more, for levels that are still on their way here. */
-export const LATE = 200, believed = (jar, levels) => earnedIn(jar) - Math.max(0, Object.values(jar.days).reduce((s, d) => s + Math.max(0, d[1] - MOST), 0) - paidBy(levels) - LATE);
+/** A phone counts its own levels. What it says is taken up to TRUST a day, which is about 100 levels, because levels solved offline or before signing up are never checked here. Above that it counts as far as the checked ones can have paid. LATE: a little more, for levels that are still on their way. */
+export const TRUST = 200, LATE = 200, believed = (jar, levels) => earnedIn(jar) - Math.max(0, Object.values(jar.days).reduce((s, d) => s + Math.max(0, d[1] - TRUST), 0) - paidBy(levels) - LATE);
 /** A jar as it may be believed: no day pays more than it can, and none lies before `from` or after `to`. */
 export function tidyJar(jar, { was = Infinity, from = '', to = '9999' } = {}) {
   const j = obj(jar), days = {};

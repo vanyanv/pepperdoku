@@ -9,7 +9,7 @@ import { board, answer, fits, judge, oddity } from './board.js';
 import { solve } from '../../game/logic.js';
 import { bookOf, earned } from '../../game/cards.js';
 import { chests } from './chests.js';
-import { LATE, collection, freePacks, giftStep, newJar, packSteps, packsIn, paidBy, pay } from '../../game/packs.js';
+import { LATE, TRUST, collection, freePacks, giftStep, newJar, packSteps, packsIn, paidBy, pay } from '../../game/packs.js';
 import { madeUp } from '../../tests/packs-list.mjs';
 import { pace } from './review.js';
 import { atOnce, inOrder, signs, wayOf } from './signs.js';
@@ -299,7 +299,7 @@ ok('odd: fast', oddity({ sol: '13024', ms: 4500, log: [[4500, 'p', 1]], total: 4
   const log = 'A'.repeat(10) + 'eeaab', mine = collection({ list, from: 0, seed: '', keys, log, most: 315 + 4 * 75, free: 10 }); await as({ do: 'sync', rev: 2, save: { stars, jar, packs: { log } } }, one); let a = await row('pack1@example.com');
   ok('others see the same collection', mine.packs === 15 && J(box.found(a, none)) === J(mine), box.found(a, none));
   const forged = { was: 9e6, days: Object.fromEntries(Array.from({ length: 300 }, (_, i) => [new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10), [99, 9999, 1]])) }; await as({ do: 'sync', rev: 3, save: { stars, jar: forged, packs: { log: 'e'.repeat(500) } } }, one); a = await row('pack1@example.com');
-  const most = 315 + 8 * 75 + 60 + LATE, seen = box.found(a, none); ok('a made-up jar buys only what those days can pay', seen.spent - seen.back <= most && seen.packs < 60, [seen.packs, seen.spent, seen.back]); ok('and more with levels that were checked', (x => x.spent - x.back > most && x.spent - x.back <= most + paidBy(300))(box.found({ ...a, levels: 300 }, none))); ok('nor do made-up free packs work', box.found({ ...a, save: { ...a.save, packs: { log: 'A'.repeat(99) } } }, none).packs === 10);
+  const most = 315 + 8 * (15 + TRUST) + 60 + LATE, seen = box.found(a, none); ok('a made-up jar buys only what those days can pay', seen.spent - seen.back <= most && seen.packs < 200, [seen.packs, seen.spent, seen.back]); ok('and more with levels that were checked', (x => x.spent - x.back > most && x.spent - x.back <= most + paidBy(300))(box.found({ ...a, levels: 300 }, none))); ok('nor do made-up free packs work', box.found({ ...a, save: { ...a.save, packs: { log: 'A'.repeat(99) } } }, none).packs === 10);
   ok('what the server can believe is the limit', box.found(a, none, 60).spent - box.found(a, none, 60).back <= 60); ok('without an entry there is nothing', box.found({ ...a, jar: null }, none).packs === 0);
   await sql`update players set name = 'Pack One' where pid = (select pid from accounts where email = 'pack1@example.com')`; { const got = Object.keys(mine.own)[0], full = board({ sql, now: () => T, session: self, list }), look = async x => (await x.GET(new Request('http://x/api/board?book=Pack%20One', { headers: { 'x-forwarded-for': '53.0.0.' + ++n, 'x-self': 'Pack%20One' } }))).json();
     await as({ do: 'sync', rev: 4, save: { stars, jar, packs: { log, of: g.keys[0] }, picks: { card: got, cardAt: 5, wear: 'p4k15n0', wearAt: 5, x: 1 } } }, one); const r = await look(full); ok('a card book shows the new packs and the chosen card', r.found[got] >= 1 && r.card === got, r); ok('but no outfit that was not found', r.wear === (mine.own.p4k15n0 ? 'p4k15n0' : '')); ok('and nothing of it without a list', !('found' in await look(b)));
