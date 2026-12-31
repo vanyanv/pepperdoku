@@ -24,8 +24,8 @@ export function createCollection({ list, state, today, saveNow, changed = () => 
   return {
     /** Every pack: { id, price, stars, by }. by: at the latest, every so many hold a legendary card. */
     packs: PACKS.map(({ id, price, stars, by }) => ({ id, price, stars, by })),
-    get treats() { return is().treats; }, get stars() { return is().stars; }, get free() { return is().free; },
-    /** Treats from levels, endless and Rush today, 0 to 60. */
+    get treats() { return is().treats; }, get stars() { return is().stars; }, get free() { return is().free; }, /** Packs since the last one with an outfit. */ get bare() { return is().bare; },
+    /** Treats from endless, Rush, Hardcore and 1v1 today, 0 to 60. Levels have no limit. */
     get today() { return bowl(S(), today()).treats; },
     /** The day in full: { treats, most, boards, daily, dailies, toGo }. toGo: dailies until the next 60 on top. */
     get day() { return bowl(S(), today()); }, get dailies() { return bowl(S(), today()).dailies; },

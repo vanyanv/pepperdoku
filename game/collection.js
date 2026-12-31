@@ -30,7 +30,7 @@ async function ask(what) { for (let i = 0; i < 3; i++) { const s = what(); if (!
 const one = r => { if (r) cards.fresh = new Set([r.id]); return r; };
 
 export const cards = {
-  get treats() { return mine.treats; }, get stars() { return mine.stars; }, get free() { return mine.free; }, get today() { return mine.today; }, get day() { return mine.day; }, get dailies() { return mine.dailies; },
+  get treats() { return mine.treats; }, get stars() { return mine.stars; }, get free() { return mine.free; }, get bare() { return mine.bare; }, get today() { return mine.today; }, get day() { return mine.day; }, get dailies() { return mine.dailies; },
   own,
   /** What was found, the newest first, and what the last pack or wish brought that wasn't there before. */
   get newest() { return [...new Set([...(people.me?.().lent ? LENT : []), ...cards.won, ...mine.order])].reverse(); }, fresh: new Set(),
@@ -55,11 +55,11 @@ export const cards = {
   /** Makes a card for treats, or takes something for stars. With an account the answer is a promise, too. */
   make(id) { const no = () => own(id) || !mine.price(id) || mine.treats < mine.price(id); if (no()) return null; if (there()) return ask(() => no() ? '' : makingStep(LIST, item(id))).then(r => tell(one(r && r[0]))); const s = E.S; return one(done(mine.make(id), s)); },
   buy(id) { const no = () => own(id) || !mine.wish(id) || mine.stars < mine.wish(id); if (no()) return null; if (there()) return ask(() => no() ? '' : starStep(LIST, item(id))).then(r => tell(one(r && r[0]))); const s = E.S; return one(done(mine.buy(id), s)); },
-  /** The odds of a pack: { kinds, outfits: [{ kind, name, chance, each }], any, by }. chance: of one or more in a pack. each: how many in a pack, on average. any: chance of an outfit. */
+  /** The odds of a pack: { kinds, outfits: [{ kind, name, chance, each }], any, by }. chance: of one or more in a pack. each: how many in a pack, on average. any: chance of an outfit. sure: after enough packs without one, the next has a new outfit. */
   odds(p) {
     const o = shares(LIST, p), P = PACKS[p], none = f => o.reduce((n, slot) => n * (1 - f(slot)), 1), dull = P.low ? 0 : o.reduce((n, slot) => n * slot[0], 1); // a pack of five regulars gets a rare in place of the last one
     const row = kind => ({ kind, name: KIND[kind], chance: 1 - none(s => s[kind]) + (kind === 1 ? dull : 0), each: o.reduce((n, s) => n + s[kind], 0) + (kind === 1 ? dull : kind ? 0 : -dull) }), all = KIND.map((_, k) => row(k)).filter(r => r.chance > 1e-9);
-    return { kinds: all.filter(r => r.kind < 10), outfits: all.filter(r => r.kind > 9), any: 1 - none(s => s.slice(10).reduce((a, b) => a + b, 0)), by: P.by || 0 };
+    return { kinds: all.filter(r => r.kind < 10), outfits: all.filter(r => r.kind > 9), any: 1 - none(s => s.slice(10).reduce((a, b) => a + b, 0)), by: P.by || 0, sure: !!P.was && LIST.some(t => t.outfit && t.pack === p && !own(t.id)) };
   },
   get wear() { return mine.wear || 'none'; }, setWear: id => tell(mine.setWear(id === 'none' ? '' : id)),
   /** The ink of what she wears. */
