@@ -3,7 +3,7 @@
 import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
-import { LOOKS, PLAIN, item } from './data.js';
+import { ALBUM, LOOKS, PLAIN, item } from './data.js';
 import { TITLES, longest, nextTitle, titleOf } from './ranks.js';
 import { join, num, owned, sure } from './signin.js';
 import { native } from './native.js';
@@ -74,8 +74,8 @@ function best() {
   return part('pink', 'Your records', `<div class="pf-tiles">${tile(run.n && num(run.n), 'perfect in a row', run.n ? range(run) : 'Find her without help', 'marigold')}${tile(rush && num(rush), 'boards in one Rush', rush ? 'Your best run' : 'Not tried yet', 'paper')}${tile(n && clock(quick[n]), `fastest ${n || 8} by ${n || 8}`, n ? BEDS[n - 5] : 'Not found yet', 'paper')}${tile(day && clock(day[1].ms), 'fastest Daily', day ? date(day[0]) : 'One new one a day', 'sky')}</div><div class="pf-two">${onward('records', 'Every record')}${onward('stats', 'How you find her')}</div>`, ONLY);
 }
 function shelf(p) {
-  const f = three(p), all = cards.set(), out = cards.outfits, more = p.cards - all.have, near = LOOKS.map((l, i) => ({ name: l.name, ...cards.set(i) })).filter(s => s.have && s.have < s.all).sort((a, b) => a.all - a.have - (b.all - b.have))[0], have = (k, t, s, c) => `<button class="pf-have" data-k="${k}"><span><strong>${t}</strong><span><b>${num(s.have)}</b> of ${num(s.all)}</span></span>${bar(s.have, s.all, c)}</button>`;
-  return part('paper', 'Her shelf', `${f.length ? fan(f) : empty('album', 'Three favorite cards', p.cards ? 'Pick them, and everybody sees them here.' : 'Puzzles pay treats, and treats buy packs.')}${have('album', 'Cards', all, 'pink')}${have('wardrobe', 'Outfits', out, 'leaf')}${more > 0 || near ? `<p class="pf-p">${more > 0 ? `${some(more, 'secret card')} on top. ` : ''}${near ? `Closest set: ${near.name}, ${some(near.all - near.have, 'card')} to go.` : ''}</p>` : ''}`);
+  const f = three(p), all = cards.set(), out = cards.outfits, near = ALBUM.map(i => ({ name: LOOKS[i].name, ...cards.set(i) })).filter(s => s.have && s.have < s.all).sort((a, b) => a.all - a.have - (b.all - b.have))[0], have = (k, t, s, c) => `<button class="pf-have" data-k="${k}"><span><strong>${t}</strong><span><b>${num(s.have)}</b> of ${num(s.all)}</span></span>${bar(s.have, s.all, c)}</button>`;
+  return part('paper', 'Her shelf', `${f.length ? fan(f) : empty('album', 'Three favorite cards', p.cards ? 'Pick them, and everybody sees them here.' : 'Puzzles pay treats, and treats buy packs.')}${have('album', 'Cards', all, 'pink')}${have('wardrobe', 'Outfits', out, 'leaf')}${near ? `<p class="pf-p">Closest set: ${near.name}, ${some(near.all - near.have, 'card')} to go.</p>` : ''}`);
 }
 /** The 1v1s with friends, once duel.js has heard about them. */
 function races() {

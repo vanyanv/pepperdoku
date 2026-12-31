@@ -229,7 +229,7 @@ if (!APP && rules.LIST) {
   add('s/go.js', forward);
   for (const [id, t] of all) {
     const pic = join(OWN, 'og', id + '.jpg'); if (!existsSync(pic)) fail(`/s/${id} has no picture. Run node og.mjs`);
-    if (rules.secret(rules.item(id) || {})) fail(`${id} is a secret, and a page would give it away`);
+    if (rules.kin(rules.item(id) || {})) fail(`${id} is family, and a page would give it away`);
     const data = clean(pic, readFileSync(pic)), at = `s/${id}.jpg?v=${hash(data)}`, title = text(t.title), about = text(t.text), alt = text(t.kind ? `${t.big}, ${t.card ? 'a card with' : 'an outfit for'} Pepper the black cat` : `Pepper the black cat. ${t.big}`), meta = (k, v, name = 'property') => `<meta ${name}="${k}" content="${v}">`;
     add(`s/${id}.jpg`, data); shared.push(id);
     add(`s/${id}.html`, ['<!doctype html>', '<html lang="en"><head><meta charset="utf-8">', `<script async src="${go}" data-id="${id}"></script>`, '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">', `<title>${title} · PepperDoku</title>`,

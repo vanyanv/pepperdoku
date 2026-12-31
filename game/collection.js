@@ -2,9 +2,9 @@
 // The rules are in packs.js, the saved game's side of them in purse.js, and holding.js keeps both in step.
 import { E } from './engine.js';
 import { people } from './account.js';
-import { LIST, PRIZES, WINNABLE, item, secret } from './data.js';
+import { LIST, PRIZES, WINNABLE, item } from './data.js';
 import { createCollection } from './holding.js';
-import { KIN, PACKS, oddsNow, openStep, pay as payFor, starStep, tidyJar } from './packs.js';
+import { PACKS, oddsNow, openStep, pay as payFor, starStep, tidyJar } from './packs.js';
 import { act, freshPurse } from './purse.js';
 
 /** Every outfit, for an account that looks after the game and tries them on. Nothing of it goes into the saved collection. */
@@ -22,7 +22,7 @@ function save() {
 const there = () => !!people.api && !!people.on?.(), off = () => navigator.onLine === false;
 const mine = createCollection({ list: LIST, state: save, today: () => E.dayKey(), saveNow: () => E.saveNow() !== false, changed: () => { people.changed?.(); }, fill: () => people.packs?.(), server: !!people.api, won: () => people.me?.().lent ? [...cards.won, ...LENT] : cards.won });
 const PACK = p => typeof p === 'number' ? PACKS[p]?.id : p, tell = r => { if (r) E.emit('cards'); return r; }, own = id => id === 'none' ? 1 : mine.own(id);
-const SUITS = LIST.filter(t => t.outfit), CARD = LIST.filter(t => !t.outfit), OPEN = PACKS.map((_, p) => CARD.filter(t => t.pack === p && (p === KIN || !secret(t))));
+const SUITS = LIST.filter(t => t.outfit), CARD = LIST.filter(t => !t.outfit), OPEN = PACKS.map((_, p) => CARD.filter(t => t.pack === p));
 const count = l => l.reduce((n, t) => n + (own(t.id) ? 1 : 0), 0), done = (r, was) => { if (!r && E.S === was) E.emit('toast', { text: 'Your phone couldn’t save that, so nothing was spent. Check that it has room left.', ms: 5000 }); return tell(r); };
 const as = ([id, fresh, back]) => { const t = item(id); return { id, kind: t.kind, outfit: t.kind > 9, fresh, back }; };
 /** Asks the server for one step. what: gives the step, or '' when it can't be done any more, for another device may have been quicker. */
@@ -34,7 +34,7 @@ export const cards = {
   own,
   /** What was found, the newest first, and what the last pack or wish brought that wasn't there before. */
   get newest() { return [...new Set([...(people.me?.().lent ? LENT : []), ...cards.won, ...mine.order])].reverse(); }, fresh: new Set(),
-  /** Cards found, the secret ones too. */
+  /** Cards found. */
   get found() { return count(CARD); }, get count() { return count(CARD); },
   get outfits() { const won = count(PRIZES.filter(t => t.outfit)); return { have: count(SUITS) + won, all: SUITS.length + won }; },
   /** Found and all of one pack, or of all of them: { have, all }. The family is a set of its own. */

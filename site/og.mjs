@@ -1,4 +1,4 @@
-// Makes the picture chat apps show under a shared link (/s/<id>, see build.mjs): one for every card and outfit that is no secret, and one for each
+// Makes the picture chat apps show under a shared link (/s/<id>, see build.mjs): one for every card and outfit outside the family, and one for each
 // kind of thing that can be shared besides. Uses Playwright's Chromium, for the game's own letters, and ImageMagick. Outputs land in src/og and are meant to be committed,
 // so machines without it can still build. Only pictures whose source changed are made again.
 // Usage: node og.mjs   (ALL=1 makes every one of them, SHEET=file.jpg also puts them all on one sheet)
@@ -22,15 +22,15 @@ export const FIXED = {
   week: { ink: 'violet', pic: 'b-sit2.webp', big: 'What a week', sub: 'Points with friends', title: 'My week in PepperDoku', text: 'Points with friends, week by week. Come and take my place.' },
   month: { ink: 'cobalt', pic: 'b-sit.webp', big: 'Day after day', sub: 'A daily streak', title: 'My streak in PepperDoku', text: 'A nap a day, and not one missed. Come and find Pepper with me?' },
   friend: { ink: 'cobalt', pic: 'b-mail.webp', big: 'Be my friend?', sub: 'You have mail', title: 'Be my friend on PepperDoku?', text: 'Open the link, say yes, and we see each other’s scores.' },
-  secret: { ink: 'violet', pic: 'b-shy.webp', big: 'It’s a secret', sub: 'A secret card', title: 'I found a secret card', text: 'Nobody can see it until they find one. It hides in the packs.' },
+  secret: { ink: 'violet', pic: 'b-shy.webp', big: 'Family!', sub: 'A family card', title: 'I found one of Pepper’s family', text: 'The rarest cards there are. They hide in every pack.' },
   play: { ink: 'tomato', pic: 'b-box.webp', big: 'Where is Pepper?', sub: 'A free cat puzzle', title: 'Where is Pepper napping?', text: 'A cat logic puzzle with more than 15,000 levels. Free, and no ads.' },
 };
 /** Everything that gets a page and a picture: id -> { ink, pic, card, big, sub, title, text }. rules: what packs.js and data.js export. */
-export function things({ LIST, PRIZES, WINNABLE, LOOKS, KIND, secret }) {
+export function things({ LIST, PRIZES, WINNABLE, LOOKS, RUNGS, kin }) {
   const all = new Map();
-  for (const c of [...LIST, ...WINNABLE ? PRIZES : []]) if (!secret(c)) {
+  for (const c of [...LIST, ...WINNABLE ? PRIZES : []]) if (!kin(c)) {
     if (!/^\w+$/.test(c.id) || FIXED[c.id] || all.has(c.id)) throw new Error(`${c.id} can't be the name of a page`);
-    const pack = LOOKS[c.pack], kind = KIND[c.kind], from = pack ? `From the ${pack.name} pack.` : `To earn, never in a pack: ${c.by[0].toLowerCase()}${c.by.slice(1)}.`;
+    const pack = LOOKS[c.pack], kind = RUNGS[c.rung], from = pack ? `From the ${pack.name} pack.` : `To earn, never in a pack: ${c.by[0].toLowerCase()}${c.by.slice(1)}.`;
     all.set(c.id, { ink: c.outfit ? c.ink : pack?.ink || 'marigold', card: !c.outfit, pic: c.outfit ? `fit/${c.id}.webp` : `m/${c.id}.webp`, big: c.name, kind, sub: c.outfit ? kind : `${kind} card`, by: pack?.name || c.by,
       title: c.name, text: `${kind}${c.outfit ? ' for Pepper' : ' card'}. ${from} Find where she is napping, and collect them all.` });
   }
