@@ -1,3 +1,6 @@
 // A made-up list for the tests, with as many things of each kind in each pack as the real one: [regular, rare, super rare, full art, legendary, gold, Baby, -, ultra, mega, then outfits from regular to mega].
 const HOW_MANY = [[12, 8, 6, 9, 4, 3, 4, 0, 0, 0, 1, 1, 0, 1, 1, 0], [4, 3, 0, 0, 1], [3, 2, 2, 2, 1, 1, 2, 0, 0, 0, 2, 0, 1], [13, 8, 0, 0, 3], [0, 0, 4, 7, 0, 4, 0, 0, 11, 2, 3, 5, 5, 4, 3, 1], [6, 6, 0, 5, 1], [0, 0, 0, 17, 9, 0, 0, 0, 9], [34, 15, 0, 0, 8, 0, 0, 0, 1, 0, 0, 0, 3, 2, 2, 1], [30, 5, 5, 4, 4, 1, 1, 0, 1, 0, 0, 0, 1, 2, 1]];
-export const madeUp = () => HOW_MANY.flatMap((c, pack) => c.flatMap((n, kind) => Array.from({ length: n }, (_, i) => ({ id: `p${pack}k${kind}n${i}`, pack, kind }))));
+// The same for today's packs: Deluxe shares out by turns, and so many cards of each pack play a film.
+const HOME = [0, 0, 0, 3, 3, 6, 6, 7, 8], FILMS = { '7-4': 8, '7-8': 1, '8-4': 2, '8-8': 1 };
+const today = (first, kind, i) => { const rung = kind > 9 ? 8 : kind === 6 || kind === 9 ? 7 : i < (FILMS[`${first}-${kind}`] || 0) ? 6 : kind === 5 || kind === 8 ? 5 : kind; return { rung, pack: rung === 7 ? 9 : first === 4 && i % 3 === 2 ? 6 : HOME[first] }; };
+export const madeUp = () => HOW_MANY.flatMap((c, first) => c.flatMap((n, kind) => Array.from({ length: n }, (_, i) => ({ id: `p${first}k${kind}n${i}`, first, kind, ...today(first, kind, i) }))));
