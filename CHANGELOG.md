@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.33.0 (not released yet)
+## 2.33.0 (2026-12-31)
 - 1v1: a wrong guess costs 5 seconds on an easy board, 10 on a medium one and 20 on a hard one. The second of a round costs twice that, any after it three times. It was always 5. Finding a Pepper doesn't bring it down, a new round does. The same goes for a run against a friend who is asleep and for practice; the line above the board says what the next one costs. The numbers are `STUCK` in `game/rules.js`.
 - The server still accepts a guess 5 seconds after a wrong one, because a page opened before this version knows only that. No database step, and runs that already wait stay as they are.
 
