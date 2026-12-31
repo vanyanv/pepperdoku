@@ -2,7 +2,7 @@
 // seeds for the chests it is at and a few more, so chests open without a connection too, but nobody can pick a lucky one.
 import { randomBytes } from 'node:crypto';
 import { BATCH, CARDS, SEED, bookOf, chestsIn, earned, favourite, stepsOf } from '../../game/cards.js';
-import { LATE, LONGEST, PACKS, TRUST, believed, collection, freePacks, packOf, packSteps, packsIn, paidBy, tidyJar } from '../../game/packs.js';
+import { LATE, LONGEST, OLD, TRUST, believed, collection, freePacks, packOf, packSteps, packsIn, paidBy, tidyJar } from '../../game/packs.js';
 import { item } from '../../game/data.js';
 import { DAY, hash } from './shared.js';
 
@@ -26,7 +26,7 @@ const GUEST = 90;
 /** What a batch of ten packs is made from. */
 export const packSeed = (p, k) => hash(`pack:${p.kept == null || k < p.kept ? p.luck : `${p.luck}:${p.pid}`}:${k}`).slice(0, 16);
 const seedOf = (luck, k) => hash(`chest:${luck}:${k}`).slice(0, 16), clean = (seed, log, most) => typeof seed === 'string' && SEED.test(seed) && typeof log === 'string' && log.length <= 60000 ? stepsOf(log).slice(0, most).join('') : '';
-const festive = s => s === 'x' || s[0] === 'm' && CARDS[parseInt(s.slice(1), 36)]?.ed === 'x', snowy = s => s.length === 1 && !!PACKS[packOf(s)]?.season;
+const festive = s => s === 'x' || s[0] === 'm' && CARDS[parseInt(s.slice(1), 36)]?.ed === 'x', snowy = s => s.length === 1 && !!OLD[packOf(s)]?.season;
 const upTo = (steps, is) => { for (let i = steps.length; i > 0; i--) if (is(steps[i - 1])) return i; return 0; }; // the place of the last one, counted from 1
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
