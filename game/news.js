@@ -16,6 +16,9 @@ export const word = n => WORDS[n] || String(n);
    letter: how she tells players who already play; go is what its "Show me" opens, without it the tour. Without a letter, the version only shows up in this list. */
 const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
+  { v: '2.33.0', items: [
+    { name: 'Think before you guess again', text: 'In a 1v1 each wrong guess leaves you stuck for longer: 10 seconds, then 20, then 30. A new round starts over.', go: () => go('rivals') },
+  ] },
   { v: '2.32.0', items: [
     { name: 'Play all day', text: 'Every level pays treats now, however many you play.', go: () => go('treats') },
     { name: 'An outfit for sure', text: '89 packs and nothing for me to wear? Then the next one with outfits has a new one.', go: () => go('packs') },

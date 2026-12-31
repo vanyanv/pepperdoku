@@ -2,6 +2,10 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.33.0 (not released yet)
+- 1v1: each wrong guess of a round costs more than the last: 10 seconds, then 20, and 30 from the third on. It was always 5. Finding a Pepper doesn't bring it down, a new round does. The same goes for a run against a friend who is asleep and for practice; the line above the board says what the next one costs. The numbers are `STUCK` in `game/rules.js`.
+- The server still accepts a guess 5 seconds after a wrong one, because a page opened before this version knows only that. No database step, and runs that already wait stay as they are.
+
 ## 2.32.0 (2026-12-31)
 - Levels pay treats without a daily limit: 2 for a perfect one among the first ten of a day, 1 for any other, 5 for a hard one, 12 for a Big quilt. Endless, Rush, Hardcore and 1v1 share up to 60 a day of their own. The server takes a phone's word up to 200 a day, which leaves room for levels solved offline or before signing up, and above that as far as the levels it has checked can have paid (`believed` in `game/packs.js`).
 - Nine Lives: legendary cards come twice as often, about 1 in 7 packs.

@@ -4,9 +4,10 @@
 import { randomBytes } from 'node:crypto';
 import { DAY, Refuse, pairId } from './shared.js';
 import { colOf, generate } from '../../game/logic.js';
+import { stuckAfter } from '../../game/rules.js';
 import { isRun, runs } from './runs.js';
 
-export const RACE = { ask: 45000, count: 3000, load: 1500, rest: 5000, stuck: 5000, away: 20000, here: 50000, just: 3e5, late: 4000, settle: 1200, wins: 2, pepper: 300 }; // milliseconds, but for wins. late: how much later than it says a guess may arrive. settle: so long the other's last guess may still be on its way. pepper: nobody finds one faster than this. here: so long somebody counts as awake after their page last said so. just: so long they can still be asked, because a friend may have the list or Ready? open since then
+export const RACE = { ask: 45000, count: 3000, load: 1500, rest: 5000, stuck: 5000, away: 20000, here: 50000, just: 3e5, late: 4000, settle: 1200, wins: 2, pepper: 300 }; // milliseconds, but for wins. late: how much later than it says a guess may arrive. settle: so long the other's last guess may still be on its way. stuck: nobody guesses sooner than this after a wrong guess. The waits grow (STUCK in game/rules.js) and the page keeps to them, but one that was open before 2.33.0 knows only 5 seconds, and its race must not break. pepper: nobody finds one faster than this. here: so long somebody counts as awake after their page last said so. just: so long they can still be asked, because a friend may have the list or Ready? open since then
 export const SIZES = [6, 7, 8, 9, 10], TIERS = [2, 3, 4]; const SAYS = ['meow', 'hiss'], ASKS = 100;
 const other = s => s === 'a' ? 'b' : 'a';
 /** When all of a board's Peppers were found, on the race's clock, and when the server heard of it. Null while some are missing. */
@@ -60,7 +61,7 @@ export function races({ sql, now, limit, favourites, salt }) {
     const you = other(me), t = now(), name = r.their_name || 'Somebody', look = r.their_name && (await favourites([{ pid: r[you], name, levels: r.their_levels, shown: r.their_shown }])).get(name), mine = r['trail_' + me], theirs = r['trail_' + you], slip = theirs.at(-1), won = w => w == null ? null : w === me ? 'me' : 'them';
     return { ok: true, race: r.id, state: r.state, why: r.why || '', mine: me === 'a', them: { id: pairId(salt, r[me], r[you]), name, ...look }, n: r.n, tier: r.tier, round: r.round, wins: [r['wins_' + me], r['wins_' + you]], won: won(r.won), log: r.log.map(l => ({ me: l[me], them: l[you], won: won(l.won) })),
       ...(r.state === 'asked' && { left: Math.max(0, r.at + RACE.ask - t) }),
-      ...(r.state === 'on' && { left: r.start - t, ...(r.start - t <= RACE.count + RACE.load && { r: r.boards[r.round - 1].r }), have: mine.length, trail: mine.map(m => [m[0], m[1], m[2]]), found: Math.min(theirs.filter(m => m[2]).length, r.n - 1), /* the last one shows when the round is decided */ stuck: !!slip && !slip[2] && t - r.start - slip[0] < RACE.stuck, away: Math.max(0, t - r['seen_' + you]), says: r['say_' + you] }) };
+      ...(r.state === 'on' && { left: r.start - t, ...(r.start - t <= RACE.count + RACE.load && { r: r.boards[r.round - 1].r }), have: mine.length, trail: mine.map(m => [m[0], m[1], m[2]]), found: Math.min(theirs.filter(m => m[2]).length, r.n - 1), /* the last one shows when the round is decided */ stuck: !!slip && t - r.start - slip[0] < stuckAfter(theirs.map(m => m[2])), away: Math.max(0, t - r['seen_' + you]), says: r['say_' + you] }) };
   }
   const mates = pid => sql`select p.pid, p.name, p.levels, p.here, p.calm > ${stamp()}::timestamptz as calm, a.shown - 'own' - 'shiny' - 'found' as shown from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end left join accounts a on a.pid = p.pid where f.state = 'yes' and (f.a = ${pid} or f.b = ${pid})`;
   const asks = pid => limit(null, 'race:' + pid, DAY, ASKS, { why: 'That’s a lot of races for one day. Pepper needs a nap.' }), solo = runs({ sql, now, limit, favourites, salt, need, mates, asks });

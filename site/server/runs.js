@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { DAY, Refuse, pairId } from './shared.js';
 import { RACE, SIZES, TIERS, checked, deal, doneAt } from './races.js';
+import { stuckAfter } from '../../game/rules.js';
 
 export const RUN = { wait: 3 * DAY, each: 10, keep: 30 * DAY, long: 36e5 }; // wait: so long a run waits for its answer. each: runs a day for one friend, so nobody tries until a board suits them. keep: how long an outcome waits to be read. long: nobody needs more for one board
 const PRE = 'run';
@@ -29,7 +30,7 @@ export function runs({ sql, now, limit, favourites, salt, need, mates, asks }) {
     const mine = r['trail_' + me], theirs = me === 'b' && on ? r.trail_a.filter(m => m[3] <= t - r.start) : [], slip = theirs.at(-1), ends = me === 'a' ? !on : r.state === 'done';
     return { ok: true, race: r.id, solo: me === 'a' ? 'run' : 'turn', state: on ? 'on' : ends ? 'done' : 'no', why: r.why || '', mine: me === 'a', them: { id: pairId(salt, pid, you), name, ...look }, n: r.n, tier: r.tier, round: 1, wins: [+(won === 'me'), +(won === 'them')], won: won || null,
       log: ends ? [{ me: r['done_' + me], them: r.state === 'done' ? r['done_' + (me === 'a' ? 'b' : 'a')] : null, won: won || null }] : [],
-      ...(on && { left: r.start - t, r: r.board.r, have: mine.length, trail: mine.map(m => [m[0], m[1], m[2]]), found: Math.min(theirs.filter(m => m[2]).length, r.n - 1), stuck: !!slip && !slip[2] && t - r.start - slip[3] < RACE.stuck, away: 0, says: null }) };
+      ...(on && { left: r.start - t, r: r.board.r, have: mine.length, trail: mine.map(m => [m[0], m[1], m[2]]), found: Math.min(theirs.filter(m => m[2]).length, r.n - 1), stuck: !!slip && t - r.start - slip[3] < stuckAfter(theirs.map(m => m[2])), away: 0, says: null }) };
   }
   const begin = () => stamp(now() + RACE.count + RACE.load);
 

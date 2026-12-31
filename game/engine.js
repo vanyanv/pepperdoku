@@ -6,13 +6,13 @@ import { cellOf, nextTurn, turned } from './turn.js';
 import { DAILY as DAY_WORTH, dayPoints, levelPoints, penalty, worth } from './points.js';
 import { freshPurse } from './purse.js';
 import { DAILY } from './packs.js';
-import { BONUS, RULES, RUSH, afterSlip, inWords } from './rules.js';
+import { BONUS, RULES, RUSH, afterSlip, inWords, stuckAfter, stuckFor } from './rules.js';
 import { isBig, isHard } from './hard.js';
 import { clash, why } from './why.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.32.0'; // shown in Settings; CHANGELOG.md says what each one brought
+const VERSION = '2.33.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */
@@ -308,7 +308,7 @@ function place(i, ev = [], sure, stays) {
   if (R && !timeLeft()) { timeUp(); return ''; }
   closeHint(); const n = G.n, y = i / n | 0, x = i % n; note('p', cellOf(G.turn, n, i)); last = null; const at = Math.floor(elapsed());
   if (colOf(G.s, y) !== x) {
-    const g = G; put(i, CROSS, [], 1); if (racing()) { G.stuck = now() + STUCK; cells([i], 'slip'); emit('slip', i); emit('guess', [at, i]); return 'slip'; } const was = added(); G.hush = now() + HUSH; G.treats--; if (!G.treats) { G.lost = true; runClock(false); }
+    const g = G; put(i, CROSS, [], 1); if (racing()) { G.stuck = now() + stuckFor(slips()); cells([i], 'slip'); emit('slip', i); emit('guess', [at, i]); return 'slip'; } const was = added(); G.hush = now() + HUSH; G.treats--; if (!G.treats) { G.lost = true; runClock(false); }
     G.why = why(G, i); G.last = i; const said = afterSlip(G.mode, { why: G.why.text, lost: G.lost, hints: left('hints'), added: added() - was });
     cells([i], 'slip'); G.said = said; emit('slip', i); emit('tools'); if (oneLife()) emit('risk', [at, i]); write(); if (G !== g) return 'slip'; // saving can find that another tab has moved on
     say(said); if (!G.treats) setTimeout(() => { if (G === g) lose(); }, 750); return 'slip';
@@ -430,11 +430,12 @@ function lose() {
 }
 
 /* ---------- 1v1 ---------- */
-const STUCK = 5000;
+/** How many wrong guesses this board has seen. */
+const slips = () => G ? G.bad.reduce((a, b) => a + b, 0) : 0;
 /** One round of a race. zero: when it started, on this page's clock. trail: guesses already made, [ms, square, right?], after a reload. */
 function race({ n, r, round, zero, trail = [] }) {
-  if (!settled()) return false; const st = Array(n * n).fill('0'); for (const [, i, hit] of trail) st[i] = hit ? '2' : '3'; const l = trail.at(-1); nav++;
-  start('v', round, { n, r, s: solve(n, r) }, { st: st.join(''), log: null, zero, stuck: l && !l[2] ? zero + l[0] + STUCK : 0 }); return !!G;
+  if (!settled()) return false; const st = Array(n * n).fill('0'); for (const [, i, hit] of trail) st[i] = hit ? '2' : '3'; const s = stuckAfter(trail.map(m => m[2])); nav++;
+  start('v', round, { n, r, s: solve(n, r) }, { st: st.join(''), log: null, zero, stuck: s && zero + trail.at(-1)[0] + s }); return !!G;
 }
 /** A board of a hardcore run. id: the run and how many boards it has cleared, "3f…9.4". zero: when its clock began, on this page's clock. trail: the guesses the server knows of, [ms, square, right?]. The crosses are kept on this device. */
 function brave({ id, n, r, zero, trail = [] }) {
@@ -481,5 +482,5 @@ export const E = {
   VERSION, PICS, on, emit, link, save, saveNow, fresh, reset, erase, unpark, adopt, ready,
   play, playDaily, playLate, playEndless, bakeEndless, SIZES, rush, stockRush: () => stock(0), quit, restart, pause, resume, rest, wake,
   cross, maybe, guess, undo, stroke, hint, doHint, closeHint, lesson, find, left, price, clash: i => G ? clash(G, i) : null, why: i => G ? why(G, i) : null,
-  race, brave, match, prize, stuck, quilt: makeQuilt, elapsed, added, timeLeft, isHard, isBig, worth, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
+  race, brave, match, prize, stuck, slips, quilt: makeQuilt, elapsed, added, timeLeft, isHard, isBig, worth, dayKey, streak, mend, today, total, slipped, paws, levelInfo, peek, near,
 };
