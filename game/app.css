@@ -4,9 +4,9 @@
    Heights that hold such text are minimums, or grow with --tx.
    A phone on its side gets two panels: see "On its side" at the end. Art in cqw, cqh and var(--slab) fits both. */
 @font-face{font-family:Anybody;src:url(anybody.woff2) format('woff2');font-weight:400 900;font-stretch:50% 150%;font-display:block}
-:root{--k:#0f0d0e;--paper:#fff;--tomato:#ff5a36;--cobalt:#4f7dff;--marigold:#ffbe14;--lime:#dcec3a;--pink:#ff8cbe;--leaf:#2fbf6b;--violet:#a578ff;--sky:#8fc7ff;--ash:#aaa2a4;--char:#2b2728;
+:root{--k:#0f0d0e;--paper:#fff;--tomato:#ff5a36;--cobalt:#4f7dff;--marigold:#ffbe14;--pink:#ff8cbe;--leaf:#2fbf6b;--violet:#a578ff;--sky:#8fc7ff;--ash:#aaa2a4;--char:#2b2728;
 --gold:linear-gradient(110deg,#d99a12,#ffe9a0 45%,#e0a01c 70%,#ffd35a);--pearl:linear-gradient(110deg,#fff,#ffe7a8 40%,#ffd1ee 70%,#cfe4ff);
---line:5px;--st:max(12px,env(safe-area-inset-top,0px));--sb:max(14px,env(safe-area-inset-bottom,0px));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--tx:1}
+--line:5px;--nt:env(safe-area-inset-top,0px);--st:max(12px,env(safe-area-inset-top,0px));--sb:max(14px,env(safe-area-inset-bottom,0px));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--tx:1}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--k)}
 body{font:650 16px/1.3 Anybody,"Arial Black",system-ui,sans-serif;font-stretch:92%;color:var(--k);-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -14,7 +14,7 @@ button{font:inherit;font-stretch:inherit;color:inherit;background:none;border:0;
 a{color:inherit;text-decoration:none}
 img{display:block;-webkit-user-drag:none;pointer-events:none}
 :focus{outline:none}
-:focus-visible{outline:4px solid var(--paper);outline-offset:-8px;box-shadow:inset 0 0 0 4px var(--k)}
+:focus-visible{outline:4px solid #fff;outline-offset:-7px;box-shadow:inset 0 0 0 3px var(--k)}
 [hidden]{display:none!important}
 /* The two screens a player goes back and forth between keep their layout while they are away, so coming back costs nothing. Nothing in them is drawn or moves. */
 #home[hidden],#play[hidden]{display:block!important;visibility:hidden;transform:translateX(-102%)} /* not content-visibility:hidden: Chrome 159 then sometimes stops restyling the whole page, and the board stays away after signing up */
@@ -44,19 +44,15 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .corner{position:absolute;right:0;bottom:calc(var(--slab) - 72px);width:72px;height:72px;display:grid;place-items:center;color:var(--paper);z-index:4}
 .corner svg{width:32px;height:32px}
 .scr>.slab{padding-bottom:var(--sb)}.scr.has>.slab{padding-bottom:calc(var(--act) + var(--sb))}
-.corner:is(:active,.down){background:var(--paper);color:var(--k)}
+.corner:is(:active,.down){background:var(--press)}
 
 /* The slab can carry one row of buttons */
 .acts{position:absolute;left:0;right:0;bottom:0;height:calc(var(--act) + var(--sb));padding-bottom:var(--sb);display:flex;background:var(--k);color:var(--paper);z-index:4;border-top:2px solid #6b6667}
 .acts button{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 6px;font-weight:900;font-size:min(calc(18px*var(--tx)),22px);font-stretch:86%;text-align:center;line-height:1.1;white-space:nowrap}
 .acts button+button{border-left:2px solid #6b6667}
-.acts .go{background:var(--paper);color:var(--k);flex:1.7 1 auto;font-size:min(calc(22px*var(--tx)),26px);font-stretch:80%}
-.acts .go:is(:active,.down){background:var(--marigold)}
-.acts button:is(:active,.down){background:var(--paper);color:var(--k)}
-.acts button[aria-disabled=true]{background:var(--k);color:#a29c9d}
-.acts button[aria-disabled=true].go{background:var(--paper);color:#5f5a5c}
+.acts .go{flex:1.7 1 auto}
 .acts button[aria-pressed=true]{background:var(--paper);color:var(--k)}
-.large{--act:66px}.large .acts button{font-stretch:70%;white-space:normal}.large .acts .go{font-stretch:72%}
+.large{--act:66px}.large .acts button{padding:0 3px;font-stretch:66%;white-space:normal}.large .acts .go{font-stretch:72%}
 @container (max-width:385px){.acts button{font-size:min(calc(16px*var(--tx)),19px);font-stretch:76%}.acts .go{font-size:min(calc(21px*var(--tx)),23px)}}
 @container (max-width:330px){.acts button{font-size:min(calc(15px*var(--tx)),17px);font-stretch:62%;white-space:normal;padding:0 4px}.acts .go{font-size:19px;font-stretch:70%}}
 
@@ -79,23 +75,19 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 /* Win, lose, rush, a new outfit */
 #end .poster{height:100%}
 #end .cat{width:var(--w);aspect-ratio:var(--a);left:var(--l);bottom:var(--b)}
+/* in an outfit her hat reaches higher than her ears: the number stays above it, and lies over its tip */#end .fit:has(+.cat>.pep){z-index:1;bottom:calc(var(--slab) + var(--lift,0px) + (100cqh - var(--slab) - var(--lift,0px))*.84 - var(--st) - 8px)}
 #end.slam .cat{animation:slam .26s steps(1) .06s backwards}
 #end.slam .fit{animation:thud .2s steps(1) .1s backwards}
 @keyframes slam{0%{transform:translateY(70%)}25%{transform:translateY(30%) rotate(-3deg)}50%{transform:translateY(-6%) rotate(2deg)}75%{transform:translateY(2%)}}
 @keyframes thud{0%{transform:scale(1.35)}40%{transform:scale(.94)}70%{transform:scale(1.03)}}
 
-/* One card, every size: black key line, white paper, painting, a band in the ink of its rarity */
-.kard{position:relative;display:block;width:var(--cw);background:var(--paper);border:var(--kl,5px) solid var(--k);padding:var(--kp,6px);text-align:left}
-.kard .pic{position:relative;display:block;width:100%;aspect-ratio:3/4;border:var(--ki,3px) solid var(--k);background:var(--pi,var(--k));overflow:hidden}
-.kard .pic>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kard .band{display:flex;align-items:center;justify-content:space-between;gap:8px;height:var(--kb,46px);margin-top:var(--kp,6px);padding:0 10px;background:var(--ri);border:var(--ki,3px) solid var(--k);font-weight:900;font-size:19px;font-stretch:78%;white-space:nowrap;overflow:hidden}
-.kard .band>span:first-child{overflow:hidden;min-width:0}
+/* One card, every size: a printed picture with a shape of its own (tools/print.cjs). What stands on it, like "New", is put on top. */
+.kard{position:relative;display:block;width:var(--cw);aspect-ratio:5/7;text-align:left}
+.kard .face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:center/contain no-repeat;filter:drop-shadow(0 .06em .1em #0f0d0e73)}
 .paws{display:inline-flex;gap:2px;flex:none}.paws svg{width:var(--pw,20px);height:var(--pw,20px);display:block}
 .r0,.r7{--ri:var(--paper)}.r1{--ri:var(--cobalt)}.r2{--ri:var(--tomato)}.r3{--ri:var(--leaf)}.r4{--ri:var(--marigold)}.r5{--ri:var(--gold)}.r8{--ri:var(--violet)}.r9{--ri:var(--pearl)}.r6{--ri:var(--pink)}
-.kard.sm{--kl:3px;--kp:3px;--ki:2px;--kb:20px;--pw:14px}
-.kard.sm .band{justify-content:center;padding:0}
-.kard.sm em{position:absolute;right:-3px;top:-3px;min-width:26px;height:26px;padding:0 5px;background:var(--k);color:var(--paper);font-style:normal;font-weight:900;font-size:15px;display:grid;place-items:center}
-.kard:is(:active,.down){background:var(--k)}
+.kard.sm em{position:absolute;right:0;top:0;z-index:2;min-width:26px;height:26px;padding:0 5px;background:var(--k);color:var(--paper);font-style:normal;font-weight:900;font-size:15px;display:grid;place-items:center}
+.kard:is(button):is(:active,.down) .face{filter:brightness(1.16)}
 .fish{width:30px;height:22px;flex:none}
 .seven{display:inline-flex;gap:4px;flex:1;vertical-align:middle}.seven i{width:27px;height:27px;display:grid;place-items:center;border:3px solid currentColor;background:none}.seven i svg{width:17px;height:17px;visibility:hidden}.seven i.on{background:var(--marigold);border-color:var(--k)}.seven i.on svg{visibility:visible}
 
@@ -115,15 +107,15 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .line>b{font-size:34px;font-weight:900;flex:none}
 /* the note goes under the name when large words don't fit side by side */
 .large .line:has(>small){flex-wrap:wrap;gap:3px 14px}.large .line{font-stretch:80%}
-button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold)}
-.line .sw{border-color:var(--k)}
+button.line:is(:active,.down),a.line:is(:active,.down){background:var(--press);color:#fff}
 .line .seven{display:flex;margin:7px 0 5px}.line .seven i{flex:1 1 0;width:auto;max-width:27px}
 .two2 span small{display:block;text-align:left;margin-top:3px;font-weight:650;overflow-wrap:break-word}.two2 em{font-style:normal;background:var(--tomato);padding:4px 9px;font-weight:900;font-size:15px;flex:none}
 .fine{padding:14px 16px;font-size:calc(15px*var(--tx));line-height:1.35}
-.seg{display:flex;border-bottom:var(--line) solid var(--k)}
-.seg button{flex:1;min-width:0;min-height:50px;font-weight:900;font-size:min(calc(19px*var(--tx)),24px);font-stretch:86%;text-align:center}
-.seg button+button{border-left:var(--line) solid var(--k)}
-.seg button:is([aria-pressed=true],[aria-checked=true]){background:var(--k);color:var(--paper)}
+/* One of several: a black tray, and the picked one is white, by day and by night */
+.seg,.picker{display:flex;gap:3px;padding:3px;background:var(--k)}.line+.seg{padding-top:0}
+.seg button,.picker button{flex:1;min-width:0;min-height:50px;font-weight:900;font-size:min(calc(19px*var(--tx)),24px);font-stretch:86%;text-align:center}
+.seg button,.picker button{background:var(--off);color:#fff}.seg button:is(:active,.down),.picker button:is(:active,.down){background:var(--quiet)}
+.seg button[aria-pressed=true],.seg button[aria-checked=true],.picker button[aria-pressed=true],.picker button[aria-checked=true]{background:var(--here);color:var(--k)}
 .large .seg button{font-stretch:68%}
 .set{position:relative;height:36cqw;background:var(--c);border-block:var(--line) solid var(--k);overflow:hidden}
 .set:first-child{border-top:0}
@@ -143,15 +135,16 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:66px;padding:6px 16px;border-top:2px solid #5b5657;font-weight:900;font-size:36px;line-height:1;font-stretch:92%}
 .row>span:first-child{min-width:0}
 .row small{font-size:calc(15px*var(--tx));font-weight:650;font-stretch:88%;text-align:right;line-height:1.2;min-width:0;overflow-wrap:anywhere}
-.menu small{font-stretch:78%}.large .row:has(>small){flex-wrap:wrap;gap:0 12px}.large .row small{font-stretch:76%}
-.row:is(:active,.down),.row.go{background:var(--paper);color:var(--k)}
-.row.sure{background:var(--tomato);color:var(--k);font-size:30px}
+.large .row:has(>small){flex-wrap:wrap;gap:0 12px}.large .row small{font-stretch:76%}
+.row:is(:active,.down){background:var(--press)}
 .row.sm{font-size:min(calc(21px*var(--tx)),max(21px,10cqw));line-height:1.1}
 .row[aria-disabled=true]{color:#a29c9d}
-.sw{flex:none;width:64px;height:34px;border:4px solid currentColor;position:relative}
-.sw::after{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:22px;background:currentColor;opacity:.55}
-[aria-checked=true]>.sw{background:var(--marigold)}[aria-checked=true]>.sw::after{transform:translateX(28px);opacity:1;background:var(--k)}
-@container (max-width:350px){.menu .row:has(>small){flex-wrap:wrap;gap:0 12px}.menu small{font-stretch:66%}.row{font-size:31px}#panel .ask2{font-size:36px}.row.sure{font-size:25px}}
+/* On: a white knob on the right. Off: a gray one on the left. The word stands in the room the knob leaves */
+.sw{flex:none;width:72px;height:36px;border:3px solid var(--k);background:var(--k);position:relative}#panel .sw,.pf-pic .sw{border-color:var(--seam)}
+.sw::after{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:24px;background:var(--off-txt)}
+.sw::before{content:"Off";content:"Off"/"";position:absolute;right:5px;top:0;bottom:0;display:grid;place-items:center;color:var(--off-txt);font-weight:900;font-size:15px;line-height:1;font-stretch:72%}
+[aria-checked=true]>.sw::after{transform:translateX(36px);background:#fff}[aria-checked=true]>.sw::before{content:"On";content:"On"/"";left:6px;right:auto;color:#fff}
+@container (max-width:350px){.row{font-size:31px}#panel .ask2{font-size:36px}}
 #wipe{position:absolute;inset:-1px;z-index:15;visibility:hidden;pointer-events:none}
 #toast{position:absolute;left:0;right:0;top:0;background:var(--paper);color:var(--k);padding:calc(var(--st) + 8px) 16px 12px;font-weight:800;font-size:calc(16px*var(--tx));z-index:30;visibility:hidden;border-bottom:var(--line) solid var(--k);pointer-events:none}
 
@@ -159,7 +152,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 #home{--nav:70px;--slab:calc(64px + 40px*var(--tx) + var(--more,0px) + var(--nav) + var(--sb))}
 #home.has{--slab:calc(66px + 40px*var(--tx) + var(--more,0px) + var(--act) + var(--nav) + var(--sb))}
 #home .acts{bottom:calc(var(--nav) + var(--sb));height:var(--act);padding-bottom:0}
-#home .slab{padding:10px 142px calc(var(--nav) + var(--sb) + 4px) 16px;height:calc(var(--slab) + 1px)}
+#home .slab{padding:10px 78px calc(var(--nav) + var(--sb) + 4px) 16px;height:calc(var(--slab) + 1px)}
 #home button.poster:is(:active,.down) .slab{background:var(--paper);color:var(--k)}
 #home{overflow:clip} /* a focused button must not push the page up */
 #pager{position:absolute;inset:0;display:flex;overflow-x:scroll;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
@@ -175,13 +168,12 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 #index button[aria-current=page]::before{content:"";position:absolute;left:50%;top:-15px;margin-left:-11px;border:solid transparent;border-width:0 11px 11px;border-bottom-color:var(--paper)}
 #index button:is(:active,.down){background:var(--k);color:var(--paper);--on:var(--k)}
 .touring #index button::before{display:none}
-#more,#letterTab{position:absolute;right:0;bottom:calc(var(--slab) - 92px);width:66px;height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--paper);font-size:15px;font-weight:800;font-stretch:84%;line-height:1;z-index:3}
-#letterTab{right:66px}#more svg,#letterTab svg{width:30px;height:26px;flex:none}
+#more{position:absolute;right:0;bottom:calc(var(--slab) - 92px);width:66px;height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--paper);font-size:15px;font-weight:800;font-stretch:84%;line-height:1;z-index:3}
+#more svg{width:30px;height:26px;flex:none}
 #index i{display:none;position:absolute;left:50%;top:7px;margin-left:10px;width:15px;height:15px;background:var(--tomato);border:3px solid var(--k)}#index .dot i{display:block}#index :nth-child(6).dot i{background:var(--marigold)}
-#letterTab i{display:none;position:absolute;right:9px;top:8px;width:15px;height:15px;background:var(--tomato);border:3px solid var(--k)}#letterTab.dot i{display:block}
-#more:is(:active,.down),#letterTab:is(:active,.down){background:var(--paper);color:var(--k)}
+#more i{display:none;position:absolute;right:9px;top:8px;width:15px;height:15px;background:var(--tomato);border:3px solid var(--k)}#more.dot i{display:block}
 @container (max-height:720px){#home{--nav:62px}}
-@container (max-width:350px){#index span{font-stretch:54%}#home .slab{padding-left:12px;padding-right:104px}.large #index span{font-stretch:50%;font-size:15px}#more,#letterTab{width:48px;font-stretch:66%}#letterTab{right:48px}#letterTab i{right:3px}}
+@container (max-width:350px){#index span{font-stretch:54%}#home .slab{padding-left:12px;padding-right:62px}.large #index span{font-stretch:50%;font-size:15px}#more{width:54px;font-stretch:72%}#more i{right:3px}}
 
 #pager .pep{--w:min(205cqw,var(--free)*1.25)}
 :is(.p-level,.p-outfits) .in{--numb:calc(var(--slab) + min(205cqw,var(--free)*1.25)*.578)}
@@ -207,8 +199,8 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .p-cards .in{--numb:calc(var(--slab) + 128*var(--u))}
 .p-cards .cat>*{position:absolute;inset:auto;height:auto}
 .p-cards .cat>.w{width:calc(84*var(--u));left:calc(50cqw - 32*var(--u));bottom:calc(-46*var(--u));transform:rotate(7deg)}
-.p-cards .kard{--cw:calc(55*var(--u));--kb:max(18px,calc(7.5*var(--u)));--pw:calc(4*var(--u))}
-.p-cards .band{font-size:min(19px,calc(4.4*var(--u)));font-stretch:70%;gap:3px;padding:0 5px}
+.p-cards .kard{--cw:calc(58*var(--u))}
+
 .p-cards .k1{left:calc(50cqw - 57*var(--u));bottom:calc(34*var(--u));transform:rotate(-13deg)}
 .p-cards .k2{left:calc(50cqw - 17*var(--u));bottom:calc(50*var(--u));transform:rotate(4deg)}
 .on.p-cards .k2{animation:nod 3.2s steps(1) infinite}
@@ -221,14 +213,12 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .poster.duos{--duo:calc(38px + 18px*var(--tx));--low:calc(var(--slab) + var(--duo));--free:(100cqh - var(--slab) - var(--duo))}
 .poster.duos .in{--slab:var(--low)}
 .twin{position:absolute;left:0;right:0;bottom:var(--slab);height:var(--duo);display:flex;background:var(--k);border-top:var(--line) solid var(--k);z-index:2}
-.twin button{flex:1;min-width:0;background:var(--k);color:var(--paper);font-weight:900;font-size:min(calc(20px*var(--tx)),26px,6cqw);font-stretch:80%;text-align:center;white-space:nowrap;border-bottom:2px solid #6b6667}
+.twin>span{display:grid;place-items:center}.twin>*{flex:1;min-width:0;background:var(--k);color:var(--paper);font-weight:900;font-size:min(calc(20px*var(--tx)),26px,6cqw);font-stretch:80%;text-align:center;white-space:nowrap;border-bottom:2px solid #6b6667}
 .p-friends .twin button{min-width:max-content;padding:0 8px}
-.twin .go{background:var(--paper);color:var(--k);border-bottom-color:var(--k)}.twin button:is(:active,.down){background:var(--marigold);color:var(--k)}
 #home .hit:is(:active,.down) .slab{background:var(--paper);color:var(--k)}
 .heads{position:absolute;left:10px;bottom:calc(var(--slab) + 10px);display:flex;flex-direction:column-reverse;gap:5px;z-index:1}
 .heads i{position:relative;width:52px;height:52px;border:4px solid var(--k);background:var(--c);overflow:hidden;font-style:normal}.heads img{position:absolute;width:62px;height:62px;left:-9px;top:-4px;max-width:none}
 .heads .n{background:var(--k);color:var(--paper);display:grid;place-items:center;font-weight:900;font-size:19px;font-stretch:80%}
-.down_ .pic img{inset:-5% -6%;width:112%;height:110%;max-width:none}
 
 /* Levels */
 .nojs{z-index:9;padding:28px 22px;overflow:auto;--ink:var(--marigold)}.nojs h1{margin:0;font-size:44px;font-weight:900;font-stretch:80%}.nojs p{max-width:34em;font-size:19px;line-height:1.4}
@@ -262,7 +252,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .cal .m{background:var(--pink);--c1:var(--pink)}.cal .m::after{content:"";position:absolute;inset:3px;border:4px dashed var(--k)}
 .cal>button:is(:active,.down){background:var(--paper)}
 .turn{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:48px;color:var(--paper)}
-.turn button{width:60px;height:48px;display:grid;place-items:center;flex:none}.turn svg{width:24px;height:24px}.turn button[aria-disabled]{color:#5b5657}.turn button:not([aria-disabled]):is(:active,.down){background:var(--paper);color:var(--k)}
+.turn button{width:60px;height:48px;display:grid;place-items:center;flex:none}.turn svg{width:24px;height:24px}.turn button[aria-disabled]{color:var(--seam)}.turn button:not([aria-disabled]):is(:active,.down){background:var(--press)}
 .turn p{font-stretch:78%;font-size:min(calc(16px*var(--tx)),20px);font-weight:800;text-align:center;line-height:1.1}
 .month .fit{left:12px;right:12px;top:calc(var(--st) + 8px);bottom:calc(var(--slab) + 26px + 48px + var(--rows,6)*(var(--ch) + 3px) + 14px)}
 .month .slab>i{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}.month .slab .seven{flex:none;gap:3px}.month .slab .seven i{width:24px;height:24px;border-width:2.5px}.month .slab .seven i.on{border-color:var(--marigold)}
@@ -273,14 +263,13 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 .cap{font-size:calc(19px*var(--tx));font-weight:850;font-stretch:88%;padding:16px 16px 8px;border-bottom:var(--line) solid var(--k)}
 .seg button small{display:block;font-size:15px;font-weight:750;font-stretch:76%;line-height:1.1}
 /* She makes room for the choices, so they fit without scrolling */
-#endless .list{display:flex;flex-direction:column}#endless .list>*{flex:none}#endless .list>.acchead{flex:0 1 auto;min-height:0}@media (max-height:700px){#endless .cap{padding:9px 16px 6px}#endless .line{min-height:50px}}@media (max-height:600px) and (max-width:479px),(max-height:380px){#endless .list>.acchead{display:none}#endless .cap:first-of-type{padding-top:calc(var(--st) + 12px)}}
+#endless .list{display:flex;flex-direction:column}#endless .list>*{flex:none}#endless .list>.acchead{flex:0 1 auto;min-height:0}@media (max-height:700px){#endless .cap{padding:9px 16px 6px}#endless .line{min-height:50px}}@media (max-height:700px) and (max-width:300px){.large #endless .list>.acchead{display:none}.large #endless .cap:first-of-type{padding-top:calc(var(--st) + 12px)}}@media (max-height:600px) and (max-width:479px),(max-height:380px){#endless .list>.acchead{display:none}#endless .cap:first-of-type{padding-top:calc(var(--st) + 12px)}}
 #endless .seg button{min-height:64px}#endless .seg button:has(small){font-size:30px;line-height:1}
-@container (max-width:479px){#endless .seg:has(small){flex-wrap:wrap}#endless .seg button:has(small){flex:1 0 25%;border-left:0;box-shadow:calc(-1*var(--line)) 0 0 var(--k)}#endless .seg button:has(small):nth-child(n+5){border-top:var(--line) solid var(--k)}}
+@container (max-width:479px){#endless .seg:has(small){flex-wrap:wrap}#endless .seg button:has(small){flex:1 0 22%;border-left:0;box-shadow:calc(-1*var(--line)) 0 0 var(--k)}#endless .seg button:has(small):nth-child(n+5){border-top:var(--line) solid var(--k)}}
 .pics{position:absolute;inset:0 0 var(--slab);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px;background:var(--k)}
 .pics>*{overflow:hidden;contain:strict}.pics img{width:100%;height:100%;object-fit:cover}.pics button:is(:active,.down){outline:6px solid var(--paper);outline-offset:-6px}
 .pics div{background:#2a2628;color:#cfc9ca;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.pics b{font-size:min(23px,5.6cqw);line-height:1;font-weight:900;font-stretch:70%}.pics span{font-size:15px;line-height:1;font-weight:800;font-stretch:74%}
 .pic1{padding:0 16px 14px}.pic1 img{width:100%;max-height:56cqh;object-fit:contain}
-#panel:has(.menu){padding-top:0}.menu .row:first-child{border-top:0}.menu .row,.menu+.row{min-height:58px;font-size:30px}
 
 /* On a computer: the window around the game has the color of the screen (around() in ui.js), and a sheet dims all of it */
 @media (min-width:640px) and (min-height:541px){.p-daily .in{--w:min(100cqw,var(--free)*.95)}body:has(#sheet:not([hidden]))::before{content:"";position:fixed;inset:0;background:rgba(15,13,14,.55)}}
@@ -310,7 +299,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 #home .poster .in{inset:0 var(--side) 0 0}
 #home .slab{padding:calc(var(--st) + 72px) calc(16px + var(--sr)) 0 16px;left:auto;width:calc(var(--side) + 1px);height:auto;top:0;bottom:calc(var(--nav) + var(--sb) - 1px)}
 #index{left:auto;width:calc(var(--side) + 1px);padding-right:var(--sr)}
-#more,#letterTab{bottom:auto;top:calc(var(--st) - 6px);width:76px;height:70px;right:var(--sr)}#letterTab{right:calc(76px + var(--sr))}
+#more{bottom:auto;top:calc(var(--st) - 6px);width:76px;height:70px;right:var(--sr)}
 .poster{height:100%}
 #home .poster.duos .in{bottom:var(--duo)}.poster.duos .in{--slab:0px;--free:100cqh}.twin{right:var(--side);bottom:0;--duo:52px}.bands{inset:0 var(--side) 0 0}.bd{padding-left:calc(14px + var(--sl))}.bd{gap:min(7px,1.4cqh)}.bd b{font-size:min(9cqw,11.5cqh)}.bd small{font-size:min(calc(17px*var(--tx)),max(15px,6cqh))}.bd img{--h:min(34cqw,52cqh)}.poster.duos{--duo:52px}.heads{left:calc(10px + var(--sl));}.heads i:nth-child(n+4){display:none}
 .month{--ch:max(41px,calc((100cqh - 90px - var(--eb))/var(--rows,6) - 3px))}.in .fit.none,.month .in>.fit{display:none}.month .cal{top:0;max-height:none;align-content:safe end}
@@ -319,6 +308,12 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--marigold
 @media (prefers-contrast:more){.slab i{font-weight:800}.acts,.acts button+button{border-color:#fff}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 .calm *,.calm *::before,.calm *::after{animation:none!important}
+
+/* A new player starts with one page, so there is nothing to choose from yet: see steps.js. */
+#home.alone #index button{visibility:hidden}
 /* what is shared, where the device has no share sheet of its own */
 .sh-pic{display:flex;justify-content:center;padding:4px 16px 12px}.sh-pic img{height:min(46cqh,380px);max-width:100%;object-fit:contain}.sh-pic:has(img[hidden]){height:min(46cqh,380px)}
 #panel .sh-words{margin:0 16px 14px;padding:10px 12px;border:2px solid #5b5657;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+@media (min-aspect-ratio:1/1) and (max-height:340px){.large #home .slab i{font-size:17px;line-height:1.1}} /* three lines above the buttons on a phone on its side */
+/* opened from the Home Screen, the game lies under the clock too, which is always white there: a little shade keeps it readable. A film lies above the shade */
+@media (display-mode:standalone){body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:linear-gradient(#0f0d0ea6,#0f0d0e00);pointer-events:none;z-index:99}}

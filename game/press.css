@@ -1,0 +1,96 @@
+/* The kit: colors with one job each, and what a button looks like and does. Every screen uses these names, so a change here is a change everywhere.
+   1 Lime (--go) is the one next step on a screen, and always a button. Never a ground, never "Close", "Never mind" or "How it works". No next step: no lime.
+   2 White (--here) is what is picked or where you are, by day and by night. An open tab takes the color of its page. Every other button is quiet and dark.
+   3 A button: class="btn", plus one of go, erase (can't be undone), small (in a row or on a page). Two or three side by side go in class="btns".
+   4 The buttons a page gets from ui.js look the same without btn: acts [text, fn, 'go'], and in a sheet row(id, text, note, 'go'), 'quiet' or 'sure'.
+   5 States come by themselves: hover (only with a mouse), keyboard focus, pressed (sinks by --lip), off (aria-disabled="true").
+   6 Loading: add busy and aria-disabled="true", and write what it waits for as its text ("Getting it"). Three dots walk behind the words. Take both away when done.
+   7 One of several: class="picker" (or seg) with aria-checked or aria-pressed on the picked one. A flat part under the finger turns --press.
+   8 Lines: --thin between things of one kind, --line between areas, --seam on black.
+   9 Inks (tomato, cobalt …) are places. Hardcore's is --hardcore. Marigold is treats, tomato also "something waits" and --erase.
+   10 Night values stand in night.css. Buttons keep theirs: a button is the same button at night. */
+:root{--go:#dcec3a;--edge:#98a512;--quiet:#4a4446;--under:#262123;--off:#1f1b1d;--off-txt:#a29c9d;--erase:var(--tomato);--erase-edge:#a3341b;
+--go-hover:#e9f66a;--quiet-hover:#5b5356;--here:#fff;--press:#2b2628;--hardcore:var(--violet);
+--page:#fff;--thin:3px;--seam:#6b6667;--lip:6px;--lip2:4px;--ring:0 0 0 3px var(--k)}
+#app{--act:78px}.large #app,#app.large{--act:86px}
+
+/* The button. The list holds the older places that are one, too; what is only about their size stays with them */
+.btn,.acts button,.twin>span,.twin>button,#more,.row.go,.row.quiet,.row.sure,#hintbar button,#lead button,#sure button,.table .says button{--face:var(--quiet);--over:var(--quiet-hover);--low:var(--under);background:var(--face);color:#fff;box-shadow:0 var(--lip) 0 var(--low)}
+.btn.go,.acts .go,.twin .go,.row.go,#hintbar #doit,#lead button,#sure button:first-child,.table .says button{--face:var(--go);--over:var(--go-hover);--low:var(--edge);color:var(--k)}
+.btn.erase,.row.sure{--face:var(--erase);--over:var(--erase);--low:var(--erase-edge);color:var(--k)}
+.btn{flex:1 1 0;min-width:0;min-height:60px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font-weight:900;font-size:min(calc(18px*var(--tx)),22px);line-height:1.1;font-stretch:86%;text-align:center;white-space:nowrap}
+.btn.go{flex-grow:2;font-size:min(calc(25px*var(--tx)),30px)}
+.btn.small{--lip:var(--lip2);flex:none;min-width:84px;min-height:48px}.btn.small.go{font-size:min(calc(18px*var(--tx)),22px)}
+.btns{display:flex;gap:10px;padding:2px 12px calc(var(--lip) + 2px)}
+/* off, and loading, which keeps its color */
+.btn[aria-disabled=true]:not(.busy),.acts button[aria-disabled=true]:not(.busy),#sure button[aria-disabled=true]{background:var(--off);color:var(--off-txt);box-shadow:none}
+.busy.busy{display:flex;align-items:center;justify-content:center;gap:8px;cursor:default}
+.busy::after{content:"";order:2;flex:none;width:28px;height:6px;opacity:.35;background:linear-gradient(currentColor,currentColor) 0 0/6px 6px no-repeat,linear-gradient(currentColor,currentColor) 11px 0/6px 6px no-repeat,linear-gradient(currentColor,currentColor) 22px 0/6px 6px no-repeat}
+.busy::before{content:"";order:3;flex:none;width:6px;height:6px;margin:0 0 0 -36px;translate:0 0;background:currentColor;animation:walk 1.05s steps(1) infinite}
+.busy.busy{padding-right:0;padding-left:0}@keyframes walk{0%{transform:none}33%{transform:translateX(11px)}66%{transform:translateX(22px)}}
+#lead .soft{--face:var(--quiet);--over:var(--quiet-hover);--low:var(--under);color:#fff}
+/* under a mouse */
+@media (hover:hover) and (pointer:fine){.btn:hover:not([aria-disabled=true]),.acts button:hover:not([aria-disabled=true]),.twin>button:hover,.poster:hover .twin>.go,#more:hover,.row.go:hover,.row.quiet:hover,#hintbar button:hover,#lead button:hover,#sure button:hover,.table .says button:hover{background:var(--over)}}
+/* under the finger */
+.btn:is(:active,.down):not([aria-disabled=true]),.acts button:is(:active,.down):not([aria-disabled=true]),.twin>button:is(:active,.down),.poster.down .twin>.go,#home button.poster:active .twin>.go,#more:is(:active,.down),.row.go:is(:active,.down),.row.quiet:is(:active,.down),.row.sure:is(:active,.down),#hintbar button:is(:active,.down),#lead button:is(:active,.down),#sure button:is(:active,.down),.table .says button:is(:active,.down){background:var(--face);transform:translateY(var(--lip));box-shadow:none}
+.mx .acts button.down,.mx #more.down,.mx .btn.down{scale:1}
+/* with the keyboard: a black gap, then a white ring, around the button. Seen on lime, black and white. Flat parts keep the ring inside them (app.css) */
+.btn:focus-visible,.acts button:focus-visible,.twin>button:focus-visible,#more:focus-visible,.row.go:focus-visible,.row.quiet:focus-visible,.row.sure:focus-visible,#hintbar button:focus-visible,#lead button:focus-visible,#sure button:focus-visible,.table .says button:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:var(--ring),0 var(--lip) 0 var(--low);z-index:1}
+.acts button:focus-visible,#hintbar button:focus-visible,#lead button:focus-visible,#sure button:focus-visible{overflow:visible}
+
+/* The row of buttons at the bottom of every page */
+.acts{border-top:0;gap:10px;padding:2px 12px calc(var(--sb) + 2px)}
+.acts button,.acts .go{height:calc(var(--act) - 18px)}
+.acts button+button{border-left:0}
+.acts .go{font-size:min(calc(25px*var(--tx)),30px);font-stretch:88%}
+#one .acts .go{font-stretch:76%}
+/* beside two or three others the letters get narrower, so "Open, 15 treats" and "Play level 9,001" stay inside */
+.acts .go:nth-last-child(n+3){flex-grow:2.4;font-stretch:72%}.acts .go:nth-last-child(n+4){min-width:34%;font-stretch:60%}.acts .go:nth-last-child(n+4)~button{font-stretch:68%;padding:0 3px}
+/* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. ui.js says which */
+.acts .go.longgo:nth-last-child(n+3){flex:1 1 0;min-width:47%;font-size:min(calc(20px*var(--tx)),24px);font-stretch:66%;line-height:1.05;white-space:normal;overflow-wrap:anywhere}
+/* between two arrows there is less room: they are as wide as a thumb, and the words share the rest */
+@media (max-aspect-ratio:1/1),(min-height:541px){.acts:has(.ar) .ar{flex:0 0 54px}.acts:has(.ar)>.go,.acts:has(.ar)>.go.longgo{flex:1.5 1 0;min-width:0;font-size:min(calc(21px*var(--tx)),24px);font-stretch:66%;line-height:1.05;white-space:normal}.acts:has(.ar)>button:not(.go,.ar){flex:1 1 0;white-space:normal}}
+/* no connection: trying again is the next step, not the button below it */
+#table:has([data-again])>.acts .go{--face:var(--quiet);--over:var(--quiet-hover);--low:var(--under);color:#fff}
+/* In place of the tools: what Pepper offers, and one answer */
+#hintbar,#lead{gap:10px;padding:2px 12px 8px}
+@media (max-height:720px){#hintbar,#lead,#sure{--lip:4px}#hintbar,#lead{padding:0 12px 5px}#sure div{padding-top:0}#sure button{height:calc(var(--tl) - 5px)}}
+@media (max-height:600px){#hintbar,#lead{padding-bottom:0}#sure button{height:var(--tl)}} /* the edge stands in the room under the buttons */
+/* In a sheet: the last row is a button like any other */
+.row.go,.row.quiet,.row.sure{width:calc(100% - 24px);min-height:56px;margin:12px 12px 8px;padding:6px 14px;border:0;justify-content:center;text-align:center;font-size:min(calc(25px*var(--tx)),30px);line-height:1.05;font-stretch:88%}
+.row.quiet{font-size:min(calc(20px*var(--tx)),26px)}.row.sure{margin-bottom:20px}
+
+/* Home: the title says what it is, and what to do stands right under it, where the thumb is */
+#home .acts{padding-bottom:2px}
+.poster.duos{--duo:calc(56px + 18px*var(--tx))}
+#home .poster.duos .slab{height:calc(var(--low) + 1px);padding-right:16px;padding-bottom:calc(var(--nav) + var(--sb) + var(--duo))}
+#home button.poster:is(:active,.down) .slab,#home .hit:is(:active,.down) .slab{background:var(--k);color:var(--paper)}
+.twin{left:12px;right:86px;bottom:calc(var(--nav) + var(--sb));background:none;border:0;gap:10px;padding:2px 0 16px}
+.twin>*{border:0}
+.twin .go{flex-grow:1.35}
+.twin>span.go{font-size:min(calc(32px*var(--tx)),38px,9cqw);font-stretch:100%}
+#more{right:12px;bottom:calc(var(--nav) + var(--sb) + 16px);width:62px;height:calc(38px + 18px*var(--tx));gap:6px}
+#more svg{width:26px;height:20px}#more i{right:-5px;top:-5px}
+.mx #more:not(:active,.down)::before{display:none}
+.alone #more{display:flex}
+
+/* The tabs: their colors stay, in the icons, and fill the one that is open. So the loudest thing on the page is the button */
+#index button{background:var(--k);color:var(--c);border-top:2px solid var(--quiet)}#index button+button{border-left:0}
+#index span{color:var(--paper)}#index svg{--on:var(--k)}
+#index button[aria-current=page]{--on:var(--c);background:var(--c);color:var(--k);border-top-color:var(--c)}#index button[aria-current=page] svg{--on:var(--c)}#index button[aria-current=page] span{color:var(--k)}
+#index button[aria-current=page]::before{display:none}
+#index button:is(:active,.down){background:var(--quiet);color:var(--c)}#index button:is(:active,.down) span{color:var(--paper)}
+
+@container (max-width:385px){.acts .go.longgo:nth-last-child(n+3){font-size:min(calc(18px*var(--tx)),20px)}}
+@container (max-width:350px){.huge .acts button:not(.go){font-stretch:52%}.twin{left:10px;right:72px;gap:7px}.acts{gap:7px;padding-inline:10px}.acts button{min-width:44px;padding:0 3px}.acts .go{font-size:min(calc(21px*var(--tx)),24px);font-stretch:74%}.acts .go:nth-last-child(n+3){font-stretch:64%}.acts .go:nth-last-child(n+4){font-stretch:54%;font-size:min(calc(19px*var(--tx)),22px)}#more{right:10px;width:54px}.twin button{font-stretch:66%;font-size:min(calc(17px*var(--tx)),20px)}}
+@media (max-height:620px) and (max-aspect-ratio:1/1){#app{--act:68px}.poster.duos{--duo:calc(48px + 18px*var(--tx))}.twin{padding-bottom:14px}#more{bottom:calc(var(--nav) + var(--sb) + 14px);height:calc(32px + 18px*var(--tx))}}
+/* On its side: the buttons stand under each other on the right, each as high as app.css counts for it (--act + 2px), and Play is there, too, over the tabs */
+@media (max-height:540px) and (min-aspect-ratio:1/1){
+#app{--act:50px;--lip:4px}.large #app,#app.large{--act:56px}
+.scr>.acts{gap:6px;padding:6px calc(12px + var(--sr)) var(--sb) 12px}.acts .go.longgo.longgo{flex:none;min-width:0;font-size:min(calc(22px*var(--tx)),24px);font-stretch:60%;white-space:nowrap}.acts button,.acts .go{height:calc(var(--act) - 4px);border:0}.acts:has(.ar) .ar{flex:1 1 40%;width:auto}.acts .ar~.ar{border:0}.acts .go{font-size:min(calc(22px*var(--tx)),26px)}
+#home .poster.duos{--duo:66px}#home .poster.duos .in{bottom:0}#home .poster.duos .slab{height:auto;padding-bottom:0;padding-right:max(16px,var(--sr))}
+.twin{left:auto;right:calc(12px + var(--sr));width:calc(var(--side) - 24px - var(--sr));bottom:calc(var(--nav) + var(--sb));height:64px;padding:4px 0 12px}
+#more{bottom:auto;top:calc(var(--st) - 2px);right:calc(12px + var(--sr));width:62px;height:54px}
+.twin button{font-size:min(calc(17px*var(--tx)),20px);font-stretch:70%}.twin>span.go{font-size:min(calc(26px*var(--tx)),30px)}.large .twin button{font-stretch:58%}}
+/* the tour says its own words where the poster's stand */
+.touring #pager .duos .slab>*,.touring #pager .twin{visibility:hidden}

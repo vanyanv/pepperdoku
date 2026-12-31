@@ -2,6 +2,64 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.31.0 (2026-12-30)
+- A card or outfit of yours up close is as large as the screen allows, on a dark ground with a little of its color, without "Yours" above it. It swings in with a flash over its foil, and leans from the first touch.
+- The films of Nine Lives and The Sin Pack no longer run on over the card on its own page: "Watch" plays one on the whole screen, then the card comes back with its name, number and foil. Older cards whose picture moves inside the frame still do.
+- A large card is drawn with 2 dots for each point where it had 2.5, so that its size costs less.
+- Opened from the Home Screen of an iPhone, the game reaches up under the clock, so a film fills the screen from edge to edge. In a browser its bars stay.
+- Fixed: the glow behind the rarest cards had no size and was never seen.
+
+## 2.30.0 (2026-12-29)
+- One kit for every button (`game/press.css`): lime is the one next step on a screen, white is what is picked, everything else is quiet and dark. Hardcore is violet.
+- The board has a big number, "2 of 7", and a black strip with the full width for what Pepper says (`game/screens.css`). The small cats that counted are gone.
+- A wrong guess says why (`game/why.js`): the rule it breaks, or the row, column or color that would have no free square left, in a frame. It stays until the next touch, and a tag says what it cost, on a place that covers nothing of the frame. When no life is left, the last board stands beside Pepper. Undo marks what it changed.
+- After a win: a row of fifteen treats that fills up, with "Open" when a pack is ready: it shows that pack up close with its price, and after the pack the next level. One piece of news at a time (a place gained, a new picture or a best time before a new way to play), and three buttons: Play, Share, Home. The win opens out of the last Pepper's square, without confetti (`game/moment.js`).
+- The Menu has four picture tiles, Treats and Levels are new pages, and Friends shows the first three of this week. Pause has Sound, and says where Home leads.
+- Up close a pack has "Open" or "Get treats", "See inside" and "Odds". The words above say how many treats are missing.
+- On small phones the time after a win is never behind Pepper, and an outfit's hat stays under it on every screen. Pepper and the number over the board move up when the words need more lines, and are whole or not there. After a pack, "Yours" says how many stars you have and that 30 buy an outfit.
+- 1v1 has a page of its own for practice, "Race Pepper", and without an account Practice is the lime button. "Open a pack" on the cards pages is lime only when there is one to open.
+- Fixed: a hint asked for right after a mistake takes the mistake's frame and tag away; the lost heart no longer falls over the words on small phones; long names and level numbers fit their buttons; "My cards" stays on the packs page with free packs; Night mode has a short "Auto".
+- New tests: `why.mjs`, `answers.cjs`, `journey.cjs`, `moment.cjs`, `screens.cjs`, `kit.cjs`. No server or database change of its own; the release notes of 2.27.0 still count.
+
+## 2.29.2 (2026-12-29)
+- Look inside a pack: every card shows its picture. The ones you don't have, rare ones too, are gray and can't be opened. Nothing lies face down any more, only secret cards stay out of the list.
+- "Missing" says the names of rare and special cards again.
+
+## 2.29.1 (2026-12-29)
+- Look inside a pack: rare cards you don't have are face down too, regular ones you miss are pale once you have a card of that pack, and the line below says how many you have.
+- "Missing" hides the names of rare cards, too.
+
+## 2.29.0 (2026-12-29)
+- "See inside" on every pack, or a tap on the pack itself: all its cards, the least rare first. Regular and rare ones show their picture, a tick says you have it, and special ones lie face down. "Missing" and a missing card's own page no longer say the name of a special one either.
+- The pages of "My cards", of a pack and of a friend's cards hang on the finger the whole way: they lie side by side and the browser moves them (`strip` and `swipe` in `game/album.js`). The next page looks in at the right edge and slides aside once, and a tap on the edge turns the page, too. The screen is no longer written anew for each page.
+- The picture behind a rare card as it is pulled is there for Nine Lives and The Sin Pack too. It was looked for in the wrong folder.
+
+## 2.28.0 (2026-12-29)
+- "My cards" shows every card you have, 16 a page on a phone, the newest or the rarest first. Before, it showed nine, and the rest only pack by pack. A friend's cards the same.
+- A pack grows out of the grid without missed pictures on slow phones: the opening gets ready on the grid, its steps are smaller and further apart, and the backs of the packs are finished pictures (`tools/rear.cjs`, `game/open/a/r*.webp`) instead of being painted on the phone. Only the packs next to the one in front load their large picture.
+- A broken sound file no longer ends the opening of a pack early.
+
+## 2.27.0 (2026-12-29)
+- Two new packs of 15 treats: **Nine Lives** (66 pieces: 58 cards, nine of them films, and 8 outfits) and **The Sin Pack** (55 pieces: 51 cards, three of them films, and 4 outfits). The other packs keep their lists and their odds. (2.26.0 is the easier start, which is not out.)
+- Every card has a new frame without a white border, and 102 rare ones a new painting. How rare a card is, is in what it is made of; no card says it in words any more. Cards tilt, shine and have depth (`game/foil.js`, `owned.js`, `print.js`).
+- A film card that is pulled fills the whole screen, with its sound, and settles back into the card. A tap skips it. "Watch" on the card's own page shows it again (`game/cinema.js`).
+- Outfits move: light, weather and a place of their own (`game/stage.js`).
+- A new way to open packs: tear it with the finger, push the cards away one by one, turn the best one over yourself (`game/open/`).
+- Faster: what a card or an outfit needs is counted and printed in a worker (`game/laying.js`), pictures reach the graphics chip in strips, and a film is only sent when it has a new picture.
+- The grid of packs and the list in "My cards" fit nine packs on every screen.
+- New tools: `tools/nine.py` and `tools/sin.py` lay out the cards of a new pack, `tools/print.cjs` makes the small pictures. After a new card: `node tools/print.cjs`, then `node site/og.mjs`.
+- Release: no database step, but the site and the server go out together, because the server opens the packs.
+
+## 2.26.0 (2026-12-29)
+- New players learn one thing at a time. Level 1 teaches each rule with its reason and mostly by doing: the color with one square, her row, her column, nobody touching, and then the next color with one free square. A wrong guess there costs nothing and says why. "I know how to play" skips it.
+- The first levels are calm: the clock comes with level 6, Maybe with level 7, Find Pepper with level 8. A "?" on levels 2 to 5 opens How to play, which is also in the Menu now. Hints are free on the first ten levels.
+- The home screen grows: Cards after level 3 (with a first pack as a present), Daily after 5, Outfits after 8, Friends after 10, Modes after 12. Pepper asks to sign up after level 8 instead of 3.
+- Clearer words for everybody: "color" everywhere instead of "patch", hints that give the reason, a wrong guess that says which rule it broke, and How to play pictures that follow the rules.
+- Plain words on every screen: "Daily puzzle", "Easy, Medium, Hard", "Leaderboard" and "mistake" are now called the same everywhere. The card shop says what treats and stars are and what they buy, and the leaderboard says in short sentences how points work.
+- The Level and Daily pages have a Play button of their own.
+- Easier to get around: one Menu button instead of News and More, with How to play, Settings and News first. The Cards page says how many treats you have, and closing the treats or stars page leads back to the packs.
+- Who played before, or signs in, keeps every page and tool. Only a save that began with the new Hello has `intro`. The steps are in `game/steps.js`, the test is `tests/first.cjs`. No server or database change.
+
 ## 2.25.1 (2026-12-29)
 - The 18 cards and outfits that are won by playing have no shared page any more until somebody can win them: 203 pages instead of 221. `WINNABLE` in `game/data.js` turns them on; run `node site/og.mjs` after that. No database step.
 

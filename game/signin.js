@@ -5,6 +5,7 @@ import { people } from './account.js';
 import { cards } from './collection.js';
 import { item } from './data.js';
 import { GIFT_UNTIL, word } from './news.js';
+import { early } from './steps.js';
 import * as ui from './ui.js';
 const { $, app, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, refit, esc, pep, cat, some, calm, onShow, poseOf } = ui;
 
@@ -54,7 +55,7 @@ VIEW.age = () => {
     if ((d.getFullYear() - y.value) * 12 + d.getMonth() - m.value < 0) return oops(s, 'That month hasn’t come yet. Pick the one you were born in.', m);
     sheet(`<h2 class="ask2">${MONTHS[m.value]} ${esc(y.value)}?</h2>${row('n', 'Change it')}${row('y', 'That’s right', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); try { go(people.age(y.value, m.value)); } catch (e) { oops(s, hint(e), m); } } });
   };
-  return { ink: 'pink', cls: 'sign', title: 'Born when?', note: 'Month and year. I only remember if you’re old enough.', back: leave,
+  return { ink: 'pink', cls: 'sign', title: 'Born when?', note: 'Friends and sign-up have an age rule. I only remember if you’re old enough.', back: leave,
     body: frame('I’m not looking', cat('shy', 96, -30), `<div class="two"><label><span class="vh">Month</span><select data-m autocomplete="off"><option value="">Month</option>${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select></label><label><span class="vh">Year</span><select data-y autocomplete="off"><option value="">Year</option>${Array.from({ length: 110 }, (_, i) => `<option>${year - i}</option>`).join('')}</select></label></div>`),
     acts: [['Next', next, 'go']], wire: s => { const f = s.querySelector('form'); f.onsubmit = e => { e.preventDefault(); next(); }; f.onchange = () => better(s); ui.after(() => { if (here('age') && $('#sheet').hidden) s.querySelector('.slab b').focus({ preventScroll: true }); }); } };
 };
@@ -64,7 +65,7 @@ let email = '';
 VIEW.email = () => {
   const send = () => { const s = $('#email'), i = s.querySelector('input'), v = i.value.trim(); if (!v) return oops(s, 'Type your email first.', i); if (!/^\S+@\S+\.\S{2,}$/.test(v)) return oops(s, 'That doesn’t look like an email yet. Check it and try again.', i);
     wait(s, 'Sending…', async () => { await people.sendCode(v); email = v; if (here('email')) go('code'); }, i); };
-  return { ink: 'marigold', cls: 'sign', title: 'Your email', note: `New here or coming back, it’s the same step. No password.${E.S.packs.log ? ' If your account has cards already, those stay, and packs opened here turn back into treats.' : ''}`, back: leave,
+  return { ink: 'marigold', cls: 'sign', title: 'Your email', note: `We send you a code. You don’t need a password.${E.S.packs.log ? ' If your account has cards already, those stay, and packs opened here turn back into treats.' : ''}`, back: leave,
     body: frame('Hello you', cat('wave', 108, -52), `<label class="big"><span class="vh">Your email</span><input type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="200" placeholder="you@example.com" value="${esc(email)}"></label>`),
     acts: [['Send my code', send, 'go'], ['Privacy', () => go('privacy', () => go('email'))]], wire: s => { typed(s, send); } };
 };
@@ -110,7 +111,7 @@ VIEW.account = () => {
 };
 /** A question with one answer that takes a moment. What goes wrong is said in the sheet, which stays. */
 export function sure(h, p, yes, no, fn, cls = '') {
-  let doing = false; sheet(`<h2 class="ask2">${h}</h2><p data-p role="status">${p}</p>${row('y', yes, '', cls)}${row('n', no, '', 'go')}`, { n: () => { if (!doing) closeSheet(); }, y: async b => {
+  let doing = false; sheet(`<h2 class="ask2">${h}</h2><p data-p role="status">${p}</p>${row('y', yes, '', cls)}${row('n', no, '', 'quiet')}`, { n: () => { if (!doing) closeSheet(); }, y: async b => {
     if (doing) return; doing = true; const t = b.firstElementChild, was = t.textContent, say = b.closest('#panel').querySelector('[data-p]'); t.textContent = 'One moment…'; try { await fn(); } catch (e) { doing = false; if (b.isConnected) { t.textContent = was; say.textContent = people.why(e); feel('error', 1); } else toast(people.why(e), 4500); } } });
 }
 const out = () => sure('Sign out?', 'Everything stays on your account. Sign in again and it all comes back.', 'Sign out', 'Stay', async () => { await people.signOut(); email = ''; go('hello'); toast('Signed out. Your game is waiting on your account.', 4000); });
@@ -124,16 +125,16 @@ VIEW.gone = () => ({ ink: 'marigold', cls: 'sign', title: 'All deleted', note: '
 const LEVELS = 3, RARE = 3; // from this many levels on she asks, and this many rare finds at most, one a day
 const J = () => E.S.join, can = () => people.api && !people.on() && !people.young() && navigator.onLine !== false && J().day !== E.dayKey();
 /** Whether leaving a finished level is the moment for the one ask about levels. Never on the same day as one about a card. */
-export const due = () => can() && !J().lvl && E.S.lvl >= LEVELS;
+export const due = () => can() && !J().lvl && E.S.lvl >= (E.S.intro ? 8 : LEVELS); // somebody new learns the game first, see steps.js
 /** True when she asks. `next` runs once the player is done with her, signed in or not. */
 export function guardLevel(next) { if (!due()) return false; J().lvl = true; E.saveNow(); go('guard', 'level', next); return true; }
 /** The same for a card or outfit worth keeping: rare or better, by the numbers in data.js. */
-export function guardCard(id, next) { const c = item(id); if (!c || c.r < 1 || !can() || J().rare >= RARE) return false; J().rare++; J().day = E.dayKey(); E.saveNow(); go('guard', c, next); return true; }
+export function guardCard(id, next) { const c = item(id); if (!c || c.r < 1 || !can() || early(8) || J().rare >= RARE) return false; J().rare++; J().day = E.dayKey(); E.saveNow(); go('guard', c, next); return true; }
 VIEW.guard = (what = 'level', next) => {
   const card = typeof what === 'object', done = () => next ? next() : home(card ? 3 : 0), facts = [[num(E.S.lvl + 1), 'your level'], E.streak() > 1 && [num(E.streak()), 'day streak'], owned() > 0 && [num(owned()), owned() === 1 ? 'card' : 'cards']].filter(Boolean);
-  return { ink: card ? 'cobalt' : 'marigold', cls: 'sign', title: card ? 'Keep her safe?' : 'Shall I guard it?', note: card ? `${what.name} only lives on this device. Sign up and she’s safe on any phone.` : `Right now this only lives on this device. Sign up and I’ll sit on it.${Date.now() < GIFT_UNTIL ? ' Join by January 1 and get 10 free packs.' : ''}`, back: null,
+  return { ink: card ? 'cobalt' : 'marigold', cls: 'sign', title: card ? 'Save your cards?' : 'Save your game?', note: card ? `${what.name} is only on this device. Sign up for free, and your cards are safe on any phone.` : `Your game is only on this device. Sign up for free, and it’s safe on any phone.${Date.now() < GIFT_UNTIL ? ' Join by January 1 and get 10 free packs.' : ''}`, back: null,
     body: card ? `<span class="fit rword"><span>A rare me!</span></span>${what.outfit ? ui.pep(what.id) : '<div class="deal" data-card></div>'}` : frame('All yours', cat('box', 112, -4, 48), `<dl class="keep">${facts.map(([a, b]) => `<div><dt>${b}</dt><dd>${a}</dd></div>`).join('')}</dl>`),
-    acts: [[card ? 'Yes, keep her safe' : 'Yes, guard it', () => join(done, done), 'go'], ['Not now', done]], wire: s => { ui.setBack('guard', done); if (card) ui.lazy('album').then(m => { const d = s.querySelector('[data-card]'); if (d && m.bigCard) d.replaceChildren(m.bigCard(what.id)); }).catch(() => { }); } };
+    acts: [[card ? 'Sign up' : 'Sign up', () => join(done, done), 'go'], ['Not now', done]], wire: s => { ui.setBack('guard', done); if (card) ui.lazy('album').then(m => { const d = s.querySelector('[data-card]'); if (d && m.bigCard) d.replaceChildren(m.bigCard(what.id)); }).catch(() => { }); } };
 };
 
 /* ---------- the keyboard ---------- */

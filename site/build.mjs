@@ -186,6 +186,7 @@ const head = [
   `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,
   `<link rel="apple-touch-icon" href="${icons['apple-touch-180.png']}">`,
   '<meta name="apple-mobile-web-app-title" content="PepperDoku">',
+  '<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">', // from the Home Screen of an iPhone the game reaches up under the clock, so a film fills the screen
   html.includes('name="description"') ? '' : `<meta name="description" content="${about}">`,
   '<meta property="og:type" content="website">', '<meta property="og:site_name" content="PepperDoku">',
   `<meta property="og:title" content="${title}">`, `<meta property="og:description" content="${about}">`,
@@ -242,17 +243,18 @@ if (!APP && rules.LIST) {
 
 /* ---------- what the offline worker keeps ----------
    core: the whole game without its pictures. Downloaded at the first visit, and complete before a new version takes over.
-   soon: what the next minutes need and no more, about 2.5 MB: the other posters, the grid of outfits, the poster after a board, the small packs of the grid, and the first three packs
+   soon: what the next minutes need and no more, about 2.4 MB: the other posters, the poster after a board, the small packs of the grid, and the first three packs
    in the shop, fetched one by one while the player is between boards.
-   Everything else is kept when it is first seen, or when the game asks for it (see boot.js), like the player's own cards. */
+   Everything else is kept when it is first seen, or when the game asks for it (see boot.js), like the player's own cards. The grid of outfits is one of those: the wardrobe fetches the outfits
+   somebody has in color and the others as shapes, and in here all of them came in color, which hardly anybody saw. */
 const ids = new Map([...files].filter(([p]) => p.startsWith('a/')).map(([p, d]) => [p, createHash('sha256').update(d).digest('base64url').slice(0, 10)]));
 const wanted = [...html.matchAll(/<link\b[^>]*as="image"[^>]*>/g)].map(m => /href="([^"]+)"/.exec(m[0])?.[1]).filter(Boolean); // what the first screen shows first
 const dirOf = n => dirs[n] || [], source = p => p.replace(/^a\/([\w-]+?)-[0-9a-f]{10}\//, '$1/');
 const CORE = p => /\.(js|json|woff2)$/.test(p) && !dirOf('levels').includes(p) || p === 'manifest.webmanifest' || frames.some(f => p === f.dir + 'index.html') || wanted.includes(p)
   || /^(art\/board\.webp|fit\/(none|none2|bow|bow-h|none-h)\.webp|b\/b-(sit|sit2|curl|run|run2)\.webp)$/.test(source(p)) || p === icons['favicon-48.png'] || p === icons['icon-192.png'];
-const SOON = p => /^b\/b-(party|yarn|box|wave)\.webp$|^fit\/(wsnow|astronaut|frostqueen|pirate|bee)\.webp$|^t\/(northern|globe|o_\w+)\.webp$|^open\/a\/(tune\.mp3|s\w+\.webp)$/.test(source(p));
-const core = [...files.keys()].filter(p => CORE(p)), suits = [...ids.keys()].filter(p => /^t\/o_/.test(source(p))).slice(60), // the wardrobe fetches the rest when somebody scrolls there
-  soon = [...ids.keys()].filter(p => !core.includes(p) && SOON(p) && !suits.includes(p));
+const SOON = p => /^b\/b-(party|yarn|box|wave)\.webp$|^fit\/(wsnow|astronaut|frostqueen|pirate|bee)\.webp$|^t\/(northern|globe)\.webp$|^open\/a\/(tune\.mp3|s\w+\.webp)$/.test(source(p));
+const core = [...files.keys()].filter(p => CORE(p)),
+  soon = [...ids.keys()].filter(p => !core.includes(p) && SOON(p));
 const sales = (rules.PACKS || []).map((p, i) => [p.season || null, [`w${rules.LOOKS?.[i]?.file}`, `back${i}`].map(n => dirOf('open').find(q => q.endsWith(`/a/${n}.webp`))).filter(Boolean)]).filter(([, l]) => l.length);
 if (!APP) {
   const other = {}; for (const [p, id] of ids) if (!core.includes(p) && !Object.values(icons).includes(p)) (other[dirname(p) + '/'] ??= {})[basename(p)] = id; // the installer reads the big icons itself
@@ -265,7 +267,7 @@ const real = new Set(existsSync(join(SRC, 'photos')) ? readdirSync(join(SRC, 'ph
 for (const [p, data] of files) if (real.has(hash(data))) fail(`${p} is one of the real photos`);
 for (const [p, data] of files) if (/\.(js|html|webmanifest)$/.test(p) && !frames.some(f => p.startsWith(f.dir))) {
   const t = data.toString();
-  for (const [, ref] of t.matchAll(/["'`(=](a\/[\w./-]+\.\w+)(?=["'`)])/g)) if (!files.has(ref)) fail(`${p} points at ${ref}, which is not in the build`);
+  for (const [, ref] of t.matchAll(/["'`(=](a\/[\w./-]+\.\w{2,})(?=["'`)])/g)) if (!files.has(ref)) fail(`${p} points at ${ref}, which is not in the build`); // two letters at least: a/u.n is a division
   if (p === 'sw.js') continue;
   for (const n of Object.keys(js)) if (new RegExp(`["'\`](\\./)?${esc(n)}["'\`]`).test(t)) fail(`${p} still points at the unhashed ${n}`);
   for (const [n] of swaps) if (n.endsWith('/')) { // "l" + '/', or a folder picked in a ${...}: the build can't see those

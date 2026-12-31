@@ -55,25 +55,28 @@ function measured(t) { // a nickname in another script: the system's own letters
   probe.font = '900 100px system-ui,sans-serif'; const w = probe.measureText(rest).width * 10.3; return sum.map(v => (v + w) / 1000);
 }
 const LB = w => .055 * (w - 50) / 100; // side bearing grows with the width axis
+/** How much of that the last letter has on its right: a 7 or a y goes nearly to its edge, and ran out of the box ("57"). */
+const RB = t => /[7vxXYKV]$/.test(t) ? .2 : /[149wykALPQRWO]$/.test(t) ? .6 : 1;
 const sized = new WeakMap();
 function draw(el, W, H) {
   const s = el.firstElementChild; if (!W || H < 8) { s.style.visibility = 'hidden'; sized.delete(el); return; }
   const t = s.textContent, was = sized.get(el), key = `${t}|${W}|${H}`; if (was === key) return; sized.set(el, key); if (!t) return;
-  const tall = /[dfklhbtij]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * 2);
+  const tall = /[dfklhbtij]/.test(t) ? .797 : .688, F = H / tall, m = widths(t).map((v, i) => v * F - F * LB(50 + i * 50) * (1 + RB(t)));
   const w = W <= m[0] ? 50 : W >= m[2] ? 150 : W < m[1] ? 50 + 50 * (W - m[0]) / (m[1] - m[0]) : 100 + 50 * (W - m[1]) / (m[2] - m[1]);
   const real = w < 100 ? m[0] + (m[1] - m[0]) * (w - 50) / 50 : m[1] + (m[2] - m[1]) * (w - 100) / 50, sx = Math.min(1.3, W / real);
   s.style.cssText = `font-size:${F.toFixed(2)}px;font-stretch:${w.toFixed(1)}%;transform:translate(${((W - real * sx) / 2 - F * LB(w) * (/^[\dCGOQS]/.test(t) ? .62 : 1) * sx).toFixed(2)}px,${(H - F * .7775).toFixed(2)}px) scaleX(${sx.toFixed(4)})`;
 }
+/** How wide a text is at 1 px and this font-stretch, without looking at the page. */
+export const textWide = (t, st) => { const [a, b] = widths(t); return a + (b - a) * (st - 50) / 50; };
 /** Fits the text of a .fit box to that box. box: its width and height, when they are known. */
 export function fit(el, text, box) { if (text != null && el.firstElementChild.textContent !== String(text)) el.firstElementChild.textContent = text; draw(el, box ? box[0] : el.clientWidth, box ? box[1] : el.clientHeight); }
 /** Every .fit, title and card name inside `s`: first all reads, then all writes. slab: a new screen, whose slab may have to grow for its note. That is looked at first,
     so that costs no layout of its own. */
 export function refit(s = cur, slab) {
   if (slab) grow(s); names(s);
-  const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e)), k = [...s.querySelectorAll(BAND)].map(e => room(e));
-  f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52)); k.forEach(a => narrow(...a, 84, 50));
+  const f = [...s.querySelectorAll('.fit')].map(e => [e, e.clientWidth, e.clientHeight]), h = [...s.querySelectorAll('.slab b')].map(e => room(e));
+  f.forEach(a => draw(...a)); h.forEach(a => narrow(...a, 112, 52));
 }
-const BAND = '.kard:not(.sm) .band>span:first-child';
 const room = e => { const c = getComputedStyle(e); return [e, e.clientWidth || e.offsetWidth, parseFloat(c.fontSize), parseFloat(c.letterSpacing) || 0]; };
 function narrow(e, W, size, gap, most, least) { // the widest it can be and still fit its box
   if (!W) return; const w = stretch(e.textContent, W, size, gap, most, least); if (e.style.fontStretch !== w) e.style.fontStretch = w;
@@ -83,7 +86,7 @@ function stretch(t, W, size, gap, most, least) {
 }
 let extra = 0; /** Browsers on some computers round every letter up to whole pixels, so small text is wider than it should be there. How much, measured once. */
 function whole() { if (extra) return; const e = document.createElement('span'), t = 'Strawberries'; e.textContent = t; e.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:900;font-stretch:50%'; app.append(e); extra = Math.max(1, Math.min(1.25, e.getBoundingClientRect().width / 15 / widths(t)[0])); e.remove(); }
-const NAMES = '#stars .band>span:first-child,.rq b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
+const NAMES = '#stars .nm,.rq b,#hidden .line>span,.table li b,.podium .nm'; // one word can be as wide as fourteen W
 /** Names in a narrow place: the longest word condenses until it fits, and only then gets smaller, down to 15 px. First all reads, then all writes. */
 export function names(s = cur, like) { // like: a name in a row of the table that is on the screen already, so that new rows needn't be laid out to be measured
   if (s.querySelector(NAMES)) whole();  const l = [...s.querySelectorAll(NAMES)]; if (!l.length) return; l.forEach(e => { if (e.style.fontSize || e.style.fontStretch) e.style.fontSize = e.style.fontStretch = ''; });
@@ -97,8 +100,6 @@ export function names(s = cur, like) { // like: a name in a row of the table tha
 export function head(e, t) { if (t) e.textContent = t; narrow(...room(e), 112, 52); }
 /** The width that title would get for each of these texts, with one look at its box. */
 export const heads = (e, texts) => { const [, W, size, gap] = room(e); return texts.map(t => W ? stretch(t, W, size, gap, 112, 52) : ''); };
-/** The same for the names on cards. */
-export const squeeze = s => [...s.querySelectorAll(BAND)].map(e => room(e)).forEach(a => narrow(...a, 84, 50));
 
 /* ---------- bigger text: the phone's own setting, or the switch in Settings ---------- */
 /** Every size of text that is read is written calc(17px * var(--tx)). Twice as large is the most. */
@@ -176,7 +177,7 @@ export const toast = (t, ms = 2600) => { const e = $('#toast'); clearTimeout(tt)
 /** A module, and what it needs: asked for together and not one after the other. */
 const both = (...l) => Promise.all(l).then(m => m[0]);
 const MODS = { play: () => import('./play.js'), shop: () => both(import('./shop.js'), import('./album.js')), album: () => import('./album.js'), wardrobe: () => both(import('./wardrobe.js'), import('./album.js')), signin: () => import('./signin.js'), social: () => both(import('./social.js'), import('./table.js'), import('./profile.js'), import('./album.js'), import('./signin.js')), profile: () => both(import('./profile.js'), import('./album.js'), import('./signin.js')), tour: () => import('./tour.js'), shared: () => both(import('./shared.js'), import('./album.js')), duel: () => both(import('./duel.js'), import('./play.js')), hardcore: () => both(import('./hardcore.js'), import('./play.js')), news: () => import('./news.js'), menus: () => import('./menus.js'), motion: () => import('./motion.js') };
-const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', shared: 'shared', duel: 'rivals versus round', hardcore: 'hardcore fallen', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
+const HOMES = { play: 'play end', shop: 'packs open treats stars haul odds', album: 'album one theirs inside', wardrobe: 'wardrobe', signin: 'age young email code nick hi account gone guard', social: 'table how over asks find review', profile: 'who paws records stats sees poster', tour: 'hello gift update duel', shared: 'shared', duel: 'rivals versus round', hardcore: 'hardcore fallen', news: 'letter news', menus: 'levels month endless pictures settings privacy hidden' };
 const where = {}; for (const m in HOMES) for (const v of HOMES[m].split(' ')) where[v] = m;
 /** Is there a screen called that? */
 export const knows = id => id in where && !/^(play|end|open|odds)$/.test(id);
@@ -187,8 +188,10 @@ const WITH = { shop: ['album'], shared: ['album'], wardrobe: ['album'], social: 
 export const lazy = name => loaded[name] ??= MODS[name]().catch(async e => { if (!await mend(name)) throw e; return MODS[name]().catch(e => { e.there = true; throw e; }); }).catch(e => { delete loaded[name]; throw e; });
 // Some browsers never ask again for a script that failed, or that got stuck. Then the page itself has to load again, once, and only from the home screen with nothing open. A board that was about to start is in the save.
 const afresh = () => cur.id === 'home' && $('#sheet').hidden && D.E.saveNow() === true && !!window.pdReload?.();
+/** Play on home says by itself that it waits: see board() in home.js. */
+export const carried = () => !!$('#home .twin .busy');
 /** The same, for something a player pressed: says so when it takes long or fails, and then resolves to null. */
-export async function need(name) { const t = setTimeout(() => toast('One moment…', 0), 350); let m = null, no = false; const slow = setTimeout(async () => { if (await mend(name, true) && !m && !no) afresh(); }, 10000); try { m = await lazy(name); } catch (e) { no = true; console.error(e); if (e?.there && afresh()) return null; } clearTimeout(t); clearTimeout(slow); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
+export async function need(name) { const t = setTimeout(() => { if (!carried()) toast('One moment…', 0); }, 350); let m = null, no = false; const slow = setTimeout(async () => { if (await mend(name, true) && !m && !no) afresh(); }, 10000); try { m = await lazy(name); } catch (e) { no = true; console.error(e); if (e?.there && afresh()) return null; } clearTimeout(t); clearTimeout(slow); if (no) toast('That did not load. Check your connection and try again.', 4000); else if ($('#toast').textContent === 'One moment…') toast(''); return m; }
 
 /* ---------- every other screen: one shape, a poster with a black slab ---------- */
 export const VIEW = {};
@@ -196,7 +199,8 @@ const backs = {}; /** Where the back gesture leads from a screen that go() doesn
 export const setBack = (id, fn) => { backs[id] = fn; };
 /** What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to. */
 export function goBack() { if (!$('#sheet').hidden) { shut(); return true; } if (cur.id === 'home') return false; const f = backs[cur.id]; if (f === null) return true; (f || (() => home()))(); return true; }
-const buttons = acts => `<div class="acts">${acts.map(([t, , c = '']) => `<button class="${c}" ${/\boff\b/.test(c) ? 'aria-disabled="true"' : ''} ${c === 'sel' ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>`;
+const LONG = 15, long = (t, c) => /^go\b/.test(c) && t.replace(/<[^>]*>/g, '').length > LONG ? `${c} longgo` : c; // "Race Tuna Tornado", "Play level 12,341": more letters than a button beside two others holds
+const buttons = acts => `<div class="acts">${acts.map(([t, , c = '']) => `<button class="${long(t, c)}" ${/\boff\b/.test(c) ? 'aria-disabled="true"' : ''} ${c === 'sel' ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>`;
 const onActs = (s, acts) => s.querySelectorAll(':scope>.acts button').forEach((b, i) => { b.onclick = () => { feel('light', 1); acts[i][1](b); }; });
 /** Other buttons on a screen that stays. The ones that are there are only taken away when they say something else. */
 export function swap(s, acts) { const e = s.querySelector(':scope>.acts'), is = [...e.children].map(b => b.textContent).join('|'); if (is !== acts.map(a => a[0]).join('|')) { e.outerHTML = buttons(acts); s.style.setProperty('--an', acts.length); } onActs(s, acts); }
@@ -266,8 +270,10 @@ export const still = (img, a, w, l, b) => `<span class="cat" style="--w:${w};--a
 export const cat = (n, w, y, x = 50) => `<img class="who" src="${poseOf(n)}" alt="" style="--w:${w};--y:${y};--x:${x}%">`;
 /** The picture at the top of a page: her in what she wears, or in a pose of her own while she wears nothing. */
 export const topper = (...pose) => worn() === 'none' ? cat(...pose) : `<span class="pep hat" data-pep><img src="${fitOf()}" alt=""></span>`;
-export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '1000/1093', 'min(132cqw,66cqh - var(--lift,0px))', 'calc(50cqw - var(--w)*.447)', 'calc(var(--slab) + var(--lift,0px) - var(--w)*.09)') : `<span class="cat" style="--w:100%;--a:auto;--l:0;--b:0;height:100%"><span class="pep" style="--w:min(205cqw,104cqh - var(--lift,0px)*1.6);--b:calc(var(--slab) + var(--lift,0px) + ${up}px - min(205cqw,104cqh - var(--lift,0px)*1.6)*.5)"><img src="${fitOf()}" alt=""></span></span>`;
-export const HIGH = 'calc(var(--slab) + var(--lift,0px) + min(118cqw,60cqh - var(--lift,0px)))';
+/** What the number on such a poster needs at the top: a sixth of the picture. On a short phone she is smaller for it, on a tall one there is room for both. */
+const UNDER = '(100cqh - var(--slab) - var(--lift,0px))*.84 - var(--st) - 8px';
+export const cheer = (up = 52) => worn() === 'none' ? still(poseOf('party'), '1000/1093', `min(132cqw,66cqh - var(--lift,0px),${UNDER})`, 'calc(50cqw - var(--w)*.447)', 'calc(var(--slab) + var(--lift,0px) - var(--w)*.09)') : `<span class="cat" style="--w:100%;--a:auto;--l:0;--b:0;height:100%"><span class="pep" style="--w:min(205cqw,104cqh - var(--lift,0px)*1.6,(${UNDER} - ${up}px)/.6);--b:calc(var(--slab) + var(--lift,0px) + ${up}px - var(--w)*.5)"><img src="${fitOf()}" alt=""></span></span>`;
+export const HIGH = `calc(var(--slab) + var(--lift,0px) + min(118cqw,60cqh - var(--lift,0px),${UNDER}))`;
 
 /** The poster after a board, a rush or a new outfit: one big word or number, Pepper, and what to do next. lift: how much of it `extra` takes at the bottom, so Pepper stands above that. */
 export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs = [], extra = '', back, lift = 0 }) {

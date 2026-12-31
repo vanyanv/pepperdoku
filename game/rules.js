@@ -25,10 +25,12 @@ export const RULES = {
 /** For "How to play" away from any board. */
 export const ANYWHERE = 'On most boards a wrong guess costs one of your three lives. Rush and Hardcore give you only one.';
 
-/** What is said after a wrong guess. clash: the rule it broke, or '' when no Pepper on the board gives that away. lost: it took the last life. hints: how many can still be asked for. added: what it put on the clock. */
-export function afterSlip(mode, { clash, lost, hints, added }) {
-  const { over, help } = RULES[mode], what = clash || 'She isn’t napping there.';
-  if (lost) return `${what} ${over}`;
-  if (added) return `${clash || 'She isn’t napping there, and no Pepper rules it out yet.'} ${inWords(added)[0].toUpperCase()}${inWords(added).slice(1)} added.`;
-  return clash || `${what} No found Pepper rules it out yet${help && hints ? ', so a hint may help' : ''}.`;
+/** What is said after a wrong guess. why: the reason, see why.js, or '' when nothing on the board gives that away yet. lost: it took the last life. hints: how many can still be asked for. added: what it put on the clock. */
+export function afterSlip(mode, { why, lost, hints, added }) {
+  const { over, help } = RULES[mode];
+  if (lost) return `${why || 'Not here.'} ${over}`;
+  if (added) return `${why || 'Not here, and that was a guess.'} ${inWords(added)[0].toUpperCase()}${inWords(added).slice(1)} added.`;
+  return why || (help && hints ? 'Not here. A hint shows the next sure square.' : 'Not here. Look for a square you can be sure about.');
 }
+/** The tag beside a wrong square: what it cost. left: the lives that are left. */
+export const tagOf = (mode, left) => `Mistake. ${!RULES[mode].lives ? '5 seconds' : left > 0 ? `${left} ${left === 1 ? 'life' : 'lives'} left` : RULES[mode].lives > 1 ? 'No lives left' : 'The run is over'}`;
