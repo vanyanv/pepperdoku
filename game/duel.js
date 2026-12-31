@@ -10,6 +10,7 @@ import { LOOKS, choosePrints, patchesOf, printed } from './sight.js';
 import { duel, earned, offer, signed, styles } from './play.js';
 import { wireTreats } from './journey.js';
 import { clock } from './points.js';
+import { GROWS, inWords, stuckFor } from './rules.js';
 import { postcard } from './postcard.js';
 import { BOTS, practice } from './practice.js';
 import { night, onNight } from './night.js';
@@ -108,7 +109,7 @@ ui.onResize(() => { if (here('rivals') && $('#sheet').hidden && fitting(groups()
 async function quiet() { const on = !list?.calm; try { await people.race('calm', { on }); if (list) list.calm = on; fill(); toast(on ? 'Nobody can ask you today.' : 'Your friends can ask you again.', 3500); } catch (e) { toast(people.why(e), 4000); } }
 const friendless = () => people.me().pals < 1, add = async () => (await ui.need('social'))?.invite();
 const more = () => sheet(`<h2 class="ask2">1v1</h2>${row('r', 'How it works')}${online() ? friendless() ? row('t', 'Leaderboard') : row('a', 'Add a friend') : ''}${online() ? row('q', 'Not today', 'Nobody can ask you for 12 hours') : ''}${row('n', 'Never mind', '', 'quiet')}`, { r: rules, t: () => { closeSheet(); go('table'); }, a: () => { closeSheet(); add(); }, q: () => { closeSheet(); quiet(); }, n: closeSheet });
-const rules = () => sheet(`<h2 class="ask2">How 1v1 works</h2><p>You both get the very same board at the same moment. Whoever finds every Pepper first wins the round, and two rounds win the race.</p><p>There are no hints and no lives. A wrong guess stops you for five seconds. You see how many the other one has found, never where.</p><p>A friend is asleep? Race one board alone. They have three days to race your run, and the faster one wins. A board like that opens only once.</p><p>Your friends can see when you’re in the game. “Not today” hides that, and nobody can ask you for 12 hours.</p>${row('n', 'Got it', '', 'quiet')}`, { n: closeSheet });
+const rules = () => sheet(`<h2 class="ask2">How 1v1 works</h2><p>You both get the very same board at the same moment. Whoever finds every Pepper first wins the round, and two rounds win the race.</p><p>There are no hints and no lives. ${GROWS} You see how many the other one has found, never where.</p><p>A friend is asleep? Race one board alone. They have three days to race your run, and the faster one wins. A board like that opens only once.</p><p>Your friends can see when you’re in the game. “Not today” hides that, and nobody can ask you for 12 hours.</p>${row('n', 'Got it', '', 'quiet')}`, { n: closeSheet });
 
 /* ---------- face to face: ready, asking and the countdown are one screen ---------- */
 // How a board of each size looks. The real one is only made when both are in.
@@ -191,7 +192,7 @@ function tick() {
   if (x.stage === 'versus' && s <= 3 && counted !== s) { counted = s; const e = $('#versus .num'); if (!e) return; e.style.visibility = 'visible'; ui.fit(e, s); ui.feel('light'); audio.play('tap', { step: 12 - 3 * s }); if (!calm.matches) e.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(.94)' }, { transform: 'none' }], { duration: 200, easing: 'steps(4)' }); }
 }
 function start() {
-  const x = X; x.stage = 'race'; x.began = true; heads = ''; kind(); if (!E.race({ n: x.v.n, r: x.v.r, round: x.round, zero: x.zero, trail: x.v.trail })) { drop(); return out(); } lanes(); words2(); audio.play('star', { step: 1 }); ui.feel('success');
+  const x = X; x.stage = 'race'; x.began = true; heads = ''; kind(); if (!E.race({ n: x.v.n, r: x.v.r, tier: x.v.tier, round: x.round, zero: x.zero, trail: x.v.trail })) { drop(); return out(); } lanes(); words2(); audio.play('star', { step: 1 }); ui.feel('success');
 }
 const half = (k, o, ink, name, rec) => `<div class="half ${k}" style="--c:${INK(ink)}">${pep(o)}<span class="fit"><span>${esc(name)}</span></span>${rec ? `<span class="rec">${rec}</span>` : ''}</div>`;
 const napping = (x, rec) => `<div class="half a nap" style="--c:${INK(vs(x.them))}"><img src="${poseOf('curl')}" alt=""><span class="fit"><span>${esc(x.them.name)}</span></span>${rec ? `<span class="rec">${rec}</span>` : ''}</div>`;
@@ -230,7 +231,7 @@ function lanes() {
 }
 /** One line about how it stands. */
 function words2() {
-  const x = X, g = E.G; if (!x || x.stage !== 'race' || g?.mode !== 'v') return; if (g.won) return put(x.fails > 1 ? 'All found! Reaching for the connection…' : x.run === 'run' ? 'All found! Saving your run…' : 'All found! Checking who was first…'); if (x.fails > 1) return put('Your connection is gone. Trying again…'); if (E.stuck()) return put('Not there. Five seconds in the yarn.');
+  const x = X, g = E.G; if (!x || x.stage !== 'race' || g?.mode !== 'v') return; if (g.won) return put(x.fails > 1 ? 'All found! Reaching for the connection…' : x.run === 'run' ? 'All found! Saving your run…' : 'All found! Checking who was first…'); if (x.fails > 1) return put('Your connection is gone. Trying again…'); if (E.stuck()) return put(`Not there. Next time: ${inWords(stuckFor(E.slips() + 1, g.t))}.`);
   if (x.run === 'run') return put(g.found ? `${WORD[g.found]} found. ${WORD[g.n - g.found]} to go.` : 'Go! One in each row, column and color.');
   if (x.v.away > 5000) return put(`They lost the connection. Waiting ${Math.max(0, Math.ceil((20000 - x.v.away) / 1000))} s.`); if (x.v.stuck) return put('They guessed wrong and must wait. Go!');
   const me = g.found, they = x.v.found || 0, d = me - they, left = g.n - me, to = `${WORD[left]} to go.`; put(!me && !they ? 'Go! One in each row, column and color.' : d ? d > 0 ? `You’re ${WORD[d].toLowerCase()} ahead. ${to}` : `${WORD[-d]} behind. ${to}` : `Neck and neck. ${to}`);
