@@ -2,6 +2,13 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.31.0 (2026-12-30)
+- A card or outfit of yours up close is as large as the screen allows, on a dark ground with a little of its color, without "Yours" above it. It swings in with a flash over its foil, and leans from the first touch.
+- The films of Nine Lives and The Sin Pack no longer run on over the card on its own page: "Watch" plays one on the whole screen, then the card comes back with its name, number and foil. Older cards whose picture moves inside the frame still do.
+- A large card is drawn with 2 dots for each point where it had 2.5, so that its size costs less.
+- Opened from the Home Screen of an iPhone, the game reaches up under the clock, so a film fills the screen from edge to edge. In a browser its bars stay.
+- Fixed: the glow behind the rarest cards had no size and was never seen.
+
 ## 2.30.0 (2026-12-29)
 - One kit for every button (`game/press.css`): lime is the one next step on a screen, white is what is picked, everything else is quiet and dark. Hardcore is violet.
 - The board has a big number, "2 of 7", and a black strip with the full width for what Pepper says (`game/screens.css`). The small cats that counted are gone.
