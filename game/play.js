@@ -122,7 +122,7 @@ const BASICS = ['One Pepper in each row, column and color.', 'Two Peppers never 
 function recite() {
   const g = G, l = G.mode === 'j' && G.id % 2 ? [BASICS[1], BASICS[0]] : [...BASICS]; if (S().lvl < 3 && !S().intro || brave() && !kth()) l.unshift(CROSSING());
   const tip = starting() && early(LEARN + 1) ? TIPS[G.id] || Object.values(TOOLS).filter(t => t[0] === G.id && t[1]).map(t => t[1]) : null, slow = tip ? 8000 : ONCE; if (tip) l.splice(0, TIPS[G.id] ? 9 : 0, ...tip);
-  if (tough() || big()) { const what = big() ? 'A big one' : 'A hard one'; l.unshift(G.slot === 'j' && (cards.today || 0) < DAY ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
+  if (tough() || big()) { const what = big() ? 'A big one' : 'A hard one'; l.unshift(G.slot === 'j' ? `${what}. It pays ${big() ? BIG : HARD} treats.` : `${what}. Take your time.`); }
   if (G.slot === 'j' && people.on()) l.splice(tough() || big() ? 1 : l.length, 0, `Without a slip it pays ${some(E.worth(G.id), 'point')}.`);
   { const t = RULES[G.mode].help && thanks(); if (t) l.unshift(t); }
   const next = was => { if (G !== g || was && (msg.textContent !== was || g.found || over())) return; const t = l.shift(); if (!t) return; say(t); clearTimeout(reciteT); reciteT = wait(() => next(t), slow); }; next();

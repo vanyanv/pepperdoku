@@ -2,6 +2,14 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.32.0 (2026-12-31)
+- Levels pay treats without a daily limit: 2 for a perfect one among the first ten of a day, 1 for any other, 5 for a hard one, 12 for a Big quilt. Endless, Rush, Hardcore and 1v1 share up to 60 a day of their own. The server takes a phone's word up to 60 a day, and above that as far as the levels it has checked can have paid (`believed` in `game/packs.js`).
+- Nine Lives: legendary cards come twice as often, about 1 in 7 packs.
+- After 89 packs without an outfit, the next pack that can hold one has a new one. Packs opened before count. "Odds" says how many it has been.
+- Packs that were opened keep what was in them: the new odds have letters of their own in the log, from "z" back, and the old letters keep the old odds.
+- Going back to 2.31.0: it doesn't know the new letters, so fix forward once somebody has opened a pack. No database step.
+- A film's sound is fetched once.
+
 ## 2.31.0 (2026-12-30)
 - A card or outfit of yours up close is as large as the screen allows, on a dark ground with a little of its color, without "Yours" above it. It swings in with a flash over its foil, and leans from the first touch.
 - The films of Nine Lives and The Sin Pack no longer run on over the card on its own page: "Watch" plays one on the whole screen, then the card comes back with its name, number and foil. Older cards whose picture moves inside the frame still do.

@@ -2,21 +2,21 @@
 // seeds for the chests it is at and a few more, so chests open without a connection too, but nobody can pick a lucky one.
 import { randomBytes } from 'node:crypto';
 import { BATCH, CARDS, SEED, bookOf, chestsIn, earned, favourite, stepsOf } from '../../game/cards.js';
-import { LONGEST, PACKS, collection, earnedIn, freePacks, packSteps, packsIn, tidyJar } from '../../game/packs.js';
+import { LATE, LONGEST, PACKS, believed, collection, freePacks, packOf, packSteps, packsIn, paidBy, tidyJar } from '../../game/packs.js';
 import { item } from '../../game/data.js';
 import { DAY, hash } from './shared.js';
 
 export const AHEAD = 1;
 /** How many chests or packs somebody can have opened at the very most, by what the server itself knows of them. Seeds for more than that are never handed out, whatever a log says. at: when it first saw the player.
  *  Repeats give so many treats back that somebody who plays every day opens up to 45 packs a day after a while. On the first day it goes up by the hour. */
-export const room = ({ at, levels = 0 }, now) => { const days = Math.max(0, (now - at) / DAY); return levels + (days < 1 ? Math.min(105, 30 + 10 * Math.ceil(days * 24)) : 60 + 45 * Math.ceil(days)); };
+export const room = ({ at, levels = 0 }, now) => { const days = Math.max(0, (now - at) / DAY); return 2 * levels + (days < 1 ? Math.min(105, 30 + 10 * Math.ceil(days * 24)) : 60 + 45 * Math.ceil(days)); };
 const batches = (opened, p, now) => Math.max(1, Math.min(Math.floor(opened / BATCH) + 1 + AHEAD, Math.ceil(room(p, now) / BATCH)));
 /** So many batches of a guest's packs stay as they are at sign-up: the ones already started. The rest is new, so nobody can pick an account by what is still to come. */
 export const keeps = (opened, p, now) => Math.min(Math.ceil(opened / BATCH), Math.ceil(room(p, now) / BATCH));
 /** Of a book from before the server filled the chests, or from a guest, this much is taken over. */
 const TAKEN = 1500, TAKEN_GUEST = 300;
 /** Goes up when the rules for what others see change, so it is worked out again. */
-const SHOWN = 1;
+const SHOWN = 2;
 /** Books from before 1.15 made their own seed. They are taken over as they are until this day, and stay as they are for good. */
 export const TAKEOVER = '2027-01-10';
 /** From this day on, no more Christmas chests arrive, not even ones opened in time without a connection. */
@@ -26,7 +26,7 @@ const GUEST = 90;
 /** What a batch of ten packs is made from. */
 export const packSeed = (p, k) => hash(`pack:${p.kept == null || k < p.kept ? p.luck : `${p.luck}:${p.pid}`}:${k}`).slice(0, 16);
 const seedOf = (luck, k) => hash(`chest:${luck}:${k}`).slice(0, 16), clean = (seed, log, most) => typeof seed === 'string' && SEED.test(seed) && typeof log === 'string' && log.length <= 60000 ? stepsOf(log).slice(0, most).join('') : '';
-const festive = s => s === 'x' || s[0] === 'm' && CARDS[parseInt(s.slice(1), 36)]?.ed === 'x', snowy = s => s.length === 1 && !!PACKS[s.toLowerCase().charCodeAt(0) - 97]?.season;
+const festive = s => s === 'x' || s[0] === 'm' && CARDS[parseInt(s.slice(1), 36)]?.ed === 'x', snowy = s => s.length === 1 && !!PACKS[packOf(s)]?.season;
 const upTo = (steps, is) => { for (let i = steps.length; i > 0; i--) if (is(steps[i - 1])) return i; return 0; }; // the place of the last one, counted from 1
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -72,9 +72,9 @@ export function chests({ sql, now, list = [] }) {
       return { ok: true, ready: !p.uid || !!p.jar, keys: Array.from({ length: batches(packsIn(log), p, now()) }, (_, k) => packSeed(p, k)), free: p.uid ? freePacks(p.made) : 0, ...(p.jar && { was: p.jar.was }) };
     },
     /** What a player has from five-card packs, as others see it. at: when the account was made. old: their book of old chests. cap: treats the server can believe. */
-    found({ pid, luck, kept, jar, save, at, snow }, old, cap = Infinity) {
+    found({ pid, luck, kept, jar, save, at, snow, levels = 0 }, old, cap = Infinity) {
       const P = obj(save.packs), had = [...Object.keys(old.own), ...Object.keys(old.shiny)]; if (!luck || !jar) return collection({ list, had, log: '' });
-      const treats = earnedIn(tidyJar({ ...obj(save.jar), was: jar.was }, { from: jar.from, to: dayAt(now() + DAY) })); // a day that has not begun anywhere pays nothing
+      const treats = believed(tidyJar({ ...obj(save.jar), was: jar.was }, { from: jar.from, to: dayAt(now() + DAY) }), levels); // a day that has not begun anywhere pays nothing
       return collection({ list, had, seed: '', from: 0, keys: k => packSeed({ pid, luck, kept }, k), log: P.log, most: Math.min(cap, treats) - old.spent + old.back, free: freePacks(at), blank: season() ? undefined : (s, i) => i >= (snow || 0) && snowy(s) });
     },
     /**
@@ -86,8 +86,8 @@ export function chests({ sql, now, list = [] }) {
       const old = box.shown(a, Math.min(150 + 3 * a.levels + 60 * days, earned(a.save))), liked = favourite(obj(a.save.cards).fav, old);
       // naps and Rush are counted on the phone, so they are capped at what somebody could have done
       const all = { v: SHOWN, n: list.length, day: day(), lv: a.levels, own: old.own, shiny: old.shiny, fav: liked, head: liked, naps: whole(a.save.naps, 2000 + 12 * a.levels + 2000 * days), rush: whole(a.save.rushBest, 60) };
-      if (!list.length || !a.jar) return all; // Five-card packs, once there is a list of what they hold. Playing by their rules pays up to 90 treats a day
-      const { own, steps } = box.found(a, old, 150 + 3 * a.levels + 90 * days), P = obj(a.save.picks), has = (id, outfit) => Object.hasOwn(own, id) && list.some(t => t.id === id && t.kind > 9 === outfit) ? id : '';
+      if (!list.length || !a.jar) return all; // Five-card packs, once there is a list of what they hold. Playing by their rules pays up to 90 treats a day, and what the levels pay
+      const { own, steps } = box.found(a, old, 150 + LATE + Math.max(3 * a.levels, paidBy(a.levels)) + 90 * days), P = obj(a.save.picks), has = (id, outfit) => Object.hasOwn(own, id) && list.some(t => t.id === id && t.kind > 9 === outfit) ? id : '';
       const card = String(P.card || '').split(' ').filter(id => has(id, false) || Object.hasOwn(own, id) && !list.some(t => t.id === id)).join(' '); return { ...all, steps, found: own, wear: a.boss && item(P.wear)?.outfit ? P.wear : has(P.wear, true), /* whoever looks after the game may try every outfit */ card, head: card.split(' ')[0] || liked };
     },
     /** Is what others see of a player out of date? s: { v, n, day, lv } from the last time, levels: how many they have now. */
