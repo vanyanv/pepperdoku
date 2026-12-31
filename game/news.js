@@ -17,7 +17,7 @@ export const word = n => WORDS[n] || String(n);
 const boards = () => go('settings', undefined, 0), table = everyone => go('table', null, everyone ? 'all' : 'friends'), play = i => home(i);
 export const NEWS = [
   { v: '2.33.0', items: [
-    { name: 'Think before you guess again', text: 'In a 1v1 each wrong guess leaves you stuck for longer: 10 seconds, then 20, then 30. A new round starts over.', go: () => go('rivals') },
+    { name: 'Think before you guess again', text: 'In a 1v1 each wrong guess leaves you stuck for longer than the last, most of all on hard boards. A new round starts over.', go: () => go('rivals') },
   ] },
   { v: '2.32.0', items: [
     { name: 'Play all day', text: 'Every level pays treats now, however many you play.', go: () => go('treats') },

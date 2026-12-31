@@ -30,7 +30,7 @@ export function runs({ sql, now, limit, favourites, salt, need, mates, asks }) {
     const mine = r['trail_' + me], theirs = me === 'b' && on ? r.trail_a.filter(m => m[3] <= t - r.start) : [], slip = theirs.at(-1), ends = me === 'a' ? !on : r.state === 'done';
     return { ok: true, race: r.id, solo: me === 'a' ? 'run' : 'turn', state: on ? 'on' : ends ? 'done' : 'no', why: r.why || '', mine: me === 'a', them: { id: pairId(salt, pid, you), name, ...look }, n: r.n, tier: r.tier, round: 1, wins: [+(won === 'me'), +(won === 'them')], won: won || null,
       log: ends ? [{ me: r['done_' + me], them: r.state === 'done' ? r['done_' + (me === 'a' ? 'b' : 'a')] : null, won: won || null }] : [],
-      ...(on && { left: r.start - t, r: r.board.r, have: mine.length, trail: mine.map(m => [m[0], m[1], m[2]]), found: Math.min(theirs.filter(m => m[2]).length, r.n - 1), stuck: !!slip && t - r.start - slip[3] < stuckAfter(theirs.map(m => m[2])), away: 0, says: null }) };
+      ...(on && { left: r.start - t, r: r.board.r, have: mine.length, trail: mine.map(m => [m[0], m[1], m[2]]), found: Math.min(theirs.filter(m => m[2]).length, r.n - 1), stuck: !!slip && t - r.start - slip[3] < stuckAfter(theirs.map(m => m[2]), r.tier), away: 0, says: null }) };
   }
   const begin = () => stamp(now() + RACE.count + RACE.load);
 

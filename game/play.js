@@ -230,7 +230,7 @@ function onHint(h) {
 function onSlip(i) {
   if (!G) return; slipped = true; letGo(); let w = G.why || E.why(i); if (racing() && w.rule === 'full') w = { rule: 'none', at: -1, cells: [] }; // no help in a race
   const full = w.rule === 'full', on = new Set(w.cells), out = new Set(full ? w.out : []); light(k => k === i ? ' bad' : k === w.at ? ' at' : !on.size || on.has(k) ? out.has(k) && !G.st[k] ? ' out' : '' : ' dim');
-  told = i; toldAt = now(); const g = G, left = g.treats; wait(() => { if (told !== i || G !== g) return; if (full) answer.frame(n, w.cells); answer.cost(n, i, tagOf(g.mode, left, stuckFor(E.slips())), RULES[g.mode].lives > 1, w.at < 0 ? w.cells : [w.at], w.cells, geo.w); }, 16); /* the squares and the words first, the tag one frame later: see onHint */ cells[i].setAttribute('aria-label', nameOf(i));
+  told = i; toldAt = now(); const g = G, left = g.treats; wait(() => { if (told !== i || G !== g) return; if (full) answer.frame(n, w.cells); answer.cost(n, i, tagOf(g.mode, left, stuckFor(E.slips(), g.t)), RULES[g.mode].lives > 1, w.at < 0 ? w.cells : [w.at], w.cells, geo.w); }, 16); /* the squares and the words first, the tag one frame later: see onHint */ cells[i].setAttribute('aria-label', nameOf(i));
   if (racing()) { stick(); act('duck'); ui.feel('error'); audio.play('wrong'); return; }
   lives(true); tools(); found(); act('duck'); say(G.said, true, 'wrong'); jump(); aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`); ui.feel('error'); audio.play('wrong'); wait(() => audio.play('treat'), 160);
   if (G.treats <= 1) warm(ui.poseOf('yarn'));
@@ -372,7 +372,7 @@ const undo = () => { if (held()) return; plain(); if (slipped) { slipped = false
 const hint = () => { if (over() || lesson || !RULES[G.mode].help) return; if (hinting) return doIt(); plain(); slipped = false; E.hint(); if (!hinting) cannot($('#hint')); };
 const find = () => { if (over() || lesson || !RULES[G.mode].help) return; plain(); slipped = false; if (E.find()) { audio.play('ball', { yes: true }); act('hop'); } else if (!E.left('finds')) cannot($('#find')); };
 const doIt = () => { if (!hinting) return; E.doHint(); };
-modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: brave() ? 'Tap a square to pick it. I ask once more before it counts.' : `Tap a square to place her. A wrong one costs ${RULES[G.mode].cost(timed(), E.slips())}.` }[mode]); }));
+modes.forEach(b => tap(b, () => { if (mode === b.dataset.m) return; setMode(b.dataset.m); keepMode(); ui.feel('selection', 1); if (over() || lesson || hinting) return; say({ cross: CROSSING(), maybe: 'Tap squares where she might be. Nothing is checked.', pepper: brave() ? 'Tap a square to pick it. I ask once more before it counts.' : `Tap a square to place her. A wrong one costs ${RULES[G.mode].cost(timed(), E.slips(), G.t)}.` }[mode]); }));
 play.querySelectorAll('[data-say]').forEach(b => tap(b, () => { if (racing()) duel.say(b.dataset.say); })); tap(undoB, undo); lift($('#hint'), hint); lift($('#find'), find);
 // They come up where Hint was, so the second tap of a double tap there doesn't count. Any other tap does, however fast.
 $('#doit').addEventListener('click', e => { if (e.detail && ui.twin(e, tool)) return; doIt(); }); $('#nohint').addEventListener('click', e => { if (e.detail && ui.twin(e, tool)) return; E.closeHint(); });

@@ -16,12 +16,12 @@ let R = null, runs = 0;
 /** When she finds each one, and where she guesses wrong: [ms, found?]. The first takes longest, the last ones come quickly. */
 function plan(n, tier, pace) {
   const each = EACH[tier] * n / 8 * pace * (.8 + Math.random() * .4), w = Array.from({ length: n }, (_, i) => (1.7 - 1.3 * i / (n - 1)) * (.5 + Math.random())), k = each * n / w.reduce((a, b) => a + b), out = []; let t = 1500, slips = 0;
-  w.forEach((v, i) => { t += v * k; if (i && i < n - 1 && Math.random() < .07) { out.push([t, false]); t += stuckFor(++slips) + 500; } out.push([t, true]); }); return out;
+  w.forEach((v, i) => { t += v * k; if (i && i < n - 1 && Math.random() < .07) { out.push([t, false]); t += stuckFor(++slips, tier) + 500; } out.push([t, true]); }); return out;
 }
 const view = () => {
   const r = R, t = now() - r.start, theirs = r.state === 'on' && r.plan ? r.plan.filter(p => p[0] <= t) : [], last = theirs.at(-1);
   return { ok: true, race: r.id, state: r.state, why: '', mine: true, practice: true, them: r.bot, n: r.n, tier: r.tier, round: r.round, wins: [...r.wins], won: r.won, log: [...r.log],
-    ...(r.state === 'asked' && { left: 45000 - (now() - r.at) }), ...(r.state === 'on' && { left: -t, r: r.boards[r.round - 1].r, have: r.trail.length, trail: r.trail.map(m => [...m]), found: theirs.filter(p => p[1]).length, stuck: !!last && t - last[0] < stuckAfter(theirs.map(p => p[1])), away: 0, says: r.says && r.says.at <= now() ? r.says : null }) };
+    ...(r.state === 'asked' && { left: 45000 - (now() - r.at) }), ...(r.state === 'on' && { left: -t, r: r.boards[r.round - 1].r, have: r.trail.length, trail: r.trail.map(m => [...m]), found: theirs.filter(p => p[1]).length, stuck: !!last && t - last[0] < stuckAfter(theirs.map(p => p[1]), r.tier), away: 0, says: r.says && r.says.at <= now() ? r.says : null }) };
 };
 function settle() {
   const r = R; if (r.state !== 'on') return; const mine = r.trail.filter(m => m[2]), me = mine.length === r.n ? mine.at(-1)[0] : Infinity, them = r.plan.at(-1)[0]; if (Math.min(me, them) > now() - r.start) return;
