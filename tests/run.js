@@ -10,26 +10,24 @@ import { fileURLToPath } from 'node:url';
 
 /** Every file and how many checks it makes. New checks? Raise the number. The slowest files come first, so nothing waits for them at the end. */
 const CHECKS = {
-  'tests/people.mjs': 200,
-  'tests/why.mjs': 22,
-  'tests/levels.mjs': 8,
+  'tests/state/people.mjs': 200,
+  'tests/rules/why.mjs': 22,
+  'tests/rules/levels.mjs': 8,
   'tests/server/server.test.mjs': 599,
   'tests/golden-packs.mjs': 4,
   'tests/server/lists.test.mjs': 33,
   'tests/server/races.test.mjs': 108,
   'tests/server/hardcore.test.mjs': 57,
-  'tests/packs.mjs': 100,
-  'tests/board-logic.mjs': 5,
-  'tests/engine.mjs': 204,
+  'tests/rules/packs.mjs': 100,
+  'tests/rules/board-logic.mjs': 5,
+  'tests/state/engine.mjs': 204,
   'tests/server/query-batches.test.mjs': 12,
   'tests/golden-boards.mjs': 42,
-  'tests/cards.mjs': 31,
-  'tests/purse.mjs': 37,
-  'tests/keep.mjs': 6,
-  'tests/pace.mjs': 10,
+  'tests/rules/cards.mjs': 31,
+  'tests/state/purse.mjs': 37,
+  'tests/rules/keep.mjs': 6,
+  'tests/rules/pace.mjs': 10,
 };
-/** Files in the same folders that are no tests: helpers, and servers for the browser tests. */
-const NO_TESTS = ['tests/api.mjs', 'tests/stand.mjs', 'tests/packs-list.mjs'];
 /** A file that takes longer than this hangs. */
 const LONGEST = 5 * 60 * 1000;
 
@@ -74,15 +72,16 @@ function report({ file, passed, wanted, problems, seconds }) {
   for (const line of problems) console.log('       ' + line.slice(0, 600));
 }
 
+/** Where tests without a browser live, and what their names end with. */
+const FOLDERS = { tests: '.mjs', 'tests/rules': '.mjs', 'tests/state': '.mjs', 'tests/server': '.test.mjs' };
 /** Test files that nobody put on the list above would never run. */
-const forgotten = [
-  ...readdirSync(ROOT + 'tests')
-    .filter(f => f.endsWith('.mjs'))
-    .map(f => 'tests/' + f),
-  ...readdirSync(ROOT + 'tests/server')
-    .filter(f => f.endsWith('.test.mjs'))
-    .map(f => 'tests/server/' + f),
-].filter(f => !(f in CHECKS) && !NO_TESTS.includes(f));
+const forgotten = Object.entries(FOLDERS)
+  .flatMap(([folder, ending]) =>
+    readdirSync(ROOT + folder)
+      .filter(name => name.endsWith(ending))
+      .map(name => `${folder}/${name}`),
+  )
+  .filter(file => !(file in CHECKS));
 
 const words = process.argv.slice(2),
   files = Object.keys(CHECKS).filter(f => !words.length || words.some(w => f.includes(w))),

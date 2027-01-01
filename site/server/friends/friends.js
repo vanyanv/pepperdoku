@@ -1,5 +1,5 @@
 // Friends: two players who both said yes. One asks, by nickname or by opening the other's link, and the other answers. Nobody is ever added without that answer.
-// Friends see more of each other's page than strangers do, see cardbook() in board.js, and who is awake for a 1v1 (races.js). Whoever is turned down or removed is not told.
+// Friends see more of each other's page than strangers do, see cardbook() in players/player-page.js, and who is awake for a 1v1 (duel/awake.js). Whoever is turned down or removed is not told.
 import { DAY_MS, MINUTE_MS } from '../../../game/lib/dates.js';
 import { SENT_NAME_MOST } from '../../../game/rules/limits.js';
 import { playersCalled } from '../account/nickname.js';
