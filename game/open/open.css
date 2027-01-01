@@ -24,7 +24,7 @@ button{font:inherit;font-stretch:inherit;color:inherit;border:0;background:none;
 #far.go{animation:into 3.2s cubic-bezier(.16,.8,.3,1) forwards}
 @keyframes into{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}16%{opacity:1}52%{opacity:1}100%{opacity:.34;transform:translate(-50%,-50%) scale(1.06)}}
 /* Pepper in the dark: only her eyes are bright, in the color of what she found */
-#night{background:#060409;opacity:0;visibility:hidden}
+#night{opacity:0;visibility:hidden}#soot{position:absolute;inset:0;background:#060409;will-change:opacity}
 #face{--s:min(118vw,64vh,720px);position:absolute;left:var(--cx);top:0;width:var(--s);height:var(--s);margin-left:calc(var(--s)*-.489);will-change:transform}
 #face i{position:absolute}
 .fur,.happy{inset:0;background:url(a/night.webp) 0 0/100% 100%;-webkit-mask:radial-gradient(closest-side,#000 40%,transparent 96%);mask:radial-gradient(closest-side,#000 40%,transparent 96%);opacity:0}
@@ -47,7 +47,6 @@ button{font:inherit;font-stretch:inherit;color:inherit;border:0;background:none;
 #t{left:60px;right:60px;top:calc(10px + var(--sat));text-align:center;pointer-events:none;min-height:48px;text-shadow:0 1px 10px rgba(0,0,0,.45)}
 #t h1{font-weight:900;font-size:min(calc(22px*var(--tx)),34px);line-height:1.05;font-stretch:84%;text-wrap:balance}
 #t p{font-size:min(calc(16px*var(--tx)),25px);font-weight:650;line-height:1.2;margin-top:3px;opacity:.86;text-wrap:balance}
-#t.pop h1{animation:pop .34s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{0%{transform:scale(.6);opacity:0}}
 
 #x,#snd{top:calc(6px + var(--sat));width:48px;height:48px;right:8px;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center;z-index:6}
 #snd{right:auto;left:8px}

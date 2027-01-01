@@ -2,12 +2,15 @@
 let AC, out, dust, on = true;
 export const wake = () => { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; AC ||= new A; if (AC.state !== 'running') AC.resume?.().catch?.(() => { }); };
 for (const e of ['click', 'touchend', 'pointerup', 'pointerdown']) addEventListener(e, wake, { capture: true, passive: true });
+/* Two seconds of noise, for the small room around everything and for paper. An opening has it worked out ahead, a piece in every quiet moment: all at once it held up the first picture on a slow phone */
+const RATE = 48000, raw = []; let mixed = false; const grain = (a, room, i = 0, to = a.length) => { for (; i < to; i++) a[i] = (Math.random() * 2 - 1) * (room ? (1 - i / a.length) ** 3.2 : 1); return a; };
+export async function ahead(rest) { if (raw.length) return; raw.push(new Float32Array(RATE * .9 | 0), new Float32Array(RATE * .9 | 0), new Float32Array(RATE)); for (const a of raw) for (let i = 0; i < a.length; i += 6000) { await rest(); grain(a, a !== raw[2], i, Math.min(a.length, i + 6000)); } mixed = true; }
 const ok = () => {
   if (!on || !AC || AC.state !== 'running') return false; if (out) return true;
   out = AC.createGain(); out.gain.value = .6; const c = AC.createDynamicsCompressor(); out.connect(c); c.connect(AC.destination);
   // a small room around everything: half a second of noise that dies away
-  const n = AC.sampleRate * .9 | 0, r = AC.createBuffer(2, n, AC.sampleRate); for (const ch of [0, 1]) { const d = r.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; } const v = AC.createConvolver(), g = AC.createGain(); v.buffer = r; g.gain.value = .28; out.connect(v); v.connect(g); g.connect(c);
-  dust = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = dust.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return true;
+  const n = AC.sampleRate * .9 | 0, r = AC.createBuffer(2, n, AC.sampleRate); const had = mixed && AC.sampleRate === RATE; for (const ch of [0, 1]) if (had) r.copyToChannel(raw[ch], ch); else grain(r.getChannelData(ch), true); const v = AC.createConvolver(), g = AC.createGain(); v.buffer = r; g.gain.value = .28; out.connect(v); v.connect(g); g.connect(c);
+  dust = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); if (had) dust.copyToChannel(raw[2], 0); else grain(dust.getChannelData(0)); return true;
 };
 const env = (g, t, a, d, v) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 export function tone(f, d = .3, v = .2, o = {}) { if (!ok()) return; const t = AC.currentTime + (o.at || 0), s = AC.createOscillator(), g = AC.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d); env(g, t, o.a || .004, d, v); s.connect(g); g.connect(out); s.start(t); s.stop(t + d + .1); }

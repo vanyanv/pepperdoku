@@ -8,7 +8,7 @@
 //   dark    the best card, if it is a good one, lies face down. Pepper's eyes say how good. The finger turns the card over
 //   shown   it stays in the hand: lean it, and the light on it follows
 import { stage } from './pack.js'; import { pacer } from '../pace.js'; import { cinema } from '../cinema.js';
-import { S as SND, chord, end as silence, getFilm, getTune, held, hush, play, playFilm, quiet as sound, rest as sleep, tone, wake } from '../hear.js';
+import { S as SND, ahead as noises, chord, end as silence, getFilm, getTune, held, hush, play, playFilm, quiet as sound, rest as sleep, tone, wake } from '../hear.js';
 {
 const $ = i => document.getElementById(i), st = $('st'), root = document.documentElement.style, KINDS = ['Regular', 'Rare', 'Super rare', 'Full art', 'Legendary', 'Gold', 'Secret Baby', 'Outfit', 'Ultra rare', 'Mega rare'];
 const GLOW = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#ffb21a', '#ff86c8', '#ffffff', '#a878ff', '#ffe9a8'];
@@ -61,9 +61,9 @@ const nine = on => { const e = $('nine'); if (on && S.p.img === 'nine' && !e.fir
 const stare = (x, y) => { if (S.p?.img !== 'nine') return; const e = $('nine').style; e.setProperty('--lx', (x / P.W * 2 - 1).toFixed(2)); e.setProperty('--ly', (y / P.H * 2 - 1).toFixed(2)); };
 
 /* ---------- words and buttons ---------- */
-const say = (a, b = '', c = '', cls = '') => { const t = $('t'); t.children[0].textContent = a; t.children[0].style.color = cls ? GLOW[rank(S.deck[S.i].c)] : ''; t.children[1].textContent = b; t.children[2].textContent = c; t.className = cls; if (cls) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); } };
+const say = (a, b = '', c = '', cls = '') => { const t = $('t'); t.children[0].textContent = a; t.children[0].style.color = cls ? GLOW[rank(S.deck[S.i].c)] : ''; t.children[1].textContent = b; t.children[2].textContent = c; t.className = cls; if (cls) anim(t.children[0], [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,1.6,.4,1)' }); };
 const bar = (...b) => { const a = document.activeElement, mine = !a || a === document.body || $('bar').contains(a); $('bar').replaceChildren(...b.map(([n, f, go]) => { const x = document.createElement('button'); x.textContent = n; x.onclick = f; if (go) x.className = 'go'; return x; })); if (mine && up) setTimeout(() => { if (up) $('bar').firstChild?.focus({ preventScroll: true }); }); };
-const color = c => root.setProperty('--c', c), anim = (e, k, o) => calm ? null : e.animate(k, o), flash = (a = .9, ms = 420) => anim($('flash'), [{ opacity: a }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.2,.6,.4,1)' });
+/* set where they are used: on the root they styled everything in here anew, in the middle of a card */ const LIT = ['lamp', 'rays', 'flash'].map($), color = c => LIT.forEach(e => e.style.setProperty('--c', c)), iris = c => { for (const k of ['night', 'nine']) $(k).style.setProperty('--iris', c); }, anim = (e, k, o) => calm ? null : e.animate(k, o), flash = (a = .9, ms = 420) => anim($('flash'), [{ opacity: a }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.2,.6,.4,1)' });
 const shake = v => { if (!calm) S.sh = Math.max(S.sh || 0, v); };
 const burst = (n, v, o = {}, x = P.cx, y = P.cy) => { const p = S.p; FX.burst(o.k || p.bits, x, y, n, v, { sz: 24, g: 300, life: 1.2, col: o.k ? undefined : p.cols, flip: p.bits[0] === 'solid' ? 9 : 0, q: p.bits[0] === 'solid' ? .6 : 1, ...o }); };
 
@@ -72,7 +72,7 @@ async function begin(p, hand) {
   const me = ++run; up = true; left = false; wake(); hush(); $('kin')?.remove(); S.paper?.stop(); S.hum?.stop(); S.purr?.stop(); const was = S.deck; $('deck').replaceChildren(); FX.bits.length = 0; place();
   for (const k of Object.keys(S)) delete S[k]; if (was) for (const o of was) if (!hand.some(c => c.key === o.c.key)) forget(o.c.key);
   Object.assign(S, { p, hand, phase: '', t: 0, dim: .35, lamp: 0, rays: 0, sh: 0, idle: 0, pointer: null, glow: hex(GLOW[rank(hand.at(-1))]), paper: held('paper'), hum: held('hum'), purr: held('purr') });
-  $('night').className = p.img === 'sin' ? 'sin' : ''; root.setProperty('--ink', p.ink); root.setProperty('--deep', p.deep); color('#fff'); $('far').className = ''; $('far').removeAttribute('src'); for (const [e, a] of [[$('night'), { opacity: 0, visibility: 'hidden' }], [$('dim'), { opacity: .35 }], [$('lamp'), { opacity: 0 }], [$('rays'), { opacity: 0 }]]) Object.assign(e.style, a); say(p.name); bar(); $('nine').classList.remove('on'); root.setProperty('--iris', '#ccff2e');
+  $('night').className = p.img === 'sin' ? 'sin' : ''; root.setProperty('--ink', p.ink); root.setProperty('--deep', p.deep); color('#fff'); $('far').className = ''; $('far').removeAttribute('src'); for (const [e, a] of [[$('night'), { opacity: 0, visibility: 'hidden' }], [$('soot'), { opacity: '' }], [$('dim'), { opacity: .35 }], [$('lamp'), { opacity: 0 }], [$('rays'), { opacity: 0 }]]) Object.assign(e.style, a); say(p.name); bar(); $('nine').classList.remove('on'); iris('#ccff2e');
   await new Promise(r => requestAnimationFrame(r)); if (me !== run) return; tell('playing');
   S.ready = Promise.all(hand.map(load)); S.ready.catch(() => { }); try { await late(wear(p), 7000); } catch { return me === run && leave(); } if (me !== run) return;
   S.b = { ...sack(), rx: 0, ry: -.5, rz: 0, front: 0, dir: 1, open: 0, hot: 0, ink: [1, 1, 1], tx: 0, ty: 0, want: 0, up: 1, turn: 0, face: 0, puff: .1 }; S.phase = 'pack'; S.t = 0; nine(true); tone(196, .5, .08, { to: 294, type: 'triangle' });
@@ -107,7 +107,7 @@ function whole(o) {
 }
 /* the lights go out. Only her eyes, in the color of what she found. Then the card, face down */
 function dark(o) {
-  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); root.setProperty('--iris', '#ccff2e'); $('night').style.visibility = 'visible'; nine(true); if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = room(c); S.ink = GLOW[r]; reel(o);
+  const c = o.c, r = rank(c), me = run; S.phase = 'dark'; S.t = 0; for (const b of FX.bits) b.life = Math.min(b.life, b.age + .35); S.o = o; S.q = 0; S.hot = 0; S.look = [0, 0]; S.look2 = [0, 0]; S.eye = 0; S.up = 0; S.blink = 0; S.rays = 0; S.lamp = 0; o.y = P.H; o.turn = 0; say(''); bar(); SND.dark(); iris('#ccff2e'); $('night').style.visibility = 'visible'; nine(true); if (c.id === 'trumpet') getTune('a/tune.mp3'); $('far').src = room(c); S.ink = GLOW[r]; reel(o);
   S.beat = setInterval(() => { if (me !== run || S.phase !== 'dark' || S.done) return clearInterval(S.beat); SND.lub(); buzz([12, 90, 10]); S.thump = 1; }, 950);
 }
 function reveal() {
@@ -161,13 +161,13 @@ const SCENE = {
   dark(dt) {
     const o = S.o, r = rank(o.c), t = S.t, n = $('night'), f = $('face'), p = S.pointer, s = f.offsetWidth || 400, gone = S.done ? (S.t2 += dt) : 0; n.style.opacity = S.done ? 1 - seg(gone, 0, .5) : out(t / .3); S.dim = .95; S.thump = (S.thump || 0) * Math.exp(-dt * 6);
     /* open, blink, and then in its color */
-    const open = t < .55 ? 0 : t < .8 ? out(seg(t, .55, .8)) : t < 1.15 ? 1 : t < 1.3 ? Math.abs(seg(t, 1.15, 1.3) * 2 - 1) : (S.next ??= R(5, 2.6), S.blink > S.next && (S.blink = 0, S.next = R(5, 2.4)), S.blink += dt, S.blink < .16 ? Math.abs(S.blink / .08 - 1) : 1); if (t > 1.22 && !S.told2) { S.told2 = 1; root.setProperty('--iris', S.ink); $('night').classList.add('lit'); color(S.ink); chord([r > 7 ? 262 : 330, r > 7 ? 392 : 495], .9, .1, .09); buzz(20); }
+    const open = t < .55 ? 0 : t < .8 ? out(seg(t, .55, .8)) : t < 1.15 ? 1 : t < 1.3 ? Math.abs(seg(t, 1.15, 1.3) * 2 - 1) : (S.next ??= R(5, 2.6), S.blink > S.next && (S.blink = 0, S.next = R(5, 2.4)), S.blink += dt, S.blink < .16 ? Math.abs(S.blink / .08 - 1) : 1); if (t > 1.22 && !S.told2) { S.told2 = 1; iris(S.ink); $('night').classList.add('lit'); color(S.ink); chord([r > 7 ? 262 : 330, r > 7 ? 392 : 495], .9, .1, .09); buzz(20); }
     if (t > 1.75 && !S.up) { S.up = 1; S.t3 = t; say('She found something', 'Turn it over'); bar(['Turn it for me', () => { if (!S.done) S.auto2 ||= .001; }]); SND.slide(); }
     S.purr.set(S.done ? 0 : Math.min(1, t * .8)); const k = S.up ? out((t - S.t3) / .6) : 0, eyeY = mix(P.H * .42, Math.max(INS.st + 66 + 18 * INS.tx, P.cy - P.h * .47 - s * .058), P.side ? 0 : k); for (const i of [0, 1]) S.look[i] = mix(S.look[i], S.look2[i], 1 - Math.exp(-dt * 9)); f.style.transform = `translate(${(S.look[0] * 7).toFixed(2)}px,${(eyeY - s * .416 + S.look[1] * 5).toFixed(2)}px) scale(${(1 + S.q * .05 + S.thump * .012).toFixed(4)})`; const [fur, happy, a, b] = f.children; fur.style.opacity = .5 * seg(t, .8, 1.7) * +!S.done; happy.style.opacity = S.done ? 1 - seg(gone, .25, .5) : 0; for (const e of [a, b]) { e.style.transform = `scale(1.1,${(1.1 * open * (1 + S.q * .16)).toFixed(3)})`; e.style.opacity = +!S.done; }
     /* the card comes up from below, breathing, and turns after the finger. Past its edge there is no way back */
     if (S.up) { const rest_ = S.done ? 0 : Math.sin(t * 2.1) * 5; spring(o, 'y', rest_, S.done ? 120 : 70, S.done ? 12 : 11, dt); spring(o, 's', S.done ? 1 : .9 + S.thump * .012 + S.q * .06, 170, 13, dt); }
     if (S.auto2 && !S.done) { S.auto2 += dt; S.want = Math.PI * io(S.auto2 / 1.5) * 1; } else if (!S.done && !p) S.want = 0;
-    if (S.up && !S.done) { o.m.turn(Math.PI + (S.want || 0)); const q0 = S.q; S.q = cl(Math.abs(o.m.where - Math.PI) / (Math.PI / 2)); if (Math.floor(S.q * 9) > Math.floor(q0 * 9)) { SND.edge(S.q); buzz(6); } S.lamp = S.q * 1.1; S.rays = S.q * S.q; S.hum.set(S.q, 100 + S.q * 220); n.style.background = `rgba(6,4,9,${(1 - S.q * .42).toFixed(3)})`; if (S.q > .97) { o.m.turn(Math.PI + Math.sign(S.want || 1) * Math.PI); n.style.background = ''; reveal(); } }
+    if (S.up && !S.done) { o.m.turn(Math.PI + (S.want || 0)); const q0 = S.q; S.q = cl(Math.abs(o.m.where - Math.PI) / (Math.PI / 2)); if (Math.floor(S.q * 9) > Math.floor(q0 * 9)) { SND.edge(S.q); buzz(6); } S.lamp = S.q * 1.1; S.rays = S.q * S.q; S.hum.set(S.q, 100 + S.q * 220); $('soot').style.opacity = (1 - S.q * .42).toFixed(3); if (S.q > .97) { o.m.turn(Math.PI + Math.sign(S.want || 1) * Math.PI); $('soot').style.opacity = ''; reveal(); } }
     S.idle = p || S.auto2 || !S.up || S.done ? 0 : S.idle + dt; S.hint = null; if (S.idle > 1.1) { const z = (S.idle - 1.1) % 1.9, u = io(z / 1.05); S.hintA = Math.min(1, z * 6, (1.35 - z) * 5); if (z < 1.35) S.hint = [P.cx + mix(-.42, .42, u) * P.w, P.cy + P.h * .2]; }
   },
   shown() { S.hint = null; S.dim = .95; if (S.done && S.t > .1) { S.rays = Math.min(S.rays, .42); S.lamp = Math.min(S.lamp, .7); } }
@@ -226,5 +226,5 @@ const DO = { warm, size(m) { inset(m); if (!up) place(m.w, m.h); }, open: m => {
 addEventListener('message', e => { if (e.source === parent && e.origin === location.origin) DO[e.data?.do]?.(e.data); });
 /* a mistake in here, or a graphics chip that gives up, must not cost anybody their cards */
 addEventListener('error', () => { if (up) leave(); }); addEventListener('unhandledrejection', () => { if (up) leave(); }); $('fx').addEventListener('webglcontextlost', e => { e.preventDefault(); if (up) leave(); tell('plain'); });
-if (parent === window) location.replace('../'); else (async () => { await rest(); FX = await stage($('fx'), pace, rest); await rest(); tell(FX && parent.pdCard ? 'ready' : 'plain'); })().catch(e => { console.warn('opening: ' + e); tell('plain'); });
+if (parent === window) location.replace('../'); else (async () => { await rest(); FX = await stage($('fx'), pace, rest); await rest(); tell(FX && parent.pdCard ? 'ready' : 'plain'); await noises(rest); })().catch(e => { console.warn('opening: ' + e); tell('plain'); });
 }
