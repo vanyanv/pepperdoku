@@ -3,10 +3,12 @@
 //   by the clock, in ms after the last Pepper was found: 40 the others hop, top to bottom   340 she jumps   470 (OPEN) her square opens   930 she stands   about 1420 the last treat is in
 //   A tap, a key, a turned phone or another screen ends it at once: everything lies at its end already, the motion is only laid over it.
 //   Less motion: nothing of this runs, screens.js shows the poster at once.
+import { $, $$ } from '../lib/dom.js';
+import { clamp, easeInOut } from '../lib/math.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { rig } from './living-pepper.js';
-import { $, $$, OUT, box, go, hold, later } from './springs.js';
+import { OUT, box, go, hold, later } from './springs.js';
 /** When her square opens. Six hops fit in before, on a large board eleven quicker ones. */
 export const OPEN = 470;
 /** When the poster is made, unseen: so that making it and moving it are the work of two different pictures. */
@@ -47,7 +49,7 @@ export function treats(s, from, at) {
       q = to[k];
     more.push(g);
     const way = p => {
-      const m = p * p * (3 - 2 * p),
+      const m = easeInOut(p),
         up = 150 * Math.sin(Math.PI * p) * (1 - p);
       return `translate(${(from.x + (q.cx - from.x) * m).toFixed(1)}px,${(from.y + (q.cy - from.y) * m - up).toFixed(1)}px) rotate(${(Math.sin(p * 6) * 22).toFixed(1)}deg) scale(${(1.9 - 0.9 * m).toFixed(2)})`;
     };
@@ -191,7 +193,7 @@ export function open(s) {
       () => {
         if (running === me) [all, tidy] = move(s);
       },
-      Math.max(16, Math.min(90, OPEN - born + found)),
+      clamp(OPEN - born + found, 16, 90),
     );
   addEventListener('pointerdown', tap, true);
   for (const [t, k] of ENDS) t.addEventListener(k, me.done);

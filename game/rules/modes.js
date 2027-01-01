@@ -1,11 +1,13 @@
 // The rules of every way to play, in one place: how many lives, whether there is help, what a wrong guess costs, and the words that say so.
 // The engine plays by this table and the screens read their words from it, so what a mode says is what it does. A new mode is one more entry in RULES.
+import { plural } from '../lib/numbers.js';
+import { capitalize } from '../lib/text.js';
 import { FIND, HINT } from './points.js';
 
 /** Rush: how long a run is, and what a cleared board adds, in milliseconds. */
 export const RUSH = 180000,
   BONUS = 5000;
-const count = (n, one) => `${n} ${n === 1 ? one : one + 's'}`;
+const count = (n, one) => `${n} ${plural(n, one)}`;
 /** A price in time, in words: "2 minutes", or short, for a button: "2 min". */
 export const inWords = (ms, short) => {
   const s = ms / 1000;
@@ -87,8 +89,7 @@ export const ANYWHERE =
 export function afterSlip(mode, { why, lost, hints, added }) {
   const { over, help } = RULES[mode];
   if (lost) return `${why || 'Not here.'} ${over}`;
-  if (added)
-    return `${why || 'Not here, and that was a guess.'} ${inWords(added)[0].toUpperCase()}${inWords(added).slice(1)} added.`;
+  if (added) return `${why || 'Not here, and that was a guess.'} ${capitalize(inWords(added))} added.`;
   return (
     why ||
     (help && hints
@@ -98,4 +99,4 @@ export function afterSlip(mode, { why, lost, hints, added }) {
 }
 /** The tag beside a wrong square: what it cost. left: the lives that are left. stuck: in a 1v1, for how long. */
 export const tagOf = (mode, left, stuck = 0) =>
-  `Mistake. ${!RULES[mode].lives ? inWords(stuck) : left > 0 ? `${left} ${left === 1 ? 'life' : 'lives'} left` : RULES[mode].lives > 1 ? 'No lives left' : 'The run is over'}`;
+  `Mistake. ${!RULES[mode].lives ? inWords(stuck) : left > 0 ? `${left} ${plural(left, 'life', 'lives')} left` : RULES[mode].lives > 1 ? 'No lives left' : 'The run is over'}`;

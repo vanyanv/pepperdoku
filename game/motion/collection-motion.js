@@ -1,10 +1,12 @@
 // What makes it a treat to go through what is yours: the album, one card up close, the wardrobe. screen-changes.js and poster-motion.js call it, album.js asks it for the next card.
 // Only motion and light. What a tap asked for is there without it, and nothing in here runs for somebody who asked for less motion.
+import { $$ } from '../lib/dom.js';
+import { randomBetween, randomItem } from '../lib/random.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { item } from '../data/pieces.js';
 import { S, tone, quiet, wake } from '../sound/opening-sounds.js';
-import { $, $$, BOUNCY, SOFT, STAR, app, box, burst, go, later, rnd, thrower } from './springs.js';
+import { BOUNCY, SOFT, STAR, app, box, burst, go, later, thrower } from './springs.js';
 import { cardSmall } from '../art.js';
 /** How rare it is, 0 to 9 like the cards, also for an outfit, and the light that goes with it. The same light as in an opening. */
 export const rank = t => (t.outfit ? [0, 1, 2, 4, 8, 9][t.kind - 10] : t.kind);
@@ -71,10 +73,10 @@ function shimmer(s) {
       const l = $$('.pg-grid .kard', s).filter(
         e => !e.closest('[inert]') && e.dataset.id && rank(item(e.dataset.id)) > 1,
       );
-      if (l.length) glint(l[(Math.random() * l.length) | 0]);
+      if (l.length) glint(randomItem(l));
       shimmer(s);
     },
-    rnd(2200, 4200),
+    randomBetween(2200, 4200),
   );
 }
 const met = new Set(); /* the new ones that have already come in */
@@ -96,7 +98,7 @@ export function deal(s, l) {
       [
         {
           translate: `${mx - r.left - r.width / 2}px ${my - r.top - r.height / 2}px`,
-          rotate: `${rnd(-13, 13)}deg`,
+          rotate: `${randomBetween(-13, 13)}deg`,
           scale: '.82',
         },
         { translate: '0 0', rotate: '0deg', scale: '1' },
@@ -325,7 +327,7 @@ export function hang(s) {
   heard(() => {
     S.slide();
     [0, 1, 2, 3].forEach(i =>
-      later(() => tone(520 + i * 130 + rnd(0, 40), 0.12, 0.03, { type: 'triangle' }), 170 + i * 60),
+      later(() => tone(520 + i * 130 + randomBetween(0, 40), 0.12, 0.03, { type: 'triangle' }), 170 + i * 60),
     );
   });
 }

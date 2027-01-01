@@ -4,6 +4,8 @@
  * round patches, plum seams and white crosses. Candy is sewn the same way in louder colors. Clear has deeper inks of its own. Neighbouring patches get the pair of inks that stays furthest apart
  * with red, green, blue or no color vision, and every patch also has a print of its own, so color is never the only clue.
  */
+import { hexOf, rgbOf } from '../lib/colors.js';
+
 const CLEAR = {
   marigold: '#ffc21a',
   cobalt: '#2f56e0',
@@ -181,9 +183,8 @@ const EYES = [
   [1.2555, -0.0767, -0.1788, -0.0784, 0.9308, 0.1476, 0.0047, 0.6914, 0.3039],
   [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722],
 ];
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const light = h =>
-  rgb(h).map(v => {
+  rgbOf(h).map(v => {
     const c = v / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
@@ -209,20 +210,10 @@ export const gap = (a, b) => {
   });
   return Math.min(d[0], d[1], d[2], d[3], d[4] * 1.6 + 5);
 };
-/** Two colors mixed, `k` of the first. Worked out here because older iPhones have no color-mix(). */
+/** Two colors mixed, `k` of the first. Not mixColors(): counted the other way round, a few prints would come out a shade different. */
 const mix = (a, b, k) => {
-  const x = rgb(a),
-    y = rgb(b);
-  return (
-    '#' +
-    x
-      .map((v, i) =>
-        Math.round(v * k + y[i] * (1 - k))
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
+  const other = rgbOf(b);
+  return hexOf(rgbOf(a).map((v, i) => v * k + other[i] * (1 - k)));
 };
 
 const costs = {}; // per set of inks: what it costs to put two prints side by side, once for all boards

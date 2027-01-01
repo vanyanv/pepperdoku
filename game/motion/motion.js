@@ -5,6 +5,7 @@
 //   win-moment.js  the win: the last Pepper's square opens into the poster, and treats fill their row (moment.css)
 //   springs.js   springs, and the canvas for what flies                              motion.css what moves by itself
 //   collection-motion.js    the album, one card, the wardrobe: what you own is a treat to go through
+import { $$ } from '../lib/dom.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { awake, mine, rig } from './living-pepper.js';
@@ -12,7 +13,7 @@ import { enter, home, settle } from './screen-changes.js';
 import { hop, land } from './board-motion.js';
 import { MAKE, opening } from './win-moment.js';
 import { dress, ended, sheet } from './poster-motion.js';
-import { $$, fx } from './springs.js';
+import { fx } from './springs.js';
 import { toss } from './collection-motion.js';
 const { calm, moves } = ui;
 

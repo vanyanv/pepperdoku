@@ -1,5 +1,8 @@
 // Pepper's titles, and how a streak is counted. No page or browser in here, because the server uses the same rules.
 
+import { DAY_MS, utcDay } from '../lib/dates.js';
+import { counted, formatNumber } from '../lib/numbers.js';
+
 /** Titles go by perfect boards, levels and dailies, so they can only go up. pose is Pepper's animation, f the colour of her patch. */
 export const TITLES = [
   { at: 0, name: 'Curious Kitten', pose: 'peek', f: '#f7aecb' },
@@ -16,7 +19,7 @@ export const nextTitle = perfect => TITLES.find(t => perfect < t.at) || null;
  * today and the answer's gap are day numbers. mend: how long the streak gets when the missed day `gap` is found, or 0 when that isn't possible.
  */
 export function running(today, daily, late) {
-  const key = d => new Date(d * 864e5).toISOString().slice(0, 10),
+  const key = d => utcDay(d * DAY_MS),
     walk = as => {
       let d = daily[key(today)] ? today : today - 1,
         days = 0,
@@ -37,7 +40,7 @@ export function running(today, daily, late) {
 
 /** 1st, 2nd, 3rd: a place in words. */
 export const nth = n =>
-  `${n.toLocaleString('en-US')}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+  `${formatNumber(n)}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
 
 /** The order of the lists for a week and for all time. Who has the same shares the place. */
 export const byPoints = (a, b) => b.points - a.points;
@@ -53,10 +56,7 @@ export function chase(me, others) {
   };
 }
 /** How far two are apart. */
-export const apart = (a, b) => {
-  const n = Math.abs(a.points - b.points);
-  return `${n.toLocaleString('en-US')} point${n === 1 ? '' : 's'}`;
-};
+export const apart = (a, b) => counted(Math.abs(a.points - b.points), 'point');
 
 /** The most days in a row, from days written as 2026-12-24. */
 export function longest(days) {
@@ -64,7 +64,7 @@ export function longest(days) {
     best = 0,
     last = NaN;
   for (const d of days
-    .map(k => Date.parse(k) / 864e5)
+    .map(k => Date.parse(k) / DAY_MS)
     .filter(Number.isFinite)
     .sort((a, b) => a - b)) {
     run = d === last + 1 ? run + 1 : 1;

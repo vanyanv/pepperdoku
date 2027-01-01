@@ -1,6 +1,8 @@
 // A film card fills the screen: the film grows out of the card, plays once, and settles back into it. Used by the pack opening and by a card's own page.
 // Only transform and opacity move, each on a layer of its own, so the page has nothing to do between the first picture and the last.
 
+import { clamp, mix } from '../lib/math.js';
+
 /** Where the eye should be, over the length of the film: a tall phone shows about two thirds of its width. 0..1 from the left. */
 const EYES = {
   l9_deep: [0.46, 0.5, 0.56, 0.55, 0.5, 0.5],
@@ -45,7 +47,7 @@ export function cinema(video, { id, at, pic, inset = 0, big = 1, done }) {
   let W, H, w, h, wide;
   const spot = c => {
       const m = Math.max(0, (w - W) / 2);
-      return `translate3d(${Math.max(-m, Math.min(m, w * (0.5 - c))).toFixed(1)}px,0,0)`;
+      return `translate3d(${clamp(w * (0.5 - c), -m, m).toFixed(1)}px,0,0)`;
     },
     home = 'translate3d(0,0,0)';
   const place = () => {
@@ -95,9 +97,9 @@ export function cinema(video, { id, at, pic, inset = 0, big = 1, done }) {
       L = T * 1000,
       n = eyes.length - 1,
       find = x => {
-        const p = Math.min(n - 0.001, Math.max(0, (x / L) * n)),
+        const p = clamp((x / L) * n, 0, n - 0.001),
           i = Math.floor(p);
-        return eyes[i] + (eyes[i + 1] - eyes[i]) * (p - i);
+        return mix(eyes[i], eyes[i + 1], p - i);
       },
       first = Math.min(0.5, GROW / Math.max(1, L - t)),
       k = [

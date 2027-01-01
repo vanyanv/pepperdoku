@@ -1,5 +1,6 @@
 // The picture that goes along when somebody shares: Pepper in what she wears, or a card, under a big word, and who sends it.
 // It is drawn on the device, nothing is uploaded, and it never shows where she was on a board.
+import { createWorkerJobs } from '../lib/worker-jobs.js';
 import { paint } from '../graphics/share-picture-worker.js';
 import { INK, fitOf, sendsPictures, share, site } from '../ui/screens.js';
 import { cardMedium } from '../art.js';
@@ -32,35 +33,13 @@ const breathe = () =>
     setTimeout(r, 60); /* no pictures are drawn while the page is hidden */
   });
 
-let hand = null,
-  asked = 0;
-const waiting = new Map(),
-  to = u => new URL(u, document.baseURI).href;
+const to = u => new URL(u, document.baseURI).href;
 /** From the worker, or null where that can't be. */
-const send = job =>
-  new Promise(done => {
-    const lost = () => {
-      hand = false;
-      for (const f of waiting.values()) f(null);
-      waiting.clear();
-    };
-    if (hand === false || !self.Worker || !self.OffscreenCanvas?.prototype.convertToBlob) return done(null);
-    try {
-      if (!hand) {
-        hand = new Worker(new URL('../graphics/share-picture-worker.js', import.meta.url), { type: 'module' });
-        hand.onmessage = ({ data: d }) => {
-          waiting.get(d.id)?.(d.blob || null);
-          waiting.delete(d.id);
-        };
-        hand.onerror = lost;
-      }
-      waiting.set(++asked, done);
-      hand.postMessage({ id: asked, ...job });
-    } catch {
-      lost();
-      done(null);
-    }
-  });
+const { ask: send } = createWorkerJobs({
+  start: () => new Worker(new URL('../graphics/share-picture-worker.js', import.meta.url), { type: 'module' }),
+  answerOf: answer => answer.blob,
+  canStart: () => self.Worker && self.OffscreenCanvas?.prototype.convertToBlob,
+});
 /** ink: the color behind her. big: the word on top. title and by: the two lines below. wear: an outfit, when it isn't the one she has on. card: a card's id, for its picture instead of her. */
 async function draw({ ink, big, title, by, wear, card }) {
   const what = {

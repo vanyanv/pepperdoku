@@ -1,9 +1,13 @@
 // The board: the quilt comes together, a cross is stitched in, Pepper lands, a slip hurts, and a win runs through all of them: what comes after it is in win-moment.js.
+import { $, $$ } from '../lib/dom.js';
+import { clamp } from '../lib/math.js';
+import { randomBetween, randomItem } from '../lib/random.js';
+import { whenIdle } from '../lib/waiting.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { rig } from './living-pepper.js';
 import { colOf } from '../rules/board-logic.js';
-import { $, $$, BOUNCY, OK, OUT, box, fx, go, hold, later, plain, rnd } from './springs.js';
+import { BOUNCY, OK, OUT, box, fx, go, hold, later, plain } from './springs.js';
 import { OPEN } from './win-moment.js';
 const { app, moves } = ui;
 /* ---------- the board ---------- */
@@ -51,7 +55,7 @@ function pieces(n) {
       w: r - l + 8,
       h: b - t + 8,
       at: Math.hypot(x - N / 2, y - N) / N,
-      r: (k % 2 ? 1 : -1) * rnd(0.2, 0.5),
+      r: (k % 2 ? 1 : -1) * randomBetween(0.2, 0.5),
     };
   });
   for (let i = 0; i < n * n; i++) {
@@ -95,7 +99,7 @@ const cut = n => {
 };
 // board-view.js draws the next board while home, or the poster after a board, is quiet. Then this is cut too, so the tap on Play finds it ready.
 let cutting = 0;
-const quiet = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : later(fn, 200));
+const quiet = fn => whenIdle(fn, 2000, 200);
 const ahead = () => {
   cutting ||= quiet(() => {
     cutting = 0;
@@ -391,12 +395,12 @@ function ripple(i, s) {
 /** Crumbs of light where she lands. */
 function spray(i, n) {
   some('crumb', 9).forEach((e, k) => {
-    const a = ((k + rnd(-0.3, 0.3)) / 9) * 6.283,
-      r = 575 * rnd(0.6, 1.1),
+    const a = ((k + randomBetween(-0.3, 0.3)) / 9) * 6.283,
+      r = 575 * randomBetween(0.6, 1.1),
       at = (o, z, q) =>
         `translate(${(i % n) * 500 + Math.cos(a) * r * o}%,${((i / n) | 0) * 500 + 150 + Math.sin(a) * r * o}%) scale(${z}) rotate(${q}deg)`,
-      z = rnd(0.7, 1.25),
-      q = rnd(-280, 280);
+      z = randomBetween(0.7, 1.25),
+      q = randomBetween(-280, 280);
     run(
       e,
       [
@@ -500,8 +504,7 @@ E.on('slip', i => {
 /** The lost heart falls down in two halves, and is gone before it comes to the words under it. */
 function torn(r, color) {
   const w = box($('#say')),
-    D =
-      w.w && w.x < r.cx + 45 && w.x + w.w > r.cx - 45 && w.y > r.cy ? Math.max(0, Math.min(136, w.y - r.cy - 24)) : 136;
+    D = w.w && w.x < r.cx + 45 && w.x + w.w > r.cx - 45 && w.y > r.cy ? clamp(w.y - r.cy - 24, 0, 136) : 136;
   halves().forEach((e, k) => {
     const s = k ? 1 : -1;
     e.style.color = color;
@@ -554,7 +557,7 @@ setInterval(() => {
   if (l.length)
     waves = [
       go(
-        l[(Math.random() * l.length) | 0],
+        randomItem(l),
         [
           { transform: 'none' },
           { transform: 'translateY(-7%) rotate(-7deg)' },

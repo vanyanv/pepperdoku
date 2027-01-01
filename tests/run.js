@@ -27,6 +27,7 @@ const CHECKS = {
   'tests/purse.mjs': 37,
   'tests/keep.mjs': 6,
   'tests/pace.mjs': 10,
+  'tests/lib.test.mjs': 80,
 };
 /** Files in the same folders that are no tests: helpers, and servers for the browser tests. */
 const NO_TESTS = ['tests/api.mjs', 'tests/stand.mjs', 'tests/packs-list.mjs'];

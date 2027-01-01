@@ -1,4 +1,5 @@
 // Every sound of an opening is made on the spot, no files, except the one tune a card plays. Sounds that follow a finger are held open and turned up and down.
+import { randomBetween } from '../lib/random.js';
 let AC,
   out,
   dust,
@@ -161,7 +162,7 @@ export function held(kind) {
 }
 export const chord = (l, d = 0.9, v = 0.1, gap = 0.06, type = 'triangle') =>
   l.forEach((f, i) => tone(f, d, v, { at: i * gap, type }));
-const R = (a, b) => b + Math.random() * (a - b),
+const R = (high, low) => randomBetween(low, high),
   STEP = [523, 587, 659, 784, 880, 1047, 1175, 1319];
 export const S = {
   /** one tooth of the seam gives way. p: how far along */
