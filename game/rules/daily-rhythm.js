@@ -1,8 +1,9 @@
 // The week's rhythm of the dailies from the server. In a file of its own, so the home screen can say what today brings before the puzzle is dealt.
-const FIRST = Date.UTC(2026, 0, 5) / 864e5; // a Monday
+import { daysSinceFirst } from './calendar.js';
+
 /** Size and kind of clue of a day, by its number, with a tiny or a jumbo quilt now and then: [size, kind]. */
 export const plan = d => {
-  const i = d - FIRST;
+  const i = daysSinceFirst(d);
   return i % 28 === 13
     ? [10, 2]
     : i % 28 === 0

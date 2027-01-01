@@ -4,9 +4,11 @@
 import { randomBytes } from 'node:crypto';
 import { DAY, Refuse, pairId } from './shared.js';
 import { RACE, SIZES, TIERS, checked, deal, doneAt } from './races.js';
+import { RUN_WAIT_MS } from '../../game/rules/duel-timing.js';
+import { HOUR_MS } from '../../game/lib/dates.js';
 import { stuckAfter } from '../../game/rules/modes.js';
 
-export const RUN = { wait: 3 * DAY, each: 10, keep: 30 * DAY, long: 36e5 }; // wait: so long a run waits for its answer. each: runs a day for one friend, so nobody tries until a board suits them. keep: how long an outcome waits to be read. long: nobody needs more for one board
+export const RUN = { wait: RUN_WAIT_MS, each: 10, keep: 30 * DAY, long: HOUR_MS }; // wait: so long a run waits for its answer. each: runs a day for one friend, so nobody tries until a board suits them. keep: how long an outcome waits to be read. long: nobody needs more for one board
 const PRE = 'run';
 export const isRun = id => typeof id === 'string' && id.startsWith(PRE);
 

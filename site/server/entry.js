@@ -9,7 +9,7 @@ import { board } from './board.js';
 import { lists } from './lists.js';
 import { person } from './person.js';
 import { LIST } from '../../game/data/pieces.js'; // what the packs hold
-import { DEALT, WATCHED } from './shared.js';
+import { LEVELS_WATCHED_FROM, SERVER_DEALS_FROM } from '../../game/rules/calendar.js';
 import { mailer, neonKeys, resend } from './mail.js';
 import { together } from './together.js';
 
@@ -55,8 +55,8 @@ export const scores = board({
   depths: levels.journey.map(l => l.d),
   list: LIST,
   session: account.session,
-  since: DEALT,
-  watched: WATCHED,
+  since: SERVER_DEALS_FROM,
+  watched: LEVELS_WATCHED_FROM,
   before: new Map(before.answers.split(' ').map((s, i) => [before.from + i, s])),
 });
 export const mail = mailer({ sql, salt, site, keys: neonKeys(AUTH_URL), send: resend(RESEND_KEY, MAIL_FROM) });

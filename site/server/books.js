@@ -19,7 +19,7 @@ import {
   stillDone,
   tidyJar,
 } from '../../game/rules/packs.js';
-import { room, packSeed } from './chests.js';
+import { inChristmasSeason, packSeed, room } from './chests.js';
 import { DAY, Refuse } from './shared.js';
 
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}),
@@ -149,9 +149,8 @@ export function books({ sql, now, list, box }) {
   }
   /** The place of the last pack that is only sold for a while, as long as those are sold. */
   const snowIn = log => {
-    const d = stamp().slice(5, 10),
-      l = packSteps(log);
-    if (d < '12-01' && d >= '01-20') return 0;
+    const l = packSteps(log);
+    if (!inChristmasSeason(stamp().slice(0, 10))) return 0;
     for (let i = l.length; i > 0; i--) if (snowy(l[i - 1])) return i;
     return 0;
   };

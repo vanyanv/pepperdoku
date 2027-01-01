@@ -22,6 +22,8 @@ import {
   solvedHow,
   tally,
 } from './shared.js';
+import { CHEST_LOG_MOST, HIDDEN_PLAYERS_MOST, LOGIN_CODE_DIGITS, SENT_NAME_MOST } from '../../game/rules/limits.js';
+import { SEED } from '../../game/rules/old-chests.js';
 import { LONGEST, tidyJar } from '../../game/rules/packs.js';
 import { DEAR, FIND, HINT, SLIP } from '../../game/rules/points.js';
 import { troubleKey } from './mail.js';
@@ -73,7 +75,7 @@ export function tidy(save, to = '9999') {
   if ('packs' in s)
     s.packs =
       typeof s.packs?.log === 'string' && s.packs.log.length <= LONGEST
-        ? { log: s.packs.log, of: /^[0-9a-f]{16}$/.test(s.packs.of) ? s.packs.of : '' }
+        ? { log: s.packs.log, of: SEED.test(s.packs.of) ? s.packs.of : '' }
         : { log: '' };
   if ('picks' in s) {
     const p = s.picks || {},
@@ -92,14 +94,14 @@ export function tidy(save, to = '9999') {
     delete s.prefs;
   if ('hide' in s) {
     const h = s.hide || {},
-      name = v => typeof v === 'string' && v.length <= 40;
+      name = v => typeof v === 'string' && v.length <= SENT_NAME_MOST;
     s.hide = {
       at: count(h.at) ? h.at : 0,
-      names: Array.isArray(h.names) ? h.names.filter(name).slice(-500) : [],
-      ids: only(h.ids, 500, /^[0-9a-f]{12}$/, name),
+      names: Array.isArray(h.names) ? h.names.filter(name).slice(-HIDDEN_PLAYERS_MOST) : [],
+      ids: only(h.ids, HIDDEN_PLAYERS_MOST, /^[0-9a-f]{12}$/, name),
     };
   }
-  if ('cards' in s && JSON.stringify(s.cards ?? null).length > 61000) s.cards = {};
+  if ('cards' in s && JSON.stringify(s.cards ?? null).length > CHEST_LOG_MOST + 1000) s.cards = {};
   return s;
 }
 
@@ -483,7 +485,8 @@ export function accounts({
         } // still here, so today still counts
       // Somebody's no outlives the account that got it, and so does a nickname taken away. Only scrambled marks stay, for a year
       const [{ barred }] = await sql`select barred from players where pid = ${a.pid}`,
-        noes = await sql`select b from friends where a = ${a.pid} and state = 'no' order by at desc limit 500`,
+        noes =
+          await sql`select b from friends where a = ${a.pid} and state = 'no' order by at desc limit ${HIDDEN_PLAYERS_MOST}::int`,
         keep = [
           ...noes.map(f => lasting(salt, a.email, 'no', f.b)),
           ...(Array.isArray(barred) ? barred : []).slice(-50).map(l => lasting(salt, a.email, 'barred', l)),

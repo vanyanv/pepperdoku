@@ -5,24 +5,35 @@ import { randomBytes } from 'node:crypto';
 import { DAY, Refuse, pairId } from './shared.js';
 import { colOf, generate } from '../../game/rules/board-logic.js';
 import { stuckAfter } from '../../game/rules/modes.js';
+import {
+  AWAKE_MS,
+  CALM_MS,
+  COUNTDOWN_MS,
+  DUEL_SIZES,
+  DUEL_TIERS,
+  INVITE_MS,
+  LOST_MS,
+  ROUNDS_TO_WIN,
+  ROUND_BREAK_MS,
+} from '../../game/rules/duel-timing.js';
 import { isRun, runs } from './runs.js';
 
 export const RACE = {
-  ask: 45000,
-  count: 3000,
+  ask: INVITE_MS,
+  count: COUNTDOWN_MS,
   load: 1500,
-  rest: 5000,
+  rest: ROUND_BREAK_MS,
   stuck: 5000,
-  away: 20000,
+  away: LOST_MS,
   here: 50000,
-  just: 3e5,
+  just: AWAKE_MS,
   late: 4000,
   settle: 1200,
-  wins: 2,
+  wins: ROUNDS_TO_WIN,
   pepper: 300,
 }; // milliseconds, but for wins. late: how much later than it says a guess may arrive. settle: so long the other's last guess may still be on its way. stuck: nobody guesses sooner than this after a wrong guess. The waits grow (STUCK in game/rules/modes.js) and the page keeps to them, but one that was open before 2.33.0 knows only 5 seconds, and its race must not break. pepper: nobody finds one faster than this. here: so long somebody counts as awake after their page last said so. just: so long they can still be asked, because a friend may have the list or Ready? open since then
-export const SIZES = [6, 7, 8, 9, 10],
-  TIERS = [2, 3, 4];
+export const SIZES = DUEL_SIZES,
+  TIERS = DUEL_TIERS;
 const SAYS = ['meow', 'hiss'],
   ASKS = 100;
 const other = s => (s === 'a' ? 'b' : 'a');
@@ -244,7 +255,7 @@ export function races({ sql, now, limit, favourites, salt }) {
       /** "No 1v1s today", and the way back. */
       async calm({ account, on }) {
         const { pid } = need(account);
-        await sql`update players set calm = ${on === true ? stamp(now() + DAY / 2) : null}::timestamptz where pid = ${pid}`;
+        await sql`update players set calm = ${on === true ? stamp(now() + CALM_MS) : null}::timestamptz where pid = ${pid}`;
         if (on === true) await sql`update races set state = 'no' where b = ${pid} and state = 'asked'`;
         return { ok: true, calm: on === true };
       },

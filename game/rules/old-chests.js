@@ -7,6 +7,9 @@
 // On the website the seeds come from the server, one for every ten chests: chest number `from` is the first one with a seed
 // from `keys`. The chests before it, and every chest of a game without a server, use the book's own seed.
 // Treats aren't stored either: they follow from the levels, dailies, quilts and rushes already in the save.
+import { dayNumber, isDay } from '../lib/dates.js';
+import { CHEST_LOG_MOST } from './limits.js';
+
 export const EDITIONS = [
   { id: 'x', name: 'Christmas', from: '2026-12-01', to: '2027-01-06' },
   { id: 'c', name: 'Classic' },
@@ -163,7 +166,7 @@ export const chestsIn = log => stepsOf(log).filter(s => OF[s]).length;
 export function bookOf({ seed, log, from, keys } = {}, most = Infinity, blank = () => false) {
   const C = { seed, from, keys };
   const b = empty();
-  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > 60000) return b;
+  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > CHEST_LOG_MOST) return b;
   let i = 0;
   for (const s of stepsOf(log)) {
     if (OF[s] && !seedFor(C, b.chests)) break;
@@ -181,15 +184,11 @@ const values = o => (o && typeof o === 'object' ? Object.values(o) : []),
 const three = v => Math.min(3, whole(v));
 export const DAILY = 10,
   WEEK = 15;
-const real = k => {
-  const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN;
-  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k;
-}; // a day that exists, written the one way the game writes it
 /** Treats earned: what was left of the three at the end of each level, more for dailies and full weeks, two per endless quilt and one per rush board. */
 export function earned({ stars, daily, late, won, rushed }) {
   const days = Object.keys(daily && typeof daily === 'object' ? daily : {})
-    .filter(real)
-    .map(k => Date.parse(k) / 864e5)
+    .filter(isDay)
+    .map(k => dayNumber(k))
     .sort((a, b) => a - b);
   let run = 0,
     weeks = 0;
