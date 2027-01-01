@@ -7,6 +7,12 @@
 //   c.window(true)      the picture is cut out (see-through), for a 3D scene behind the canvas
 //   c.pose              { m, ox, oy, scale } for whoever draws something in the same space
 //   c.ready             a promise: true, or false when only the flat picture can be shown
+import { glColorOf } from '../lib/colors.js';
+import { lessMotion } from '../lib/less-motion.js';
+import { clamp, mix } from '../lib/math.js';
+import { loadPicture } from '../lib/pictures.js';
+import { wait } from '../lib/waiting.js';
+import { startShader } from '../lib/webgl.js';
 const VS = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const FS = `#version 300 es
@@ -192,23 +198,14 @@ const BODY = {
 };
 const SHAPE = { tag: 1, pillow: 2, ears: 3, plaque: 4, crown: 5 },
   ZOOM = { etched: 0.975, box: 0.97, own: 1 };
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255),
-  mix = (a, b, t) => a + (b - a) * t,
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 let G = null,
   B = null,
   dead = false; // the chip, and the chip while it still builds its first program
 /** a program, and later the places of its numbers: asking for them waits until the chip has built it */
 function link(gl, text) {
-  const sh = (t, s) => {
-      const x = gl.createShader(t);
-      gl.shaderSource(x, s);
-      gl.compileShader(x);
-      return x;
-    },
-    p = gl.createProgram(),
-    f = sh(gl.FRAGMENT_SHADER, text);
-  gl.attachShader(p, sh(gl.VERTEX_SHADER, VS));
+  const p = gl.createProgram(),
+    f = startShader(gl, gl.FRAGMENT_SHADER, text);
+  gl.attachShader(p, startShader(gl, gl.VERTEX_SHADER, VS));
   gl.attachShader(p, f);
   gl.bindAttribLocation(p, 0, 'p');
   gl.linkProgram(p);
@@ -232,7 +229,7 @@ function known(gl, m) {
 /** the program with what lives in this card, once it is there. Until then the one without. It is built beside the page */
 function best(g, card) {
   const c = card.living;
-  if (!c || calmQ?.matches) return g.base;
+  if (!c || lessMotion()) return g.base;
   let m = g.more.get(c);
   if (!m) {
     g.more.set(
@@ -304,29 +301,15 @@ async function wake() {
   start();
   for (let i = 0; i < 400 && B; i++) {
     if (B.par ? B.gl.getProgramParameter(B.base.p, B.par.COMPLETION_STATUS_KHR) : i > 15) break;
-    await new Promise(r => setTimeout(r, 25));
+    await wait(25);
   }
   return !!boot();
 }
-async function bitmap(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw Error(url + ' ' + r.status);
-  const b = await r.blob();
-  if (window.createImageBitmap)
-    try {
-      return await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
-    } catch {}
-  const i = new Image();
-  i.src = URL.createObjectURL(b);
-  await i.decode();
-  URL.revokeObjectURL(i.src);
-  return i;
-}
+const bitmap = url => loadPicture(url, { asStored: true });
 /** Work for the chip, a little at a time: a big picture sent in one go makes the phone miss a few */
 let queue = [],
   busy = false;
-const beat = () =>
-  new Promise(r => setTimeout(r, 8)); /* not with a picture of the page: asking for one makes the page draw it */
+const beat = () => wait(8); /* not with a picture of the page: asking for one makes the page draw it */
 async function work() {
   if (busy) return;
   busy = true;
@@ -436,12 +419,6 @@ const drop = (g, t) => {
   g.gl.deleteTexture(t.id);
   g.tex.delete(t.url);
 };
-const less = window.matchMedia?.('(prefers-reduced-motion: reduce)'),
-  calmQ = {
-    get matches() {
-      return !!less?.matches || document.documentElement.classList.contains('calm');
-    },
-  }; // the class is set by calmer() in screens.js
 const NEED = (c, dir) => {
   const a = {},
     p = dir + c.id;
@@ -467,7 +444,7 @@ export function mountCard(
   { assets = './a/', still = false, sway = true, room = 0.86, source, plain: flatOf } = {},
 ) {
   const ctx = canvas.getContext('2d'),
-    calm = () => still || calmQ?.matches;
+    calm = () => still || lessMotion();
   let g = boot(),
     tex = null,
     up = false,
@@ -502,7 +479,7 @@ export function mountCard(
     kY = 0.42;
   const s = { x: 0, y: 0, vx: 0, vy: 0, f: 0, vf: 0, to: 0 },
     B = card.body || BODY[card.kind],
-    hexes = { ink: hex(card.ink || '#dcec3a'), num: hex(card.nink || card.ink || '#dcec3a') };
+    hexes = { ink: glColorOf(card.ink || '#dcec3a'), num: glColorOf(card.nink || card.ink || '#dcec3a') };
   const load = () => {
     up = false;
     const mine = g;

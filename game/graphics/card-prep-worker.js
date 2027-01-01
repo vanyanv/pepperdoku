@@ -1,27 +1,10 @@
 // The picture of a card laid out on it, what is behind her, and the sheets of depth: counted beside the page, in a worker, so that nothing on the screen waits for it.
 // A browser that can't draw in a worker does the same here, in small steps.
+import { clamp, easeInOut } from '../lib/math.js';
+import { loadPicture, makeDrawing } from '../lib/pictures.js';
 import { font, print } from './card-print.js';
 const beside = typeof document === 'undefined',
-  canvas = (w, h, read) => {
-    const c = beside
-      ? new OffscreenCanvas(w, h)
-      : Object.assign(document.createElement('canvas'), { width: w, height: h });
-    return [c, c.getContext('2d', { willReadFrequently: !!read })];
-  };
-async function bitmap(u) {
-  const r = await fetch(u);
-  if (!r.ok) throw Error(u + ' ' + r.status);
-  const b = await r.blob();
-  if (self.createImageBitmap)
-    try {
-      return await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
-    } catch {}
-  const i = new Image();
-  i.src = URL.createObjectURL(b);
-  await i.decode();
-  URL.revokeObjectURL(i.src);
-  return i;
-}
+  bitmap = url => loadPicture(url, { asStored: true });
 /** fills what is not known from its surroundings, softly: halve it until nothing is empty, then go back up */
 function fill(px, n, ok, w, h) {
   const L = [{ c: Float32Array.from(px, (v, i) => v * ok[(i / n) | 0]), k: Float32Array.from(ok), w, h }];
@@ -56,8 +39,8 @@ function fill(px, n, ok, w, h) {
           t = up ? Math.min(1, k * 4) : 1;
         let x0, y0, fx, fy;
         if (t < 1) {
-          const X = Math.max(0, Math.min(up.w - 1.001, (x + 0.5) / 2 - 0.5)),
-            Y = Math.max(0, Math.min(up.h - 1.001, (y + 0.5) / 2 - 0.5));
+          const X = clamp((x + 0.5) / 2 - 0.5, 0, up.w - 1.001),
+            Y = clamp((y + 0.5) / 2 - 0.5, 0, up.h - 1.001);
           x0 = X | 0;
           y0 = Y | 0;
           fx = X - x0;
@@ -97,7 +80,7 @@ export async function make(c, pics, depth, pause) {
     ]);
   const wide = c.place[0][2] > 950 && c.place.length < 2,
     A = wide ? 840 : 940,
-    [art, x] = canvas(A, A * 1.4),
+    [art, x] = makeDrawing(A, A * 1.4),
     k = A / 1000,
     put = (x, im, [X, Y, w], k) => im && x.drawImage(im, X * k, Y * k, w * k, ((w * 4) / 3) * k),
     P = c.place[0],
@@ -105,7 +88,7 @@ export async function make(c, pics, depth, pause) {
   x.imageSmoothingQuality = 'high';
   if (!b) backdrop(x, c, k);
   put(x, b, P, k);
-  const [far, y] = canvas(500, 700);
+  const [far, y] = makeDrawing(500, 700);
   y.drawImage(art, 0, 0, 500, 700);
   if (her) {
     if (!b || c.outfit) {
@@ -119,7 +102,7 @@ export async function make(c, pics, depth, pause) {
   }
   await pause(); // small copies to count with
   const small = f => {
-      const [q, z] = canvas(...S, true);
+      const [q, z] = makeDrawing(...S, true);
       f(z, S[0] / 1000);
       return z.getImageData(0, 0, ...S).data;
     },
@@ -137,13 +120,13 @@ export async function make(c, pics, depth, pause) {
   } else
     m = d
       ? i => {
-          const t = Math.max(0, Math.min(1, (v(i) - 0.4) / 0.2));
-          return t * t * (3 - 2 * t);
+          const t = clamp((v(i) - 0.4) / 0.2, 0, 1);
+          return easeInOut(t);
         }
       : () => 0;
   for (let i = 0; i < N; i++) {
     near[i] = m(i);
-    nf[i] = her ? Math.max(0, Math.min(1, (w(i) - 0.42) / 0.14)) : near[i];
+    nf[i] = her ? clamp((w(i) - 0.42) / 0.14, 0, 1) : near[i];
   }
   const grow = (a, up, r) => {
     const o = new Float32Array(N);
@@ -152,8 +135,8 @@ export async function make(c, pics, depth, pause) {
         let q = a[y * S[0] + x];
         for (let j = -r; j <= r; j++)
           for (let i = -r; i <= r; i++) {
-            const X = Math.max(0, Math.min(S[0] - 1, x + i)),
-              Y = Math.max(0, Math.min(S[1] - 1, y + j)),
+            const X = clamp(x + i, 0, S[0] - 1),
+              Y = clamp(y + j, 0, S[1] - 1),
               t = a[Y * S[0] + X];
             q = up ? Math.max(q, t) : Math.min(q, t);
           }
@@ -167,7 +150,7 @@ export async function make(c, pics, depth, pause) {
   const out = grow(nf, true, 2);
   await pause();
   const F = fill(
-    Float32Array.from({ length: N }, (_, i) => Math.max(0, Math.min(1, (v(i) - 0.56) / 0.44))),
+    Float32Array.from({ length: N }, (_, i) => clamp((v(i) - 0.56) / 0.44, 0, 1)),
     1,
     inn.map((x, i) => +(x > 0.9 && dn[i * 4 + 3] > 250)),
     ...S,
@@ -182,7 +165,7 @@ export async function make(c, pics, depth, pause) {
       )
     : new Float32Array(N).fill(0.3);
   await pause();
-  const [low, l] = canvas(...S),
+  const [low, l] = makeDrawing(...S),
     id = l.createImageData(...S);
   for (let i = 0; i < N; i++) {
     id.data[i * 4] = (0.08 + 0.92 * F[i]) * 255;
@@ -206,7 +189,7 @@ export async function make(c, pics, depth, pause) {
       ...S,
     );
     await pause();
-    const [e, z] = canvas(...S),
+    const [e, z] = makeDrawing(...S),
       im = z.createImageData(...S);
     for (let i = 0; i < N; i++) {
       for (let j = 0; j < 3; j++) im.data[i * 4 + j] = r[i * 3 + j];
@@ -218,7 +201,7 @@ export async function make(c, pics, depth, pause) {
   await pause();
   let hi = null;
   if (her) {
-    const [e, z] = canvas(500, 700);
+    const [e, z] = makeDrawing(500, 700);
     put(z, her, Q, 0.5);
     hi = e;
   }
@@ -259,12 +242,11 @@ function backdrop(x, c, k) {
   x.restore();
 }
 
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 /** her outline and what shines on her, both very soft: half of the light comes from this small picture */
 export async function soften(her, pause) {
   const W = 156,
     H = 208,
-    [, x] = canvas(W, H, true);
+    [, x] = makeDrawing(W, H, true);
   x.imageSmoothingQuality = 'high';
   x.drawImage(her, W * 0.1154, H * 0.1154, W * 0.7692, H * 0.7692);
   const im = x.getImageData(0, 0, W, H),

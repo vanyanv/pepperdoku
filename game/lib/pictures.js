@@ -16,7 +16,7 @@ export async function loadPicture(url, { asStored = false } = {}) {
         premultiplyAlpha: 'premultiply',
         ...(asStored && { colorSpaceConversion: 'none' }),
       });
-    } catch {} // Safari before 15 doesn't know the options
+    } catch {} // older browsers don't know the options
   const image = new Image();
   image.src = URL.createObjectURL(blob);
   await image.decode();

@@ -5,6 +5,12 @@
 //   m.dispose()             gives everything back            m.ready               a promise: false when only a still picture can be shown
 // In calm mode render() draws one still picture. Pictures: art/cards/large/s_<id>-r.webp the place, art/cards/large/s_<id>-h.webp she, cut out, art/cards/depth/s_<id>.webp how near everything is (left she, right the place).
 // An older outfit takes art/cards/large/o_<id>-b.webp and art/outfits/<id>.webp instead.
+import { glColorOf, hexOf } from '../lib/colors.js';
+import { lessMotion } from '../lib/less-motion.js';
+import { clamp } from '../lib/math.js';
+import { loadPicture, makeDrawing } from '../lib/pictures.js';
+import { nextFrame, wait } from '../lib/waiting.js';
+import { releaseChip, startShader } from '../lib/webgl.js';
 import { soft } from './card-prep.js';
 import { SHAPES, outfit } from './outfit-world.js';
 import { item } from '../data/pieces.js';
@@ -12,8 +18,6 @@ import { outfitPicture, outfitScene, stageDepth, stagePepper, stageScene } from 
 
 const HEX = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8fc0', leaf: '#3fbf6a' }; // the posters' inks
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 /** glow: the color of her light. at: [middle, feet, height] of her, in parts of the picture's height, measured from the middle and the bottom.
  *  bend: how the place moves. back: light behind her (o), or a change of the place (b). her: her clothes. near: what flies by in front, a color with its cover.
  *  In all of them: s = place on the screen (0..1 across at 3:4), u = the same on her, t = seconds, F = flash 0..1, gc = her light, e = what shines on her by itself */
@@ -147,16 +151,7 @@ export const stageOf = id => {
   const t = item(id);
   if (!t) return null;
   const old = !!t.world,
-    glow = t.glow
-      ? '#' +
-        t.glow
-          .map(v =>
-            Math.round(v * 255)
-              .toString(16)
-              .padStart(2, '0'),
-          )
-          .join('')
-      : '#fff2d0';
+    glow = t.glow ? hexOf(t.glow.map(v => v * 255)) : '#fff2d0';
   return {
     glow,
     at: [-0.005, 0.115, old ? 1.02 : 0.96],
@@ -196,7 +191,7 @@ const vec4 EY=vec4(${S.eyes.slice(0, 4).map(v => v.toFixed(4))});const vec2 ER=v
 ${SHAPES}
 ${LEAF}
 ${S.old && S.room ? '' : CONE}
-${S.old || `const vec3 gc=vec3(${hex(S.glow).map(v => v.toFixed(3))});`}
+${S.old || `const vec3 gc=vec3(${glColorOf(S.glow).map(v => v.toFixed(3))});`}
 vec2 bend_(vec2 s){${S.bend || 'return s;'}}
 vec4 near_(vec2 s){${S.near || 'return vec4(0.);'}}
 float dr(vec2 u){return texture(D,vec2(clamp(u.x,.004,.996)*.5+.5,u.y)).r;}float dh(vec2 u){return texture(D,vec2(clamp(u.x,.004,.996)*.5,u.y)).r;}
@@ -244,36 +239,10 @@ void main(){
  if(X.y>0.){float z=X.y;vec2 q=s-vec2(.375+B.x,1.-B.y-B.z*.55);float l=length(q),an=atan(q.y,q.x);b+=gc*(exp(-l*3.2)*pow(1.-z,3.)*1.3*(1.-a*.94)+smoothstep(.045,0.,abs(l-z*1.1))*(1.-z)*mix(.6,.18,a));for(float i=0.;i<3.;i++){float n=26.+i*15.,c0=floor(an/6.2832*n),h=h1(vec2(c0,i+X.z)),h3=h1(vec2(c0+7.,i+X.z));float rr=(1.-pow(1.-z,2.4))*(.35+.75*h),aa=(c0+.25+.5*h3)/n*6.2832;vec2 pp=vec2(cos(aa),sin(aa))*rr+vec2(0.,z*z*.28);float d=length(q-pp);b+=mix(gc,vec3(1.),.45)*(smoothstep(.0075,0.,d)*2.+.00012/(d*d+.00012)*.8)*(1.-z)*step(.25,h3);}}
  vec2 vg=c-.5;b*=1.-.42*dot(vg,vg)*1.4;b*=mix(.30,1.,smoothstep(0.,.5,V));O=vec4(clamp(b,0.,1.),1.);
 }`;
-const less = matchMedia('(prefers-reduced-motion:reduce)'),
-  calm = () => less.matches || document.documentElement.classList.contains('calm');
-async function load(u) {
-  const r = await fetch(u);
-  if (!r.ok) throw Error(u);
-  const b = await r.blob();
-  if (window.createImageBitmap)
-    try {
-      return await createImageBitmap(b, { premultiplyAlpha: 'premultiply' });
-    } catch {}
-  const i = new Image(),
-    o = (i.src = URL.createObjectURL(b));
-  await i.decode();
-  URL.revokeObjectURL(o);
-  return i;
-}
 /** a large picture goes to the chip in strips, each in a frame of its own */
-const beat = () =>
-  new Promise(r => {
-    const t = setTimeout(r, 60);
-    requestAnimationFrame(() => {
-      clearTimeout(t);
-      r();
-    });
-  });
+const beat = nextFrame;
 const flat = ink => {
-  const c = document.createElement('canvas');
-  c.width = 12;
-  c.height = 16;
-  const x = c.getContext('2d');
+  const [c, x] = makeDrawing(12, 16);
   x.fillStyle = ink || '#444';
   x.fillRect(0, 0, 12, 16);
   return c;
@@ -285,7 +254,7 @@ export const ahead = (id, stage = stageOf(id), dir = '') => {
       : stage.fit
         ? [stage.room && outfitScene(id), outfitPicture(id), stageDepth(id)]
         : [stageScene(id), stagePepper(id), stageDepth(id)],
-    p = Promise.all(l.map(f => (f ? load(dir + f) : flat(stage.ink))));
+    p = Promise.all(l.map(f => (f ? loadPicture(dir + f) : flat(stage.ink))));
   p.catch(() => {});
   return Object.assign(p, { stage, her: l[1] });
 };
@@ -319,13 +288,7 @@ export function mountOutfit(
     low = 1,
     full = 1,
     size = null;
-  const sh = (t, s) => {
-      const x = g.createShader(t);
-      g.shaderSource(x, s);
-      g.compileShader(x);
-      return x;
-    },
-    put = (i, f) => {
+  const put = (i, f) => {
       const x = g.createTexture();
       tex[i] = x;
       g.activeTexture(g.TEXTURE0 + i);
@@ -349,15 +312,15 @@ export function mountOutfit(
       await beat();
       if (gone) return false; // the drawing place itself, the program, every picture, the first look: each in a frame of its own
       const P = g.createProgram(),
-        v = sh(g.VERTEX_SHADER, VS),
-        f = sh(g.FRAGMENT_SHADER, FS(stage));
+        v = startShader(g, g.VERTEX_SHADER, VS),
+        f = startShader(g, g.FRAGMENT_SHADER, FS(stage));
       g.attachShader(P, v);
       g.attachShader(P, f);
       g.linkProgram(P);
       const par = g.getExtension('KHR_parallel_shader_compile');
       const [r, h, d] = await pics;
       for (let i = 0; par && i < 400 && !gone && !g.getProgramParameter(P, par.COMPLETION_STATUS_KHR); i++)
-        await new Promise(r => setTimeout(r, 8));
+        await wait(8);
       if (gone) return false;
       if (!g.getProgramParameter(P, g.LINK_STATUS)) throw Error('stage: ' + g.getShaderInfoLog(f));
       await pause();
@@ -468,7 +431,7 @@ export function mountOutfit(
     },
     render(now) {
       if (!up || gone) return;
-      if (calm()) {
+      if (lessMotion()) {
         if (!still) {
           still = true;
           k = [0, 0];
@@ -510,7 +473,7 @@ export function mountOutfit(
       on = !!down;
     },
     burst() {
-      if (!calm()) {
+      if (!lessMotion()) {
         boom = performance.now();
         seed = Math.random() * 50;
       }
@@ -527,7 +490,7 @@ export function mountOutfit(
       gone = true;
       up = false;
       for (const x of tex) g?.deleteTexture(x);
-      g?.getExtension('WEBGL_lose_context')?.loseContext();
+      releaseChip(g);
     },
   };
 }

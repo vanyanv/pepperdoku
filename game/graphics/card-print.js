@@ -1,28 +1,15 @@
 // Prints a card the player owns, on the phone: draws its inks and its plate (red = foil, green = height, blue = where she may step over the print)
 // in two canvases. 1000 x 1400 units, the same drawing language as tools/plates.js. Nothing is loaded but the font (Anybody).
+import { mixColors } from '../lib/colors.js';
+import { clamp } from '../lib/math.js';
+import { makeCanvas } from '../lib/pictures.js';
 const K = '#0f0d0e',
   W = '#fff',
   LIME = '#dcec3a';
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-  box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}Z`,
+const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}Z`,
   P2 = d => new Path2D(d);
 const EARS = (x, y, w, h, e = 96) =>
   `M${x} ${y + h}V${y}L${x + 26} ${y - e}Q${x + 120} ${y - e * 0.72} ${x + 210} ${y}H${x + w - 210}Q${x + w - 120} ${y - e * 0.72} ${x + w - 26} ${y - e}L${x + w} ${y}V${y + h}Z`;
-export const mixInk = (a, b, t) => {
-  const c = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
-    x = c(a),
-    y = c(b);
-  return (
-    '#' +
-    x
-      .map((v, i) =>
-        Math.round(v + (y[i] - v) * t)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
-};
 /** the die-cut top edge, in card widths from the middle: the same two lines as topOf in card.js */
 const topOf = (s, a) => {
   if (s === 'ears')
@@ -423,7 +410,7 @@ const KINDS = {
     // black lacquer and a foil line. What is near comes out over it
     const w = EARS(38, 104, 924, 1226, 60);
     p.shape(frame(w), K, 0, 0.5, 0, 0.5, 'evenodd');
-    p.inside(frame(w), () => p.shape(rays(500, 700, 90), mixInk(c.ink, K, 0.3), 1, 0.75), 'evenodd');
+    p.inside(frame(w), () => p.shape(rays(500, 700, 90), mixColors(c.ink, K, 0.3), 1, 0.75), 'evenodd');
     p.line(w, K, 26, 0, 0.3);
     p.line(w, c.ink, 13, 1, 0.95);
     p.line(outline('', 6), K, 12, 0, 0.3);
@@ -445,7 +432,7 @@ const KINDS = {
       l = lines(c),
       y = 1214;
     p.shape(frame(w), K, 0, 0.5, 0, 0.5, 'evenodd');
-    p.inside(frame(w), () => p.shape(rays(500, 640, 110), mixInk(c.ink, K, 0.3), 1, 0.8), 'evenodd');
+    p.inside(frame(w), () => p.shape(rays(500, 640, 110), mixColors(c.ink, K, 0.3), 1, 0.8), 'evenodd');
     p.line(w, K, 40, 0, 0.3);
     p.line(w, c.ink, 20, 1, 0.95);
     p.line(w, K, 6, 0, 0.3);
@@ -573,7 +560,7 @@ const KINDS = {
       const i = r > 3 ? 36 : 30;
       p.shape(frame(outline(sh, i)), G, 1, 0.5, 0, 0.5, 'evenodd');
       if (r === 3)
-        p.inside(frame(outline(sh, i)), () => p.shape(rays(500, 700, 100), mixInk(G, K, 0.2), 1, 0.75), 'evenodd');
+        p.inside(frame(outline(sh, i)), () => p.shape(rays(500, 700, 100), mixColors(G, K, 0.2), 1, 0.75), 'evenodd');
       p.line(outline(sh, i), K, 12, 0, 0.3);
       p.line(outline(sh, i + 11), W, 7, 1, 0.9);
     } else if (r) p.line(outline(sh, 24), r === 2 ? W : c.ink, r === 2 ? 11 : 9, 1, 0.8);
@@ -705,7 +692,7 @@ function path(d) {
         if (at[m] <= l) a = m;
         else z = m;
       }
-      const t = Math.max(0, Math.min(1, (l - at[a]) / (at[z] - at[a] || 1)));
+      const t = clamp((l - at[a]) / (at[z] - at[a] || 1), 0, 1);
       return { x: P[a][0] + (P[z][0] - P[a][0]) * t, y: P[a][1] + (P[z][1] - P[a][1]) * t };
     },
   };
@@ -751,9 +738,7 @@ export function print(c, k = 1) {
   const mk = s => {
       const w = Math.round(1000 * s),
         h = Math.round(1400 * s),
-        e = self.document
-          ? Object.assign(document.createElement('canvas'), { width: w, height: h })
-          : new OffscreenCanvas(w, h);
+        e = makeCanvas(w, h);
       const x = e.getContext('2d');
       x.scale(s, s);
       x.lineJoin = 'round';

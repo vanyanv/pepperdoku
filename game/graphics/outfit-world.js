@@ -3,6 +3,10 @@
 // own with only its own effects in it, so it is ready soon and costs little. The numbers are those of the cards thread's list.json:
 // `world` is the place (0: none, she stands on flat ink), `fx` how her clothes move, `glow` the color of her light.
 
+import { lessMotion } from '../lib/less-motion.js';
+import { afterFrame, wait, whenIdle } from '../lib/waiting.js';
+import { releaseChip, startShader } from '../lib/webgl.js';
+import { createWorkerJobs } from '../lib/worker-jobs.js';
 import { pacer } from './draw-pace.js';
 import { outfitPepper, outfitPicture, outfitScene } from '../art.js';
 
@@ -161,9 +165,7 @@ const link = (g, vs, fs) => {
     [g.VERTEX_SHADER, vs],
     [g.FRAGMENT_SHADER, fs],
   ]) {
-    const o = g.createShader(type);
-    g.shaderSource(o, s);
-    g.compileShader(o);
+    const o = startShader(g, type, s);
     g.attachShader(P, o);
     g.deleteShader(o);
   }
@@ -237,12 +239,6 @@ vec2 y0=(cc0*vec2(500.,629.)-vec2(200.,236.))/vec2(46.,38.),y1=(cc0*vec2(500.,62
 vec4 r=vec4(c,0.);${o > 1 ? 'float ag=aura(u,f.a)*e;r+=vec4(halo(u)*ag,ag*.75)*.8;' : ''}${o > 3 ? 'float m=f.a<1.?mots(u*vec2(.75,1.),11.,.07,.05,.07)*(1.-f.a)*e:0.;r+=vec4((halo(u)*.5+.5)*m,m);' : ''}
 gl_FragColor=min(r,1.);}`;
 
-const less = matchMedia('(prefers-reduced-motion:reduce)'),
-  calm = {
-    get matches() {
-      return less.matches || document.documentElement.classList.contains('calm');
-    },
-  }; // the class is set by calmer() in screens.js
 let G = null,
   cv = null,
   dead = false,
@@ -255,7 +251,7 @@ let G = null,
 const made = new Map(),
   pics = new Map();
 const key = (t, card) => (card ? 'c' : 'p') + t.id;
-const off = () => calm.matches || navigator.connection?.saveData || dead;
+const off = () => lessMotion() || navigator.connection?.saveData || dead;
 function chip() {
   if (G) return true;
   if (dead) return false;
@@ -297,13 +293,10 @@ function empty() {
   G = null;
   made.clear();
   pics.clear();
-  hand?.terminate();
-  hand = null;
-  for (const f of waiting.values()) f(null);
-  waiting.clear();
+  cutter.stop();
   if (g) {
     cv.width = cv.height = 1;
-    g.getExtension('WEBGL_lose_context')?.loseContext();
+    releaseChip(g);
     cv = null;
   }
 }
@@ -311,28 +304,15 @@ const later = () => {
   clearTimeout(resting);
   resting = setTimeout(empty, 6000);
 };
-const nap = ms => new Promise(r => setTimeout(r, ms));
-/** Waits for a moment when the page has nothing to do: getting ready for what may come must not get in the way of a finger. */
-const rest = () =>
-  new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30)));
-/** For what somebody waits for: the start of the next frame, after it was drawn. A hidden page has no frames. */
-const frame = () =>
-  new Promise(r => {
-    const t = setTimeout(r, 60);
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        clearTimeout(t);
-        r();
-      }),
-    );
-  });
+/** Waits for a moment when the page has nothing to do: getting ready for what may come must not get in the way of a finger. What somebody waits for takes afterFrame() instead. */
+const rest = () => new Promise(r => whenIdle(r, 400, 30));
 /** Waits until a program is built, next to the page, not in its way. quick(): is somebody waiting for it? */
 const built = async (g, P, quick) => {
   const x = g.getExtension('KHR_parallel_shader_compile'),
     from = performance.now();
-  if (!x) while (G === g && performance.now() - from < (quick() ? 120 : 400)) await nap(20); // nobody can say when it is done, and asking too early would hold up the page
+  if (!x) while (G === g && performance.now() - from < (quick() ? 120 : 400)) await wait(20); // nobody can say when it is done, and asking too early would hold up the page
   for (let i = 0; x && i < 600 && G === g && !g.getProgramParameter(P, x.COMPLETION_STATUS_KHR); i++)
-    await nap(quick() ? 6 : 25);
+    await wait(quick() ? 6 : 25);
   if (G !== g) throw Error('gone');
 };
 /** The program of that name, built once. Gives a promise, the same one to everybody who asks. */
@@ -376,35 +356,13 @@ const program = (id, code) => {
   return m; // all outfits in the wardrobe, and the last few cards
 };
 /** Pictures are decoded, made smaller and cut into strips next to the page (picture-worker.js). Gives null where that can't be done. */
-let hand = null,
-  asked = 0;
-const waiting = new Map(),
-  STRIP = 240;
-const strips = (blob, w, h) =>
-  new Promise(done => {
-    const lost = () => {
-      hand?.terminate();
-      hand = null;
-      for (const f of waiting.values()) f(null);
-      waiting.clear();
-    };
-    try {
-      if (!hand) {
-        hand = new Worker(new URL('./picture-worker.js', import.meta.url));
-        hand.onmessage = e => {
-          const f = waiting.get(e.data.id);
-          waiting.delete(e.data.id);
-          f?.(e.data.strips ? e.data : null);
-        };
-        hand.onerror = lost;
-      }
-      waiting.set(++asked, done);
-      hand.postMessage({ id: asked, blob, w, h, strip: STRIP });
-    } catch {
-      waiting.delete(asked);
-      done(null);
-    }
-  });
+const STRIP = 240,
+  cutter = createWorkerJobs({
+    start: () => new Worker(new URL('./picture-worker.js', import.meta.url)),
+    answerOf: answer => answer.strips && answer,
+    tryAgain: true,
+  }),
+  strips = (blob, w, h) => cutter.ask({ blob, w, h, strip: STRIP });
 const ROOM = 16e6; // bytes of textures that are kept: eight outfits in the wardrobe, or three cards
 /** A picture as a texture: a promise, the same one to everybody who asks. w, h: smaller than it is. It goes to the chip a strip at a time, so that no frame waits
  *  for the whole. When nobody wants it any more (it left `aim`) the work stops half-way. id: whose it is; the one in `rush` is waited for. */
@@ -460,7 +418,7 @@ const texture = (src, id, w, h) => {
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, cut.W, cut.H, 0, g.RGBA, g.UNSIGNED_BYTE, null);
       for (const [n, s] of cut.strips.entries()) {
         if (n) {
-          await (quick() ? (n % 2 ? nap(0) : frame()) : rest());
+          await (quick() ? (n % 2 ? wait(0) : afterFrame()) : rest());
           go();
           bind();
         }
@@ -540,7 +498,7 @@ export async function ready(t, near, all, here, when) {
   try {
     if (t.world) {
       if (!G) {
-        await frame();
+        await afterFrame();
         if (my !== line || !here() || !chip()) return;
       }
       await kit(t, false, o(t)).catch(() => {});
@@ -645,7 +603,7 @@ export function live(host, t, { card = false, o = t.kind - 10 } = {}) {
   function draw(n) {
     raf = 0;
     if (now !== me) return;
-    if (!host.isConnected || calm.matches) return stop();
+    if (!host.isConnected || lessMotion()) return stop();
     if (away()) return;
     raf = requestAnimationFrame(draw);
     if (n - last < 9 || !W) return; // 120 a second would be twice the work for nothing; 90 and 100 stay as they are, half of that is under 60
@@ -694,7 +652,7 @@ export function live(host, t, { card = false, o = t.kind - 10 } = {}) {
   if (card) line++; // on a card nobody waits for the wardrobe any more
   (async () => {
     if (!G) {
-      await frame();
+      await afterFrame();
       if (now !== me) return;
       if (!chip()) return stop();
     }
@@ -710,9 +668,9 @@ export function live(host, t, { card = false, o = t.kind - 10 } = {}) {
         done = true;
       },
     );
-    await Promise.race([full, frame()]);
+    await Promise.race([full, afterFrame()]);
     // On a slow line the page shows a small picture of her first: then that one moves until the sharp one is here
-    for (let i; !card && !done && mine(); await Promise.race([full, nap(50)]))
+    for (let i; !card && !done && mine(); await Promise.race([full, wait(50)]))
       if ((i = [...host.querySelectorAll('img')].find(i => i.complete && i.naturalWidth && i.naturalWidth < 500))) {
         const p = await build(t, card, o);
         if (o > 1) await soft(g);

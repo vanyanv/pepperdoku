@@ -12,5 +12,5 @@ export function startShader(gl, type, source) {
   return shader;
 }
 
-/** Gives the chip back at once. A page may only have a few of them, and Safari takes its time to clean up by itself. */
+/** Gives the chip back at once instead of some time later: a page may only have a few of them. */
 export const releaseChip = gl => gl?.getExtension('WEBGL_lose_context')?.loseContext();

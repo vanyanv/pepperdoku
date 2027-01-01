@@ -1,7 +1,7 @@
 // The picture of share-picture.js, drawn. Where a browser can draw in a worker this happens beside the page, so nothing on the screen waits for it. Everywhere else the page does the same, in pieces.
-const beside = typeof document === 'undefined',
-  canvas = (w, h) =>
-    beside ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+import { clamp } from '../lib/math.js';
+import { makeCanvas, makeDrawing } from '../lib/pictures.js';
+const beside = typeof document === 'undefined';
 const W = 1080,
   H = 1350,
   BAR = 236,
@@ -50,7 +50,7 @@ function line(c, text, x, y, size, most, { up = 1, edge = 0, top } = {}) {
 function above(i) {
   try {
     const n = 64,
-      c = canvas(n, n).getContext('2d', { willReadFrequently: true });
+      c = makeDrawing(n, n, true)[1];
     c.drawImage(i, 0, 0, n, n);
     const d = c.getImageData(0, 0, n, n).data;
     for (let y = 0; y < n; y++) {
@@ -77,7 +77,7 @@ const unpack = async src => {
 export async function paint({ ink, gold, big, title, by, her: src, card, home }, breathe) {
   const her = await unpack(src);
   await breathe();
-  const e = canvas(W, H),
+  const e = makeCanvas(W, H),
     c = e.getContext('2d'),
     floor = H - BAR;
   c.fillStyle = ink;
@@ -102,7 +102,7 @@ export async function paint({ ink, gold, big, title, by, her: src, card, home },
     const w = 1728,
       h = (w * her.height) / her.width,
       tip = 20 + h * above(her),
-      k = Math.min(1, Math.max(0.72, (floor - 330) / (floor - tip)));
+      k = clamp((floor - 330) / (floor - tip), 0.72, 1);
     /* a tall hat would stand on the word */ c.save();
     c.translate(W / 2, floor);
     c.scale(k, k);

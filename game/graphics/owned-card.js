@@ -2,6 +2,9 @@
 //   const m = mountOwned(canvas, 'soup', { pics: './l/', depth: './d/', lines, font: './anybody.woff2' });  await m.ready;  m.size(w, h);  each frame: m.render(now)
 // Everything mountCard has is here too: tilt, press, flip, film, window, light, set, draw, dispose.
 // Loads: <id>-b.webp, <id>-f.webp where she is cut out (outfits: o_<id>-…), and <depth><id>.webp (2 KB). The print is drawn (card-print.js), the etching is worked out by the graphics chip.
+import { makeDrawing } from '../lib/pictures.js';
+import { wait } from '../lib/waiting.js';
+import { startShader } from '../lib/webgl.js';
 import { mountCard, shared } from './foil-card.js';
 import { owned } from '../data/card-prints.js';
 import { living } from './living-paintings.js';
@@ -48,7 +51,7 @@ const ready = g => {
         linking.set(g, l);
         for (let i = 0; i < 200 && !g.lost; i++) {
           if (g.par ? l.every(m => g.gl.getProgramParameter(m.q, g.par.COMPLETION_STATUS_KHR)) : i > 8) break;
-          await new Promise(r => setTimeout(r, 25));
+          await wait(25);
         }
         gpu(g);
         await breath();
@@ -57,15 +60,9 @@ const ready = g => {
   return r;
 };
 const link = ({ gl }, f) => {
-  const sh = (t, s) => {
-      const x = gl.createShader(t);
-      gl.shaderSource(x, s);
-      gl.compileShader(x);
-      return x;
-    },
-    q = gl.createProgram(),
-    y = sh(gl.FRAGMENT_SHADER, f);
-  gl.attachShader(q, sh(gl.VERTEX_SHADER, VS));
+  const q = gl.createProgram(),
+    y = startShader(gl, gl.FRAGMENT_SHADER, f);
+  gl.attachShader(q, startShader(gl, gl.VERTEX_SHADER, VS));
   gl.attachShader(q, y);
   gl.linkProgram(q);
   return { q, y };
@@ -118,13 +115,7 @@ function pass(g, p, out, w, h, rgba, [a, b, c], s) {
   gl.bindTexture(T, out);
   wrap(gl, true);
 }
-const canvas = (w, h, read) => {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return [c, c.getContext('2d', { willReadFrequently: !!read })];
-};
-const breath = () => new Promise(r => setTimeout(r, 0));
+const breath = () => wait(0);
 /** what a card is made of, for card.js */
 function parts(c, { pics, depth, dots, pause }) {
   let laid, inked;
@@ -200,7 +191,7 @@ function parts(c, { pics, depth, dots, pause }) {
             if (!m || gone(t) || !q || gone(q)) return;
             let s = m.sheets;
             if (m.l.hi) {
-              const [e, z] = canvas(500, 700);
+              const [e, z] = makeDrawing(500, 700);
               z.fillStyle = '#000';
               z.fillRect(0, 0, 500, 700);
               z.drawImage(white(m.l.hi), 0, 0);
@@ -250,7 +241,7 @@ function parts(c, { pics, depth, dots, pause }) {
   };
 }
 const white = c => {
-  const [e, z] = canvas(c.width, c.height);
+  const [e, z] = makeDrawing(c.width, c.height);
   z.drawImage(c, 0, 0);
   z.globalCompositeOperation = 'source-in';
   z.fillStyle = '#fff';
@@ -262,7 +253,7 @@ const flat = (c, o) => async () => {
   await font(c.font);
   const l = await lay(c, o.pics, o.depth, o.pause),
     cut = (p, art) => {
-      const [e, x] = canvas(700, 980);
+      const [e, x] = makeDrawing(700, 980);
       x.save();
       x.scale(0.7, 0.7);
       x.clip(new Path2D(outline(c.shape)));
