@@ -1,8 +1,8 @@
 // The puzzle of a day. It is made here when somebody first asks for it, so nobody can read it ahead of time.
 import { dailyPlace } from '../../../game/rules/calendar.js';
 import { plan } from '../../../game/rules/daily-rhythm.js';
-import { newBoard } from '../lib/new-board.js';
 import { numberOfDay } from '../lib/iso-time.js';
+import { newBoard } from '../lib/new-board.js';
 
 /** The answer of a day from before the server dealt the puzzles: they came from a list that starts again at its end. */
 export const answer = (list, day) => list[dailyPlace(day, list.length)];

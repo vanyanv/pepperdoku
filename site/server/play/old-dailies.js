@@ -2,9 +2,9 @@
 // gets here any more. It can go as soon as the tests no longer play such days; the game still has to hear 'update' when it asks to start one, see daily.js.
 import { DAY_MS } from '../../../game/lib/dates.js';
 import { Refuse } from '../lib/errors.js';
+import { numberOfDay } from '../lib/iso-time.js';
 import { CLOSES, FASTEST_ROW, OPENS, countedAway, judge } from './judge.js';
 import { answer } from './puzzles.js';
-import { numberOfDay } from '../lib/iso-time.js';
 
 const GRACE = 10000;
 

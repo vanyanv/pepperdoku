@@ -5,11 +5,11 @@ import { nextTurn, turned } from '../../../game/rules/turned-board.js';
 import { Refuse, badRun } from '../lib/errors.js';
 import { hasMark, playedKey } from '../lib/marks.js';
 import { addUpPoints } from '../players/scores.js';
+import { numberOfDay } from '../lib/iso-time.js';
 import { dailyRuns } from './daily-runs.js';
 import { CLOSES, FASTEST_ROW, LAG, OPENS, countedAway, isMove, judge, oddity, wayOf } from './judge.js';
 import { oldDailies } from './old-dailies.js';
 import { createPuzzles } from './puzzles.js';
-import { numberOfDay } from '../lib/iso-time.js';
 
 /** How often a day: moves that are sent, puzzles for one player, puzzles for one address, finished dailies. */
 const MOVES = 1500,

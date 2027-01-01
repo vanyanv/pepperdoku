@@ -1,4 +1,4 @@
-// Runs the leaderboard against a real Postgres in memory. Usage: node site/server/server.test.mjs
+// Runs the leaderboard against a real Postgres in memory. Usage: node tests/server/server.test.mjs
 import { worth } from '../../game/rules/points.js';
 import { createDatabase, fromSite, schema } from './database.mjs';
 import { accountApi as accounts } from '../../site/server/account/account-api.js';
