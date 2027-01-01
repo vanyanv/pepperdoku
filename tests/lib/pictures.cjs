@@ -6,9 +6,9 @@ const fs = require('fs'),
 const SHOTS = process.env.SHOTS && path.resolve(process.env.SHOTS);
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
-/** Keeps a picture of a page, when pictures are wanted. */
-const picture = async (page, name) => {
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+/** Keeps a picture of a page, when pictures are wanted. options: Playwright's, such as clip. */
+const picture = async (page, name, options = {}) => {
+  if (SHOTS) await page.screenshot({ ...options, path: path.join(SHOTS, `${name}.png`) });
 };
 
 module.exports = { SHOTS, picture };

@@ -1,25 +1,25 @@
 // Opens every screen at many sizes and looks for what doesn't fit: sideways scroll, text that is cut off or covered, buttons under
 // other buttons or out of reach, targets under 44 px and text under 15 px.
-// Usage: node tests/browser/fit.cjs [address]      (http://localhost:8123/ unless given; the prototype: http://localhost:8212/play.html)
+// Usage: node tests/browser/fit.cjs [address]      Without an address it serves the game itself. The prototype: an address that ends with play.html
 //   ROUTES=home,play   only these        SIZES=280x653,844x390   only these        TEXT=1 or TEXT=2   only normal or twice as large text
 //   OUT=1   as somebody without an account        SAVE='{"lvl":4321}'   other things in the saved game
 //   SHOTS=dir          pictures of the states where something is wrong (SHOTS_ALL=1: of all)        JSON=file   everything as data
 // With the game's own files on the address (not a build), it opens the screens through ui.js. A build on this computer hands them over as window.pd (main.js).
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  fs = require('fs'),
-  path = require('path');
-const URL_ = process.argv[2] || process.env.U || 'http://localhost:8123/',
-  PROTO = /play\.html/.test(URL_);
+const fs = require('fs'),
+  path = require('path'),
+  paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { SHOTS } = require('../lib/pictures.cjs'),
+  { serve } = require('../lib/serve.cjs');
+const GIVEN = process.argv[2] || process.env.U || '',
+  PROTO = /play\.html/.test(GIVEN);
 const SIZES = (
   process.env.SIZES ||
   '280x653,320x480,320x568,360x640,375x667,390x844,430x932,507x1024,568x320,667x375,844x390,932x430,768x1024,1024x768,1180x820,1440x900,717x512,1920x1080,2560x1440'
 )
   .split(',')
   .map(s => s.split('x').map(Number));
-const TEXTS = (process.env.TEXT || '1,2').split(',').map(Number),
-  SHOTS = process.env.SHOTS;
-if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const TEXTS = (process.env.TEXT || '1,2').split(',').map(Number);
 
 /* ---------- the screens ---------- */
 const PROTO_ROUTES =
@@ -381,10 +381,8 @@ module.exports = { look, GAME_ROUTES, MEANT, SHEETS, SERVER }; // for fit-webkit
 /* ---------- the run ---------- */
 if (require.main === module)
   (async () => {
-    const b = await chromium.launch({
-        executablePath: process.env.CHROME || '/usr/bin/google-chrome',
-        args: ['--no-sandbox'],
-      }),
+    const web = GIVEN ? { url: GIVEN, close() {} } : await serve(),
+      b = await launch(),
       jobs = SIZES.flatMap(s => TEXTS.map(t => [s, t])),
       found = new Map(),
       notes = [],
@@ -392,7 +390,7 @@ if (require.main === module)
     let states = 0;
     const { VERSION: version } = await import(paths.file('config')),
       direct = !PROTO;
-    const levels = direct ? JSON.parse(fs.readFileSync(path.join(__dirname, '../../game/levels.json'))).journey : [],
+    const levels = direct ? JSON.parse(fs.readFileSync(paths.file('levels'))).journey : [],
       journey = levels.map(l => l.s);
     const routes = PROTO ? PROTO_ROUTES : Object.keys(GAME_ROUTES),
       list = only ? only.filter(r => routes.includes(r) || (notes.push(`no screen called ${r}`) && false)) : routes;
@@ -446,7 +444,7 @@ if (require.main === module)
         if (direct) {
           // the server, played by a list of names that are as wide as they may be
           await c.route(
-            u => u.href.split(/[?#]/)[0] === new URL(URL_).href,
+            u => u.href.split(/[?#]/)[0] === new URL(web.url).href,
             async r => {
               const a = await r.fetch();
               return r.fulfill({
@@ -479,7 +477,7 @@ if (require.main === module)
           if (p) await p.close();
           p = await c.newPage();
           p.on('pageerror', e => errs.push(e.message.split('\n')[0]));
-          await p.goto(URL_ + (hash ? '#' + hash : ''));
+          await p.goto(web.url + (hash ? '#' + hash : ''));
           await p.waitForTimeout(500);
         };
         if (direct) await open();
@@ -493,12 +491,9 @@ if (require.main === module)
                   const [{ E }, ui, c, a] = window.pd
                       ? [pd, pd.ui, pd, pd]
                       : await Promise.all(
-                          [
-                            './state/game.js',
-                            './ui/screens.js',
-                            './state/collection/collection.js',
-                            './state/account/account.js',
-                          ].map(m => import(new URL(m, location.href)).catch(() => ({}))),
+                          [MODULES.engine, MODULES.ui, MODULES.collection, MODULES.account].map(m =>
+                            import(m).catch(() => ({})),
+                          ),
                         ),
                     wait = ms => new Promise(f => setTimeout(f, ms));
                   const solution = async () => s[E.G.id];
@@ -560,6 +555,7 @@ if (require.main === module)
     const t0 = Date.now();
     await Promise.all(Array.from({ length: +process.env.JOBS || 4 }, one));
     await b.close();
+    web.close();
     const sum = {};
     let last = '';
     for (const [id, l] of [...found].sort(

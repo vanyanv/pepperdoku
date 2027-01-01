@@ -1,32 +1,28 @@
 // The whole game with the real server: brand-new players, players from the live version, second phones, guests, friends, bad lines.
 // node tests/browser/whole.cjs [built folder]                Chrome. Without a folder it builds the game first
 // ENGINE=webkit xvfb-run -a -s "-screen 0 1000x1100x24" node tests/browser/whole.cjs    the main paths in the engine Safari uses
-// ONLY=new,old runs some of the journeys. SHOTS=folder keeps pictures. SAY=1 prints every text that was on a screen, once. LIVE=commit is the version that is live (1.20.1), for the "mixed" journey.
+// ONLY=new,old runs some of the journeys. SHOTS=folder keeps pictures. SAY=1 prints every text that was on a screen, once. LIVE=commit is the version before 2.0 (1.20.1), for the "mixed" journey.
 const fs = require('fs'),
-  os = require('os'),
   path = require('path'),
-  { spawn, execFileSync } = require('child_process'),
-  ROOT = path.join(__dirname, '../..'),
-  WEB = process.env.ENGINE === 'webkit',
-  PORT = +process.env.PORT || 8160,
-  AT = `http://localhost:${PORT}/`;
-const ONLY = process.env.ONLY?.split(','),
-  D = process.env.SHOTS,
-  T = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-whole-')),
-  nap = ms => new Promise(r => setTimeout(r, ms));
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0,
-  checks = 0,
-  part = '';
-const ok = (n, c, more = '') => {
-  checks++;
-  if (!c) {
-    fails++;
-    console.log(`FAIL ${part}: ${n}`, typeof more === 'string' ? more : JSON.stringify(more).slice(0, 700));
-  } else if (process.env.LOUD) console.log(`ok   ${part}: ${n}`);
-};
-const LV = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/levels.json'))),
-  FAR = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/levels/0.json')));
+  paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { OLD_VERSION, build, sourceAt, tempFolder } = require('../lib/build.cjs'),
+  { SHOTS } = require('../lib/pictures.cjs'),
+  { signUp } = require('../lib/players.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { TYPES } = require('../lib/serve.cjs'),
+  { startStand } = require('../lib/stand.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { startWebKit } = require('../lib/webkit.cjs');
+const WEB = process.env.ENGINE === 'webkit',
+  ONLY = process.env.ONLY?.split(','),
+  T = tempFolder('whole'),
+  { ok: check, end } = report(WEB ? 'whole in WebKit' : 'whole', { quiet: true });
+let part = '';
+/** A check, under the name of the journey it belongs to. */
+const ok = (what, right, more) => check(`${part}: ${what}`, right, more);
+const LV = JSON.parse(fs.readFileSync(paths.file('levels'))),
+  FAR = JSON.parse(fs.readFileSync(path.join(paths.GAME, 'levels/0.json')));
 const level = i => {
     if (i < LV.journey.length) {
       const l = LV.journey[i];
@@ -44,40 +40,19 @@ const DAY = 864e5,
   };
 
 /* ---------- the server ---------- */
-const post = (p, b, c) =>
-    fetch(AT + 'api/' + p, {
-      method: 'POST',
-      headers: { ...(c && { cookie: c }) },
-      body: typeof b === 'string' ? b : JSON.stringify(b),
-    }),
-  sql = async (...l) => (await post('seed', l)).json(),
-  clock = ms => post('clock', String(ms)),
+/** Filled when the server is up: where the game is, and how to reach the server without a page (lib/stand.cjs). */
+let AT, post, sql;
+const clock = ms => post('clock', String(ms)),
   server = w => post('server', w);
 const q = v => `'${(typeof v === 'string' ? v : JSON.stringify(v)).replaceAll("'", "''")}'`;
-/** Another player, without a browser: signs up and answers through the server's own door. */
-async function player(email, name, save, key) {
-  const pg = (await post('account', { do: 'code', email, over13: true })).headers.get('set-cookie').split(';')[0];
-  const r = await post('account', { do: 'enter', email, otp: '123456', over13: true, key }, pg),
-    c = r.headers.get('set-cookie').split(';')[0],
-    P = {
-      email,
-      name,
-      c,
-      first: await r.json(),
-      rev: 0,
-      acc: async b => (await post('account', b, c)).json(),
-      board: async b => (await post('board', b, c)).json(),
-      get: async s => (await fetch(`${AT}api/board?day=${day()}&${s}`, { headers: { cookie: c } })).json(),
-    };
-  P.rev = P.first.rev;
-  if (name) {
-    const n = await P.acc({ do: 'name', name });
-    if (n.error) throw new Error(n.error);
-  }
-  if (save) {
-    P.rev = (await P.acc({ do: 'sync', rev: P.rev, save })).rev;
-  }
-  P.pid = (await sql(`select pid from accounts where email = ${q(email)}`))[0].pid;
+/** Another player, without a browser: signs up and answers through the server's own door. save: what the phone had before. */
+async function player(email, name, save) {
+  const P = await signUp({ post, sql }, email, name);
+  P.get = async words => {
+    const answer = await fetch(`${AT}api/board?day=${day()}&${words}`, { headers: { cookie: P.session } });
+    return answer.json();
+  };
+  if (save) P.rev = (await P.account({ do: 'sync', rev: P.rev, save })).rev;
   return P;
 }
 const points = (P, n) =>
@@ -87,7 +62,7 @@ const points = (P, n) =>
   );
 
 /* ---------- phones ---------- */
-let browser, S, wd;
+let browser, wk;
 const said = new Set();
 const PAGE = `const $=s=>document.querySelector(s),cur=()=>[...document.querySelectorAll('.scr:not([hidden])')].find(e=>!e.inert||!$('#sheet').hidden)?.id,sv=()=>{dispatchEvent(new Event('pagehide'));return JSON.parse(localStorage.pepperdoku1||'null')};`;
 const SPOT = `const r=$('#board').getBoundingClientRect(),i=ARG[0],n=ARG[1],u=$('#board').clientWidth/n,b=$('#board');return{x:r.x+b.clientLeft+(i%n+.5)*u,y:r.y+b.clientTop+((i/n|0)+.5)*u}`;
@@ -119,7 +94,7 @@ class Phone {
       said.add(t);
       console.log(`   [${part}] ${name || (await this.cur())}: ${t}`);
     }
-    if (D) await this.pic(`${part}-${name || (await this.cur())}`);
+    if (SHOTS) await this.pic(`${part}-${name || (await this.cur())}`);
     return t;
   }
   async until(what, ms = 9000) {
@@ -302,7 +277,7 @@ class Chrome extends Phone {
     return this.p.evaluate(`(function(){${code}})(${JSON.stringify(arg)})`);
   }
   pic(n) {
-    return this.p.screenshot({ path: `${D}/${n}.png` });
+    return this.p.screenshot({ path: `${SHOTS}/${n}.png` });
   }
   async tap(s, twice) {
     await this.js(`$(ARG[0])?.scrollIntoView({block:'nearest',inline:'nearest'})`, s);
@@ -349,27 +324,9 @@ class Chrome extends Phone {
 }
 class Webkit extends Phone {
   // one window at a time. The clicks are made in the page: this driver has no touch
-  static async call(m, p, b) {
-    const r = await fetch(`http://127.0.0.1:4473${p}`, { method: m, body: b ? JSON.stringify(b) : undefined }),
-      j = await r.json();
-    if (!r.ok) throw new Error(JSON.stringify(j.value).slice(0, 400));
-    return j.value;
-  }
   static async make({ state } = {}) {
-    if (S) await Webkit.call('DELETE', `/session/${S}`).catch(() => {});
-    S = (
-      await Webkit.call('POST', '/session', {
-        capabilities: {
-          alwaysMatch: {
-            'webkitgtk:browserOptions': {
-              binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser',
-              args: ['--automation'],
-            },
-          },
-        },
-      })
-    ).sessionId;
-    await Webkit.call('POST', `/session/${S}/window/rect`, { x: 0, y: 0, width: 520, height: 1000 });
+    await wk?.stop();
+    wk = await startWebKit({ width: 520, height: 1000 });
     const p = new Webkit();
     p.errs = [];
     await p.url(AT + 'robots.txt');
@@ -382,13 +339,13 @@ class Webkit extends Phone {
     return p;
   }
   url(u) {
-    return Webkit.call('POST', `/session/${S}/url`, { url: u });
+    return wk.goto(u);
   }
   raw(code, arg) {
-    return Webkit.call('POST', `/session/${S}/execute/sync`, { script: code, args: [arg] });
+    return wk.run(code, arg);
   }
-  async pic(n) {
-    fs.writeFileSync(`${D}/wk-${n}.png`, Buffer.from(await Webkit.call('GET', `/session/${S}/screenshot`), 'base64'));
+  pic(name) {
+    return wk.picture(`wk-${name}`);
   }
   async tap(s) {
     await this.js(
@@ -580,12 +537,23 @@ async function veteran(email, name) {
     treats: earned({ stars: state.stars, daily, late: {}, won: 12, rushed: 30 }) - book.spent + book.back,
   };
 }
-const cookie = (p, P) =>
-  WEB
-    ? sql('select 1')
-    : p.addCookies([
-        { name: 'pd', value: P.c.split('=')[1], domain: 'localhost', path: '/api', httpOnly: true, sameSite: 'Strict' },
-      ]);
+const cookie = (p, P) => (WEB ? sql('select 1') : p.addCookies([P.cookie]));
+/** Gives these pages the game from another built folder, at the same address and with the same server. */
+const servedFrom = (pages, folder) =>
+  pages.route(
+    u => u.href.startsWith(AT) && !u.pathname.startsWith('/api/'),
+    r => {
+      const address = decodeURIComponent(new URL(r.request().url()).pathname),
+        file = path.join(folder, address.endsWith('/') ? address + 'index.html' : address);
+      return fs.existsSync(file)
+        ? r.fulfill({
+            status: 200,
+            contentType: TYPES[file.split('.').pop()] || 'application/octet-stream',
+            body: fs.readFileSync(file),
+          })
+        : r.fulfill({ status: 404, body: '' });
+    },
+  );
 const context = o =>
   browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -1811,17 +1779,6 @@ const GO = {
   async before() {
     const dir = process.env.BEFORE;
     if (!dir) return console.log('before: left out, BEFORE is not set');
-    const TY = {
-      js: 'text/javascript',
-      css: 'text/css',
-      html: 'text/html',
-      webp: 'image/webp',
-      woff2: 'font/woff2',
-      json: 'application/json',
-      jpg: 'image/jpeg',
-      png: 'image/png',
-      svg: 'image/svg+xml',
-    };
     const P = await player('stillopen@example.com', 'Still Open', {
         lvl: 12,
         stars: saved(12).stars,
@@ -1829,20 +1786,7 @@ const GO = {
       }),
       c = await context();
     await cookie(c, P);
-    await c.route(
-      u => u.port === String(PORT) && !u.pathname.startsWith('/api/'),
-      r => {
-        let f = path.join(dir, decodeURIComponent(new URL(r.request().url()).pathname));
-        if (f.endsWith('/')) f += 'index.html';
-        return fs.existsSync(f)
-          ? r.fulfill({
-              status: 200,
-              contentType: TY[f.split('.').pop()] || 'application/octet-stream',
-              body: fs.readFileSync(f),
-            })
-          : r.fulfill({ status: 404, body: '' });
-      },
-    );
+    await servedFrom(c, dir);
     const o = await phone({ c, state: inside(P, 12) });
     await o.until('home');
     await o.until(`sv().packs.keys&&!sv().acct.dirty`);
@@ -1963,39 +1907,11 @@ const GO = {
     await nap(1800);
     const jar = (await one(`select jar from players where pid = ${q(v.P.pid)}`)).jar;
     const oldDir = path.join(T, 'oldv');
-    execFileSync(process.execPath, ['build.mjs'], {
-      cwd: path.join(GO.live, 'site'),
-      env: { ...process.env, OUT: oldDir, SITE_URL: '', APP: '', SUPPORT_EMAIL: 'help@example.com' },
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
-    const dir = fs.existsSync(oldDir) ? oldDir : path.join(GO.live, 'site/dist'),
-      TY = {
-        js: 'text/javascript',
-        css: 'text/css',
-        html: 'text/html',
-        webp: 'image/webp',
-        woff2: 'font/woff2',
-        json: 'application/json',
-        jpg: 'image/jpeg',
-        png: 'image/png',
-        svg: 'image/svg+xml',
-      };
+    build({ SITE_URL: '' }, { out: oldDir, site: path.join(GO.live, 'site') });
+    const dir = fs.existsSync(oldDir) ? oldDir : path.join(GO.live, 'site/dist');
     const c2 = await context();
     await cookie(c2, v.P);
-    await c2.route(
-      u => u.port === String(PORT) && !u.pathname.startsWith('/api/'),
-      r => {
-        let f = path.join(dir, decodeURIComponent(new URL(r.request().url()).pathname));
-        if (f.endsWith('/')) f += 'index.html';
-        return fs.existsSync(f)
-          ? r.fulfill({
-              status: 200,
-              contentType: TY[f.split('.').pop()] || 'application/octet-stream',
-              body: fs.readFileSync(f),
-            })
-          : r.fulfill({ status: 404, body: '' });
-      },
-    );
+    await servedFrom(c2, dir);
     const o = await phone({ c: c2, state: { ...v.state, acct: { ...v.state.acct, dirty: true } } });
     await nap(3500);
     ok(
@@ -2003,7 +1919,7 @@ const GO = {
       (await o.js('return JSON.parse(localStorage.pepperdoku1)')).acct.on &&
         /1\.20\.1/.test(fs.readFileSync(path.join(GO.live, 'CHANGELOG.md'), 'utf8').slice(0, 900)),
     );
-    if (D) await o.pic('mixed-old-client');
+    if (SHOTS) await o.pic('mixed-old-client');
     const os = await o.js('return JSON.parse(localStorage.pepperdoku1)');
     ok('and has the newest level', os.lvl === 303, os.lvl);
     ok('it talked to the server', o.calls.length > 0, o.calls);
@@ -2028,45 +1944,12 @@ const GO = {
 /* ---------- all of it ---------- */
 (async () => {
   K = await import(paths.file('packs'));
-  let dir = process.argv[2];
-  if (!dir) {
-    dir = path.join(T, 'v');
-    execFileSync(process.execPath, [path.join(ROOT, 'site/build.mjs')], {
-      env: { ...process.env, OUT: dir, SITE_URL: '', APP: '', SUPPORT_EMAIL: 'help@example.com' },
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
-  }
-  const live = path.join(T, 'live');
-  fs.mkdirSync(live);
-  execFileSync('tar', ['x', '-C', live], {
-    input: execFileSync('git', ['-C', ROOT, 'archive', process.env.LIVE || '586e246', 'site', 'game', 'CHANGELOG.md'], {
-      maxBuffer: 1e9,
-    }),
-  });
-  fs.symlinkSync(path.join(ROOT, 'site/node_modules'), path.join(live, 'site/node_modules'));
+  const live = sourceAt(process.env.LIVE || OLD_VERSION, path.join(T, 'live'));
   GO.live = live;
-  const stand = spawn(process.execPath, [path.join(__dirname, '../lib/stand.mjs'), PORT, dir], {
-    env: { ...process.env, OLD: live },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  for (
-    let i = 0;
-    i < 100 &&
-    !(await post('clock', '0').then(
-      r => r.ok,
-      () => false,
-    ));
-    i++
-  )
-    await nap(150);
-  if (WEB) {
-    wd = spawn('WebKitWebDriver', ['--port=4473'], { stdio: 'ignore' });
-    await nap(900);
-  } else
-    browser = await require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright').chromium.launch({
-      executablePath: process.env.CHROME || '/usr/bin/google-chrome',
-      args: ['--no-sandbox'],
-    });
+  const stand = await startStand(process.argv[2] || build({ SITE_URL: '' }), { env: { OLD: live, DUEL: '' } });
+  AT = stand.url;
+  ({ post, sql } = stand);
+  if (!WEB) browser = await launch({ args: ['--no-sandbox'] });
   for (const k of Object.keys(GO).filter(
     k => typeof GO[k] === 'function' && k !== 'open' && (ONLY || (WEB ? ['new', 'old', 'out'] : [k])).includes(k),
   )) {
@@ -2082,11 +1965,8 @@ const GO = {
     console.log(`${k}: ${((Date.now() - t) / 1000).toFixed(0)} s`);
     if (browser) for (const c of browser.contexts()) await c.close();
   }
-  if (S) await Webkit.call('DELETE', `/session/${S}`).catch(() => {});
+  await wk?.stop();
   await browser?.close();
-  wd?.kill();
-  stand.kill();
-  fs.rmSync(T, { recursive: true, force: true });
-  console.log(`whole${WEB ? ' in WebKit' : ''}: ${fails ? `FAILS ${fails} of ${checks}` : `all ${checks} passed`}`);
-  process.exit(fails ? 1 : 0);
+  stand.stop();
+  end();
 })();

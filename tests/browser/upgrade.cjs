@@ -1,45 +1,29 @@
 // From the live version's offline worker to the new one: no stuck page, no half-old page, nothing kept twice.
 // Usage: node tests/browser/upgrade.cjs [folder of the live build] [folder of the new build]
 //   Without folders it builds both into a temporary place: LIVE (a git commit, 1.20.1 unless set) and the game as it is now (GAME=dir for another).
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  { execFileSync } = require('child_process'),
-  fs = require('fs'),
-  os = require('os'),
-  path = require('path');
-const ROOT = path.join(__dirname, '../..'),
-  T = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-up-')),
-  wait = ms => new Promise(r => setTimeout(r, ms));
-let bad = 0;
-const ok = (pass, name, extra = '') => {
-  if (!pass) bad++;
-  console.log(`${pass ? '  ok  ' : ' FAIL '} ${name}${extra ? `  (${extra})` : ''}`);
-};
-const build = (site, out, env = {}) => {
-  execFileSync(process.execPath, [path.join(site, 'build.mjs')], {
-    env: { ...process.env, SITE_URL: '', APP: '', SUPPORT_EMAIL: 'help@example.com', GAME: '', ...env, OUT: out },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  return out;
-};
-function live() {
-  const at = path.join(T, 'live');
-  fs.mkdirSync(at);
-  execFileSync('tar', ['x', '-C', at], {
-    input: execFileSync('git', ['-C', ROOT, 'archive', process.env.LIVE || '586e246', 'site', 'game', 'CHANGELOG.md'], {
-      maxBuffer: 1e9,
-    }),
-  });
-  fs.symlinkSync(path.join(ROOT, 'site/node_modules'), path.join(at, 'site/node_modules'));
-  return build(path.join(at, 'site'), path.join(T, 'v1'));
-}
+const fs = require('fs'),
+  path = require('path'),
+  { launch } = require('../lib/browser.cjs'),
+  { OLD_VERSION, build, sourceAt, tempFolder } = require('../lib/build.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok: check, stopped, end } = report('upgrade');
+const T = tempFolder('upgrade');
+const ok = (right, what, more) => check(what, right, more);
+/** The version that is live, built. */
+const live = () =>
+  build(
+    { SITE_URL: '', GAME: '' },
+    {
+      out: path.join(T, 'v1'),
+      site: path.join(sourceAt(process.env.LIVE || OLD_VERSION, path.join(T, 'live')), 'site'),
+    },
+  );
 (async () => {
   const { serve } = await import('../../site/serve.mjs'),
     one = process.argv[2] || live(),
-    two = process.argv[3] || build(path.join(ROOT, 'site'), path.join(T, 'v2'), { GAME: process.env.GAME || '' }),
-    three = build(path.join(ROOT, 'site'), path.join(T, 'v3'), {
-      GAME: process.env.GAME || '',
-      RELEASE: String(Date.now()),
-    });
+    two = process.argv[3] || build({ SITE_URL: '' }, { out: path.join(T, 'v2') }),
+    three = build({ SITE_URL: '', RELEASE: String(Date.now()) }, { out: path.join(T, 'v3') });
   const conf = d => d + '.vercel.json',
     all = d => fs.readdirSync(d, { recursive: true }).map(String),
     s = await serve({
@@ -52,10 +36,7 @@ function live() {
         return true;
       },
     });
-  const b = await chromium.launch({
-    executablePath: process.env.CHROME || '/usr/bin/google-chrome',
-    args: ['--no-sandbox'],
-  });
+  const b = await launch();
   const fresh = async () => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     await c.addInitScript(() => {
@@ -110,7 +91,7 @@ function live() {
     );
   };
   const until = async (fn, ms = 12000) => {
-    for (const t = Date.now(); Date.now() - t < ms; await wait(150)) if (await fn()) return true;
+    for (const t = Date.now(); Date.now() - t < ms; await nap(150)) if (await fn()) return true;
     return false;
   };
   try {
@@ -132,7 +113,7 @@ function live() {
     await active(p);
     await p.reload();
     await p.evaluate(u => fetch(u).then(r => r.text()), pack);
-    await wait(300);
+    await nap(300);
     ok((await version(p)) === V.one, 'plays the live version, offline worker and all');
     s.use(two, conf(two));
     s.asked.length = s.missing.length = 0;
@@ -183,7 +164,7 @@ function live() {
     const stored = async () => (await caches_(p))['pepperdoku-pics'].length;
     for (let was = -1, now = await stored(), same = 0; same < 4; was = now, now = await stored()) {
       same = now === was ? same + 1 : 0;
-      await wait(1000);
+      await nap(1000);
     }
     await s.stop();
     const cd = await c.newCDPSession(p);
@@ -276,7 +257,7 @@ function live() {
     await q.goto(s.url);
     ok((await version(q)) === V.two, 'a new tab gets the new version');
     await until(async () => q.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting));
-    await wait(800);
+    await nap(800);
     await well(q, 'and is complete');
     ok(
       Object.keys(await caches_(p)).some(k => k.includes(V.one)),
@@ -319,7 +300,7 @@ function live() {
         await (await navigator.serviceWorker.getRegistration()).update();
       } catch {}
     });
-    await wait(2500);
+    await nap(2500);
     ok(
       await p.evaluate(async () => {
         const r = await navigator.serviceWorker.getRegistration();
@@ -350,7 +331,7 @@ function live() {
     await until(async () => p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting));
     await p.goto('about:blank');
     await p.close();
-    await wait(1200);
+    await nap(1200);
     s.stall = 4000;
     p = await tab(c);
     await p.goto(s.url);
@@ -359,12 +340,10 @@ function live() {
     s.stall = 0;
     await c.close();
   } catch (e) {
-    ok(false, 'the test itself stopped', e.stack);
+    stopped('the test', e);
   } finally {
     await b.close();
     await s.stop();
-    fs.rmSync(T, { recursive: true, force: true });
   }
-  console.log(bad ? `${bad} FAILED` : 'All passed');
-  process.exit(bad ? 1 : 0);
+  end();
 })();

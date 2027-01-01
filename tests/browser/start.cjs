@@ -1,31 +1,21 @@
 // A script that is missing or stuck, as in the minute after a release: the game has to start by itself, load itself again at most once, and lose nothing.
 // Usage: node tests/browser/start.cjs [folder of the built site]   Without a folder it builds the game as it is now (GAME=dir for another).
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  { execFileSync } = require('child_process'),
-  fs = require('fs'),
-  os = require('os'),
-  path = require('path');
-const ROOT = path.join(__dirname, '../..'),
-  T = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-start-')),
-  wait = ms => new Promise(r => setTimeout(r, ms));
-let bad = 0;
-const ok = (pass, name, extra = '') => {
-  if (!pass) bad++;
-  console.log(`${pass ? '  ok  ' : ' FAIL '} ${name}${extra ? `  (${extra})` : ''}`);
-};
-const build = (out, env = {}) => {
-  execFileSync(process.execPath, [path.join(ROOT, 'site/build.mjs')], {
-    env: { ...process.env, SITE_URL: '', APP: '', SUPPORT_EMAIL: '', ...env, OUT: out },
-    stdio: ['ignore', 'ignore', 'ignore'],
-  });
-  return out;
-};
+const fs = require('fs'),
+  path = require('path'),
+  { launch } = require('../lib/browser.cjs'),
+  { ROOT, build, tempFolder } = require('../lib/build.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok: check, stopped, end } = report('start');
+const T = tempFolder('start'),
+  NOWHERE = { SITE_URL: '', SUPPORT_EMAIL: '' };
+const ok = (right, what, more) => check(what, right, more);
 const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}',
   YEAR = 'public, max-age=31536000, immutable';
 (async () => {
   const { serve } = await import('../../site/serve.mjs'),
-    one = process.argv[2] || build(path.join(T, 'one')),
-    two = build(path.join(T, 'two'), { RELEASE: 'next' }),
+    one = process.argv[2] || build(NOWHERE, { out: path.join(T, 'one') }),
+    two = build({ ...NOWHERE, RELEASE: 'next' }, { out: path.join(T, 'two') }),
     conf = d => d + '.vercel.json';
   // rule(path, how often it was asked for, request): '404', 'kept' (a 404 the browser may remember for a year), 'stall', 'never', or nothing
   let rule = () => {},
@@ -61,10 +51,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       return true;
     },
   });
-  const b = await chromium.launch({
-    executablePath: process.env.CHROME || '/usr/bin/google-chrome',
-    args: ['--no-sandbox'],
-  });
+  const b = await launch();
   const open = async alone => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: alone ? 'block' : 'allow' }),
       p = await c.newPage();
@@ -79,7 +66,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
     return p;
   };
   const until = async (fn, ms) => {
-      for (const t = Date.now(); Date.now() - t < ms; await wait(50))
+      for (const t = Date.now(); Date.now() - t < ms; await nap(50))
         if (await fn().catch(() => false)) return Date.now() - t;
       return 0;
     },
@@ -98,7 +85,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
     await p.goto(s.url, { waitUntil: 'commit' });
     const up = await until(ready(p), ms + 6000),
       took = Date.now() - t;
-    await wait(1500);
+    await nap(1500);
     ok(
       up && took < ms && pages - 1 <= reloads && !p.errs.length,
       name,
@@ -167,7 +154,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       pages = 0;
       const p = await open();
       await p.goto(s.url);
-      await wait(14000);
+      await nap(14000);
       ok(pages <= 2, 'at most one reload', `${pages - 1}`);
       ok(await p.locator('button', { hasText: 'did not load' }).isVisible(), 'the page says so and offers another try');
       ok(await p.evaluate(v => localStorage.pepperdoku1 === v, SAVE), 'the save was not touched');
@@ -175,7 +162,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       rule = () => {};
       await p.locator('button', { hasText: 'did not load' }).click();
       ok(await until(ready(p), 5000), 'and that works once the file is there');
-      await wait(1300);
+      await nap(1300);
       ok(await p.evaluate(() => !sessionStorage.getItem('pd-again')), 'the mark is gone after a good start');
       await gone(p);
     }
@@ -203,12 +190,12 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       const f = file('menu'),
         p = await start('starts, menus.js fails for good in this browser', q => q === f && 'never', { alone: true });
       await p.click('#more');
-      await wait(4000);
+      await nap(4000);
       ok(pages === 2, 'one reload', `${pages - 1}`);
       await until(ready(p), 5000);
       await p.click('#more');
       ok(await until(async () => /did not load/.test(await p.innerText('#toast')), 6000), 'the second time it says so');
-      await wait(2000);
+      await nap(2000);
       ok(pages === 2, 'and does not load again', `${pages - 1}`);
       await gone(p);
     }
@@ -230,7 +217,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       const changed = path.join(T, 'three');
       fs.cpSync(process.env.GAME || path.join(ROOT, 'game'), path.join(T, 'g'), { recursive: true });
       fs.appendFileSync(path.join(T, 'g/main.js'), '\nwindow.three = 1;');
-      build(changed, { GAME: path.join(T, 'g') });
+      build({ ...NOWHERE, GAME: path.join(T, 'g') }, { out: changed });
       s.use(changed, conf(changed));
       const main = '/' + /a\/main-\w+\.js/.exec(fs.readFileSync(path.join(changed, 'index.html'), 'utf8'))[0];
       seen = {};
@@ -265,12 +252,10 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       await gone(p);
     }
   } catch (e) {
-    ok(false, 'the test itself stopped', e.stack);
+    stopped('the test', e);
   } finally {
     await b.close();
     await s.stop();
-    fs.rmSync(T, { recursive: true, force: true });
   }
-  console.log(bad ? `${bad} FAILED` : 'All passed');
-  process.exit(bad ? 1 : 0);
+  end();
 })();

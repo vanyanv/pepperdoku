@@ -26,6 +26,13 @@ const FILES = {
   hardcore: { checks: 117, built: true },
   'share-scores': { checks: 197, built: true },
   duel: { checks: 276, built: true },
+  'share-cards': { checks: 526, built: true },
+  whole: { checks: 176, built: true },
+  social: { checks: 995 },
+  shop: { checks: 625 },
+  turn: { checks: 125 },
+  start: { checks: 31, built: true },
+  upgrade: { checks: 28 },
 };
 /** These print what they find in words of their own, so only the way they end counts. */
 const OWN_WORDS = ['fit'];

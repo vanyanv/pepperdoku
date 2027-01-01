@@ -1,35 +1,26 @@
 // Sharing cards, outfits and whole packs, and what every shared link opens: for somebody new, for somebody who plays, in the middle of a board, and with nonsense in the address.
-// node tests/browser/share-cards.cjs [built folder]     Without a folder it builds the game first. PORT=8361, SHOTS=folder keeps pictures, PART=send, land or look runs one part.
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  { spawn } = require('child_process'),
-  fs = require('fs'),
-  path = require('path');
-const PORT = +process.env.PORT || 8361,
-  URL_ = `http://127.0.0.1:${PORT}/`,
-  D = process.env.SHOTS,
+// node tests/browser/share-cards.cjs [built folder]     Without a folder it builds the game first. SHOTS=folder keeps pictures, PART=send, land or look runs one part.
+const fs = require('fs'),
+  paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { arrived } = require('../lib/in-the-page.cjs'),
+  { SHOTS, picture } = require('../lib/pictures.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { PAST_HELLO, threeStars } = require('../lib/saves.cjs'),
+  { startStand } = require('../lib/stand.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('share-cards', { quiet: true }),
   PART = process.env.PART;
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0,
-  checks = 0;
-const ok = (n, c, more = '') => {
-    checks++;
-    if (!c) {
-      fails++;
-      console.log('FAIL', n, typeof more === 'string' ? more : JSON.stringify(more));
-    } else if (process.env.LOUD) console.log('ok  ', n);
-  },
-  nap = ms => new Promise(r => setTimeout(r, ms));
 const key = (n = 0) => {
   const d = new Date(Date.now() + n * 864e5);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 const READ = {
-  seen: '99.0.0',
-  age: { ok: true, under: 0 },
+  ...PAST_HELLO,
   join: { lvl: true, rare: 0, day: '' },
   lvl: 140,
   naps: 3,
-  stars: Object.fromEntries(Array.from({ length: 140 }, (_, i) => [i, 3])),
+  stars: threeStars(140),
   best: { 41: 58000 },
   set: { sound: false },
 };
@@ -101,18 +92,8 @@ const STUB = how => {
     throw Error('no such pack');
   };
 
-  const stand = spawn(
-    process.execPath,
-    [path.join(__dirname, '../lib/stand.mjs'), PORT, ...(process.argv[2] ? [process.argv[2]] : [])],
-    { stdio: ['ignore', 'pipe', 'inherit'] },
-  );
-  await new Promise((yes, no) => {
-    stand.stdout.on('data', t => /Ready at/.test(t) && yes());
-    stand.on('exit', () => no(Error('the server stopped')));
-  });
-  const b = await chromium.launch({
-      executablePath: fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined,
-    }),
+  const stand = await startStand(process.argv[2], { env: { DUEL: '' } }),
+    b = await launch(),
     errs = [];
   const open = async (save, at = '', { how = 'files', w = 390, h = 844, dark, tx, calm, ...o } = {}) => {
     const c = await b.newContext({
@@ -144,7 +125,7 @@ const STUB = how => {
       },
       [save && JSON.stringify(dark ? { ...save, set: { ...save.set, night: 'on' } } : save), tx],
     );
-    await p.goto(URL_ + at);
+    await p.goto(stand.url + at);
     await p.waitForFunction(() => window.pd && document.querySelector('#app.ready'));
     p.cur = () => p.evaluate(() => pd.ui.cur.id);
     p.txt = (s = '') =>
@@ -172,9 +153,7 @@ const STUB = how => {
         .first()
         .click();
     };
-    p.shot = async n => {
-      if (D) await p.screenshot({ path: `${D}/${n}.png` });
-    };
+    p.shot = name => picture(p, name);
     p.share = async n => {
       await p.evaluate(() => {
         window.sent = [];
@@ -182,7 +161,7 @@ const STUB = how => {
       await p.press('Share');
       await p.waitForFunction(() => window.sent.length, null, { timeout: 9000 });
       const s = await p.evaluate(() => window.sent[0]);
-      if (D && s.pic) fs.writeFileSync(`${D}/sent-${n}.jpg`, Buffer.from(s.pic.data, 'base64'));
+      if (SHOTS && s.pic) fs.writeFileSync(`${SHOTS}/sent-${n}.jpg`, Buffer.from(s.pic.data, 'base64'));
       await nap(150);
       return s;
     };
@@ -193,23 +172,7 @@ const STUB = how => {
   /** What is cut off, too small or under something else. */
   /** Measures once the screen has arrived: on a busy machine that takes longer. What never ends, like the rays, doesn't count. */
   const seen = async p => {
-    await p
-      .waitForFunction(
-        () =>
-          !document.getAnimations().some(a => {
-            const t = a.effect?.getComputedTiming(),
-              e = a.effect?.target;
-            return (
-              a.playState === 'running' &&
-              t.endTime < 5000 &&
-              e &&
-              (e === pd.ui.cur || e.parentElement === pd.ui.cur || e.contains(pd.ui.cur))
-            );
-          }),
-        null,
-        { timeout: 6000 },
-      )
-      .catch(() => {});
+    await p.waitForFunction(arrived, null, { timeout: 6000 }).catch(() => {});
     return p.evaluate(LOOK);
   };
   const LOOK = () => {
@@ -716,7 +679,7 @@ const STUB = how => {
     ok('offline: a card', (await p.until('shared')) && /First snow/.test(await p.txt()), await p.cur());
     await p.evaluate(() => pd.ui.home(0));
     await p.until('home');
-    await p.goto(URL_ + '#see=rush.9');
+    await p.goto(stand.url + '#see=rush.9');
     await p.reload().catch(() => {});
     await nap(500);
     await p.evaluate(() => {
@@ -733,7 +696,7 @@ const STUB = how => {
       ['s/secret', /one of Pepper’s family/],
     ]) {
       p = await open(READ);
-      await p.goto(URL_ + a);
+      await p.goto(stand.url + a);
       await p.waitForFunction(() => window.pd);
       ok(`${a} opens it`, (await p.until('shared')) && want.test(await p.txt()), await p.txt());
       await p.end();
@@ -852,14 +815,12 @@ const STUB = how => {
         console.log(
           await p.evaluate(() => pd.ui.cur.id + ': ' + pd.ui.cur.innerText.replace(/\s+/g, ' ')).catch(() => ''),
         );
-        if (D) await p.screenshot({ path: D + '/fail.png' }).catch(() => {});
+        await picture(p, 'fail').catch(() => {});
       }
-    ok('to the end', false, e.stack.split('\n').slice(0, 4).join(' '));
+    stopped('share-cards', e);
   }
   ok('nothing in an address ran as code', !errs.length, errs.slice(0, 3));
   await b.close();
-  stand.removeAllListeners('exit');
-  stand.kill();
-  console.log(`${checks - fails} of ${checks} right`);
-  process.exit(fails ? 1 : 0);
+  stand.stop();
+  end();
 })();

@@ -5,23 +5,17 @@
 const http = require('http'),
   fs = require('fs'),
   path = require('path'),
-  { spawn } = require('child_process');
-const GAME = process.env.GAME || path.join(__dirname, '../../game'),
+  paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { SHOTS, picture } = require('../lib/pictures.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { startWebKit } = require('../lib/webkit.cjs');
+const GAME = path.resolve(process.env.GAME || paths.GAME),
   FALL = process.env.FALL,
-  D = process.env.SHOTS || '/tmp/social',
   WEB = process.env.ENGINE === 'webkit',
-  ONLY = process.env.ONLY;
-fs.mkdirSync(D, { recursive: true });
-let fails = 0,
-  checks = 0;
-const ok = (n, c, more = '') => {
-    checks++;
-    if (!c) {
-      fails++;
-      console.log('FAIL', n, more);
-    } else if (process.env.LOUD) console.log('ok  ', n);
-  },
-  nap = ms => new Promise(r => setTimeout(r, ms));
+  ONLY = process.env.ONLY,
+  { ok, end } = report(WEB ? 'social in WebKit' : 'social', { quiet: true });
 
 /* ---------- the pretend server: one player who may look after the board, and a crowd ---------- */
 const EVIL = '<img src=x onerror=boom()>',
@@ -550,15 +544,7 @@ const KEYS = [
 const pick = o => Object.entries(o).filter(([k]) => !ONLY || ONLY.split(',').includes(k));
 
 async function chrome(at) {
-  let chromium;
-  for (const m of ['playwright', '/opt/node22/lib/node_modules/playwright'])
-    try {
-      ({ chromium } = require(m));
-      break;
-    } catch {}
-  const b = await chromium.launch({
-      executablePath: fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined,
-    }),
+  const b = await launch(),
     errs = [];
   const open = async (state, { W: w = 402, H: h = 874, tx, hash = '', on, crew, empty, wait, keys = 0, ...o } = {}) => {
     W = fresh();
@@ -650,8 +636,7 @@ async function chrome(at) {
     try {
       const p = await visit(n, s, o),
         bad = await p.look();
-      await p.screenshot({
-        path: `${D}/${name}.png`,
+      await picture(p, name, {
         clip: o.keys ? { x: 0, y: 0, width: o.W, height: o.H - o.keys } : undefined,
       });
       ok(name, !bad.length && !p.errs.length, bad.concat(p.errs).slice(0, 4).join(' | '));
@@ -716,7 +701,7 @@ async function flows(open) {
     {
       const f = await p.evaluate(PIC);
       ok('a win is shared with a picture', f?.w === 1080 && f.kb > 40 && f.kb < 600, JSON.stringify(f));
-      if (f) fs.writeFileSync(`${D}/card-win.jpg`, Buffer.from(f.data, 'base64'));
+      if (f && SHOTS) fs.writeFileSync(`${SHOTS}/card-win.jpg`, Buffer.from(f.data, 'base64'));
     }
     ok(
       'what is shared leads to the game',
@@ -920,7 +905,7 @@ async function flows(open) {
     /All 49/.test(await p.textContent('#wardrobe .slab b')) && !(await p.locator('#wardrobe .suits .no').count()),
   );
   await p.waitForTimeout(500);
-  await p.screenshot({ path: `${D}/suits-all.png` });
+  await picture(p, 'suits-all');
   await p.click('#wardrobe [data-o=laurel]');
   await p.waitForTimeout(700);
   await go(p, 'wardrobe');
@@ -928,14 +913,14 @@ async function flows(open) {
   ok('suits: put on, and saved', (await sv(p)).picks.wear === 'laurel' && (await sv(p)).packs.log === '');
   await p.js(`ui.home(4)`);
   await p.waitForTimeout(900);
-  await p.screenshot({ path: `${D}/suits-home.png` });
+  await picture(p, 'suits-home');
   await p.reload();
   await until(p, 'home');
   ok('suits: still on after a new start', (await had()).split(',')[2] === 'laurel');
   await p.js(`ui.go('account')`);
   await until(p, 'account');
   await p.waitForTimeout(400);
-  await p.screenshot({ path: `${D}/suits-account.png` });
+  await picture(p, 'suits-account');
   await p.click('#account [data-k=suits]');
   await p.waitForTimeout(400);
   const off = (await had()).split(',');
@@ -1167,7 +1152,7 @@ async function flows(open) {
       f?.type === 'image/jpeg' && f.w === 1080 && f.h === 1350 && f.kb > 40 && f.kb < 600,
       JSON.stringify(f),
     );
-    if (f) fs.writeFileSync(`${D}/card-invite.jpg`, Buffer.from(f.data, 'base64'));
+    if (f && SHOTS) fs.writeFileSync(`${SHOTS}/card-invite.jpg`, Buffer.from(f.data, 'base64'));
     ok('and nothing is copied that nobody asked for', !(await p.evaluate(() => window.copied)));
   }
   ok(
@@ -1264,7 +1249,7 @@ async function flows(open) {
     }
     await p.waitForTimeout(700);
     ok('friends poster: two buttons', (await two(p)) === 'Leaderboard,1v1', await two(p));
-    await p.screenshot({ path: `${D}/poster-friends.png` });
+    await picture(p, 'poster-friends');
     await press(p, 'Leaderboard');
     await until(p, 'table');
     ok('the leaderboard in one tap while a friend is awake', true);
@@ -1275,7 +1260,7 @@ async function flows(open) {
     await press(p, '1v1');
     await until(p, 'rivals');
     await p.waitForTimeout(700);
-    await p.screenshot({ path: `${D}/rivals-friends.png` });
+    await picture(p, 'rivals-friends');
     await p.locator('#rivals .acts button', { hasText: 'Leaderboard' }).click();
     await until(p, 'table');
     ok('and from 1v1', true);
@@ -1292,7 +1277,7 @@ async function flows(open) {
     const n = await open(READ);
     await n.js(`ui.home(5)`);
     await n.waitForTimeout(700);
-    await n.screenshot({ path: `${D}/poster-guest.png` });
+    await picture(n, 'poster-guest');
     await press(n, 'Leaderboard');
     await until(n, 'table');
     ok('without an account the leaderboard opens too', true);
@@ -1300,7 +1285,7 @@ async function flows(open) {
     const k = await open({ ...READ, age: { ok: true, under: Date.now() } });
     await k.js(`ui.home(5)`);
     await k.waitForTimeout(700);
-    await k.screenshot({ path: `${D}/poster-young.png` });
+    await picture(k, 'poster-young');
     ok('children: only the leaderboard', (await two(k)) === 'Leaderboard', await two(k));
     await k.context().close();
   }
@@ -1788,36 +1773,14 @@ async function flows(open) {
 
 /* ---------- WebKit: the window can't be as narrow as a phone, so the game runs in a frame ---------- */
 async function webkit(at) {
-  const PORT = 4471,
-    drv = spawn('WebKitWebDriver', ['--port=' + PORT], { stdio: 'ignore' });
-  await nap(900);
-  let S;
-  const call = async (m, p, b) => {
-    const r = await fetch(`http://127.0.0.1:${PORT}${p}`, { method: m, body: b ? JSON.stringify(b) : undefined }),
-      j = await r.json();
-    if (!r.ok) throw new Error(JSON.stringify(j.value).slice(0, 300));
-    return j.value;
-  };
-  const js = (t, ...args) =>
-      call('POST', `/session/${S}/execute/async`, {
-        script: `const done = arguments[arguments.length - 1], w = document.getElementById('f')?.contentWindow; (async () => { ${t} })().then(done, e => done('ERR ' + e.message));`,
-        args,
-      }),
-    inner = t => js(`return await w.eval(arguments[0])`, `(async()=>{${PRE}${t}})()`);
+  const wk = await startWebKit({ width: 1400, height: 1090 });
+  const js = (code, ...args) => wk.wait(`const w = document.getElementById('f')?.contentWindow; ${code}`, ...args),
+    inner = code =>
+      js(
+        `return await w.eval(arguments[0])`,
+        `(async()=>{const MODULES=${JSON.stringify(paths.urls(GAME))};${PRE}${code}})()`,
+      );
   try {
-    S = (
-      await call('POST', '/session', {
-        capabilities: {
-          alwaysMatch: {
-            'webkitgtk:browserOptions': {
-              binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser',
-              args: ['--automation'],
-            },
-          },
-        },
-      })
-    ).sessionId;
-    await call('POST', `/session/${S}/window/rect`, { x: 0, y: 0, width: 1400, height: 1090 });
     for (const [w, h, tx] of SIZES)
       if (w < 1400 && (!process.env.SIZE || process.env.SIZE === `${w}x${h}${tx || ''}`))
         for (const [n, s] of pick(SCREENS)) {
@@ -1827,7 +1790,7 @@ async function webkit(at) {
           W.on = !!s.on;
           if (s.on) W.name = 'NapInspector';
           try {
-            await call('POST', `/session/${S}/url`, { url: at + 'frame' });
+            await wk.goto(at + 'frame');
             await js(
               `localStorage.clear(); if (arguments[0]) localStorage.setItem('pepperdoku1', arguments[0]); document.body.innerHTML = '<iframe id="f" style="border:0;display:block;width:' + arguments[1] + 'px;height:' + arguments[2] + 'px"></iframe>'; const f = document.getElementById('f'); await new Promise(r => { f.onload = r; f.src = arguments[3]; });`,
               st && JSON.stringify(st),
@@ -1846,21 +1809,14 @@ async function webkit(at) {
             if (s.wait) await inner(`for (let i = 0; i < 60 && !q(${JSON.stringify(s.wait)}); i++) await nap(50)`);
             await nap(500);
             const bad = await inner(`const arguments0=0;${LOOK}`);
-            if (process.env.SHOTS)
-              fs.writeFileSync(
-                `${D}/${name}.png`,
-                Buffer.from(await call('GET', `/session/${S}/screenshot`), 'base64'),
-              );
+            await wk.picture(name);
             ok(name, Array.isArray(bad) && !bad.length, [].concat(bad).slice(0, 4).join(' | '));
           } catch (e) {
             ok(name, false, e.message);
           }
         }
   } finally {
-    try {
-      await call('DELETE', `/session/${S}`);
-    } catch {}
-    drv.kill();
+    await wk.stop();
   }
 }
 server.listen(0, '127.0.0.1', async () => {
@@ -1870,6 +1826,5 @@ server.listen(0, '127.0.0.1', async () => {
   } catch (e) {
     ok(e.message, false);
   }
-  console.log(`social${WEB ? ' in WebKit' : ''}: ${fails ? `FAILS ${fails} of ${checks}` : `all ${checks} passed`}`);
-  process.exit(fails ? 1 : 0);
+  end();
 });

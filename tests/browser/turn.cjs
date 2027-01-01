@@ -1,24 +1,14 @@
 // The phone is turned, its address bar comes and goes, and it has a notch: in the middle of a board, a sheet, an opening and typing.
-// node tests/browser/turn.cjs [address of the game's own files]      SHOTS=dir keeps pictures
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  fs = require('fs'),
-  path = require('path'),
-  { look } = require('./fit.cjs');
-const URL_ = process.argv[2] || 'http://localhost:8123/',
-  SHOTS = process.env.SHOTS;
-if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const save = JSON.stringify({
-  seen: '99.0.0',
-  lvl: 160,
-  age: { ok: true, under: 0 },
-  acct: { on: false },
-  set: { fill: false, near: false },
-});
-let fails = 0;
-const ok = (yes, name, more = '') => {
-  if (!yes) fails++;
-  console.log(yes ? 'ok  ' : 'FAIL', name, yes ? '' : more);
-};
+// node tests/browser/turn.cjs     U=address uses a server that is already running. SHOTS=folder keeps pictures
+const { launch } = require('../lib/browser.cjs'),
+  { picture } = require('../lib/pictures.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { PAST_HELLO } = require('../lib/saves.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { look } = require('./fit.cjs'),
+  { ok: check, end } = report('turn');
+const save = JSON.stringify({ ...PAST_HELLO, lvl: 160, acct: { on: false }, set: { fill: false, near: false } });
+const ok = (right, what, more) => check(what, right, more);
 const NOTCH = { up: { top: 59, bottom: 34, left: 0, right: 0 }, side: { top: 0, bottom: 21, left: 59, right: 59 } };
 /** Buttons and words that lie under the notch, the round corners or the home bar, where they can't be scrolled out. */
 const under = n => {
@@ -75,10 +65,8 @@ const under = n => {
   return [...new Set(out)];
 };
 (async () => {
-  const b = await chromium.launch({
-      executablePath: process.env.CHROME || '/usr/bin/google-chrome',
-      args: ['--no-sandbox'],
-    }),
+  const web = await serve(),
+    b = await launch(),
     c = await b.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -93,7 +81,7 @@ const under = n => {
     } catch {}
   }, save);
   await c.route(
-    u => u.href.split(/[?#]/)[0] === new URL(URL_).href,
+    u => u.href.split(/[?#]/)[0] === new URL(web.url).href,
     async r => {
       const a = await r.fetch();
       return r.fulfill({
@@ -112,13 +100,13 @@ const under = n => {
     cdp = await c.newCDPSession(p);
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto(URL_);
+  await p.goto(web.url);
   await p.waitForTimeout(900);
   const boot = () =>
     p.evaluate(async () => {
-      for (const m of ['engine', 'ui', 'collection'])
-        Object.assign(window, { [m === 'engine' ? 'EN' : m]: await import(new URL(m + '.js', location.href)) });
-      window.E = EN.E;
+      window.ui = await import(MODULES.ui);
+      window.collection = await import(MODULES.collection);
+      window.E = (await import(MODULES.engine)).E;
     });
   await boot();
   const size = async (w, h, notch) => {
@@ -132,10 +120,8 @@ const under = n => {
     const { out } = await p.evaluate(look),
       bad = out.filter(o => !/small target/.test(o[0]) || !/cal|December/.test(o[1])),
       n = notch ? await p.evaluate(under, notch) : [];
-    if (SHOTS)
-      await p.screenshot({
-        path: path.join(SHOTS, name.replace(/\W+/g, '-') + `-${p.viewportSize().width}x${p.viewportSize().height}.png`),
-      });
+    const { width, height } = p.viewportSize();
+    await picture(p, `${name.replace(/\W+/g, '-')}-${width}x${height}`);
     ok(!bad.length && !n.length, name, '\n     ' + [...bad.map(o => o.join(' ')), ...n].slice(0, 12).join('\n     '));
   };
   const round = async (name, still) => {
@@ -289,7 +275,7 @@ const under = n => {
     cdp = await c2.newCDPSession(p);
     p.on('pageerror', e => errs.push(e.message));
   }
-  await p.goto(URL_);
+  await p.goto(web.url);
   await p.waitForTimeout(900);
   await boot();
   /* a game without a server opens packs by itself */ await p.evaluate(async () => {
@@ -315,7 +301,7 @@ const under = n => {
         r && Math.round(r.width) === document.querySelector('#app').clientWidth && Math.round(r.height) === innerHeight,
       ];
     });
-    if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `opening-${t.replace(/\W+/g, '-')}-${w}x${h}.png`) });
+    await picture(p, `opening-${t.replace(/\W+/g, '-')}-${w}x${h}`);
     ok(at[0] === 'haul' || (at[0] === 'open' && at[1]), `opening: ${t}`, at.join());
   }
   await p.evaluate(() => ui.goBack());
@@ -324,6 +310,6 @@ const under = n => {
   if (where === 'haul') await round('haul');
   ok(!errs.length, 'no errors', errs.join(' | '));
   await b.close();
-  console.log(fails ? `${fails} FAILED` : 'All fine.');
-  process.exit(fails ? 1 : 0);
+  web.close();
+  end();
 })();

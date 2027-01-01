@@ -14,6 +14,8 @@ const TYPES = {
   css: 'text/css',
   webp: 'image/webp',
   jpg: 'image/jpeg',
+  png: 'image/png',
+  svg: 'image/svg+xml',
   mp4: 'video/mp4',
   mp3: 'audio/mpeg',
   woff2: 'font/woff2',

@@ -7,33 +7,18 @@
 const http = require('http'),
   fs = require('fs'),
   path = require('path'),
-  { spawn } = require('child_process');
-const GAME = process.env.GAME || path.join(__dirname, '../../game'),
+  paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { picture } = require('../lib/pictures.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { TYPES } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { startWebKit } = require('../lib/webkit.cjs');
+const GAME = path.resolve(process.env.GAME || paths.GAME),
   OVER = process.env.OVER,
-  D = process.env.SHOTS,
   WEB = process.env.ENGINE === 'webkit',
-  { ONLY, PART, SIZE } = process.env;
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0,
-  checks = 0;
-const ok = (n, c, more = '') => {
-    checks++;
-    if (!c) {
-      fails++;
-      console.log('FAIL', n, more);
-    } else if (process.env.LOUD) console.log('ok  ', n);
-  },
-  nap = ms => new Promise(r => setTimeout(r, ms));
-const TYPES = {
-  js: 'text/javascript',
-  css: 'text/css',
-  html: 'text/html',
-  webp: 'image/webp',
-  woff2: 'font/woff2',
-  json: 'application/json',
-  mp4: 'video/mp4',
-  mp3: 'audio/mpeg',
-};
+  { ONLY, PART, SIZE } = process.env,
+  { ok, end } = report(WEB ? 'shop in WebKit' : 'shop', { quiet: true });
 const CSP = `default-src 'none'; script-src 'self'${WEB ? " 'unsafe-eval'" : ''}; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'`; // as strict as the real one; the WebKit driver needs eval
 let lose = null; // a pattern of files the server doesn't have for now
 const server = http.createServer((q, r) => {
@@ -153,14 +138,8 @@ const pick = o => Object.entries(o).filter(([k]) => (!ONLY && k !== 'best') || (
   sizes = () => SIZES.filter(([w, h, t]) => !SIZE || SIZE.split(',').includes(`${w}x${h}${t ? 'x' + t : ''}`));
 
 async function chrome(at) {
-  let chromium;
-  for (const m of ['playwright', '/opt/node22/lib/node_modules/playwright'])
-    try {
-      ({ chromium } = require(m));
-      break;
-    } catch {}
   const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    b = await chromium.launch({ args: GL });
+    b = await launch({ bundled: true, args: GL });
   const open = async ({ W = 402, H = 874, tx, calm, from = b, save = SAVE } = {}) => {
     const c = await from.newContext({
         viewport: { width: W, height: H },
@@ -207,7 +186,7 @@ async function chrome(at) {
           await p.js(code);
           await p.waitForTimeout(/^haul/.test(n) ? 1700 : 650);
           const bad = await p.js(LOOK);
-          if (D) await p.screenshot({ path: `${D}/${name}.png` });
+          await picture(p, name);
           ok(name, !bad.length && !p.errs.length, bad.concat(p.errs).slice(0, 4).join(' | '));
           await p.context().close();
         } catch (e) {
@@ -218,7 +197,7 @@ async function chrome(at) {
     await Promise.all([worker(), worker(), worker()]);
   }
   if (!PART || PART === 'flow')
-    for (const [n, f] of pick(flows(open, chromium, GL)))
+    for (const [n, f] of pick(flows(open)))
       try {
         lose = null;
         await f(n);
@@ -248,7 +227,7 @@ async function play(p, most = 60) {
 }
 const five = `const l=E.S.packs.log.length,h=qa('#haul .kard');return{n:h.length,log:E.S.packs.log,names:h.map(e=>e.getAttribute('aria-label'))}`;
 
-const flows = (open, chromium, GL) => ({
+const flows = open => ({
   async opening() {
     // the frame and the pictures come ahead, the tap answers at once, the cards are those that were paid for, and the same frame opens the next pack
     const p = await open(),
@@ -297,7 +276,7 @@ const flows = (open, chromium, GL) => ({
     await p.context().close();
   },
   async every() {
-    const { PACKS } = await import(path.resolve(GAME, 'rules/packs.js'));
+    const { PACKS } = await import(paths.file('packs', GAME));
     for (let k = +process.env.FROM || 0; k < PACKS.length; k++) {
       if (!PACKS[k].open) continue;
       const p = await open({ W: 375, H: 667 });
@@ -344,7 +323,7 @@ const flows = (open, chromium, GL) => ({
   },
   async hung() {
     const p = await open();
-    await p.route(/\/open\/a\/|\/l\//, () => {});
+    await p.route(/\/packs\/opening\/a\/|\/cards\/large\//, () => {});
     await p.js(`rich();ui.go('packs',3)`);
     await nap(1500);
     await p.click('#packs .acts button');
@@ -369,13 +348,14 @@ const flows = (open, chromium, GL) => ({
     await nap(2500);
     await p.click('#packs .acts button');
     await nap(800);
-    if (D) await p.screenshot({ path: `${D}/calm.png` });
+    await picture(p, 'calm');
     await play(p);
     ok('less motion: five cards', (await p.js(five)).n === want.length, p.errs.join());
     await p.context().close();
   },
   async nogl() {
-    const from = await chromium.launch({
+    const from = await launch({
+        bundled: true,
         args: ['--disable-gpu', '--disable-3d-apis', '--disable-software-rasterizer'],
       }),
       p = await open({ from });
@@ -541,7 +521,8 @@ const flows = (open, chromium, GL) => ({
     );
     await l.context().close();
     lose = null;
-    const from = await chromium.launch({
+    const from = await launch({
+        bundled: true,
         args: ['--disable-gpu', '--disable-3d-apis', '--disable-software-rasterizer'],
       }),
       g = await open({ from });
@@ -783,7 +764,7 @@ const flows = (open, chromium, GL) => ({
   async many() {
     // a wardrobe of hundreds: only the outfits near the screen have a picture
     const p = await open();
-    await p.route('**/data/pieces.js', async r => {
+    await p.route('**' + paths.url('data', GAME), async r => {
       const x = await r.fetch(),
         t = await x.text(),
         at = t.indexOf('];', t.indexOf('const ITEMS = [')),
@@ -815,7 +796,7 @@ const flows = (open, chromium, GL) => ({
     await p.waitForFunction(() => document.querySelector('#pager .poster .slab b')?.textContent);
     await nap(3000);
     const all = await p.js(`return LIST.filter(t=>t.outfit).length`),
-      tiles = () => [...asked].filter(u => /\/t\//.test(u)).length;
+      tiles = () => [...asked].filter(u => /\/cards\/small\//.test(u)).length;
     ok('hundreds of outfits', all > 200, all);
     ok('few of them come at the start', tiles() < 60, tiles());
     await p.js(`ui.go('wardrobe')`);
@@ -1000,28 +981,16 @@ async function speed(open) {
 
 /* ---------- WebKit: the window can't be as narrow as a phone, so the game runs in a frame ---------- */
 async function webkit(at) {
-  const PORT = 4483,
-    drv = spawn('WebKitWebDriver', ['--port=' + PORT], { stdio: 'ignore' });
-  await nap(900);
-  let S;
-  const call = async (m, p, b) => {
-    const r = await fetch(`http://127.0.0.1:${PORT}${p}`, { method: m, body: b ? JSON.stringify(b) : undefined }),
-      j = await r.json();
-    if (!r.ok) throw new Error(JSON.stringify(j.value).slice(0, 300));
-    return j.value;
-  };
-  const js = (t, ...args) =>
-      call('POST', `/session/${S}/execute/async`, {
-        script: `const done = arguments[arguments.length - 1], w = document.getElementById('f')?.contentWindow; (async () => { ${t} })().then(done, e => done('ERR ' + e.message));`,
-        args,
-      }),
+  const wk = await startWebKit({ width: 1500, height: 1090 });
+  const js = (code, ...args) => wk.wait(`const w = document.getElementById('f')?.contentWindow; ${code}`, ...args),
     inner = async t => {
-      const r = await js(`return await w.eval(arguments[0])`, `(async()=>{${PRE}${HAUL}${t}})()`);
-      if (/^ERR/.test(r)) throw new Error(r);
-      return r;
+      return js(
+        `return await w.eval(arguments[0])`,
+        `(async()=>{const MODULES=${JSON.stringify(paths.urls(GAME))};${PRE}${HAUL}${t}})()`,
+      );
     };
   const load = async (w, h, tx) => {
-    await call('POST', `/session/${S}/url`, { url: at + 'frame' });
+    await wk.goto(at + 'frame');
     await js(
       `localStorage.clear(); localStorage.setItem('pepperdoku1', arguments[0]); document.body.innerHTML = '<iframe id="f" style="border:0;display:block;width:' + arguments[1] + 'px;height:' + arguments[2] + 'px"></iframe>'; const f = document.getElementById('f'); await new Promise(r => { f.onload = r; f.src = arguments[3]; });`,
       JSON.stringify(SAVE),
@@ -1035,23 +1004,8 @@ async function webkit(at) {
       `for (let i = 0; i < 60 && !q('#pager .poster .slab b')?.textContent; i++) await nap(50); await nap(100)`,
     );
   };
-  const shot = async n => {
-    if (D) fs.writeFileSync(`${D}/wk-${n}.png`, Buffer.from(await call('GET', `/session/${S}/screenshot`), 'base64'));
-  };
+  const shot = name => wk.picture(`wk-${name}`);
   try {
-    S = (
-      await call('POST', '/session', {
-        capabilities: {
-          alwaysMatch: {
-            'webkitgtk:browserOptions': {
-              binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser',
-              args: ['--automation'],
-            },
-          },
-        },
-      })
-    ).sessionId;
-    await call('POST', `/session/${S}/window/rect`, { x: 0, y: 0, width: 1500, height: 1090 });
     if (!PART || PART === 'look')
       for (const [w, h, tx] of sizes())
         for (const [n, code] of pick(SCREENS)) {
@@ -1098,10 +1052,7 @@ async function webkit(at) {
         }
       }
   } finally {
-    try {
-      await call('DELETE', `/session/${S}`);
-    } catch {}
-    drv.kill();
+    await wk.stop();
   }
 }
 server.listen(0, '127.0.0.1', async () => {
@@ -1111,6 +1062,5 @@ server.listen(0, '127.0.0.1', async () => {
   } catch (e) {
     ok(e.message, false);
   }
-  console.log(`shop${WEB ? ' in WebKit' : ''}: ${fails ? `FAILS ${fails} of ${checks}` : `all ${checks} passed`}`);
-  process.exit(fails ? 1 : 0);
+  end();
 });

@@ -1,36 +1,22 @@
 // The board in WebKit, the engine Safari uses: sizes, large text, taps, holds, drags and the win. Needs Ubuntu's webkit2gtk-driver and xvfb.
-// xvfb-run -a -s "-screen 0 1500x1500x24" node play-webkit.cjs   (SHOTS=folder keeps pictures, U=address a server that is already running)
-const { spawn } = require('child_process'),
-  fs = require('fs'),
-  { serve, save, boot } = require('../lib/serve.cjs'),
-  D = process.env.SHOTS,
-  PORT = 4459;
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0;
-const ok = (n, c) => {
-    if (!c) fails++;
-    console.log(c ? 'ok  ' : 'FAIL', n);
-  },
-  wait = ms => new Promise(r => setTimeout(r, ms));
+// xvfb-run -a -s "-screen 0 1500x1500x24" node tests/webkit/play-webkit.cjs     SHOTS=folder keeps pictures, U=address uses a server that is already running
+const paths = require('../paths.cjs'),
+  { boot } = require('../lib/in-the-page.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { save } = require('../lib/saves.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { startWebKit } = require('../lib/webkit.cjs'),
+  { ok, stopped, end } = report('play-webkit');
 (async () => {
-  const web = serve(8145),
-    drv = spawn('WebKitWebDriver', ['--port=' + PORT], { stdio: 'ignore' });
-  await wait(900);
-  let S;
-  const call = async (m, p, b) => {
-    const r = await fetch(`http://127.0.0.1:${PORT}${p}`, { method: m, body: b ? JSON.stringify(b) : undefined }),
-      j = await r.json();
-    if (!r.ok) throw new Error(JSON.stringify(j.value).slice(0, 300));
-    return j.value;
-  };
-  const top = (script, ...args) => call('POST', `/session/${S}/execute/sync`, { script, args }),
-    js = (body, ...args) =>
-      top(`const w = document.getElementById('f').contentWindow, d = w.document, E = w.E, ui = w.ui; ${body}`, ...args),
-    pic = async n =>
-      D && fs.writeFileSync(`${D}/${n}.png`, Buffer.from(await call('GET', `/session/${S}/screenshot`), 'base64'));
+  const web = await serve(),
+    webkit = await startWebKit({ width: 1480, height: 1480 }),
+    { run: top, picture: pic } = webkit;
+  const js = (body, ...args) =>
+    top(`const w = document.getElementById('f').contentWindow, d = w.document, E = w.E, ui = w.ui; ${body}`, ...args);
   const phone = async (W, H, big) => {
     // the window can't be as narrow as a phone, so the game runs in a frame of a phone's size
-    await call('POST', `/session/${S}/url`, { url: web.url + 'levels.json' });
+    await webkit.goto(web.url + 'levels.json');
     await top(
       `localStorage.clear(); localStorage.setItem('pepperdoku1', arguments[0]); document.body.style.margin = 0; document.body.innerHTML = '<iframe id="f" style="border:0;display:block;width:' + arguments[1] + 'px;height:' + arguments[2] + 'px"></iframe>'; const f = document.getElementById('f'); window.errs = []; f.onload = () => { f.contentWindow.addEventListener('error', e => { if (e.message) errs.push(e.message); }); f.contentWindow.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); }; f.src = arguments[3];`,
       save({ lvl: 9000, set: { fill: false, near: false } }),
@@ -38,20 +24,21 @@ const ok = (n, c) => {
       H,
       web.url,
     );
-    await wait(1500);
+    await nap(1500);
     await js(
-      `const s = d.createElement('script'); s.type = 'module'; s.textContent = '(' + arguments[0] + ')().then(() => { window.booted = 1; })'; d.head.append(s);`,
+      `w.MODULES = arguments[1]; const s = d.createElement('script'); s.type = 'module'; s.textContent = '(' + arguments[0] + ')().then(() => { window.booted = 1; })'; d.head.append(s);`,
       boot.toString(),
+      paths.urls(),
     );
-    for (let i = 0; i < 40 && !(await js('return w.booted')); i++) await wait(150);
+    for (let i = 0; i < 40 && !(await js('return w.booted')); i++) await nap(150);
     if (big)
       await js(
         `const s = d.createElement('style'); s.textContent = 'html{font-size:200%}'; d.head.append(s); ui.text();`,
       );
     const t = Date.now();
     await js('E.play(8999);');
-    await wait(1300);
-    while (!(await js(`return d.querySelector('#home').hidden`)) && Date.now() - t < 5000) await wait(50);
+    await nap(1300);
+    while (!(await js(`return d.querySelector('#home').hidden`)) && Date.now() - t < 5000) await nap(50);
     if (process.env.LOUD) console.log('home put away after', Date.now() - t); // it goes once the board stands, later on a slow computer
   };
   const at = i =>
@@ -62,27 +49,14 @@ const ok = (n, c) => {
     st = i => js('return E.G.st[arguments[0]]', i),
     M = p => ({ type: 'pointerMove', duration: 0, ...p }),
     hand = async (...a) => {
-      await call('POST', `/session/${S}/actions`, {
+      await webkit.call('POST', 'actions', {
         actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: a }],
       });
-      await wait(150);
+      await nap(150);
     },
     down = { type: 'pointerDown', button: 0 },
     up = { type: 'pointerUp', button: 0 };
   try {
-    S = (
-      await call('POST', '/session', {
-        capabilities: {
-          alwaysMatch: {
-            'webkitgtk:browserOptions': {
-              binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser',
-              args: ['--automation'],
-            },
-          },
-        },
-      })
-    ).sessionId;
-    await call('POST', `/session/${S}/window/rect`, { x: 0, y: 0, width: 1480, height: 1480 });
     for (const big of [false, true])
       for (const [W, H] of [
         [280, 653],
@@ -104,7 +78,7 @@ const ok = (n, c) => {
         await js(
           `const g = E.G; for (let y = 0; y < 2; y++) E.guess(y * g.n + parseInt(g.s[y], 36)); const m = d.querySelector('#msg'); m.textContent = 'She isn’t napping there. No found Pepper rules it out yet, so a hint may help.'; m.className = 'loud long';`,
         );
-        await wait(150);
+        await nap(150);
         let bad = await look();
         await pic(`wk-board-${n.replace(/ .*/, '-big')}`);
         ok(
@@ -129,25 +103,25 @@ const ok = (n, c) => {
           await js('E.undo()');
           ok('and one undo takes it back', await js('return E.G.st.slice(-E.G.n).every(v => v !== 1)'));
           await js('E.hint()');
-          await wait(300);
+          await nap(300);
           await pic('wk-hint');
           ok('a hint shows', await js(`return !!d.querySelector('.r>.tgt')`));
           await js('E.closeHint()');
           for (const l of ['c', 'b', 'a']) {
             await js(`d.querySelector('#pause').click()`);
-            await wait(500);
+            await nap(500);
             await js(`d.querySelector('[data-a=look]').click()`);
-            await wait(400);
+            await nap(400);
             await js(`d.querySelector('[data-look=${l}]').click()`);
-            await wait(300);
+            await nap(300);
             await js('ui.closeSheet()');
-            await wait(500);
+            await nap(500);
             await pic('wk-look-' + l);
             ok(`style ${l}`, (await js(`return d.querySelector('#play').dataset.b`)) === l);
           }
         }
         await js('const g = E.G; for (let y = 0; y < g.n; y++) E.guess(y * g.n + parseInt(g.s[y], 36));');
-        await wait(2400);
+        await nap(2400);
         bad = await look();
         await pic(`wk-win-${n.replace(/ .*/, '-big')}`);
         ok(`${n}: the win fits ${bad.join(' | ')}`, (await js('return ui.cur.id')) === 'end' && !bad.length);
@@ -155,13 +129,9 @@ const ok = (n, c) => {
         ok(`${n}: no errors ${e}`, !e.length);
       }
   } catch (e) {
-    ok(e.message, false);
+    stopped('the test', e);
   }
-  try {
-    await call('DELETE', `/session/${S}`);
-  } catch {}
-  drv.kill();
+  await webkit.stop();
   web.close();
-  console.log(fails ? `play-webkit FAILS ${fails}` : 'play-webkit all passed');
-  process.exit(fails ? 1 : 0);
+  end();
 })();

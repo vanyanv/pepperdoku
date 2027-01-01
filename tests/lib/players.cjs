@@ -3,7 +3,8 @@ const cookieIn = answer => answer.headers.get('set-cookie').split(';')[0];
 
 /**
  * Signs somebody up through the server's own door, without a browser.
- * Gives { email, name, pid, rev, cookie (for a page), account(body), board(body) }: the last two call the server as this player.
+ * Gives { email, name, pid, rev, session, cookie, account(body), board(body) }: the last two call the server as this player.
+ * session: who they are, for stand.post. cookie: the same for a page of Playwright.
  */
 const signUp = async (stand, email, name) => {
   const asked = await stand.post('account', { do: 'code', email, over13: true }),
@@ -12,7 +13,8 @@ const signUp = async (stand, email, name) => {
     { rev } = await entered.json(),
     account = async body => (await stand.post('account', body, key)).json(),
     board = async body => (await stand.post('board', body, key)).json();
-  await account({ do: 'name', name });
+  const named = await account({ do: 'name', name });
+  if (named.error) throw Error(named.error);
   const [{ pid }] = await stand.sql(`select pid from accounts where email = '${email}'`);
   const cookie = {
     name: 'pd',
@@ -22,7 +24,7 @@ const signUp = async (stand, email, name) => {
     httpOnly: true,
     sameSite: 'Strict',
   };
-  return { email, name, pid, rev, cookie, account, board };
+  return { email, name, pid, rev, session: key, cookie, account, board };
 };
 
 /** The save of somebody who is signed in, from the save of a guest. pals: how many friends the phone knows of. */
