@@ -95,9 +95,9 @@ body .counts section,.podium>div>div{background-image:var(--sh);border-color:var
 .lane,.duel #track{border-color:var(--rule)}
 .lane{background-image:var(--sh)}.lane.me{background-color:var(--marigold)}.lane b{-webkit-text-stroke:0}.lane .on,.lane.me .on{background:var(--moon2,rgba(233,225,216,.16))}.lane.me .on{background:rgba(217,160,31,.55)}.lane i{border-color:rgba(233,225,216,.14)}
 #board,.sewn #board{background:var(--k);outline-color:var(--k)}
-.sewn .c.x:not(.no):not(.bad)::before{background:var(--k)}
+.sewn #lens .c.x.go::before{background:var(--k)}
 .c.c.no,.c.c.bad,#lens .c.no{background:var(--paper)}.c.c.no::after,.c.c.bad::after{background:var(--k)}
-.c.dim:not(.p):not(.x):not(.m):not(.no)::after{background:var(--k);opacity:.72}
+.c.dim:not(.p):not(.x):not(.m):not(.no){background:rgba(13,11,16,.72)}
 .c.dim.m{background:rgba(13,11,16,.72)}
 .c.c.tgt{background:var(--paper);outline:4px solid var(--marigold);outline-offset:-2px}.c.tgt.tgt.tgt.tgt:not(.gp)::after{background:var(--k)}
 .c.c.at{outline:5px solid var(--marigold)}
