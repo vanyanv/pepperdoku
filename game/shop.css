@@ -174,9 +174,9 @@ div.halves>button:nth-last-child(n+3),div.halves>:nth-last-child(n+3)~button{fon
 #wardrobe .fit{left:12px;right:12px;top:calc(var(--st) + 14px);height:8.4cqh}
 #wardrobe .pep{--w:min(156cqw,calc(var(--free2)*1.02));--b:calc(var(--slab) + var(--rail) + var(--free2)*.36 - var(--w)*.615)}
 .rail{position:absolute;left:0;right:0;bottom:var(--slab);height:78px;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;background:var(--k);gap:4px;padding:4px 0 2px;scrollbar-width:none;z-index:3;touch-action:pan-x}
-.rail::-webkit-scrollbar{display:none}.rail.hold{content-visibility:hidden}
+.rail::-webkit-scrollbar{display:none}
 #wardrobe .mini{display:block;position:absolute;right:16px;bottom:calc(var(--slab) + var(--rail) + 16px);z-index:2;--cw:76px;transform:rotate(5deg)}
-.rail button{position:relative;flex:0 0 72px;height:72px;background:var(--c);overflow:hidden}
+.rail button{position:relative;flex:0 0 72px;height:72px;background:var(--c);overflow:hidden;contain:strict}
 .rail img{width:88px;height:88px;max-width:none;margin:-4px 0 0 -8px}
 .rail button[aria-current=true]::before{content:"";position:absolute;inset:0;border:6px solid var(--paper);z-index:1}
 .rail button.own::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;background:var(--k) var(--tick) center/16px no-repeat;z-index:1}
@@ -199,7 +199,7 @@ div.halves>button:nth-last-child(n+3),div.halves>:nth-last-child(n+3)~button{fon
 .suits button:focus-visible::after{outline:0}
 .rail button:not(.own){background:var(--char)}.rail button:not(.own) img{opacity:.42}
 #wardrobe.try .fit span{color:var(--char);-webkit-text-stroke-color:var(--paper)}
-.suits.ghost{pointer-events:none;z-index:0;will-change:transform}.suits.ghost.floor{z-index:3;display:block;background:none;overflow:hidden;padding:0;bottom:auto;will-change:opacity}.inkb{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;will-change:transform}#wardrobe .floor .pep{will-change:transform}
+.in.under{z-index:-1}.suits.ghost{z-index:-1;pointer-events:none;will-change:transform}.suits.ghost.floor{z-index:3;display:block;background:none;overflow:hidden;padding:0;bottom:auto;will-change:opacity}.suits.ghost+.inkb{z-index:-1}.inkb{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;will-change:transform}#wardrobe .floor .pep{will-change:transform}
 @container (min-width:380px){.suits .own small{display:block;position:absolute;left:0;bottom:0;width:calc(100% - 26px);height:26px;line-height:26px;padding:0 6px;background:var(--k);color:var(--paper);font-size:15px;font-weight:800;font-stretch:60%;white-space:nowrap;overflow:hidden}.suits .wide small{display:none!important}}
 @container (min-width:520px){.suits .no::after{content:attr(data-n);position:absolute;left:0;bottom:0;max-width:100%;padding:2px 6px;color:#d6d0d1;background:var(--k);font-size:15px;font-weight:750;font-stretch:58%;white-space:nowrap;overflow:hidden}}
 @container (min-aspect-ratio:1/1){.suits{--m:48px;grid-template-rows:auto repeat(var(--rb),minmax(calc(var(--m)*1.3),1.55fr)) auto repeat(var(--mb),minmax(var(--m),1fr))}.suits.full{grid-template-rows:auto repeat(var(--rb),minmax(var(--m),1fr))}.suits button{grid-column:span var(--b)}.suits .wide:not(.wide2) img{width:100%}.suits .wide:not(.wide2) em{display:none}.suits .wide2 img{width:58%}.suits .wide2 em{display:block;left:56%;font-size:16px}.suits h2{font-size:17px}}

@@ -243,13 +243,14 @@ async function kit(t, card, o) {
 }
 /**
  * The wardrobe says early what it is about to show, so that it moves the moment it is there. t: the outfit somebody just asked for; near: the ones next to it, whose
- * pictures are on the way anyway; all: every outfit it has, for their programs; here(): true while the page is there, the chip is kept that long. Only t is hurried.
+ * pictures are on the way anyway; all: every outfit it has, for their programs; here(): true while the page is there, the chip is kept that long. Only t is hurried,
+ * the others wait for when(): until then something bigger is being built.
  */
-export async function ready(t, near, all, here) {
+export async function ready(t, near, all, here, when) {
   if (off()) return; const my = ++line, on = q => q.world && my === line && here(), hers = q => files(q)[0], o = q => q.kind - 10; stay = here; rush = key(t); later(); aim = [...(now ? files(now.t, now.card) : []), ...[t, ...near].filter(q => q.world).map(hers)];
   try {
-    if (!G) { await frame(); if (my !== line || !here() || !chip()) return; }
-    if (t.world) await kit(t, false, o(t)).catch(() => { }); await rest(); for (const q of near) if (on(q)) await kit(q, false, o(q)).catch(() => { });
+    if (t.world) { if (!G) { await frame(); if (my !== line || !here() || !chip()) return; } await kit(t, false, o(t)).catch(() => { }); }
+    await when?.(); if (my !== line || !here() || !chip()) return; await rest(); for (const q of near) if (on(q)) await kit(q, false, o(q)).catch(() => { });
     if (on(t)) build(t, true, o(t)).catch(() => { }); // for the card in the corner
     const l = all.filter(q => q.world && !made.has(key(q))); await Promise.all([1, 2, 3].map(async () => { while (l.length) { await rest(); const q = l.shift(); if (!q || !on(q) || !G) return; await build(q, false, o(q)); } })); // three at a time: most of it is waiting
   } catch (e) { if (e.message?.includes('ERROR')) console.warn(e.message); }
@@ -263,21 +264,21 @@ export const over = () => now?.stop();
  */
 export function live(host, t, { card = false, o = t.kind - 10 } = {}) {
   now?.stop(); if (!t.world || off()) return null; clearTimeout(resting);
-  const me = { stop, t, card, tilt: (x, y) => { hold = x || y ? [x, y] : null; } }; now = me; let hold = null, k = [0, 0], g, P, tx, on = false, shown = false, raf = 0, seen = true, last = 0, W = 0, H = 0;
+  let first; const me = { stop, t, card, first: new Promise(r => { first = r; }) /* it moves, or it never will */, tilt: (x, y) => { hold = x || y ? [x, y] : null; } }; now = me; let hold = null, k = [0, 0], g, P, tx, on = false, shown = false, raf = 0, seen = true, last = 0, W = 0, H = 0;
   const size = new ResizeObserver(([e]) => { W = e.contentRect.width; H = e.contentRect.height; if (on && !shown && now === me) { cancelAnimationFrame(raf); draw(performance.now()); } }), eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); });
-  const page = host.closest('.scr'), cover = new MutationObserver(() => { wake(); if (page.hidden) setTimeout(() => { if (page.hidden && now === me) stop(); }, 6000); }), away = () => !seen || document.hidden || page?.inert; // under a sheet it stands still; on a page that was left it ends
+  const page = host.closest('.scr'), cover = new MutationObserver(() => { wake(); if (page.hidden) setTimeout(() => { if (page.hidden && now === me) stop(); }, 6000); }), sheet = document.querySelector('#sheet'), away = () => !seen || document.hidden || page?.inert || sheet && !sheet.hidden; // under a sheet it stands still, from its first moment (the page gets inert when the sheet lies still); on a page that was left it ends
   const wake = () => { if (on && !raf && now === me && !away()) { raf = requestAnimationFrame(draw); } };
-  function stop() { if (now === me) now = null; cancelAnimationFrame(raf); raf = 0; on = false; size.disconnect(); eye.disconnect(); cover.disconnect(); document.removeEventListener('visibilitychange', wake); host.classList.remove('alive'); if (cv?.parentNode === host) cv.remove(); if (!now) later(); }
+  function stop() { first(); if (now === me) now = null; cancelAnimationFrame(raf); raf = 0; on = false; size.disconnect(); eye.disconnect(); cover.disconnect(); document.removeEventListener('visibilitychange', wake); host.classList.remove('alive'); if (cv?.parentNode === host) cv.remove(); if (!now) later(); }
   function draw(n) {
     raf = 0; if (now !== me) return; if (!host.isConnected || calm.matches) return stop(); if (away()) return; raf = requestAnimationFrame(draw); if (n - last < 9 || !W) return; // 120 a second would be twice the work for nothing; 90 and 100 stay as they are, half of that is under 60
     pace.frame(last = n, 'living'); // a slow phone gets fewer dots, not fewer pictures
     const most = card ? 1 : .6, d = Math.min(pace.dots('living', most), Math.sqrt((card ? 1e6 : 7.5e5) / (W * H))), w = Math.max(1, Math.round(W * d)), h = Math.max(1, Math.round(H * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const s = n / 1000, to = hold || [Math.sin(s * .9) * .62, Math.sin(s * .63 + 1) * .5]; for (const i of [0, 1]) k[i] += (to[i] - k[i]) * (hold ? .22 : .06);
-    g.viewport(0, 0, w, h); g.useProgram(P.P); tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); }); g.uniform2f(P.k, k[0], k[1]); g.uniform1f(P.t, s % 600); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!shown) { shown = true; host.classList.add('alive'); last = n + 60; } // her picture is new on the screen, too: a second frame right behind it would make the page wait for it
+    g.viewport(0, 0, w, h); g.useProgram(P.P); tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); }); g.uniform2f(P.k, k[0], k[1]); g.uniform1f(P.t, s % 600); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!shown) { shown = true; first(); host.classList.add('alive'); last = n + 60; } // her picture is new on the screen, too: a second frame right behind it would make the page wait for it
   }
   function start() {
     g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); // the last outfit is still on it. The first picture is drawn as soon as the size is known, in this same frame
-    host.append(cv); size.observe(cv); eye.observe(host); if (page) cover.observe(page, { attributes: true, attributeFilter: ['inert', 'hidden'] }); document.addEventListener('visibilitychange', wake); on = true; wake();
+    host.append(cv); size.observe(cv); eye.observe(host); if (page) cover.observe(page, { attributes: true, attributeFilter: ['inert', 'hidden'] }); if (sheet) cover.observe(sheet, { attributes: true, attributeFilter: ['hidden'] }); document.addEventListener('visibilitychange', wake); on = true; wake();
   }
   rush = key(t, card); if (card || !aim.includes(files(t)[0])) aim = files(t, card); if (card) line++; // on a card nobody waits for the wardrobe any more
   (async () => {

@@ -64,6 +64,7 @@ precision mediump float;
     try {
       if (!img.complete || !img.naturalWidth) await new Promise((r, no) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', no, { once: true }); }); if (!ok()) return;
       try { const r = await fetch(s); if (!r.ok) throw 0; b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply' }); } catch { b = null; await img.decode(); } // no line, or an old browser: the picture on the page will do
+      for (let ms; ok() && (ms = ui.moving());) await new Promise(r => later(r, ms + 20)); // eight MB for the chip, not while a page is on its way
       if (!ok() || !chip()) return; if (!upload(s, b || img, !!b)) { if (!gl.isContextLost()) bad.add(s); return; } wants = null; mount(h);
     } catch { } finally { b?.close?.(); if (my === turn) { wants = null; if (!h.isConnected && moves.on) mount(mine()); } }
   }
