@@ -1,5 +1,5 @@
-// The Pepper cards: which ones there are, what is in a chest, and what a collection is worth. No page or browser in here,
-// because the server runs the same file to work out other players' card books.
+// NEVER CHANGE. The chests of three cards, from before there were packs. Nobody can open one any more, but what players found in them still counts, and is
+// worked out again from here on every start. No page or browser in here, because the server runs the same file to work out other players' card books.
 //
 // A collection is never stored as a list of cards. It is a seed and a log of what was done: "x" or "c" opens a chest
 // (Christmas or Classic), "m" and two characters makes one card. The seed and the place in the log decide what a chest
@@ -7,23 +7,34 @@
 // On the website the seeds come from the server, one for every ten chests: chest number `from` is the first one with a seed
 // from `keys`. The chests before it, and every chest of a game without a server, use the book's own seed.
 // Treats aren't stored either: they follow from the levels, dailies, quilts and rushes already in the save.
+import { dice, hasServerSeeds, seedFor, SEED } from './dice.js';
+import { WELCOME_TREATS, isDayKey } from './packs/treats.js';
+
+export { SEED, PACKS_PER_SEED as BATCH, hasServerSeeds as hasSeeds, newSeed } from './dice.js'; // temporary: import them from dice.js
+
 export const EDITIONS = [
   { id: 'x', name: 'Christmas', from: '2026-12-01', to: '2027-01-06' },
   { id: 'c', name: 'Classic' },
 ];
-export const RARITY = ['Regular', 'Rare', 'Legendary'];
+/** What a chest cost in treats, and making a card, by rarity: regular, rare, legendary. */
 export const PRICE = 15,
-  FIRST = 15,
-  MAKE = [8, 20, 45],
-  BACK = [1, 3, 8],
-  SHINY_BY = 10,
+  MAKE = [8, 20, 45];
+/** Treats a repeat gave back, by rarity. */
+const BACK = [1, 3, 8];
+/** At the latest, every 10th chest has a shiny one and every 12th a legendary one. */
+export const SHINY_BY = 10,
   LEGEND_BY = 12;
-export const ODDS = [0.7, 0.25, 0.05],
-  SHINY = 0.05; // at the latest, every 10th chest has a shiny one and every 12th a legendary one
+/** The chance of each rarity, and of a shiny one. */
+const ODDS = [0.7, 0.25, 0.05],
+  SHINY = 0.05;
+const RARE = 1,
+  LEGENDARY = 2; // places in the lists above
+/** No log of chests is longer. */
+export const LONGEST_CHEST_LOG = 60000;
 
 // Every card is one of the game's own Pepper loops in front of a still scene (cards/<id>.webp).
 // x, w: left and width, b: bottom, all in % of the scene. flip: she faces the other way.
-// An edition that is out never changes, or chests opened long ago would hold other cards. New ones come as a new edition, at the end of this list.
+// An edition that is out never changes, or chests opened long ago would hold other cards.
 const card =
   (ed, r) =>
   ([id, name, pose, x, w, b, flip]) => ({ id, name, pose, x, w, b, flip: !!flip, ed, r });
@@ -71,146 +82,125 @@ export const CARDS = [
     ['throne', 'Queen Pepper', 'huff', 9, 80, 14],
   ].map(card('c', 2)),
 ];
-CARDS.forEach((c, i) => {
-  c.i = i;
-  c.n = CARDS.filter((o, j) => o.ed === c.ed && j <= i).length;
+CARDS.forEach((card, i) => {
+  card.i = i;
+  card.n = CARDS.filter((other, j) => other.ed === card.ed && j <= i).length;
 });
-const OF = {};
-for (const c of CARDS) (OF[c.ed] ??= [[], [], []])[c.r].push(c);
-export const setOf = ed => CARDS.filter(c => c.ed === ed);
-/** Which chest is on sale on a day ("2026-12-24"). */
+/** Edition -> rarity -> cards */
+const byEdition = {};
+for (const card of CARDS) (byEdition[card.ed] ??= [[], [], []])[card.r].push(card);
+export const setOf = edition => CARDS.filter(card => card.ed === edition);
+/** Which chest was on sale on a day ("2026-12-24"). */
 export const onSale = day => (EDITIONS.find(e => e.from && day >= e.from && day <= e.to) || EDITIONS.at(-1)).id;
 
-/** Four 32-bit mixes, seeded with text: the same text always gives the same numbers from 0 to 1. */
-export function dice(text) {
-  let h = 1779033703 ^ text.length;
-  for (let i = 0; i < text.length; i++) {
-    h = Math.imul(h ^ text.charCodeAt(i), 3432918353);
-    h = (h << 13) | (h >>> 19);
-  }
-  let a = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
-  a = (Math.imul(a ^ (a >>> 13), 3266489909) ^ 0) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-export const SEED = /^[0-9a-f]{16}$/;
-export const newSeed = () =>
-  [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
-
-const empty = () => ({ own: {}, shiny: {}, spent: 0, back: 0, chests: 0, dry: 0, plain: 0 });
-/** What chest number b.chests holds: three cards, the most special last. An edition's chest has one card of its own and two Classics. */
-function chest(b, seed, ed) {
-  const roll = dice(`${seed}:${b.chests}`),
+/** dry: chests since a shiny one. plain: since a legendary one. */
+const emptyBook = () => ({ own: {}, shiny: {}, spent: 0, back: 0, chests: 0, dry: 0, plain: 0 });
+/** What the next chest holds: three cards, the most special last. An edition's chest has one card of its own and two Classics. */
+function openChest(book, seed, edition) {
+  const roll = dice(`${seed}:${book.chests}`),
     got = [0, 1, 2].map(k => {
-      const set = OF[k === 2 ? ed : 'c'],
-        p = roll(),
-        r = p < ODDS[2] ? 2 : p < ODDS[2] + ODDS[1] ? 1 : 0;
-      return { ed: set, r, at: roll(), shiny: roll() < SHINY };
-    });
-  if (!b.chests) {
-    got[2].r = Math.max(1, got[2].r);
-  } // the first chest always has something special
-  if (b.plain + 1 >= LEGEND_BY && !got.some(g => g.r === 2)) got[2].r = 2;
-  if (b.dry + 1 >= SHINY_BY && !got.some(g => g.shiny)) got[2].shiny = true;
+      const set = byEdition[k === 2 ? edition : 'c'],
+        number = roll(),
+        rarity = number < ODDS[LEGENDARY] ? LEGENDARY : number < ODDS[LEGENDARY] + ODDS[RARE] ? RARE : 0;
+      return { set, rarity, at: roll(), shiny: roll() < SHINY };
+    }),
+    last = got[2];
+  if (!book.chests) last.rarity = Math.max(RARE, last.rarity); // the first chest always has something special
+  if (book.plain + 1 >= LEGEND_BY && !got.some(g => g.rarity === LEGENDARY)) last.rarity = LEGENDARY;
+  if (book.dry + 1 >= SHINY_BY && !got.some(g => g.shiny)) last.shiny = true;
   return got
-    .map(({ ed, r, at, shiny }) => ({ card: ed[r][Math.floor(at * ed[r].length)], shiny }))
-    .sort((a, c) => a.shiny - c.shiny || a.card.r - c.card.r);
+    .map(({ set, rarity, at, shiny }) => ({ card: set[rarity][Math.floor(at * set[rarity].length)], shiny }))
+    .sort((a, b) => a.shiny - b.shiny || a.card.r - b.card.r);
 }
-export const BATCH = 10;
-/** Does this book get its seeds from the server? `from` is -1 until it does, and `keys` is one text, with a space between the seeds. */
-export const hasSeeds = ({ from }) => Number.isInteger(from) && from >= 0;
-/** The seed for chest number n of a book, or undefined when it still has to be fetched. */
-export const seedFor = ({ seed, from, keys }, n) => {
-  if (!hasSeeds({ from }) || n < from) return seed;
-  const k = Math.floor((n - from) / BATCH),
-    s = typeof keys === 'function' ? keys(k) : typeof keys === 'string' ? keys.split(' ')[k] : '';
-  return typeof s === 'string' && SEED.test(s) ? s : undefined;
-};
-/** Adds one step to a book and tells what came of it. Steps that can't be: null. blank: the treats are gone, but no card comes of it. */
-function act(b, C, step, blank) {
-  if (step[0] === 'm') {
-    const c = CARDS[parseInt(step.slice(1), 36)];
-    if (!c || b.own[c.id] || b.shiny[c.id]) return null;
-    if (!blank) b.own[c.id] = 1;
-    b.spent += MAKE[c.r];
-    return { made: c };
-  }
-  if (!OF[step]) return null;
-  const seed = seedFor(C, b.chests);
+const cardOfStep = step => CARDS[parseInt(step.slice(1), 36)];
+function makeCard(book, step, isBlank) {
+  const card = cardOfStep(step);
+  if (!card || book.own[card.id] || book.shiny[card.id]) return null;
+  if (!isBlank) book.own[card.id] = 1;
+  book.spent += MAKE[card.r];
+  return { made: card };
+}
+/** Adds one step to a book and tells what came of it. Steps that can't be: null. isBlank: the treats are gone, but no card comes of it. */
+function takeStep(book, terms, step, isBlank) {
+  if (step[0] === 'm') return makeCard(book, step, isBlank);
+  if (!byEdition[step]) return null;
+  const seed = seedFor(terms, book.chests);
   if (!seed) return null;
-  const got = chest(b, seed, step).map(({ card: c, shiny }) => {
-    if (blank) return { card: c, shiny, fresh: false, back: 0 };
-    const box = shiny ? b.shiny : b.own,
-      fresh = !box[c.id],
-      back = fresh ? 0 : BACK[c.r] * (shiny ? 5 : 1);
-    box[c.id] = (box[c.id] || 0) + 1;
-    b.back += back;
-    return { card: c, shiny, fresh, back };
+  const got = openChest(book, seed, step).map(({ card, shiny }) => {
+    if (isBlank) return { card, shiny, fresh: false, back: 0 };
+    const box = shiny ? book.shiny : book.own,
+      fresh = !box[card.id],
+      back = fresh ? 0 : BACK[card.r] * (shiny ? 5 : 1);
+    box[card.id] = (box[card.id] || 0) + 1;
+    book.back += back;
+    return { card, shiny, fresh, back };
   });
-  b.spent += PRICE;
-  b.chests++;
-  b.dry = got.some(g => g.shiny) ? 0 : b.dry + 1;
-  b.plain = got.some(g => g.card.r === 2) ? 0 : b.plain + 1;
+  book.spent += PRICE;
+  book.chests++;
+  book.dry = got.some(g => g.shiny) ? 0 : book.dry + 1;
+  book.plain = got.some(g => g.card.r === LEGENDARY) ? 0 : book.plain + 1;
   return { got };
 }
+/** The steps of a log, as a list of texts. */
 export const stepsOf = log => log.match(/m[0-9a-z]{2}|[a-ln-z]/g) || [];
-export const chestsIn = log => stepsOf(log).filter(s => OF[s]).length;
-/** The whole collection from its log. `most`: treats that can have been earned; steps past that don't count. `blank`: tells for a step and its place whether nothing comes of it. */
+/** How many chests a log opens. */
+export const chestsIn = log => stepsOf(log).filter(step => byEdition[step]).length;
+/** The whole collection from its log. most: treats that can have been earned; steps past that don't count. blank: tells for a step and its place whether nothing comes of it. */
 export function bookOf({ seed, log, from, keys } = {}, most = Infinity, blank = () => false) {
-  const C = { seed, from, keys };
-  const b = empty();
-  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > 60000) return b;
+  const terms = { seed, from, keys },
+    book = emptyBook();
+  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > LONGEST_CHEST_LOG)
+    return book;
   let i = 0;
-  for (const s of stepsOf(log)) {
-    if (OF[s] && !seedFor(C, b.chests)) break;
-    if (b.spent - b.back + (s[0] === 'm' ? MAKE[CARDS[parseInt(s.slice(1), 36)]?.r] || 0 : PRICE) > most) break;
-    act(b, C, s, blank(s, i++));
+  for (const step of stepsOf(log)) {
+    if (byEdition[step] && !seedFor(terms, book.chests)) break;
+    const price = step[0] === 'm' ? MAKE[cardOfStep(step)?.r] || 0 : PRICE;
+    if (book.spent - book.back + price > most) break;
+    takeStep(book, terms, step, blank(step, i++));
   }
-  return b;
+  return book;
 }
-export const makeStep = c => 'm' + c.i.toString(36).padStart(2, '0');
-/** Opens or makes on top of a book, in place. C: the stored book, or just its seed. */
-export const take = (b, C, step) => act(b, typeof C === 'string' ? { seed: C } : C, step);
+/** The step that made a card. Only tests still write it. */
+export const makeStep = card => 'm' + card.i.toString(36).padStart(2, '0');
+/** Opens or makes on top of a book, in place. terms: the stored book, or just its seed. */
+export const take = (book, terms, step) => takeStep(book, typeof terms === 'string' ? { seed: terms } : terms, step);
 
-const values = o => (o && typeof o === 'object' ? Object.values(o) : []),
-  whole = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
-const three = v => Math.min(3, whole(v));
+/* ---------- treats from before there was a jar (packs/treats.js) ---------- */
 export const DAILY = 10,
   WEEK = 15;
-const real = k => {
-  const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN;
-  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k;
-}; // a day that exists, written the one way the game writes it
+const valuesOf = object => (object && typeof object === 'object' ? Object.values(object) : []),
+  whole = value => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0),
+  upToThree = value => Math.min(3, whole(value));
+const fullWeeks = days => {
+  let run = 0,
+    weeks = 0;
+  days.forEach((day, i) => {
+    run = day === days[i - 1] + 1 ? run + 1 : 1;
+    if (run % 7 === 0) weeks++;
+  });
+  return weeks;
+};
 /** Treats earned: what was left of the three at the end of each level, more for dailies and full weeks, two per endless quilt and one per rush board. */
 export function earned({ stars, daily, late, won, rushed }) {
   const days = Object.keys(daily && typeof daily === 'object' ? daily : {})
-    .filter(real)
-    .map(k => Date.parse(k) / 864e5)
+    .filter(isDayKey)
+    .map(key => Date.parse(key) / 864e5)
     .sort((a, b) => a - b);
-  let run = 0,
-    weeks = 0;
-  days.forEach((d, i) => {
-    run = d === days[i - 1] + 1 ? run + 1 : 1;
-    if (run % 7 === 0) weeks++;
-  });
   return (
-    FIRST +
-    values(stars).reduce((s, v) => s + three(v), 0) +
+    WELCOME_TREATS +
+    valuesOf(stars).reduce((sum, left) => sum + upToThree(left), 0) +
     days.length * DAILY +
-    weeks * WEEK +
-    values(late).reduce((s, v) => s + three(v?.stars), 0) +
+    fullWeeks(days) * WEEK +
+    valuesOf(late).reduce((sum, day) => sum + upToThree(day?.stars), 0) +
     whole(won) * 2 +
     whole(rushed)
   );
 }
-/** The favourite, as stored: a card's id, with "*" for its shiny one. */
-export function favourite(fav, b) {
-  const id = typeof fav === 'string' ? fav : '',
-    shiny = id.endsWith('*'),
-    c = CARDS.find(c => c.id === (shiny ? id.slice(0, -1) : id));
-  return c && (shiny ? b.shiny : b.own)[c.id] ? id : '';
+/** The favorite, as stored: a card's id, with "*" for its shiny one. Empty when the book doesn't have it. */
+export function favourite(stored, book) {
+  const text = typeof stored === 'string' ? stored : '',
+    shiny = text.endsWith('*'),
+    id = shiny ? text.slice(0, -1) : text,
+    card = CARDS.find(c => c.id === id);
+  return card && (shiny ? book.shiny : book.own)[card.id] ? text : '';
 }
