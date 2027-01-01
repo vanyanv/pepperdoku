@@ -6,7 +6,7 @@ import { people } from './account.js';
 import { audio } from './audio.js';
 import { byRun, step } from './ladder.js';
 import { colOf, solve } from './logic.js';
-import { earned, offer, risk, signed } from './play.js';
+import { earned, offer, prelay, risk, signed } from './play.js';
 import { wireTreats } from './journey.js';
 import { clock } from './points.js';
 import { postcard } from './postcard.js';
@@ -75,6 +75,8 @@ async function begin(anew, on) {
     if (!E.brave({ id: `${r.id}.${r.boards}`, n: r.n, r: r.r, zero: now() + r.left, trail: r.trail })) { X = null; return void go('hardcore'); } audio.play('star', { step: 1 }); ui.feel('success');
   } catch (e) { clearTimeout(slow); toast(people.why(e), 4500); } finally { clearTimeout(slow); if (ui.$('#toast').textContent === 'One moment…') toast(''); busy = false; }
 }
+/** The board after k cleared ones, laid out while this page lies still: its squares and the words around it. How it is sewn is only known once its clock runs, and that is quickly put on. */
+let soon = 0; const ready = (id, ms, k) => { clearTimeout(soon); soon = setTimeout(() => { if (!here(id) || E.G || busy) return; const at = k ?? known()?.run?.boards ?? 0, { n } = step(at); prelay({ n, r: [...'abcdefghijkl'.slice(0, n)].map(c => c.repeat(n)).join('') }, 'h', `next.${at}`, () => 'k', () => here(id) && !E.G && !busy, () => ui.$('#play').classList.add('hc')); }, ms); };
 const list = () => go('table', 'hard'), out = () => { if (E.G) E.quit(); X = null; };
 
 /* ---------- the page before a run ---------- */
@@ -94,7 +96,7 @@ function words() {
 const anew = () => { const r = known()?.run; if (!r?.boards) return begin(true); sheet(`<h2 class="ask2">Start over?</h2><p>This run ends with ${some(r.boards, 'board')}. ${listed() ? 'It stays on the leaderboard.' : 'Your best stays.'}</p>${row('y', 'Start a new run')}${row('n', 'Keep this one', '', 'go')}`, { n: closeSheet, y: () => { closeSheet(); begin(true); } }); };
 const acts = () => { const r = known()?.run, b = people.api && !people.young() ? [['Leaderboard', list]] : []; return lost ? [['Try again', () => load(), 'go'], ...b] : r ? [['Carry on', () => begin(false, true), 'go'], ['New run', anew], ...b] : [['Start', () => begin(), 'go'], ...b]; };
 VIEW.hardcore = () => { out(); lost = ''; const [title, note] = words(); return { ink: 'hardcore', cls: 'sign hcp', title, note: esc(note), back: () => home(MODES), acts: (shown = acts().map(b => b[0]).join(), acts()),
-  body: `<div class="list"><div class="acchead" style="--c:var(--hardcore)"><span class="fit"><span>One life</span></span>${cat('sit', 104, -20)}</div>${RULES.map(([i, a, b]) => `<div class="rule">${i}<span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div>`, wire: () => load() }; };
+  body: `<div class="list"><div class="acchead" style="--c:var(--hardcore)"><span class="fit"><span>One life</span></span>${cat('sit', 104, -20)}</div>${RULES.map(([i, a, b]) => `<div class="rule">${i}<span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div>`, wire: () => { load(); ready('hardcore', 1100); } }; };
 let shown = ''; // the buttons that are on the page
 function dressed() { const s = ui.$('#hardcore'), [t, n] = words(); if (!here('hardcore')) return; s.querySelector('.slab b').textContent = t; s.querySelector('.slab i').textContent = n; ui.head(s.querySelector('.slab b')); const l = acts(), is = l.map(b => b[0]).join(); if (is !== shown) { shown = is; ui.swap(s, l); } ui.roomy(s); }
 async function load() { try { await flush(); take(await dealer().look()); lost = ''; } catch (e) { if (known() && !e.no) lost = ''; else lost = e.told ? e.message : 'Hardcore needs a connection, because I deal every board myself.'; } dressed(); }
@@ -108,6 +110,7 @@ const DOWN = ['', 'One down', 'Two down', 'Three down', 'Four down', 'Five down'
 risk.safe = () => {
   if (!X) return out(); const k = X.k + 1; let sum = X.sum + E.elapsed(); const was = known()?.week, n = step(k).n, first = k > 1 && (!was || k > was.boards || k === was.boards && sum < was.ms + 1000); out(); const paid = E.prize('hardcore'), run = !people.young() && far(k, first), so = () => first ? `Your best this week: ${span(sum)}` : `${span(sum)} so far`;
   const s = end({ ink: 'hardcore', art: cheer(), numb: HIGH, big: k, word: DOWN[k] || `${k} down`, note: `Board ${k + 1} is ${n} by ${n}. The clock stands still until you start it.`, main: 'Keep going', go: () => begin(false, true), back: () => go('hardcore'), tabs: run ? [['Share', () => run.send(sum)], ['Rest', () => go('hardcore')]] : [['Rest here', () => go('hardcore')]], extra: `${earned(paid)}<div class="extras"><span data-sum>${so()}</span></div>` }); wireTreats(s, ['Keep going', () => begin(false, true)]); if (run) { offer(s, run.picture); s.querySelector('.acts .go').style.minWidth = '58%'; } // under the middle, also while it is pressed: a quick tap where Start was must carry on, not share
+  ready('end', 2800, k);
   flush().then(() => { const r = known()?.run, e = here('end') && ui.$('#end [data-sum]'); if (r?.boards === k) { sum = r.ms; if (e) e.textContent = so(); } }, () => { }); // the server's clock counts, and it may have heard of the last guess a little later
 };
 

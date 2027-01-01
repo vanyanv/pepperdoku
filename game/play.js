@@ -64,7 +64,7 @@ function land(i) {
 }
 /** The squares themselves, made only when the size of the board changes. */
 function squares() {
-  if (cells.length === n * n) return; play.style.setProperty('--n', n); /* not on #app: every element of the game would be styled anew, 30 ms on a slow phone */
+  if (cells.length === n * n) return; board.style.setProperty('--n', n); /* not on #app: every element of the game would be styled anew, 30 ms on a slow phone */
   box.innerHTML = ('<div class="r" role="row">' + '<div class="c" role="gridcell" tabindex="-1"></div>'.repeat(n) + '</div>').repeat(n); cells = [...box.querySelectorAll('.c')]; shown = [];
 }
 /** Patches and lines: once per board, and again when the style changes. */
@@ -72,7 +72,7 @@ let papered = '';
 function paper() {
   const k = look(), is = `${k}${prints()}${night()}${patch}`; if (papered === is) return; papered = is; const names = choosePrints(n, patch, k), pic = printed(n, patch, k, names, prints()); play.dataset.b = k; play.classList.toggle('sewn', sewn(k));
   for (const [e, d] of [[artEl, pic.art], [linesEl, pic.lines]]) { e.setAttribute('viewBox', pic.box); e.innerHTML = d; }
-  names.forEach(([ink], p) => { const t = tints(k, ink); for (const v in t) play.style.setProperty(`--${v}${p}`, t[v]); });
+  names.forEach(([ink], p) => { const t = tints(k, ink); for (const v in t) board.style.setProperty(`--${v}${p}`, t[v]); }); // on the board, not on the page around it: the words and buttons there would all be styled anew
 }
 /* By night the same board is in darker cloth. */
 dim(night()); onNight(on => { dim(on); if (G) paper(); else { made = ''; if (ui.cur.id === 'home') plan(50); } });
@@ -143,7 +143,7 @@ const strip = msg.parentNode, row3 = strip.parentNode, nook = watch.parentNode, 
 }; { const eye = new ResizeObserver(fits); eye.observe(strip); eye.observe(row3); }
 /** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
 function lay(lv, key, ink, still, mode, id, c) {
-  made = ''; play.classList.toggle('duel', mode === 'v'); n = lv.n; patch = patchesOf(lv.r); ink = INK(ink); if (play.style.getPropertyValue('--ink') !== ink) play.style.setProperty('--ink', ink); squares(); paper(); aheadT = wait(() => { if (still()) words(key, still, mode, id, c); }, 50); // the browser lays out the squares by themselves first: with the words it was one job of 30 ms on a slow phone, while somebody swiped
+  made = ''; play.classList.toggle('duel', mode === 'v'); play.classList.toggle('hc', mode === 'h'); n = lv.n; patch = patchesOf(lv.r); ink = INK(ink); if (play.style.getPropertyValue('--ink') !== ink) play.style.setProperty('--ink', ink); squares(); paper(); aheadT = wait(() => { if (still()) words(key, still, mode, id, c); }, 50); // the browser lays out the squares by themselves first: with the words it was one job of 30 ms on a slow phone, while somebody swiped
 }
 function words(key, still, mode, id, c) {
   const was = G;
@@ -192,11 +192,16 @@ const jump = () => { if (!timed() || clock(E.elapsed() + E.added()) === timeNow)
 const act = k => { const e = watch.firstChild; if (ui.moves.on || calm.matches || !e?.animate) return; const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0']; e.animate(y.map(v => ({ transform: `translateY(${v})` })), { duration: k === 'duck' ? 900 : 300, easing: k === 'duck' ? 'steps(6)' : 'steps(4)' }); };
 
 /* ---------- pointing things out: a hint, a wrong guess, the first lesson ---------- */
+/** The next board of a race or a hardcore run, laid out while the page before it lies still, so that its first picture comes at once. In pieces, each laid out before the next one is begun. words: what stands around it. */
+export function prelay(lv, mode, id, ink, still, words) {
+  if (!play.hidden || ui.cur === play) return; clearTimeout(aheadT); const set = () => { n = lv.n; patch = patchesOf(lv.r); }, l = [words, () => { set(); squares(); }, () => { set(); paper(); }];
+  const next = () => { if (!play.hidden || !still()) return; const f = l.shift(); if (!f) return lay(lv, keyNow(lv), ink(), still, mode, id, null); f(); aheadT = wait(() => { play.offsetHeight; aheadT = wait(next, 30); }, 0); }; next();
+}
 /** What duel.js does on this screen: the words under the two lanes, a meow or a hiss, leaving. */
 export const duel = {
   title: '', word() { }, say() { }, leave() { },
-  /** The board of a round, laid out behind the countdown, so that the first picture of the race comes at once. */
-  lay(lv, id, still) { if (!play.hidden || ui.cur === play) return; clearTimeout(aheadT); lay(lv, keyNow(lv), ownInk(), still, 'v', id, null); },
+  /** The board of a round, behind the countdown. */
+  lay: (lv, id, still, words) => prelay(lv, 'v', id, ownInk, still, words),
 };
 /** What hardcore.js does on this screen. sum: how long the boards before this one took. */
 export const risk = { sum: 0, safe() { }, fallen() { }, leave() { } };

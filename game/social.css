@@ -232,7 +232,7 @@
 .pickb{position:absolute;z-index:3;left:calc(50% - min(23cqw,13cqh));top:calc(50% - min(25cqw,14.5cqh));width:min(46cqw,26cqh);padding:0;background:none;display:block;transform:rotate(-4deg);transition:scale .12s}
 .pickb:active{scale:.96}.pickb span{display:block}.pickb svg{display:block;width:100%;border:5px solid var(--k);background:var(--k);border-radius:10px}
 .pickb b{display:block;width:max-content;white-space:nowrap;margin:-14px auto 0;position:relative;left:50%;translate:-50%;margin-left:0;background:var(--k);color:var(--paper);font-size:min(calc(18px*var(--tx)),26px);font-weight:900;font-stretch:80%;padding:9px 13px;line-height:1}
-.asking .pickb{animation:nod 1s steps(8) infinite}@keyframes nod{0%,60%,100%{transform:rotate(-4deg)}15%{transform:rotate(3deg)}30%{transform:rotate(-7deg)}45%{transform:rotate(1deg)}}
+.asking .pickb{animation:nod 1s ease-in-out infinite}@keyframes nod{0%,60%,100%{transform:rotate(-4deg)}15%{transform:rotate(3deg)}30%{transform:rotate(-7deg)}45%{transform:rotate(1deg)}}
 .pickb.out{animation:pickout .22s cubic-bezier(.5,0,.9,.5) both}@keyframes pickout{from{transform:rotate(-4deg)}to{transform:rotate(16deg) scale(0)}}
 #panel .live{display:grid;place-items:center;padding:4px 0 16px}#panel .live svg{width:min(52cqw,230px,30cqh);border-radius:12px;display:block}
 .size{display:flex;align-items:stretch;background:var(--paper);color:var(--k);border-bottom:var(--line) solid var(--k)}.size b{flex:1;display:grid;place-items:center;font-size:min(calc(30px*var(--tx)),40px);font-weight:900;font-stretch:90%}

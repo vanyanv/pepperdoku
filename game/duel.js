@@ -121,9 +121,11 @@ function board(n) {
   const k = LOOKS.some(l => l[0] === E.S.set.look) ? E.S.set.look : 'q', prints = E.S.plain !== true, key = n + k + prints + night(); if (drawnB.has(key)) return drawnB.get(key);
   const p = patchesOf(LIKE[n]), a = printed(n, p, k, choosePrints(n, p, k), prints), id = `b${++ids}t`, svg = `<svg viewBox="${a.box}" aria-hidden="true">${a.art.replace(/(id="|url\(#)t/g, `$1${id}`)}${a.lines}</svg>`; drawnB.set(key, svg); return svg; // its own names for the prints, because the real board has them too
 }
+let making = 0; /** All five, one at a time while Ready? lies still: in the shuffle and under a finger each of them cost a few pictures. */
+const stock = () => { clearTimeout(making); const l = [6, 7, 8, 9, 10], next = () => { if (!here('versus') || X || !l.length) return; board(l.shift()); making = setTimeout(next, 50); }; making = setTimeout(next, 650); };
 const middle = () => `<button class="pickb" aria-label="Change the board, now ${called2()}"><span>${board(choice().n)}</span><b aria-live="polite">${called2()}</b></button>`;
 /** The board on the Ready page, after a choice. n and text while it shuffles. */
-function put2(n = choice().n, text = called2()) { const e = $('#versus .pickb:not(.out,.fix)'), b = board(n); if (!e) return null; if (e.on !== b) { e.on = b; e.firstChild.innerHTML = b; } e.lastChild.textContent = text; e.setAttribute('aria-label', `Change the board, now ${called2()}`); return e; }
+function put2(n = choice().n, text = called2()) { const e = $('#versus .pickb:not(.out,.fix)'), b = board(n); if (!e) return null; if (e.on !== b) { e.on = b; e.firstChild.innerHTML = b; } if (e.lastChild.textContent !== text) e.lastChild.textContent = text; e.setAttribute('aria-label', `Change the board, now ${called2()}`); return e; }
 $('#sheet').addEventListener('click', () => { if (here('versus') && !X) put2(); }); // also after another style, however that sheet was closed
 onNight(() => { if (here('versus') && !X) put2(); });
 /** run: how it goes. A run left for this player comes first, a friend who is awake is raced live, and one who is asleep later. */
@@ -188,11 +190,11 @@ function tick() {
   if (left <= 0) { if (x.stage !== 'race' && x.v.r) start(); return; }
   const s = Math.ceil(left / 1000); if (left <= 3000 && x.stage === 'round') versus();
   if (x.stage === 'round') { const b = $('#round .acts .go'), t = `Round ${x.round} in ${s}`; if (b && b.textContent !== t) b.textContent = t; }
-  if (x.stage === 'versus' && x.v.r && x.laid !== x.round && left > 400 && left < 4000 && left % 1000 > 350 && left % 1000 < 750) { const { round } = x; x.laid = round; duel.lay({ n: x.v.n, r: x.v.r }, round, () => X === x && x.round === round && x.stage === 'versus'); } // between two numbers, and not while the page still moves
-  if (x.stage === 'versus' && s <= 3 && counted !== s) { counted = s; const e = $('#versus .num'); if (!e) return; e.style.visibility = 'visible'; ui.fit(e, s); ui.feel('light'); audio.play('tap', { step: 12 - 3 * s }); if (!calm.matches) e.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(.94)' }, { transform: 'none' }], { duration: 200, easing: 'steps(4)' }); }
+  if (x.stage === 'versus' && x.v.r && x.laid !== x.round && now() > x.calm && left > 400 && left < 4000 && left % 1000 > 550 && left % 1000 < 750) { const { round } = x; x.laid = round; duel.lay({ n: x.v.n, r: x.v.r }, round, () => X === x && x.round === round && x.stage === 'versus', () => { $('#play').classList.add('duel'); dress(x, x.v.n); put(GO); }); } // between two numbers, and not while the page still moves
+  if (x.stage === 'versus' && s <= 3 && counted !== s) { counted = s; const e = $('#versus .num'); if (!e) return; e.style.visibility = 'visible'; ui.fit(e, s); ui.feel('light'); audio.play('tap', { step: 12 - 3 * s }); if (!calm.matches) e.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(.94)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); }
 }
 function start() {
-  const x = X; x.stage = 'race'; x.began = true; heads = ''; kind(); if (!E.race({ n: x.v.n, r: x.v.r, tier: x.v.tier, round: x.round, zero: x.zero, trail: x.v.trail })) { drop(); return out(); } lanes(); words2(); audio.play('star', { step: 1 }); ui.feel('success');
+  const x = X; x.stage = 'race'; x.began = true; kind(); if (!E.race({ n: x.v.n, r: x.v.r, tier: x.v.tier, round: x.round, zero: x.zero, trail: x.v.trail })) { drop(); return out(); } lanes(); words2(); audio.play('star', { step: 1 }); ui.feel('success');
 }
 const half = (k, o, ink, name, rec) => `<div class="half ${k}" style="--c:${INK(ink)}">${pep(o)}<span class="fit"><span>${esc(name)}</span></span>${rec ? `<span class="rec">${rec}</span>` : ''}</div>`;
 const napping = (x, rec) => `<div class="half a nap" style="--c:${INK(vs(x.them))}"><img src="${poseOf('curl')}" alt=""><span class="fit"><span>${esc(x.them.name)}</span></span>${rec ? `<span class="rec">${rec}</span>` : ''}</div>`;
@@ -203,7 +205,7 @@ const won = (f, k) => f.won || f.lost ? `${f[k]} won` : ''; // from all the race
 VIEW.versus = x => {
   const at = x.stage, on = here('versus') && $('#versus .pickb:not(.out)'), first = at !== 'versus' || x.round < 2, whom = x.them.id + (x.run || ''), turn = x.run === 'turn', keep = first && !!on && $('#versus').dataset.them === whom, name = esc(x.them.name), ask = at === 'asking', score = k => at === 'versus' ? first ? '' : some(x.v.wins[k], 'round') : won(x.f || x.them, k ? 'lost' : 'won');
   const base = { ink: 'k', cls: `duel on ${at}`, back: null, keep, body: keep ? '' : `${halves(x, score(1), score(0))}${!first ? '' : at === 'versus' ? `<div class="pickb out">${board(x.v.n)}</div>` : turn ? `<div class="pickb fix"><span>${board(x.v.n)}</span><b>${x.v.n} by ${x.v.n}, ${HARD[x.v.tier]}</b></div>` : middle()}${numb}</div>`,
-    wire: s => { s.dataset.them = whom; const b = s.querySelector('.pickb'); if (!b) return; if (at === 'versus') { b.classList.add('out'); s.querySelectorAll('.rec').forEach(e => { if (first) e.remove(); }); } else { clearTimeout(rolling); put2(); } if (turn) return; b.disabled = at !== 'ready'; b.onclick = () => { ui.feel('light', 1); change(); }; } };
+    wire: s => { s.dataset.them = whom; const b = s.querySelector('.pickb'); if (!b) return; if (!keep && at === 'ready' && !turn) b.on = board(choice().n); /* it was just made with that picture */ if (at === 'ready' && !turn) stock(); if (at === 'versus') { b.classList.add('out'); s.querySelectorAll('.rec').forEach(e => { if (first) e.remove(); }); } else { clearTimeout(rolling); put2(); } if (turn) return; b.disabled = at !== 'ready'; b.onclick = () => { ui.feel('light', 1); change(); }; } };
   if (at === 'ready' && turn) return { ...base, title: 'Ready?', note: `${name}’s run is waiting. One board, first try counts.`, back: () => go('rivals'), acts: [['Race', () => challenge(x.them, x.v, 'turn'), 'go'], x.them.awake ? ['Race live', () => ready(x.them, '')] : ['Not now', () => go('rivals')]] };
   if (at === 'ready') return { ...base, title: 'Ready?', note: x.run ? `${name} is asleep. Race now, their turn comes later.` : 'Same board for both. Win two rounds to win.', back: () => go('rivals'), acts: [['Race', () => challenge(x.them, E.S.duel, x.run), 'go'], ['New board', () => surprise()], ['Change', () => change()]] };
   if (ask) return { ...base, title: 'Asking…', note: `Waiting for ${esc(x.them.name)}.`, acts: [['Never mind', () => { const f = x.f || x.them; drop(); ready(f); }]] };
@@ -212,7 +214,7 @@ VIEW.versus = x => {
 };
 /** What the board says it is, before it is laid out. */
 const kind = () => { duel.title = X.run ? X.run === 'run' ? 'Your run' : '1v1' : ''; $('#play').classList.toggle('solo', !!X.run); };
-function versus() { X.stage = 'versus'; kind(); counted = 0; go('versus', X); ui.around('k'); }
+function versus() { X.stage = 'versus'; X.calm = now() + 400; kind(); counted = 0; go('versus', X); ui.around('k'); }
 VIEW.round = x => { const l = x.v.log.at(-1), won = l.won === 'me', by = l.me && l.them ? Math.abs(l.me - l.them) : 0, name = esc(x.them.name); return { ink: 'k', cls: 'duel on', title: won ? `Round ${x.round - 1} is yours` : `Round ${x.round - 1} is lost`, note: by ? `By ${by < 1000 ? 'less than a second' : some(Math.round(by / 1000), 'second')}. Win two rounds to win.` : won ? 'Win two rounds to win.' : `${name} was faster. Win two rounds to win.`, back: null,
   body: `${halves(x, l.them ? secs(l.them) : '', l.me ? secs(l.me) : '')}<span class="fit pt they"><span>${x.v.wins[1]}</span></span><span class="fit pt me"><span>${x.v.wins[0]}</span></span></div>`, acts: [['Next round', () => { }, 'go off'], ['Leave', leave]] }; };
 /** The score between two rounds. */
@@ -221,20 +223,23 @@ function pause() { const x = X; x.stage = 'round'; if (E.G) E.quit(); go('round'
 function over(v) { const l = v.log.at(-1); if (v.solo) return put(v.solo === 'run' ? 'That’s your run!' : v.won === 'me' ? 'Faster! You win.' : `${v.them.name} was faster.`); if (l) put(v.why ? '' : l.won === 'me' ? 'First! That round is yours.' : `${v.them.name} found them all.`); if (v.state === 'done' && v.why) put(''); }
 
 /* ---------- on the board ---------- */
-const put = t => { const e = $('#word'); if (e && t && e.textContent !== t) e.textContent = t; };
-let heads = ''; // the lanes are made once for each round, and then only move
+const GO = 'Go! One in each row, column and color.', put = t => { const e = $('#word'); if (e && t && e.textContent !== t) e.textContent = t; };
+let heads = ''; // the lanes are made once for each round, behind the countdown, and then only move
+function dress(x, n) {
+  const box = $('#track .lanes'), key = `${x.id}${x.round}${mine()}`; if (heads !== key) { heads = key; const lane = (k, name, o, ink) => `<div class="lane ${k}" style="--c:${INK(ink)};--n:${n}">${'<i></i>'.repeat(n)}<span class="goal">${FISH}</span><b>${esc(name)}</b><img src="${headOf(o)}" alt=""><span class="says"${k === 'they' && x.run === 'run' ? '>Zzz' : ' hidden>'}</span></div>`; box.innerHTML = lane('they', x.them.name, wearOf(x.them), vs(x.them)) + lane('me', 'You', mine(), 'paper'); $('#score').textContent = `${x.v.wins[0]}–${x.v.wins[1]}`; $('#score').setAttribute('aria-label', `Rounds: you ${x.v.wins[0]}, ${x.them.name} ${x.v.wins[1]}`); }
+  return box;
+}
 function lanes() {
-  const x = X, g = E.G; if (!x || g?.mode !== 'v') return; const box = $('#track .lanes'), key = `${x.id}${x.round}${mine()}`, me = g.found, they = x.v.round === x.round ? x.v.found || 0 : 0, n = g.n;
-  if (heads !== key) { heads = key; const lane = (k, name, o, ink) => `<div class="lane ${k}" style="--c:${INK(ink)};--n:${n}">${'<i></i>'.repeat(n)}<span class="goal">${FISH}</span><b>${esc(name)}</b><img src="${headOf(o)}" alt=""><span class="says"${k === 'they' && x.run === 'run' ? '>Zzz' : ' hidden>'}</span></div>`; box.innerHTML = lane('they', x.them.name, wearOf(x.them), vs(x.them)) + lane('me', 'You', mine(), 'paper'); $('#score').textContent = `${x.v.wins[0]}–${x.v.wins[1]}`; $('#score').setAttribute('aria-label', `Rounds: you ${x.v.wins[0]}, ${x.them.name} ${x.v.wins[1]}`); }
-  [['they', they], ['me', me]].forEach(([k, at]) => { const e = box.querySelector('.' + k); if (e.at === at) return; e.at = at; e.style.setProperty('--k1', at); e.querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < at)); if (k === 'they' && at) audio.play('untap'); });
-  box.setAttribute('aria-label', x.run === 'run' ? `You have ${me} of ${n}. ${x.them.name} is asleep.` : `You have ${me} of ${n}, ${x.them.name} has ${they}.`); box.classList.toggle('gone', x.v.away > 5000); box.querySelector('.they').classList.toggle('yarn', !!x.v.stuck);
+  const x = X, g = E.G; if (!x || g?.mode !== 'v') return; const me = g.found, they = x.v.round === x.round ? x.v.found || 0 : 0, n = g.n, box = dress(x, n);
+  [['they', they], ['me', me]].forEach(([k, at]) => { const e = box.querySelector('.' + k); if (e.at === at) return; e.at = at; e.querySelector('img').style.setProperty('--k1', at); /* on her alone: the whole lane would hear of it */ e.querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < at)); if (k === 'they' && at) audio.play('untap'); });
+  const how = x.run === 'run' ? `You have ${me} of ${n}. ${x.them.name} is asleep.` : `You have ${me} of ${n}, ${x.them.name} has ${they}.`; if (box.ariaLabel !== how) box.ariaLabel = how; box.classList.toggle('gone', x.v.away > 5000); box.querySelector('.they').classList.toggle('yarn', !!x.v.stuck);
 }
 /** One line about how it stands. */
 function words2() {
   const x = X, g = E.G; if (!x || x.stage !== 'race' || g?.mode !== 'v') return; if (g.won) return put(x.fails > 1 ? 'All found! Reaching for the connection…' : x.run === 'run' ? 'All found! Saving your run…' : 'All found! Checking who was first…'); if (x.fails > 1) return put('Your connection is gone. Trying again…'); if (E.stuck()) return put(`Not there. Next time: ${inWords(stuckFor(E.slips() + 1, g.t))}.`);
-  if (x.run === 'run') return put(g.found ? `${WORD[g.found]} found. ${WORD[g.n - g.found]} to go.` : 'Go! One in each row, column and color.');
+  if (x.run === 'run') return put(g.found ? `${WORD[g.found]} found. ${WORD[g.n - g.found]} to go.` : GO);
   if (x.v.away > 5000) return put(`They lost the connection. Waiting ${Math.max(0, Math.ceil((20000 - x.v.away) / 1000))} s.`); if (x.v.stuck) return put('They guessed wrong and must wait. Go!');
-  const me = g.found, they = x.v.found || 0, d = me - they, left = g.n - me, to = `${WORD[left]} to go.`; put(!me && !they ? 'Go! One in each row, column and color.' : d ? d > 0 ? `You’re ${WORD[d].toLowerCase()} ahead. ${to}` : `${WORD[-d]} behind. ${to}` : `Neck and neck. ${to}`);
+  const me = g.found, they = x.v.found || 0, d = me - they, left = g.n - me, to = `${WORD[left]} to go.`; put(!me && !they ? GO : d ? d > 0 ? `You’re ${WORD[d].toLowerCase()} ahead. ${to}` : `${WORD[-d]} behind. ${to}` : `Neck and neck. ${to}`);
 }
 let bubbles = {}; function bubble(k, what) { const e = $(`#track .${k} .says`); if (!e) return; clearTimeout(bubbles[k]); e.textContent = what === 'hiss' ? 'Hiss!' : 'Meow!'; e.hidden = false; bubbles[k] = setTimeout(() => { e.hidden = true; }, 2200); }
 duel.word = words2;
