@@ -34,7 +34,7 @@ let led = ''; function trio() {
 }
 export async function standing(again) {
   if (!people.api || !people.on() || people.me().pals < 1 || document.hidden || !again && Date.now() - asked < 3e5) return; asked = Date.now();
-  try { const { rows } = await people.standings('best', true), i = rows.findIndex(r => r.me); race = i < 0 ? null : { near: near(rows), me: rows[i], ...chase(rows[i], rows.filter(r => !r.me)), at: rows[i].rank || 0 }; await ended(); posters(); } catch { asked = 0; }
+  try { const j = await people.standings('best', true), { rows } = j, i = rows.findIndex(r => r.me); people.heard = { of: E.S.acct.email, day: E.dayKey(), j }; /* the leaderboard opens with it: table.js */ race = i < 0 ? null : { near: near(rows), me: rows[i], ...chase(rows[i], rows.filter(r => !r.me)), at: rows[i].rank || 0 }; await ended(); posters(); } catch { asked = 0; }
 }
 
 /** Today's board, before it is opened: "Today’s is 8 by 8, tricky, and pays a pack." */

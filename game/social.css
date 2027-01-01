@@ -210,7 +210,7 @@
 
 /* The lookout */
 .cases .part-h:first-child,.fine.first{padding-top:calc(var(--st) + 16px)}
-.case{padding:14px 16px;border-top:3px solid var(--k)}.case.odd{background:#fff3cf}.case.off{background:#ebe7e8}
+.case{content-visibility:auto;contain-intrinsic-size:auto 210px;padding:14px 16px;border-top:3px solid var(--k)}.case.odd{background:#fff3cf}.case.off{background:#ebe7e8}
 .case>b{font-size:calc(21px*var(--tx));font-weight:900;overflow-wrap:anywhere}.case em{display:block;font-style:normal;font-weight:850;margin-top:4px;font-size:calc(16px*var(--tx))}.case p{margin:6px 0 10px;font-size:calc(16px*var(--tx))}
 .case div{display:flex;flex-wrap:wrap;gap:8px}.case button{min-height:46px;padding:6px 14px;border:3px solid var(--k);font-weight:850;font-size:calc(16px*var(--tx));background:var(--paper)}.case button.sure{background:var(--tomato)}.case button[aria-disabled=true]{opacity:.5}
 
