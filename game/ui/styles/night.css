@@ -3,6 +3,7 @@
    ground (1.2), and enough with the moon (3.6 and more). White pages turn into --page with --txt on them. --paper is what buttons are made of.
    A new screen: a ground of ink takes background-image: var(--sh) and light words, a white one var(--page), and a small Pepper a moon of her own.
    Lists are written out, without :is() at the end of a selector: the browser would try those on every square, and a board opened 6 ms later. :root and body in front only add weight. */
+
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -30,7 +31,6 @@
     color: var(--txt);
     background-image: var(--sh);
   }
-
   /* Posters and single screens: the moon stands behind her head. --mx --my where it is, --mr how large */
   body .poster,
   body .scr,
@@ -128,11 +128,9 @@
   #sheet .duo .half {
     background-image: var(--sh);
   }
-
   #open {
     background-image: linear-gradient(rgba(16, 12, 20, 0.6), rgba(16, 12, 20, 0.6));
   }
-
   /* Fields of ink with words on them */
   .table li,
   .table .how,
@@ -193,7 +191,6 @@
   #index button.down {
     background-image: none;
   }
-
   /* A small Pepper in a list, on a moon of her own */
   .table li img,
   .rival .line img,
@@ -220,7 +217,6 @@
   .nums .done i {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath fill='%23e07a2c' d='M16 25L5 13V7l4-4h4l3 3 3-3h4l4 4v6z'/%3E%3C/svg%3E");
   }
-
   /* The bands on Modes, tabs and the pages under them */
   .bd {
     background-image: radial-gradient(
@@ -294,7 +290,6 @@
   :root .lv-top {
     border-color: var(--rule);
   }
-
   /* Hardcore */
   .hcp .acchead {
     background: var(--hardcore)
@@ -307,7 +302,6 @@
     left: calc(var(--w) * 0.01);
     bottom: calc(var(--w) * -0.06);
   }
-
   /* Pages that are white by day */
   :root .plain,
   :root .form,
@@ -477,191 +471,5 @@
   }
   .pics img {
     border-color: var(--rule);
-  }
-
-  /* A player's page */
-  body .pf-more,
-  .pf-turn button {
-    background: var(--paper);
-    color: var(--k);
-  }
-  .pf-turn [aria-disabled] {
-    background: none;
-    color: var(--soft);
-    border-color: var(--rule);
-  }
-  :root .pf-none,
-  :root .pf-steps i,
-  .pf-tiles .no,
-  .pf-paws .n {
-    border-color: var(--soft);
-  }
-  .pf-steps .is {
-    color: var(--k);
-  }
-  .pf-tiles div:not(.no) {
-    background-image: var(--sh);
-    border-color: var(--c);
-  }
-  .pf-paws i,
-  .pf-key i {
-    background-color: var(--page);
-    border-color: var(--rule);
-  }
-  .pf-paws .p,
-  .pf-key .p {
-    background: var(--marigold);
-    color: var(--k);
-  }
-  .pf-paws .s,
-  .pf-key .s {
-    background: repeating-linear-gradient(45deg, var(--paper) 0 6px, var(--sky) 6px 12px);
-    color: var(--k);
-  }
-  .pf-paws .x,
-  .pf-key .x {
-    background: rgba(233, 225, 216, 0.08);
-  }
-  .pf-paws .t {
-    outline-color: var(--txt);
-  }
-  .pf-paws .t:not(.p, .f, .s) {
-    background: var(--txt);
-    color: var(--k);
-  }
-  .pf-bar {
-    background: none;
-    border-color: var(--soft);
-  }
-  .pf-row > i i,
-  .pf-ten i,
-  .bed > i {
-    border-color: var(--soft);
-  }
-
-  /* The leaderboard */
-  .table .band,
-  .table .pages,
-  .table .last {
-    background: var(--page);
-    color: var(--txt);
-    border-color: var(--rule);
-  }
-  .table .between {
-    color: var(--txt);
-  }
-  body .counts section,
-  .podium > div > div {
-    background-image: var(--sh);
-    border-color: var(--rule);
-  }
-  .scr.lastwk {
-    background-image: var(--sh);
-  }
-  .podium .p1 {
-    --c: var(--marigold);
-  }
-  .podium .p2 {
-    --c: var(--sky);
-  }
-  .podium .p3 {
-    --c: var(--pink);
-  }
-  .podium > .me > div {
-    background: var(--paper) none;
-    color: var(--k);
-  }
-  .podium img {
-    background: radial-gradient(circle at 50% 50%, var(--c, var(--marigold)) 46%, transparent 47%);
-  }
-  .table li:not(.me) u {
-    border-color: var(--soft);
-    background-color: transparent;
-  }
-  .table li:not(.me) .gpaw.no {
-    background-color: var(--soft);
-  }
-
-  /* The board. In every style a wrong guess is a light square with a dark cross, and what Pepper points at is light too: dark is what all the others are */
-  #play {
-    background-color: #17131c;
-  }
-  #watch::before {
-    content: '';
-    position: absolute;
-    width: calc(var(--w) * 0.5);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--ink);
-    left: calc(var(--w) * 0.01);
-    bottom: calc(var(--w) * -0.06);
-  }
-  #lives svg {
-    fill: #e07a2c;
-    stroke: #e07a2c;
-  }
-  #lives .gone {
-    fill: none;
-  }
-  .lane,
-  .duel #track {
-    border-color: var(--rule);
-  }
-  .lane {
-    background-image: var(--sh);
-  }
-  .lane.me {
-    background-color: var(--marigold);
-  }
-  .lane b {
-    -webkit-text-stroke: 0;
-  }
-  .lane .on,
-  .lane.me .on {
-    background: var(--moon2, rgba(233, 225, 216, 0.16));
-  }
-  .lane.me .on {
-    background: rgba(217, 160, 31, 0.55);
-  }
-  .lane i {
-    border-color: rgba(233, 225, 216, 0.14);
-  }
-  #board,
-  .sewn #board {
-    background: var(--k);
-    outline-color: var(--k);
-  }
-  .sewn #lens .c.x.go::before {
-    background: var(--k);
-  }
-  .c.c.no,
-  .c.c.bad,
-  #lens .c.no {
-    background: var(--paper);
-  }
-  .c.c.no::after,
-  .c.c.bad::after {
-    background: var(--k);
-  }
-  .c.dim:not(.p):not(.x):not(.m):not(.no) {
-    background: rgba(13, 11, 16, 0.72);
-  }
-  .c.dim.m {
-    background: rgba(13, 11, 16, 0.72);
-  }
-  .c.c.tgt {
-    background: var(--paper);
-    outline: 4px solid var(--marigold);
-    outline-offset: -2px;
-  }
-  .c.tgt.tgt.tgt.tgt:not(.gp)::after {
-    background: var(--k);
-  }
-  .c.c.at {
-    outline: 5px solid var(--marigold);
-  }
-  .r > .c:focus-visible {
-    outline-color: var(--paper);
-    box-shadow: inset 0 0 0 7px var(--k);
   }
 }

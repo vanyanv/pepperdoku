@@ -1,0 +1,20 @@
+/* The account page. Most of it is form.css and rows.css. */
+
+#guard .deal {
+  top: calc(var(--st) + 20cqh);
+  --cw: min(84cqw, calc((80cqh - var(--slab) - var(--st) - 76px) * 0.72));
+}
+
+/* Very large text: the part you use goes before the picture and the small print */
+#account .line {
+  flex-wrap: wrap;
+}
+#account .line > span:first-child {
+  flex: none;
+  max-width: 100%;
+}
+#account .line small {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

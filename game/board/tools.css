@@ -1,0 +1,387 @@
+/* Under the board: the switch that says what a tap does (#mode), what helps (#tools), and what stands there instead for a while (#hintbar, #lead). */
+
+#hintbar button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-weight: 800;
+  font-size: min(calc(17px * var(--tx)), 24px);
+  line-height: 1;
+  font-stretch: 84%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#hintbar button:first-child {
+  flex-grow: 1.6;
+  font-weight: 900;
+  font-size: min(calc(24px * var(--tx)), 30px);
+}
+
+/* A new player's first levels, see steps.js: less on the screen, and one button instead of the tools while Pepper explains. */
+#play.taught #mode {
+  opacity: 0;
+  pointer-events: none;
+}
+.nofind #find {
+  display: none;
+}
+#mode:has([data-m='maybe'][hidden]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lead {
+  position: absolute;
+  inset: 0 0 var(--sb);
+  display: flex;
+}
+#lead button {
+  flex: 1;
+  text-align: center;
+  font-weight: 900;
+  font-size: min(calc(24px * var(--tx)), 30px);
+  line-height: 1;
+  font-stretch: 84%;
+}
+
+/* beside the board she passes behind the buttons */
+@media (min-aspect-ratio: 1/1) {
+  .coming #mode {
+    animation: mxband 0.53s steps(1);
+  }
+  @keyframes mxband {
+    40% {
+      background: var(--ink);
+    }
+  }
+}
+.coming #mode button:not([aria-pressed='true']) {
+  background: var(--ink);
+} /* on its side she comes past behind them */
+#lead .soft {
+  --face: var(--quiet);
+  --over: var(--quiet-hover);
+  --low: var(--under);
+  color: #fff;
+}
+
+/* In place of the tools: what Pepper offers, and one answer */
+#hintbar,
+#lead {
+  gap: 10px;
+  padding: 2px 12px 8px;
+}
+@media (max-height: 720px) {
+  #hintbar,
+  #lead,
+  #sure {
+    --lip: 4px;
+  }
+  #hintbar,
+  #lead {
+    padding: 0 12px 5px;
+  }
+}
+
+/* the edge stands in the room under the buttons */
+@media (max-height: 600px) {
+  #hintbar,
+  #lead {
+    padding-bottom: 0;
+  }
+}
+
+/* ---------- The tools ---------- one switch that says what a tap does, and under it what helps */
+#mode,
+.under {
+  container-type: inline-size;
+  background: var(--k);
+}
+#mode {
+  --gap: 10px;
+  --h: 56px;
+  --lip: 6px;
+  padding: var(--gap) 12px 0;
+}
+#mode button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(8px, 1.9cqw);
+  min-width: 0;
+  height: var(--h);
+  background: var(--quiet);
+  color: #fff;
+  box-shadow: 0 var(--lip) 0 var(--under);
+  font-weight: 900;
+  font-size: clamp(var(--t1), 5.1cqw, min(calc(var(--t3) * var(--tx)), 26px));
+  line-height: 1;
+  font-stretch: 84%;
+  overflow: hidden;
+}
+#mode button[aria-pressed='true'] {
+  background: var(--here);
+  color: var(--k);
+  box-shadow: 0 var(--lip) 0 var(--under);
+}
+#mode button:not([aria-pressed='true']):is(:active, .down) {
+  background: var(--press);
+}
+#mode svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+#mode em {
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  background: var(--ink) var(--hd) center/100% 100% no-repeat;
+}
+.hc #mode em {
+  background-color: var(--hardcore);
+}
+#mode:not(:has([hidden])) {
+  grid-template-columns: 1fr 1fr 1.16fr;
+}
+.under {
+  --gap: 8px;
+  --h: 56px;
+  --lip: 6px;
+}
+#tools {
+  gap: 10px;
+  padding: var(--gap) 12px 0;
+}
+#hintbar,
+#lead {
+  padding-top: var(--gap);
+  padding-bottom: 0;
+  align-items: flex-start;
+}
+#hintbar button,
+#lead button {
+  height: var(--h);
+}
+#tools button {
+  flex: 1.3 1 0;
+  min-width: 0;
+  height: var(--h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: var(--quiet);
+  color: #fff;
+  box-shadow: 0 var(--lip) 0 var(--under);
+  font-weight: 900;
+  font-size: clamp(var(--t1), 4.9cqw, min(calc(var(--t3) * var(--tx)), 25px));
+  line-height: 1;
+  font-stretch: 84%;
+  white-space: nowrap;
+}
+#tools #undo {
+  flex-grow: 1.25;
+}
+#tools #find {
+  flex-grow: 2.1;
+  font-stretch: var(--narrow);
+} /* Hint stands beside the middle of the answer that takes its place: rules.cjs taps both fast */
+#tools button > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+#tools i {
+  font-style: normal;
+  margin-left: -0.12em;
+}
+#tools b {
+  min-width: 1.45em;
+  padding: 0.2em 0.25em;
+  text-align: center;
+  font-size: max(var(--t1), 0.92em);
+  line-height: 0.9;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+#tools b:empty {
+  display: none;
+}
+#tools small {
+  font-size: var(--t1);
+  font-weight: 800;
+  line-height: 1;
+  font-stretch: var(--narrow);
+  color: var(--marigold);
+}
+#tools button:has(small:not([hidden])) .cn {
+  padding-block: 0.1em;
+}
+#tools button,
+#hintbar button,
+#lead button {
+  transform: translateY(0);
+} /* going from no transform to one lays the page out, at every press */
+#tools button:is(:active, .down) {
+  transform: translateY(var(--lip));
+  box-shadow: none;
+}
+#tools button[aria-disabled='true'] {
+  background: var(--off);
+  color: var(--off-txt);
+  box-shadow: none;
+  transform: translateY(0);
+}
+.coming #mode {
+  animation: none;
+}
+.coming #mode button:not([aria-pressed='true']) {
+  background: var(--quiet);
+}
+#mode button:focus-visible,
+#tools button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: -7px;
+  box-shadow: inset 0 0 0 10px var(--k);
+}
+@container (max-width:350px) {
+  #mode button {
+    font-stretch: 66%;
+  }
+  #tools button,
+  #tools #find {
+    font-stretch: 70%;
+  }
+  #tools i {
+    display: none;
+  }
+  #tools #find {
+    flex-grow: 1.3;
+  }
+}
+@container (max-width:300px) {
+  #mode button {
+    font-stretch: var(--slim);
+  }
+  #mode em {
+    width: 1.4em;
+    height: 1.4em;
+  }
+  #tools {
+    gap: 7px;
+  }
+}
+.large #mode button {
+  font-stretch: 58%;
+  font-size: min(calc(var(--t3) * var(--tx)), 26px, max(var(--t1), 6cqw));
+}
+.large #tools button,
+.large #tools #find {
+  font-stretch: var(--slim);
+  font-size: min(calc(var(--t3) * var(--tx)), 25px, max(var(--t1), 6cqw));
+}
+.large #tools i {
+  display: none;
+}
+.large #tools #find {
+  flex-grow: 1.3;
+}
+.large #tools small {
+  font-stretch: 56%;
+}
+@media (max-height: 720px) {
+  #mode {
+    --gap: 6px;
+    --h: 48px;
+    --lip: 4px;
+  }
+  .under {
+    --gap: 6px;
+    --h: 44px;
+    --lip: 4px;
+  }
+  #tools button {
+    gap: 1px;
+  }
+}
+@media (max-height: 600px) {
+  #mode {
+    --gap: 4px;
+    --h: 44px;
+    --lip: 3px;
+  }
+  .under {
+    --gap: 2px;
+    --h: 44px;
+    --lip: 3px;
+  }
+  #tools small {
+    line-height: 0.9;
+  }
+}
+
+/* the price stays clear of the box with the count */
+@media (max-height: 760px) {
+  #tools button {
+    gap: 3px;
+  }
+  #tools button:has(small:not([hidden])) .cn {
+    padding-block: 0;
+    font-size: 15px;
+    line-height: 1;
+  }
+}
+@media (min-width: 700px) and (min-height: 600px) and (max-aspect-ratio: 1/1) {
+  #mode,
+  #tools {
+    padding-inline: max(12px, 50cqw - 320px);
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 540px) {
+  .large #lead button {
+    font-size: 24px;
+    font-stretch: 62%;
+    white-space: nowrap;
+  }
+  #mode {
+    --gap: 6px;
+    --h: 46px;
+    --lip: 4px;
+  }
+  .under {
+    --gap: 4px;
+    --h: 44px;
+    --lip: 4px;
+  }
+  #mode {
+    padding-inline: 8px max(8px, var(--sr));
+  }
+  #tools {
+    padding-inline: 8px;
+  }
+  #tools {
+    gap: 7px;
+  }
+}
+#hintbar #doit {
+  font-stretch: 88%;
+}
+.large #hintbar #doit {
+  font-size: min(calc(24px * var(--tx)), 28px, max(15px, 6.4cqw));
+  font-stretch: 68%;
+}
+@container (max-width:350px) {
+  #hintbar #doit,
+  .large #hintbar #doit {
+    font-size: min(calc(21px * var(--tx)), max(15px, 6.4cqw));
+    font-stretch: 68%;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  #tools small {
+    color: #f2bb45;
+  } /* what help costs, on a gray button */
+}

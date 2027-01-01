@@ -1,0 +1,145 @@
+/* Friend requests, and the lookout. */
+
+/* Asks */
+.rqs {
+  display: grid;
+  grid-template-rows: repeat(var(--r), minmax(0, 1fr));
+  align-content: start;
+}
+.rqs:has(.hero) {
+  display: flex;
+  flex-direction: column;
+}
+.rq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  max-height: 112px;
+  padding: 0 10px 0 6px;
+  background: var(--c);
+  border-bottom: 4px solid var(--k);
+  overflow: hidden;
+}
+.rqs .hero ~ .rq {
+  min-height: 72px;
+}
+.rq img {
+  width: min(88px, 22cqw);
+  flex: none;
+  align-self: flex-end;
+  margin-bottom: -6px;
+}
+.rq b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 900;
+  font-size: min(calc(21px * var(--tx)), 28px);
+  line-height: 1.05;
+  font-stretch: 78%;
+  overflow-wrap: anywhere;
+}
+.rq button {
+  flex: none;
+  width: 66px;
+  height: min(54px, 100% - 12px);
+  min-height: 44px;
+  background: var(--quiet);
+  color: var(--paper);
+  font-weight: 900;
+  font-size: 19px;
+  text-align: center;
+  border: 3px solid var(--k);
+}
+.rq button:is(:active, .down) {
+  background: var(--press);
+}
+.rq.wide img {
+  width: min(88px, 12cqw);
+} /* a name of one long word needs the room */
+@media (max-width: 340px) {
+  .rq {
+    gap: 5px;
+    padding-right: 6px;
+  }
+  .rq img {
+    width: 46px;
+  }
+  .rq button {
+    width: 54px;
+  }
+}
+@media (max-width: 300px) {
+  .rq.wide {
+    padding-left: 12px;
+  }
+  .rq.wide img {
+    display: none;
+  }
+}
+.rq.off {
+  padding-left: 16px;
+}
+.rq small {
+  flex: none;
+  max-width: 55%;
+  font-size: calc(15px * var(--tx));
+  line-height: 1.15;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* The lookout */
+.cases .part-h:first-child,
+.fine.first {
+  padding-top: calc(var(--st) + 16px);
+}
+.case {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
+  padding: 14px 16px;
+  border-top: 3px solid var(--k);
+}
+.case.odd {
+  background: #fff3cf;
+}
+.case.off {
+  background: #ebe7e8;
+}
+.case > b {
+  font-size: calc(21px * var(--tx));
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.case em {
+  display: block;
+  font-style: normal;
+  font-weight: 850;
+  margin-top: 4px;
+  font-size: calc(16px * var(--tx));
+}
+.case p {
+  margin: 6px 0 10px;
+  font-size: calc(16px * var(--tx));
+}
+.case div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.case button {
+  min-height: 46px;
+  padding: 6px 14px;
+  border: 3px solid var(--k);
+  font-weight: 850;
+  font-size: calc(16px * var(--tx));
+  background: var(--paper);
+}
+.case button.sure {
+  background: var(--tomato);
+}
+.case button[aria-disabled='true'] {
+  opacity: 0.5;
+}

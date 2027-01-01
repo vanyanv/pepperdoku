@@ -1,0 +1,241 @@
+/* A player's page where there is less room: each step takes away what matters least. */
+
+@container (max-height:900px) {
+  .weeks.pf-s {
+    padding-block: 12px;
+  }
+  .weeks .pf-more {
+    margin-top: 10px;
+  }
+}
+@container (max-height:760px) {
+  .pf-tab > .hero ~ .pf-s h2 {
+    font-size: min(calc(22px * var(--tx)), max(22px, 9cqw));
+    font-stretch: 78%;
+  }
+  .roomy,
+  .weeks .pf-paws i:nth-of-type(-n + 14),
+  .pf-tab > .pf-quip {
+    display: none;
+  }
+  .pf-s {
+    padding-block: 9px;
+  }
+  .beds .pf-line {
+    min-height: 43px;
+  }
+  .pf-vs div {
+    min-height: 54px;
+  }
+  .pf-s header {
+    margin-bottom: 8px;
+  }
+  .pf-tiles div {
+    min-height: 0;
+    padding-block: 8px;
+  }
+  .pf-tiles b {
+    font-size: 34px;
+  }
+  .pf-tiles strong {
+    margin-top: 4px;
+    font-stretch: 72%;
+  }
+  .pf-tiles span {
+    margin-top: 2px;
+  }
+  .pf-two .pf-more {
+    font-stretch: 66%;
+  }
+  .pf-switch b {
+    font-stretch: 78%;
+  }
+  .cal .pf-paws i {
+    height: 36px;
+  }
+  .cal .pf-turn {
+    margin: 10px 0 0;
+  }
+  .pf-key {
+    gap: 6px 5px;
+    margin-top: 10px;
+    justify-content: space-between;
+  }
+  .pf-key i {
+    width: 22px;
+    height: 22px;
+    border-width: 2px;
+  }
+  .pf-key span {
+    gap: 3px;
+    font-stretch: 58%;
+  }
+  .pf-facts div {
+    padding-block: 7px;
+  }
+  .pf-facts b {
+    font-size: 36px;
+  }
+  .pf-more {
+    margin-top: 10px;
+  }
+  .pf-steps i {
+    height: 34px;
+  }
+  .pf-big {
+    margin: 8px 0 6px;
+  }
+  .pf-tab .fan {
+    padding-block: 2px 6px;
+  }
+  .pf-tab .fan .kard {
+    --cw: 76px;
+  }
+  .pf-tab .favs .kard {
+    --cw: 68px;
+  }
+  .pf-tab .favs .fan {
+    padding-bottom: 0;
+  }
+  .pf-have {
+    margin-top: 6px;
+  }
+  .pf-list li {
+    min-height: 36px;
+    padding-block: 3px;
+  }
+  .pf-switch {
+    min-height: 60px;
+    padding-block: 8px;
+  }
+  .beds .pf-line > i {
+    width: calc(var(--s) * 0.72);
+    height: calc(var(--s) * 0.72);
+    margin: 0 calc((44px - var(--s) * 0.72) / 2);
+  }
+  .beds .pf-line b {
+    font-size: min(calc(17px * var(--tx)), 30px);
+  }
+  .pf-ten i {
+    height: 30px;
+  }
+  .pf-s h3 {
+    margin-top: 12px;
+  }
+  .pf-favs {
+    padding-bottom: 0;
+  }
+}
+@container (max-height:600px) {
+  .pf-facts b {
+    font-size: 30px;
+  }
+  .pf-tab .fan .kard {
+    --cw: 64px;
+  }
+  .pf-p {
+    margin-top: 8px;
+  }
+  .cal .pf-paws i {
+    height: 30px;
+  }
+  .cal header {
+    display: none;
+  }
+  .pf-tab .pf-s {
+    padding-block: 9px;
+  }
+  .pf-paws {
+    row-gap: 3px;
+  }
+  .pf-duels button {
+    --f: 52px;
+  }
+  .pf-score > span {
+    --f: 64px;
+  }
+  .pf-vs div {
+    min-height: 44px;
+  }
+  .pf-line {
+    min-height: 46px;
+    padding-block: 3px;
+  }
+  .beds .pf-line {
+    min-height: 35px;
+    padding: 0;
+  }
+  .beds .pf-line b {
+    font-size: 16px;
+    line-height: 1.05;
+  }
+  .beds .pf-line > span {
+    line-height: 1.05;
+  }
+  .beds .pf-line > i,
+  .pf-tab .pf-steps,
+  .favs header,
+  .page > .pf-quip {
+    display: none;
+  }
+  .pf-tab .pf-big {
+    margin-top: 0;
+  }
+  .pf-list li {
+    min-height: 31px;
+  }
+  .pf-more {
+    min-height: 44px;
+    margin-top: 8px;
+  }
+  .pf-s.rows .pf-more + .pf-more {
+    margin-top: 6px;
+  }
+  .pf-two {
+    margin-top: -2px;
+  }
+  .pf-favs h2 {
+    display: none;
+  }
+  .pf-only {
+    padding: 6px;
+  }
+}
+@container (max-width:350px) {
+  .pf-facts b {
+    font-size: 32px;
+  }
+  .large .pf-none svg {
+    display: none;
+  }
+  .pf-tiles b {
+    font-size: 36px;
+  }
+  .pf-s {
+    padding-inline: 12px;
+  }
+  .pf-paws {
+    gap: 3px;
+  }
+  .pf-paws i {
+    border-width: 2px;
+  }
+}
+@container (max-width:370px) {
+  .scr.wordy > .slab b {
+    font-size: 36px;
+  }
+}
+@container (max-width:310px) {
+  .scr.wordy > .slab b {
+    font-size: 30px;
+  }
+  .scr.pf > .slab b {
+    font-size: 34px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (max-width: 950px) {
+  .scr.wordy > .slab b {
+    font-size: 30px;
+  }
+}

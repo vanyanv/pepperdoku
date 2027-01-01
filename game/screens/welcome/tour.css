@@ -1,0 +1,125 @@
+/* The first screen, and the tour over home for somebody new. */
+
+/* The first screen */
+.hello .poster {
+  --w: min(205cqw, var(--free) * 1.25);
+  --numb: calc(var(--slab) + var(--w) * 0.578);
+}
+
+/* The tour */
+.mx #home.scr #tour .slab > * {
+  animation: none;
+} /* never "[hidden] *" or "[hidden] x>*", here or in play.css: then the browser styles every element of home anew each time home goes away or comes back, 20 ms on a slow phone, on every page */ /* the depth of a swiped poster (motion.css) took hold of the tour's words, too, and pushed them out on the left */
+#home #tour .slab {
+  padding-right: 16px;
+  padding-bottom: calc(var(--nav) + var(--sb) + var(--act) + 6px);
+  z-index: 4;
+}
+#tour .slab b {
+  width: calc(100% - 124px);
+}
+#tour .acts {
+  z-index: 5;
+}
+.pips2 {
+  position: absolute;
+  right: 16px;
+  bottom: calc(var(--slab) - 38px);
+  display: flex;
+  gap: 5px;
+  z-index: 5;
+}
+.pips2 i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--paper);
+}
+.pips2 i.on {
+  background: var(--marigold);
+  border-color: var(--marigold);
+}
+#tour.first::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--slab) + 18px);
+  width: 76px;
+  height: 76px;
+  margin-left: -38px;
+  background:
+    linear-gradient(var(--paper), var(--paper)) 50% 43px/22px 24px no-repeat,
+    conic-gradient(from 135deg at 50% 12px, var(--paper) 90deg, transparent 0) 50% 0/100% 44px no-repeat,
+    var(--k);
+  z-index: 4;
+  rotate: 90deg;
+  animation: tourup 1.1s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+  pointer-events: none;
+}
+@keyframes tourup {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+}
+@container (max-width:350px) {
+  .pips2 i {
+    width: 10px;
+    height: 10px;
+  }
+  #tour .slab b {
+    width: calc(100% - 96px);
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #home.touring .slab {
+    padding-top: calc(var(--st) + 8px);
+  }
+  #home.touring #tour .slab {
+    padding-bottom: 28px;
+    bottom: calc(var(--nav) + var(--sb) + var(--act));
+    overflow-y: auto;
+  }
+  #home.touring #tour .acts {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    padding-right: var(--sr);
+  }
+  #home.touring #tour .acts button {
+    border-top: 0;
+    height: 100%;
+    flex: 1;
+  }
+  #home.touring #tour .acts .go {
+    flex: 1.7;
+  }
+  #home.touring #tour .acts button + button {
+    border-left: 2px solid #6b6667;
+  }
+  #tour .slab b {
+    width: auto;
+  }
+  .pips2 {
+    bottom: calc(var(--nav) + var(--sb) + var(--act) + 8px);
+    right: calc(14px + var(--sr));
+  }
+  .huge .pips2 {
+    opacity: 0;
+  }
+  #tour.first::before {
+    left: calc(50% - var(--side) / 2);
+    bottom: 24px;
+  }
+}
+
+/* the tour says its own words where the poster's stand */
+.touring #pager .duos .slab > *,
+.touring #pager .twin {
+  visibility: hidden;
+}

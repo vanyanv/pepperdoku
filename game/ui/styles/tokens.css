@@ -1,0 +1,74 @@
+/* The names every other sheet uses: the font, colors, lines, sizes, layers. Loaded first, and nothing in here draws anything.
+   Six inks, one black, one typeface. Flat, hard edges, no shadows.
+   Inks (tomato, cobalt …) are places. Jobs (--go, --quiet, --press …) are what something does: use those for buttons, see buttons.css.
+   Night gives most of them another value: night.css. Buttons keep theirs, a button is the same button at night.
+   Text that is read: font-size:calc(17px*var(--tx)). ui/screens.js sets --tx on #app from the phone's own text size (1 to 2), so a name that
+   contains var(--tx) can't stand here: it would be worked out once, with 1.
+   Widths and heights in @media and @container can't be names. The ones to use:
+     (max-height:540px) and (min-aspect-ratio:1/1)   a phone on its side: two panels
+     (min-width:640px) and (min-height:541px)        a computer or a tablet
+     @container (max-width:385px), 350px, 330px      a narrow phone, a very narrow one, the smallest
+     (max-height:720px), 600px                       a short phone, a very short one */
+
+@font-face {
+  font-family: Anybody;
+  src: url(../../anybody.woff2) format('woff2');
+  font-weight: 400 900;
+  font-stretch: 50% 150%;
+  font-display: block;
+}
+:root {
+  --k: #0f0d0e;
+  --paper: #fff;
+  --tomato: #ff5a36;
+  --cobalt: #4f7dff;
+  --marigold: #ffbe14;
+  --pink: #ff8cbe;
+  --leaf: #2fbf6b;
+  --violet: #a578ff;
+  --sky: #8fc7ff;
+  --ash: #aaa2a4;
+  --char: #2b2728;
+  --gold: linear-gradient(110deg, #d99a12, #ffe9a0 45%, #e0a01c 70%, #ffd35a);
+  --pearl: linear-gradient(110deg, #fff, #ffe7a8 40%, #ffd1ee 70%, #cfe4ff);
+  --line: 5px;
+  --nt: env(safe-area-inset-top, 0px);
+  --st: max(12px, env(safe-area-inset-top, 0px));
+  --sb: max(14px, env(safe-area-inset-bottom, 0px));
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --tx: 1;
+}
+:root {
+  --go: #dcec3a;
+  --edge: #98a512;
+  --quiet: #4a4446;
+  --under: #262123;
+  --off: #1f1b1d;
+  --off-txt: #a29c9d;
+  --erase: var(--tomato);
+  --erase-edge: #a3341b;
+  --go-hover: #e9f66a;
+  --quiet-hover: #5b5356;
+  --here: #fff;
+  --press: #2b2628;
+  --hardcore: var(--violet);
+  --page: #fff;
+  --thin: 3px;
+  --seam: #6b6667;
+  --lip: 6px;
+  --lip2: 4px;
+  --ring: 0 0 0 3px var(--k);
+}
+:root {
+  --t1: 15px;
+  --t2: 17px;
+  --t3: 20px;
+  --t4: 25px;
+  --t5: 34px;
+  --t6: 46px;
+  --narrow: 76%;
+  --normal: 88%;
+  --wide: 112%;
+  --slim: 62%;
+}

@@ -1,0 +1,142 @@
+/* How last week ended: three on a podium. */
+
+/* How last week ended */
+.lastwk .fit {
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 10px);
+  height: min(20cqh, 42cqw);
+  color: var(--paper);
+}
+.when {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 22px + min(20cqh, 42cqw));
+  text-align: center;
+  font-weight: 900;
+  font-size: min(calc(20px * var(--tx)), 30px);
+  line-height: 1.15;
+  font-stretch: 84%;
+}
+.podium {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: var(--slab);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.podium > div {
+  flex: 0 1 33.4%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.podium > div + div {
+  margin-left: calc(-1 * var(--line));
+}
+.podium img {
+  width: min(100%, 15cqh, 118px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: -8px;
+}
+.podium div > div {
+  width: 100%;
+  height: var(--ph);
+  border: var(--line) solid var(--k);
+  border-bottom: 0;
+  background: var(--c);
+  text-align: center;
+  padding: 8px 4px 0;
+  overflow: hidden;
+}
+.podium .p1 {
+  --ph: calc((100cqh - var(--slab)) * 0.36);
+  --c: var(--marigold);
+}
+.podium .p2 {
+  --ph: calc((100cqh - var(--slab)) * 0.28);
+  --c: var(--sky);
+}
+.podium .p3 {
+  --ph: calc((100cqh - var(--slab)) * 0.22);
+  --c: var(--pink);
+}
+.podium .me {
+  --c: var(--paper);
+}
+.podium b {
+  display: block;
+  font-weight: 900;
+  font-size: min(40px, 6cqh);
+  line-height: 1;
+}
+.podium .nm {
+  font-size: min(calc(18px * var(--tx)), 26px);
+  line-height: 1.1;
+  font-stretch: 80%;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.podium small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-weight: 900;
+  font-size: min(calc(18px * var(--tx)), 26px);
+  margin-top: 5px;
+}
+.podium .gpaw {
+  width: 26px;
+  height: 26px;
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .lastwk .fit {
+    top: 8px;
+    height: 24cqh;
+  }
+  .when {
+    top: calc(24cqh + 14px);
+    font-size: 17px;
+  }
+  .podium {
+    --slab: 0px;
+    left: calc(14px + var(--sl));
+  }
+  .podium img {
+    width: 15cqh;
+  }
+  .podium .p1 {
+    --ph: 43cqh;
+  }
+  .podium .p2 {
+    --ph: 38cqh;
+  }
+  .podium .p3 {
+    --ph: 33cqh;
+  }
+  .podium div > div {
+    padding-top: 4px;
+  }
+  .podium b {
+    font-size: 20px;
+  }
+  .podium .nm {
+    font-size: 15px;
+    margin-top: 2px;
+  }
+  .podium small {
+    font-size: 15px;
+    margin-top: 2px;
+  }
+  .podium .gpaw {
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+  }
+}

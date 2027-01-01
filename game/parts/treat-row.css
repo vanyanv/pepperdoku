@@ -1,5 +1,6 @@
-/* From one board to the next: the row of treats, the news after a win, the pause sheet. See journey.js.
+/* The row of treats, and the one label above it (.extras). On home and after a win. See parts/treat-row.js.
    The row is a part of the slab, right above the title. Gold is a treat you have, --quiet a free place. Nothing in here needs a night value: the slab is black by day, too. */
+
 #app {
   --tr: calc(40px + 18px * var(--tx));
 }
@@ -159,59 +160,9 @@ button.treats:is(:active, .down) {
 .in:not(:has(> .treats)) > .extras {
   bottom: calc(var(--slab) + 12px);
 }
-
-/* Home: the row stands on the slab, and the picture above it */
-.p-level .hit {
-  text-align: left;
-}
-.p-level.fed {
-  --free: (100cqh - var(--low) - var(--tr));
-  --lift: var(--tr);
-}
-.p-level.fed .in {
-  --slab: calc(var(--low) + var(--tr));
-  --free: (100cqh - var(--low) - var(--tr));
-}
 .p-level .treats {
   bottom: var(--low);
 }
-.poster:has(.hit.down) .twin > .go,
-.hit:active .twin > .go {
-  background: var(--face);
-  transform: translateY(var(--lip));
-  box-shadow: none;
-}
-
-/* Pause: four lines, then what leaves the board, then the way back to it */
-.pausing .row:not(.go) {
-  min-height: 50px;
-  font-size: min(calc(25px * var(--tx)), 32px);
-}
-.pausing .btns {
-  flex-wrap: wrap;
-  gap: 16px 10px;
-  padding-top: 14px;
-  border-top: 2px solid #5b5657;
-}
-.pausing .btn {
-  flex-direction: column;
-  gap: 2px;
-}
-.pausing .btn.go {
-  flex: 1 0 100%;
-}
-.pausing .btn small {
-  font-size: min(calc(15px * var(--tx)), 20px);
-  font-weight: 750;
-  font-stretch: 78%;
-}
-.large .pausing .btn {
-  font-stretch: 70%;
-}
-.huge .pausing .btn {
-  white-space: normal;
-}
-
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
   .in .treats {
     border-bottom: 0;
@@ -220,10 +171,6 @@ button.treats:is(:active, .down) {
   .in .extras > * {
     padding-left: calc(14px + var(--sl));
   }
-  .p-level.fed .in {
-    --slab: var(--tr);
-    --free: (100cqh - var(--tr));
-  }
   .p-level .treats {
     bottom: 0;
     right: var(--side);
@@ -231,21 +178,6 @@ button.treats:is(:active, .down) {
     border-bottom: 0;
     padding-left: calc(16px + var(--sl));
   }
-  .pausing .btns {
-    flex-wrap: nowrap;
-  }
-  .pausing .btn.go {
-    flex: 1.6 1 0;
-  }
-}
-
-/* The pack up close, in large text: its buttons stay on one line */
-.large #packs .acts button {
-  white-space: nowrap;
-  font-stretch: 58%;
-}
-.huge #packs .acts button {
-  white-space: normal;
 }
 
 /* Beside the picture on a narrow page, and no room at all for a second row */
@@ -280,10 +212,16 @@ button.treats:is(:active, .down) {
   }
 }
 @media (max-height: 520px) and (max-aspect-ratio: 1/1) {
-  .huge .p-level.fed {
-    --tr: 0px;
-  }
   .huge .p-level .treats {
     display: none;
   }
+}
+.treats.due .cell.new {
+  position: relative;
+  background: var(--quiet);
+}
+.treats .cell.new > b {
+  position: absolute;
+  inset: 0;
+  background: var(--marigold);
 }

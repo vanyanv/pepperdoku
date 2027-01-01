@@ -1,0 +1,394 @@
+/* A player's page: records, rows, friends, who sees what, and the picture to share. */
+
+/* records and rows */
+.pf-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pf-tiles div {
+  min-height: 126px;
+  padding: 12px 10px 10px;
+  background: var(--c);
+  border: 3px solid var(--k);
+}
+.pf-tiles .no {
+  background: none;
+  border-style: dashed;
+}
+.pf-tiles b {
+  display: block;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 84%;
+}
+.pf-tiles strong {
+  display: block;
+  margin-top: 8px;
+  font-size: min(calc(17px * var(--tx)), max(17px, 7cqw));
+  line-height: 1.1;
+  font-weight: 900;
+  font-stretch: 84%;
+  overflow-wrap: break-word;
+}
+.pf-tiles span {
+  display: block;
+  margin-top: 4px;
+  font-size: min(calc(15px * var(--tx)), max(15px, 6cqw));
+  line-height: 1.15;
+  font-stretch: 84%;
+}
+.pf-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 0;
+  border-top: 3px solid var(--k);
+}
+.pf-line > span {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(15px * var(--tx));
+  line-height: 1.2;
+}
+.pf-line b {
+  display: block;
+  font-size: min(calc(18px * var(--tx)), 32px);
+  line-height: 1.15;
+  font-weight: 900;
+}
+.pf-line strong {
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 88%;
+}
+.pf-line.no strong {
+  font-size: calc(15px * var(--tx));
+  font-weight: 750;
+  max-width: 7em;
+  text-align: right;
+  line-height: 1.15;
+}
+.large .pf-line.no {
+  flex-wrap: wrap;
+}
+.large .pf-line.no > span {
+  flex-basis: calc(100% - 80px);
+}
+.large .pf-line.no strong {
+  max-width: none;
+}
+.huge .pf-line b {
+  font-stretch: 78%;
+}
+.bed > i {
+  --g: calc(100%/var(--n));
+  width: var(--s);
+  height: var(--s);
+  margin: 0 calc((60px - var(--s)) / 2);
+  flex: none;
+  border: 3px solid var(--k);
+  background:
+    repeating-linear-gradient(0deg, var(--k) 0 1.5px, transparent 1.5px var(--g)),
+    repeating-linear-gradient(90deg, var(--k) 0 1.5px, var(--marigold) 1.5px var(--g));
+}
+.bed.no > i {
+  background: none;
+  border-style: dashed;
+}
+.pf-row {
+  display: grid;
+  grid-template-columns: 7.6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: min(calc(16px * var(--tx)), max(16px, 6cqw));
+  line-height: 1.1;
+}
+.pf-row > i i {
+  display: block;
+  height: 30px;
+  border: 3px solid var(--k);
+}
+.pf-row i i[style^='width:0%'] {
+  border-width: 0 0 0 3px;
+}
+.pf-row b {
+  min-width: 1.6em;
+  font-size: 24px;
+  font-weight: 900;
+  text-align: right;
+}
+.pf-ten {
+  display: flex;
+  gap: 4px;
+}
+.pf-ten i {
+  flex: 1 1 0;
+  max-width: 44px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--k);
+}
+.pf-ten svg {
+  width: 11px;
+}
+.pf-ten .p {
+  background: var(--leaf);
+}
+.pf-ten .p svg {
+  width: 20px;
+}
+.pf-have {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  min-height: 58px;
+}
+.pf-have > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 5px;
+  font-size: calc(16px * var(--tx));
+}
+.pf-have strong {
+  font-size: min(calc(18px * var(--tx)), 32px);
+  font-weight: 900;
+}
+.pf-have b {
+  font-size: 24px;
+  font-weight: 900;
+}
+
+/* friends */
+.pf-face {
+  display: block;
+  position: relative;
+  width: var(--f, 58px);
+  height: var(--f, 58px);
+  flex: none;
+  background: var(--c);
+  border: 3px solid var(--k);
+  overflow: hidden;
+}
+.pf-face img {
+  position: absolute;
+  left: -4%;
+  top: 0;
+  width: 108%;
+}
+.pf-duels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pf-duels button {
+  --f: min(88px, 24cqw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+.pf-duels b {
+  margin-top: 8px;
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 80%;
+}
+.pf-duels button > span:last-child {
+  margin-top: 4px;
+  max-width: 100%;
+  font-size: min(calc(15px * var(--tx)), 20px);
+  line-height: 1.1;
+  font-stretch: 72%;
+  overflow-wrap: anywhere;
+}
+.pf-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.pf-score > span {
+  --f: min(96px, 24cqw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.pf-score em {
+  margin-top: 6px;
+  max-width: 100%;
+  font-style: normal;
+  font-size: min(calc(16px * var(--tx)), 22px);
+  line-height: 1.1;
+  font-weight: 850;
+  font-stretch: 76%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pf-score > b {
+  align-self: center;
+  font-size: min(80px, 19cqw);
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 76%;
+  white-space: nowrap;
+}
+.pf-last {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+}
+.pf-last li {
+  --f: min(60px, 15cqw);
+  flex: 0 1 20%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pf-last li > span:last-child {
+  margin-top: 4px;
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 1.1;
+  font-stretch: 66%;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-vs div {
+  display: grid;
+  grid-template-columns: 4.4em minmax(0, 1fr) 4.4em;
+  align-items: center;
+  min-height: 56px;
+  border-top: 3px solid var(--k);
+}
+.pf-vs dt {
+  grid-area: 1/2;
+  text-align: center;
+  font-size: min(calc(17px * var(--tx)), max(17px, 6.4cqw));
+  line-height: 1.1;
+  font-weight: 800;
+  font-stretch: 84%;
+}
+.pf-vs dd {
+  grid-row: 1;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 84%;
+}
+.pf-vs dd:first-of-type {
+  grid-column: 1;
+}
+.pf-vs dd:last-child {
+  grid-column: 3;
+  text-align: right;
+}
+.pf-vs {
+  font-size: 16px;
+}
+.pf-vs div:has(dd) {
+  font-size: 16px;
+}
+.pf-vs.one div {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pf-vs.one dt {
+  grid-area: 1/1;
+  text-align: left;
+}
+.pf-vs.one dd {
+  grid-column: 2;
+}
+.pf-quip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 16px;
+  background: var(--marigold);
+  border-bottom: var(--line) solid var(--k);
+}
+.pf-quip img {
+  width: min(104px, 26cqw);
+  flex: none;
+}
+.pf-quip p {
+  min-width: 0;
+  font-size: min(calc(20px * var(--tx)), max(20px, 8cqw));
+  line-height: 1.2;
+  font-weight: 900;
+}
+
+/* who sees what, and the picture to share */
+.pf-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-bottom: var(--line) solid var(--k);
+  font-size: calc(15px * var(--tx));
+  line-height: 1.2;
+}
+.pf-switch > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.pf-switch b {
+  display: block;
+  font-size: min(calc(18px * var(--tx)), 30px);
+  line-height: 1.15;
+  font-weight: 900;
+}
+.pf-switch em {
+  display: none;
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 900;
+}
+.pf-pic {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: calc(var(--st) + 8px) 0 8px;
+  color: var(--paper);
+}
+.pf-pic img {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: calc(100% - 40px);
+  aspect-ratio: 1080/1350;
+  object-fit: contain;
+  max-height: calc(100% - 90px);
+  outline: 4px solid var(--paper);
+}
+.pf-pic img:not([src]) {
+  visibility: hidden;
+}
+.pf-pic .pf-switch {
+  flex: none;
+  max-width: 560px;
+  border: 0;
+  min-height: 60px;
+}

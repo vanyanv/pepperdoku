@@ -1,0 +1,241 @@
+/* Home: the tabs at the bottom (#index), and News and More beside the buttons (#more). */
+
+#index {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  height: calc(var(--nav) + var(--sb));
+  padding-bottom: var(--sb);
+  background: var(--k);
+  z-index: 6;
+}
+#index button {
+  --on: var(--c);
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--c);
+  color: var(--k);
+  border-top: var(--line) solid var(--k);
+  position: relative;
+}
+#index button + button {
+  border-left: 3px solid var(--k);
+}
+#index svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+#index span {
+  font-weight: 850;
+  font-size: min(calc(15px * var(--tx)), 17px);
+  line-height: 1;
+  font-stretch: 76%;
+  white-space: nowrap;
+}
+#index button[aria-current='page'] {
+  --on: var(--paper);
+  background: var(--paper);
+}
+#index button[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  margin-left: -11px;
+  border: solid transparent;
+  border-width: 0 11px 11px;
+  border-bottom-color: var(--paper);
+}
+#index button:is(:active, .down) {
+  background: var(--k);
+  color: var(--paper);
+  --on: var(--k);
+}
+.touring #index button::before {
+  display: none;
+}
+#more {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--slab) - 92px);
+  width: 66px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 800;
+  font-stretch: 84%;
+  line-height: 1;
+  z-index: 3;
+}
+#more svg {
+  width: 30px;
+  height: 26px;
+  flex: none;
+}
+#index i {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  margin-left: 10px;
+  width: 15px;
+  height: 15px;
+  background: var(--tomato);
+  border: 3px solid var(--k);
+}
+#index .dot i {
+  display: block;
+}
+#index :nth-child(6).dot i {
+  background: var(--marigold);
+}
+#more i {
+  display: none;
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  width: 15px;
+  height: 15px;
+  background: var(--tomato);
+  border: 3px solid var(--k);
+}
+#more.dot i {
+  display: block;
+}
+@container (max-width:350px) {
+  #index span {
+    font-stretch: 54%;
+  }
+  #more {
+    width: 54px;
+    font-stretch: 72%;
+  }
+  #more i {
+    right: 3px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #index span {
+    font-stretch: 58%;
+  }
+  #index {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    padding-right: var(--sr);
+  }
+  #more {
+    bottom: auto;
+    top: calc(var(--st) - 6px);
+    width: 76px;
+    height: 70px;
+    right: var(--sr);
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  #index span,
+  .large #index span {
+    font-stretch: 50%;
+    font-size: 15px;
+  }
+}
+
+/* A new player starts with one page, so there is nothing to choose from yet: see steps.js. */
+#home.alone #index button {
+  visibility: hidden;
+}
+.touring #more {
+  display: none;
+}
+#more {
+  right: 12px;
+  bottom: calc(var(--nav) + var(--sb) + 16px);
+  width: 62px;
+  height: calc(38px + 18px * var(--tx));
+  gap: 6px;
+}
+#more svg {
+  width: 26px;
+  height: 20px;
+}
+#more i {
+  right: -5px;
+  top: -5px;
+}
+.mx #more:not(:active, .down)::before {
+  display: none;
+}
+.alone #more {
+  display: flex;
+}
+
+/* The tabs: their colors stay, in the icons, and fill the one that is open. So the loudest thing on the page is the button */
+#index button {
+  background: var(--k);
+  color: var(--c);
+  border-top: 2px solid var(--quiet);
+}
+#index button + button {
+  border-left: 0;
+}
+#index span {
+  color: var(--paper);
+}
+#index svg {
+  --on: var(--k);
+}
+#index button[aria-current='page'] {
+  --on: var(--c);
+  background: var(--c);
+  color: var(--k);
+  border-top-color: var(--c);
+}
+#index button[aria-current='page'] svg {
+  --on: var(--c);
+}
+#index button[aria-current='page'] span {
+  color: var(--k);
+}
+#index button[aria-current='page']::before {
+  display: none;
+}
+#index button:is(:active, .down) {
+  background: var(--quiet);
+  color: var(--c);
+}
+#index button:is(:active, .down) span {
+  color: var(--paper);
+}
+@container (max-width:350px) {
+  #more {
+    right: 10px;
+    width: 54px;
+  }
+}
+@media (max-height: 620px) and (max-aspect-ratio: 1/1) {
+  #more {
+    bottom: calc(var(--nav) + var(--sb) + 14px);
+    height: calc(32px + 18px * var(--tx));
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #more {
+    bottom: auto;
+    top: calc(var(--st) - 2px);
+    right: calc(12px + var(--sr));
+    width: 62px;
+    height: 54px;
+  }
+}

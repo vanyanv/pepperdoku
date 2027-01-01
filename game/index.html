@@ -8,17 +8,67 @@
 <meta name="theme-color" content="#0f0d0e">
 <link rel="preload" as="font" type="font/woff2" href="anybody.woff2" crossorigin>
 <link rel="preload" as="image" href="art/outfits/none.webp">
-<link rel="stylesheet" href="ui/styles/app.css">
-<link rel="stylesheet" href="board/play.css">
-<link rel="stylesheet" href="ui/styles/shop.css">
-<link rel="stylesheet" href="ui/styles/social.css">
-<link rel="stylesheet" href="ui/styles/motion.css">
-<link rel="stylesheet" href="ui/styles/press.css">
-<link rel="stylesheet" href="ui/styles/screens.css">
+<!-- The styles. The build joins them in this order into one <style>, so more files cost nothing and only the order counts:
+     of two rules that are as specific, the later one wins.
+     1 tokens          names for colors, lines, sizes. Draw nothing
+     2 ui/styles       what every screen is made of
+     3 parts, board    what several screens share, and the board
+     4 screens         one folder each. They don't count on each other's order
+     5 motion          wins over the screens
+     6 night           last: it repaints everything above. ui/night-mode.js looks for its @media rules once, when the game starts
+     A new screen gets a file next to its script, and its line in 4. No @import and no @layer: night would not find what is in them. -->
+<link rel="stylesheet" href="ui/styles/tokens.css">
+<link rel="stylesheet" href="ui/styles/base.css">
+<link rel="stylesheet" href="ui/styles/slab.css">
+<link rel="stylesheet" href="ui/styles/poster.css">
+<link rel="stylesheet" href="ui/styles/rows.css">
+<link rel="stylesheet" href="ui/styles/sheet.css">
+<link rel="stylesheet" href="ui/styles/buttons.css">
+<link rel="stylesheet" href="ui/styles/acts.css">
+<link rel="stylesheet" href="ui/styles/card.css">
+<link rel="stylesheet" href="ui/styles/tabs.css">
+<link rel="stylesheet" href="ui/styles/pages.css">
+<link rel="stylesheet" href="ui/styles/form.css">
+<link rel="stylesheet" href="ui/styles/long-page.css">
+<link rel="stylesheet" href="parts/treat-row.css">
+<link rel="stylesheet" href="parts/mode-list.css">
+<link rel="stylesheet" href="board/squares.css">
+<link rel="stylesheet" href="board/square-states.css">
+<link rel="stylesheet" href="board/board-page.css">
+<link rel="stylesheet" href="board/pepper-says.css">
+<link rel="stylesheet" href="board/tools.css">
 <link rel="stylesheet" href="board/answers.css">
-<link rel="stylesheet" href="parts/journey.css">
-<link rel="stylesheet" href="motion/moment.css">
+<link rel="stylesheet" href="board/board-sheets.css">
+<link rel="stylesheet" href="board/end.css">
+<link rel="stylesheet" href="screens/home/posters.css">
+<link rel="stylesheet" href="screens/home/tab-bar.css">
+<link rel="stylesheet" href="screens/welcome/tour.css">
+<link rel="stylesheet" href="screens/menu/menu.css">
+<link rel="stylesheet" href="screens/menu/levels.css">
+<link rel="stylesheet" href="screens/menu/month.css">
+<link rel="stylesheet" href="screens/menu/endless.css">
+<link rel="stylesheet" href="screens/packs/pack-grid.css">
+<link rel="stylesheet" href="screens/packs/pack-close-up.css">
+<link rel="stylesheet" href="screens/packs/haul.css">
+<link rel="stylesheet" href="screens/packs/treats.css">
+<link rel="stylesheet" href="screens/album/album.css">
+<link rel="stylesheet" href="screens/album/one-card.css">
+<link rel="stylesheet" href="screens/wardrobe/wardrobe.css">
+<link rel="stylesheet" href="screens/account/account.css">
+<link rel="stylesheet" href="screens/leaderboard/leaderboard.css">
+<link rel="stylesheet" href="screens/leaderboard/how-it-counts.css">
+<link rel="stylesheet" href="screens/leaderboard/last-week.css">
+<link rel="stylesheet" href="screens/profile/profile.css">
+<link rel="stylesheet" href="screens/profile/profile-lists.css">
+<link rel="stylesheet" href="screens/profile/profile-small.css">
+<link rel="stylesheet" href="screens/friends/friends.css">
+<link rel="stylesheet" href="screens/duel/lanes.css">
+<link rel="stylesheet" href="screens/duel/duel.css">
+<link rel="stylesheet" href="screens/hardcore/hardcore.css">
+<link rel="stylesheet" href="motion/motion.css">
+<link rel="stylesheet" href="motion/effects.css">
 <link rel="stylesheet" href="ui/styles/night.css">
+<link rel="stylesheet" href="ui/styles/night-screens.css">
 </head>
 <body>
 <main id="app">

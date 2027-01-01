@@ -1,0 +1,462 @@
+/* Home: the posters you swipe through, each with its own picture (.p-level, .p-daily, .p-cards, .p-outfits, .p-friends) and two buttons (.twin). */
+
+/* Home */
+#home {
+  --nav: 70px;
+  --slab: calc(64px + 40px * var(--tx) + var(--more, 0px) + var(--nav) + var(--sb));
+}
+#home.has {
+  --slab: calc(66px + 40px * var(--tx) + var(--more, 0px) + var(--act) + var(--nav) + var(--sb));
+}
+#home .acts {
+  bottom: calc(var(--nav) + var(--sb));
+  height: var(--act);
+  padding-bottom: 0;
+}
+#home .slab {
+  padding: 10px 78px calc(var(--nav) + var(--sb) + 4px) 16px;
+  height: calc(var(--slab) + 1px);
+}
+#home button.poster:is(:active, .down) .slab {
+  background: var(--paper);
+  color: var(--k);
+}
+#home {
+  overflow: clip;
+} /* a focused button must not push the page up */
+#pager {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#pager::-webkit-scrollbar {
+  display: none;
+}
+#pager .poster {
+  touch-action: pan-x;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+@container (max-height:720px) {
+  #home {
+    --nav: 62px;
+  }
+}
+@container (max-width:350px) {
+  #home .slab {
+    padding-left: 12px;
+    padding-right: 62px;
+  }
+}
+#pager .pep {
+  --w: min(205cqw, var(--free) * 1.25);
+}
+:is(.p-level, .p-outfits) .in {
+  --numb: calc(var(--slab) + min(205cqw, var(--free) * 1.25) * 0.578);
+}
+.p-daily .in {
+  --w: min(128cqw, var(--free) * 0.95);
+  --numb: calc(var(--slab) + var(--w) * 0.765);
+}
+.p-daily .cat {
+  width: var(--w);
+  aspect-ratio: 1000/945;
+  left: calc(50cqw - var(--w) * 0.5);
+  bottom: calc(var(--slab) - var(--w) * 0.133);
+  transform-origin: 50% 86%;
+}
+.on.p-daily .cat {
+  animation: breathe 3s steps(1) infinite;
+}
+@keyframes breathe {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.012, 1.022);
+  }
+}
+:is(.p-cards, .p-friends) .in {
+  --u: min(1cqw, var(--free) * 0.0059);
+}
+.p-cards .cat,
+.p-friends .cat {
+  left: 0;
+  right: 0;
+  bottom: var(--slab);
+  top: 0;
+}
+.p-cards .in {
+  --numb: calc(var(--slab) + 128 * var(--u));
+}
+.p-cards .cat > * {
+  position: absolute;
+  inset: auto;
+  height: auto;
+}
+.p-cards .cat > .w {
+  width: calc(84 * var(--u));
+  left: calc(50cqw - 32 * var(--u));
+  bottom: calc(-46 * var(--u));
+  transform: rotate(7deg);
+}
+.p-cards .kard {
+  --cw: calc(58 * var(--u));
+}
+.p-cards .k1 {
+  left: calc(50cqw - 57 * var(--u));
+  bottom: calc(34 * var(--u));
+  transform: rotate(-13deg);
+}
+.p-cards .k2 {
+  left: calc(50cqw - 17 * var(--u));
+  bottom: calc(50 * var(--u));
+  transform: rotate(4deg);
+}
+.on.p-cards .k2 {
+  animation: nod 3.2s steps(1) infinite;
+}
+@keyframes nod {
+  0% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(5.5deg) translateY(-3px);
+  }
+}
+.p-friends .in {
+  --numb: calc(var(--slab) + 122 * var(--u));
+}
+.crowd img {
+  position: absolute;
+  inset: auto;
+  height: auto;
+  max-width: none;
+  width: calc(var(--s) * var(--u));
+  left: calc(50cqw + (var(--x) - 50 - 0.484 * var(--s)) * var(--u));
+  bottom: calc((var(--y) - 0.774 * var(--s)) * var(--u));
+}
+
+/* Cards and outfits: what is yours, and two buttons on the picture */
+.hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.poster.duos {
+  --duo: calc(38px + 18px * var(--tx));
+  --low: calc(var(--slab) + var(--duo));
+  --free: (100cqh - var(--slab) - var(--duo));
+}
+.poster.duos .in {
+  --slab: var(--low);
+}
+.twin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--slab);
+  height: var(--duo);
+  display: flex;
+  background: var(--k);
+  border-top: var(--line) solid var(--k);
+  z-index: 2;
+}
+.twin > span {
+  display: grid;
+  place-items: center;
+}
+.twin > * {
+  flex: 1;
+  min-width: 0;
+  background: var(--k);
+  color: var(--paper);
+  font-weight: 900;
+  font-size: min(calc(20px * var(--tx)), 26px, 6cqw);
+  font-stretch: 80%;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 2px solid #6b6667;
+}
+.p-friends .twin button {
+  min-width: max-content;
+  padding: 0 8px;
+}
+#home .hit:is(:active, .down) .slab {
+  background: var(--paper);
+  color: var(--k);
+}
+.heads {
+  position: absolute;
+  left: 10px;
+  bottom: calc(var(--slab) + 10px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 5px;
+  z-index: 1;
+}
+.heads i {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border: 4px solid var(--k);
+  background: var(--c);
+  overflow: hidden;
+  font-style: normal;
+}
+.heads img {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  left: -9px;
+  top: -4px;
+  max-width: none;
+}
+.heads .n {
+  background: var(--k);
+  color: var(--paper);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 19px;
+  font-stretch: 80%;
+}
+
+/* On a computer: the window around the game has the color of the screen (around() in ui.js), and a sheet dims all of it */
+@media (min-width: 640px) and (min-height: 541px) {
+  .p-daily .in {
+    --w: min(100cqw, var(--free) * 0.95);
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #home {
+    --nav: 58px;
+  }
+  #home .poster .in {
+    inset: 0 var(--side) 0 0;
+  }
+  #home .slab {
+    padding: calc(var(--st) + 72px) calc(16px + var(--sr)) 0 16px;
+    left: auto;
+    width: calc(var(--side) + 1px);
+    height: auto;
+    top: 0;
+    bottom: calc(var(--nav) + var(--sb) - 1px);
+  }
+  #home .poster.duos .in {
+    bottom: var(--duo);
+  }
+  .poster.duos .in {
+    --slab: 0px;
+    --free: 100cqh;
+  }
+  .twin {
+    right: var(--side);
+    bottom: 0;
+    --duo: 52px;
+  }
+  .poster.duos {
+    --duo: 52px;
+  }
+  .heads {
+    left: calc(10px + var(--sl));
+  }
+  .heads i:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  #home .slab {
+    padding-top: calc(var(--st) + 58px);
+  }
+}
+
+/* three lines above the buttons on a phone on its side */
+@media (min-aspect-ratio: 1/1) and (max-height: 340px) {
+  .large #home .slab i {
+    font-size: 17px;
+    line-height: 1.1;
+  }
+}
+
+/* Home: the title says what it is, and what to do stands right under it, where the thumb is */
+#home .acts {
+  padding-bottom: 2px;
+}
+.poster.duos {
+  --duo: calc(56px + 18px * var(--tx));
+}
+#home .poster.duos .slab {
+  height: calc(var(--low) + 1px);
+  padding-right: 16px;
+  padding-bottom: calc(var(--nav) + var(--sb) + var(--duo));
+}
+#home button.poster:is(:active, .down) .slab,
+#home .hit:is(:active, .down) .slab {
+  background: var(--k);
+  color: var(--paper);
+}
+.twin {
+  left: 12px;
+  right: 86px;
+  bottom: calc(var(--nav) + var(--sb));
+  background: none;
+  border: 0;
+  gap: 10px;
+  padding: 2px 0 16px;
+}
+.twin > * {
+  border: 0;
+}
+.twin .go {
+  flex-grow: 1.35;
+}
+.twin > span.go {
+  font-size: min(calc(32px * var(--tx)), 38px, 9cqw);
+  font-stretch: 100%;
+}
+@container (max-width:350px) {
+  .twin {
+    left: 10px;
+    right: 72px;
+    gap: 7px;
+  }
+  .twin button {
+    font-stretch: 66%;
+    font-size: min(calc(17px * var(--tx)), 20px);
+  }
+}
+@media (max-height: 620px) and (max-aspect-ratio: 1/1) {
+  .poster.duos {
+    --duo: calc(48px + 18px * var(--tx));
+  }
+  .twin {
+    padding-bottom: 14px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #home .poster.duos {
+    --duo: 66px;
+  }
+  #home .poster.duos .in {
+    bottom: 0;
+  }
+  #home .poster.duos .slab {
+    height: auto;
+    padding-bottom: 0;
+    padding-right: max(16px, var(--sr));
+  }
+  .twin {
+    left: auto;
+    right: calc(12px + var(--sr));
+    width: calc(var(--side) - 24px - var(--sr));
+    bottom: calc(var(--nav) + var(--sb));
+    height: 64px;
+    padding: 4px 0 12px;
+  }
+  .twin button {
+    font-size: min(calc(17px * var(--tx)), 20px);
+    font-stretch: 70%;
+  }
+  .twin > span.go {
+    font-size: min(calc(26px * var(--tx)), 30px);
+  }
+  .large .twin button {
+    font-stretch: 58%;
+  }
+}
+
+/* ---------- Friends ---------- three from this week's list stand between the cats and the title. Only where there is height for them */
+.trio {
+  display: none;
+}
+@media (min-height: 700px) and (max-aspect-ratio: 1/1) {
+  #app:not(.huge) .p-friends.led {
+    --tr: calc(18px + 28px * var(--tx));
+    --lift: calc(var(--rows) * var(--tr));
+  }
+  #app:not(.huge) .p-friends.led .in {
+    --free: (100cqh - var(--slab) - var(--lift));
+    --numb: calc(var(--slab) + var(--lift) + 122 * var(--u));
+  }
+  #app:not(.huge) .p-friends.led .cat {
+    bottom: calc(var(--slab) + var(--lift));
+  }
+  #app:not(.huge) .p-friends.led .trio {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--slab);
+    background: var(--k);
+    border-bottom: 2px solid var(--quiet);
+  }
+}
+.tr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--tr);
+  padding: 0 16px;
+  color: #fff;
+  font-weight: 900;
+  font-size: min(calc(var(--t3) * var(--tx)), 28px);
+  line-height: 1;
+  font-stretch: 84%;
+}
+.tr.me {
+  background: var(--here);
+  color: var(--k);
+}
+.tr > b:first-child {
+  min-width: 1.1em;
+}
+.tr img {
+  height: 92%;
+  align-self: flex-end;
+}
+.tr > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-block: 0.1em;
+}
+
+/* Home: the row stands on the slab, and the picture above it */
+.p-level .hit {
+  text-align: left;
+}
+.p-level.fed {
+  --free: (100cqh - var(--low) - var(--tr));
+  --lift: var(--tr);
+}
+.p-level.fed .in {
+  --slab: calc(var(--low) + var(--tr));
+  --free: (100cqh - var(--low) - var(--tr));
+}
+.poster:has(.hit.down) .twin > .go,
+.hit:active .twin > .go {
+  background: var(--face);
+  transform: translateY(var(--lip));
+  box-shadow: none;
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .p-level.fed .in {
+    --slab: var(--tr);
+    --free: (100cqh - var(--tr));
+  }
+}
+@media (max-height: 520px) and (max-aspect-ratio: 1/1) {
+  .huge .p-level.fed {
+    --tr: 0px;
+  }
+}

@@ -1,0 +1,146 @@
+/* One card: under the word with its name, and up close in a dark room. */
+
+/* One card */
+.deal {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--st) + 13cqh);
+  transform: translateX(-50%);
+  --cw: min(88cqw, calc((100cqh - var(--slab) - var(--st) - 13cqh - 92px) * 0.735));
+}
+.filmb {
+  position: absolute;
+  left: 50%;
+  bottom: -22px;
+  transform: translateX(-50%);
+  z-index: 3;
+  min-height: 44px;
+  padding: 8px 18px 8px 14px;
+  border-radius: 24px;
+  background: var(--k);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 900;
+  font-size: min(calc(17px * var(--tx)), 24px);
+  font-stretch: 84%;
+  line-height: 1;
+  white-space: nowrap;
+}
+.filmb svg {
+  width: 16px;
+}
+.filmb:is(:active, .down) {
+  background: var(--paper);
+  color: var(--k);
+}
+.sec {
+  background: conic-gradient(var(--pink) 25%, #ff6cae 0 50%, var(--pink) 0 75%, #ff6cae 0) 0 0/80px 80px;
+}
+@container (min-aspect-ratio:1/1) {
+  .deal {
+    top: calc(var(--st) + 18cqh);
+    --cw: min(60cqw, calc((82cqh - var(--st) - 80px) * 0.75));
+    --kb: 38px;
+  }
+}
+
+/* on a small phone the card takes the place of the word */
+@container (max-height:620px) {
+  :is(#one, #shared) .rword {
+    display: none;
+  }
+  .deal {
+    top: calc(var(--st) + 12px);
+    --cw: min(88cqw, calc((100cqh - var(--slab) - var(--st) - 88px) * 0.735));
+    --kb: 40px;
+  }
+}
+@container (max-height:620px) and (min-aspect-ratio:1/1) {
+  .deal {
+    --cw: min(60cqw, calc((100cqh - var(--st) - 88px) * 0.735));
+  }
+}
+@container (max-width:300px) {
+  .huge #wardrobe .acts button:not(.go) {
+    font-size: 15px;
+  }
+  :is(#one, #shared, #treats, #stars, #packs, #wardrobe) .slab b {
+    font-size: 41px;
+  }
+}
+
+/* twice the text on a narrow phone: the words below the card already say its name */
+@container (max-width:389px) and (max-aspect-ratio:1/1) {
+  .huge :is(#one, #shared, #haul) .rword {
+    display: none;
+  }
+  .huge .deal {
+    top: calc(var(--st) + 12px);
+    --cw: min(88cqw, calc((100cqh - var(--slab) - var(--st) - 88px) * 0.735));
+    --kb: 38px;
+  }
+  .huge .haul {
+    top: calc(var(--st) + 8px);
+    --a: min(31cqw, (100cqh - var(--slab) - var(--st) - 84px)/3.3);
+  }
+  .huge .kard > .new {
+    font-size: 16px;
+    padding: 2px 6px;
+  }
+}
+
+/* A card of hers up close: nothing but the card, large, in a dark room with a little of its color. --room: the height that is free for it */
+.show {
+  --room: calc(100cqh - var(--slab) - var(--st));
+  --in: #241d22;
+  background: radial-gradient(90% 62% at 50% 38%, var(--in), #0f0d0e 100%) #0f0d0e;
+}
+.show > .inkin {
+  background: inherit;
+}
+.show:is(.t1) {
+  --in: #1d2c5c;
+}
+.show:is(.t2) {
+  --in: #5c2417;
+}
+.show:is(.t3) {
+  --in: #174a2d;
+}
+.show:is(.t4, .t5, .t9) {
+  --in: #5a4410;
+}
+.show.t6 {
+  --in: #5c2f45;
+}
+.show.t8 {
+  --in: #3d2b63;
+}
+.show .deal {
+  --cw: min(88cqw, 560px, calc((var(--room) - 60px) / 1.4));
+  top: calc(var(--st) + max(10px, (var(--room) - var(--cw) * 1.4)/2 - 8px));
+}
+.show .filmb {
+  bottom: -39px;
+}
+.show .rays {
+  opacity: 0.32;
+}
+.show .aura {
+  container-type: normal;
+}
+.show .aura i {
+  background: radial-gradient(closest-side, var(--g) 30%, transparent);
+  opacity: calc(var(--o) * 0.55);
+}
+.show .aura b {
+  opacity: 0.16;
+}
+@container (min-aspect-ratio:1/1) {
+  .show {
+    --room: calc(100cqh - var(--st));
+    background-position: -20cqw 0;
+  }
+}

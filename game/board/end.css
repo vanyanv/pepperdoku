@@ -1,0 +1,180 @@
+/* The win, and no lives left: Pepper, the big word, the last board beside her, the door that opens to the next one. */
+
+/* Win, lose, rush, a new outfit */
+#end .poster {
+  height: 100%;
+}
+#end .cat {
+  width: var(--w);
+  aspect-ratio: var(--a);
+  left: var(--l);
+  bottom: var(--b);
+}
+
+/* in an outfit her hat reaches higher than her ears: the number stays above it, and lies over its tip */
+#end .fit:has(+ .cat > .pep) {
+  z-index: 1;
+  bottom: calc(var(--slab) + var(--lift, 0px) + (100cqh - var(--slab) - var(--lift, 0px)) * 0.84 - var(--st) - 8px);
+}
+#end.slam .cat {
+  animation: slam 0.26s steps(1) 0.06s backwards;
+}
+#end.slam .fit {
+  animation: thud 0.2s steps(1) 0.1s backwards;
+}
+@keyframes slam {
+  0% {
+    transform: translateY(70%);
+  }
+  25% {
+    transform: translateY(30%) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6%) rotate(2deg);
+  }
+  75% {
+    transform: translateY(2%);
+  }
+}
+@keyframes thud {
+  0% {
+    transform: scale(1.35);
+  }
+  40% {
+    transform: scale(0.94);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+}
+
+/* The tag stands there at once: the square, the board, Pepper and the heart move already */
+
+/* No lives left: the number they just looked at, and the last board beside Pepper */
+#end:has(.lastb) {
+  --yarn: min(108cqw, 56cqh);
+  --lost: min(94cqw, 51cqh);
+  --lb: min(47cqw, 31cqh);
+}
+#end:has(.lastb) .cat {
+  left: auto;
+  right: calc(var(--w) * -0.2);
+}
+#end:has(.lastb) .poster .fit {
+  bottom: max(var(--numb), var(--slab) + var(--lb) + 112px * min(var(--tx), 1.35));
+}
+.lastb {
+  position: absolute;
+  left: 0;
+  bottom: var(--slab);
+  width: calc(var(--lb) + 4px);
+  background: #0f0d0e;
+  color: #fff;
+  text-align: left;
+  z-index: 2;
+  padding-bottom: 4px;
+}
+.lastb b,
+.lastb p {
+  display: block;
+  padding: 9px 8px 8px 12px;
+  font-size: min(calc(17px * var(--tx)), 22px);
+  line-height: 1.12;
+  font-stretch: 80%;
+}
+.lastb b {
+  font-weight: 900;
+  font-stretch: 74%;
+  white-space: nowrap;
+}
+.large .lastb b {
+  font-size: max(15px, min(22px, calc(var(--lb) * 0.118)));
+  font-stretch: 62%;
+}
+.lastb p {
+  padding-top: 7px;
+}
+.lastb p {
+  font-size: min(calc(15px * var(--tx)), 20px);
+  font-weight: 750;
+}
+.lastb svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+.lastb .no {
+  fill: #0f0d0e;
+}
+.lastb .pale {
+  fill: #fff;
+  opacity: 0.7;
+}
+.lastb .last1 {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+}
+.lastb path.u,
+.lastb path.o {
+  fill: none;
+  stroke-linecap: square;
+}
+.lastb .u {
+  stroke: #fff;
+  stroke-width: 7px;
+}
+.lastb .o {
+  stroke: #0f0d0e;
+  stroke-width: 4px;
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 540px) {
+  #end:has(.lastb) {
+    --yarn: min(72cqh, 44cqw);
+    --lost: 30cqh;
+    --lb: max(108px, 33cqh);
+  }
+  #end:has(.lastb) .cat {
+    right: 0;
+  }
+  .lastb {
+    left: var(--sl);
+  }
+  .lastb p {
+    padding-bottom: 4px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .lastb .pale {
+    fill: #0d0b10;
+    opacity: 0.66;
+  }
+}
+.door {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* she isn't cut off where the poster ends; as wide as #app itself is around a poster: app.css */
+@media (min-width: 640px) and (min-height: 541px) {
+  #app.field > #end {
+    --pw: min(100%, max(480px, min(62vh, 780px)));
+    left: calc(50% - var(--pw) / 2);
+    right: auto;
+    width: var(--pw);
+    container-type: size;
+    overflow: visible;
+  }
+  #app.field > #end .poster {
+    overflow: visible;
+    contain: layout size;
+  }
+}

@@ -1,0 +1,233 @@
+/* One card in every size (.kard), its empty place (.place), and the sun behind the rarest ones (.rays). */
+
+/* One card, every size: a printed picture with a shape of its own (tools/print.cjs). What stands on it, like "New", is put on top. */
+.kard {
+  position: relative;
+  display: block;
+  width: var(--cw);
+  aspect-ratio: 5/7;
+  text-align: left;
+}
+.kard .face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: center/contain no-repeat;
+  filter: drop-shadow(0 0.06em 0.1em #0f0d0e73);
+}
+.paws {
+  display: inline-flex;
+  gap: 2px;
+  flex: none;
+}
+.paws svg {
+  width: var(--pw, 20px);
+  height: var(--pw, 20px);
+  display: block;
+}
+.r0,
+.r7 {
+  --ri: var(--paper);
+}
+.r1 {
+  --ri: var(--cobalt);
+}
+.r2 {
+  --ri: var(--tomato);
+}
+.r3 {
+  --ri: var(--leaf);
+}
+.r4 {
+  --ri: var(--marigold);
+}
+.r5 {
+  --ri: var(--gold);
+}
+.r8 {
+  --ri: var(--violet);
+}
+.r9 {
+  --ri: var(--pearl);
+}
+.r6 {
+  --ri: var(--pink);
+}
+.kard.sm em {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  background: var(--k);
+  color: var(--paper);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+}
+.kard:is(button):is(:active, .down) .face {
+  filter: brightness(1.16);
+}
+
+/* The large card. Its picture lies there first, then the living one (.live) in exactly the same place. */
+.kard.big {
+  touch-action: none;
+  cursor: grab;
+  isolation: isolate;
+}
+.kard.big.held {
+  cursor: grabbing;
+}
+.kard .live {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+.kard.on .live {
+  opacity: 1;
+}
+.kard.on .face {
+  opacity: 0;
+  transition: opacity 0.12s 0.2s;
+}
+
+/* Behind the two rarest kinds stands a sun, and for the rarest one in five colors. */
+:is(.r8, .r9) {
+  isolation: isolate;
+}
+.rays {
+  position: absolute;
+  inset: -26% -65%;
+  z-index: -1;
+  pointer-events: none;
+}
+.rays::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: -50% 0 0 -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffffff73 0 12deg, transparent 0 24deg);
+  animation: sun 40s linear infinite;
+}
+.r9 .rays::before {
+  background: repeating-conic-gradient(
+    var(--tomato) 0 9deg,
+    var(--paper) 0 18deg,
+    var(--cobalt) 0 27deg,
+    var(--paper) 0 36deg,
+    var(--pink) 0 45deg,
+    var(--paper) 0 54deg,
+    var(--leaf) 0 63deg,
+    var(--paper) 0 72deg
+  );
+}
+:is(#one, #shared):has(.rays) .rword {
+  z-index: 1;
+}
+@keyframes sun {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.kard.gray {
+  box-shadow: none;
+}
+.kard.gray .face {
+  filter: grayscale(1) contrast(0.62) brightness(0.92);
+}
+.kard u,
+.pg-suit u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  background: var(--k) var(--tick) center/20px no-repeat;
+  z-index: 2;
+}
+.place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  border: 3px dashed var(--seam);
+  color: #d6d0d1;
+  text-align: center;
+  overflow: hidden;
+  padding: 0 5px;
+  background: #1d1a1b;
+}
+.place {
+  --pt: var(--ri);
+}
+.place b {
+  font-weight: 900;
+  font-size: min(46px, 11cqw);
+  line-height: 1;
+  color: var(--pt);
+}
+.place span:not(.paws) {
+  font-weight: 800;
+  font-size: 15px;
+  font-stretch: 62%;
+  line-height: 1.05;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.place:is(:active, .down) {
+  background: var(--paper);
+  color: var(--k);
+}
+.place.big {
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+  border-width: 6px;
+  gap: min(14px, calc(var(--cw) * 0.05));
+  background: #1d1a1b;
+}
+.place.big b {
+  font-size: calc(var(--cw) * 0.42);
+}
+.place.big span:not(.paws) {
+  flex: none;
+  font-size: min(calc(22px * var(--tx)), 30px, calc(var(--cw) * 0.17));
+  font-stretch: 84%;
+}
+.place .paws {
+  background: var(--ri);
+  padding: 3px 5px;
+  --pw: 11px;
+  margin-top: 4px;
+}
+.place.big .paws {
+  padding: 8px 12px;
+  --pw: 26px;
+}
+.pg-grid.bare .place .paws {
+  --pw: 8px;
+  padding: 2px 4px;
+}
+.nothing {
+  position: relative;
+  height: 100%;
+  background: var(--pink);
+  overflow: hidden;
+}
