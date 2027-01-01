@@ -1,10 +1,28 @@
 // What the screens ask about treats, stars, packs, cards and outfits. Every answer comes from this device at once; the account
-// follows by itself afterwards. The rules are in packs.js, the saved game's side of them in purse.js.
-import { PACKS, oddsNow, starStep, starsFor } from '../../rules/packs.js';
-import { act, alone, begin, bowl, filled, finished, open as openPack, pick, purse } from './purse.js';
+// follows by itself afterwards. It knows neither the game nor the page: collection.js connects it to them, and the tests to a made-up save.
+import { starStep } from '../../rules/packs/pack-log.js';
+import { PACKS, packNumber, starsFor } from '../../rules/packs/prices.js';
+import { isOutfitKind } from '../../rules/packs/rarity.js';
+import { oddsOfPack } from '../../rules/packs/todays-packs.js';
+import {
+  doStep,
+  hasNextSeed,
+  openPack,
+  payBoard,
+  pickLook,
+  purseOf,
+  startJar,
+  treatsOfDay,
+  useOwnSeed,
+} from './saved-purse.js';
+
+/** The profile has room for this many favorites. */
+const MOST_FAVORITES = 6;
+/** A piece as the screens get it: { id, kind, outfit }. */
+const shortOf = piece => ({ id: piece.id, kind: piece.kind, outfit: isOutfitKind(piece.kind) });
 
 /**
- * list: everything there is to find, see packs.js. state: gives the saved game. today: gives the day, "2027-02-01".
+ * list: everything there is to find, LIST of rules/piece-catalog.js. state: gives the saved game. today: gives the day, "2027-02-01".
  * saveNow: writes the saved game down, true when that worked. changed: tells the account. fill: asks the server for more seeds.
  * server: false in a game that has none. won: gives the ids of pieces won by playing.
  */
@@ -18,28 +36,30 @@ export function createCollection({
   server = true,
   won = () => [],
 }) {
-  const byId = new Map(list.map(t => [t.id, t])),
-    at = id => PACKS.findIndex(p => p.id === id),
-    as = t => ({ id: t.id, kind: t.kind, outfit: t.kind > 9 });
-  function S() {
+  const byId = new Map(list.map(piece => [piece.id, piece]));
+
+  /** The saved game. The first time, all treats earned so far come along. */
+  function saved() {
     const s = state();
     if (!s.jar.on) {
-      begin(s);
-      if (!server) alone(s);
+      startJar(s);
+      if (!server) useOwnSeed(s);
       saveNow();
       changed();
     }
     return s;
-  } // the first time, all treats earned so far come along
-  const is = () => purse(S(), list),
-    has = id => (won().includes(id) ? 1 : is().own[id] || 0);
-  /** Makes a change and writes it down before anything is shown, so closing the game half way loses nothing. */
+  }
+  const purse = () => purseOf(saved(), list),
+    day = () => treatsOfDay(saved(), today()),
+    has = id => (won().includes(id) ? 1 : purse().own[id] || 0);
+
+  /** Makes a change and writes it down before anything is shown, so closing the game half way loses nothing. null: it couldn't be done, or not be saved. */
   function safely(change) {
-    const s = S(),
+    const s = saved(),
       log = s.packs.log,
       picks = { ...s.picks },
-      r = change(s);
-    if (!r) return null;
+      result = change(s);
+    if (!result) return null;
     const kept = saveNow();
     if (state() !== s) return null; // another tab has moved on
     if (!kept) {
@@ -48,92 +68,107 @@ export function createCollection({
       return null;
     }
     changed();
-    return r;
+    return result;
   }
-  function can(pack) {
-    const P = PACKS[at(pack)],
-      p = is();
-    if (!P?.open || !list.some(t => t.pack === at(pack))) return 'closed';
-    const how = p.free ? 'free' : p.treats >= P.price ? 'yes' : 'empty';
-    if (how !== 'empty' && !filled(S())) {
+
+  function can(id) {
+    const number = packNumber(id),
+      pack = PACKS[number];
+    if (!pack?.open || !list.some(piece => piece.pack === number)) return 'closed';
+    const { free, treats } = purse(),
+      how = free ? 'free' : treats >= pack.price ? 'yes' : 'empty';
+    if (how !== 'empty' && !hasNextSeed(saved())) {
       fill();
       return 'wait';
     }
     return how;
   }
+
+  function open(id, free = can(id) === 'free') {
+    const how = can(id),
+      pack = PACKS[packNumber(id)];
+    if ((how !== 'free' && how !== 'yes') || (!free && purse().treats < pack.price)) return null;
+    const result = safely(s => openPack(s, list, id, free));
+    return (
+      result && {
+        got: result.got.map(({ item, fresh, back }) => ({ ...shortOf(item), fresh, back })),
+        stars: pack.stars,
+        back: result.got.reduce((sum, { back }) => sum + back, 0),
+      }
+    );
+  }
+
   return {
     /** Every pack that can be opened: { id, price, stars }. */
-    packs: PACKS.filter(p => p.open).map(({ id, price, stars }) => ({ id, price, stars })),
+    packs: PACKS.filter(pack => pack.open).map(({ id, price, stars }) => ({ id, price, stars })),
     get treats() {
-      return is().treats;
+      return purse().treats;
     },
     get stars() {
-      return is().stars;
+      return purse().stars;
     },
+    /** Free packs left. */
     get free() {
-      return is().free;
+      return purse().free;
     },
-    /** Packs since the last one with an outfit. */ get bare() {
-      return is().bare;
+    /** Packs since the last one with an outfit. */
+    get bare() {
+      return purse().bare;
     },
-    /** Packs since the last one with a legendary. */ get dull() {
-      return is().dull;
+    /** Packs since the last one with a legendary. */
+    get dull() {
+      return purse().dull;
     },
     /** Treats from endless, Rush, Hardcore and 1v1 today, 0 to 60. Levels have no limit. */
     get today() {
-      return bowl(S(), today()).treats;
+      return day().treats;
     },
-    /** The day in full: { treats, most, boards, daily, dailies, toGo }. toGo: dailies until the next 60 on top. */
+    /** The day in full, see treatsOfDay. */
     get day() {
-      return bowl(S(), today());
+      return day();
     },
     get dailies() {
-      return bowl(S(), today()).dailies;
+      return day().dailies;
     },
     /** Everything found, by id, in the order it was found. */
     get order() {
-      return Object.keys(is().own);
+      return Object.keys(purse().own);
     },
     /** How many of a thing were found. */
     own: has,
-    /** "free": opens with a free pack. "yes": for treats. "empty": too few treats. "wait": the server has to send more seeds first, which only happens after 20 packs or more without a connection. "closed": out of season. */
+    /**
+     * Can this pack be opened? "free": with a free pack. "yes": for treats. "empty": too few treats. "closed": it is no longer sold.
+     * "wait": the server has to send more seeds first, which only happens after 20 packs or more without a connection.
+     */
     can,
-    /** { got: [{ id, outfit, kind, fresh, back }], stars, back }, the most special last: five things, or six with an outfit. null when can() says no, or when the game can't be saved. free: false keeps the free packs and pays with treats. */
-    open(pack, free = can(pack) === 'free') {
-      const how = can(pack);
-      if ((how !== 'free' && how !== 'yes') || (!free && is().treats < PACKS[at(pack)].price)) return null;
-      const r = safely(s => openPack(s, list, pack, free));
-      return (
-        r && {
-          got: r.got.map(g => ({ ...as(g.item), fresh: g.fresh, back: g.back })),
-          stars: PACKS[at(pack)].stars,
-          back: r.got.reduce((n, g) => n + g.back, 0),
-        }
-      );
-    },
+    /**
+     * Opens a pack: { got: [{ id, outfit, kind, fresh, back }], stars, back }, the most special last: five things, or six with an outfit.
+     * null when can() says no, or when the game can't be saved. free: false keeps the free packs and pays with treats.
+     */
+    open,
     /** The stars a thing costs, or 0 when it can't be chosen. */
     wish: id => (byId.has(id) ? starsFor(byId.get(id)) : 0),
     /** Takes a thing for stars: { id, kind, outfit }, or null. */
     buy(id) {
-      const t = byId.get(id),
-        r = t && safely(s => act(s, list, starStep(list, t)));
-      return r ? as(r.made) : null;
+      const piece = byId.get(id),
+        result = piece && safely(s => doStep(s, list, starStep(list, piece)));
+      return result ? shortOf(result.made) : null;
     },
-    /** The odds to show, see oddsNow. */
-    odds: pack => oddsNow(list, at(pack)),
+    /** The odds to show, see oddsOfPack. */
+    odds: id => oddsOfPack(list, packNumber(id)),
     /** The outfit Pepper wears, or ''. setWear('') takes it off. */
     get wear() {
-      const id = S().picks.wear;
+      const id = saved().picks.wear;
       return id && has(id) ? id : '';
     },
-    setWear: id => !!safely(s => pick(s, list, 'wear', id, Date.now(), won())),
+    setWear: id => !!safely(s => pickLook(s, list, 'wear', id, Date.now(), won())),
     /** The favorite cards, six at most. The first one stands next to the player's name. */
     fav: () =>
-      S()
+      saved()
         .picks.card.split(' ')
         .filter(id => id && has(id)),
-    setFav: ids => !!safely(s => pick(s, list, 'card', ids.slice(0, 6).join(' '), Date.now(), won())),
-    /** Pays for a finished board and tells how many treats that was. Call it before the result goes into the saved game, because only a first finish pays. what: "level", "daily", "late", "endless", "rush". left: treats left. id: the level, or the day of a daily. */
-    pay: (what, left, id) => finished(S(), what, id, left, today()),
+    setFav: ids => !!safely(s => pickLook(s, list, 'card', ids.slice(0, MOST_FAVORITES).join(' '), Date.now(), won())),
+    /** Pays for a finished board, see payBoard. */
+    pay: (what, left, id) => payBoard(saved(), what, id, left, today()),
   };
 }

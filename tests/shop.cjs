@@ -783,10 +783,10 @@ const flows = (open, chromium, GL) => ({
   async many() {
     // a wardrobe of hundreds: only the outfits near the screen have a picture
     const p = await open();
-    await p.route('**/data/pieces.js', async r => {
+    await p.route('**/data/piece-list.js', async r => {
       const x = await r.fetch(),
         t = await x.text(),
-        at = t.indexOf('];', t.indexOf('const ITEMS = [')),
+        at = t.indexOf('];', t.indexOf('export const PIECES = [')),
         rows = t
           .slice(0, at)
           .split('\n')
