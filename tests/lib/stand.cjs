@@ -18,8 +18,8 @@ const startStand = async (folder, { env = {} } = {}) => {
     let output = '';
     child.stdout.setEncoding('utf8').on('data', text => {
       output = (output + text).slice(-4000);
-      const found = /Ready at (\S+)/.exec(output);
-      if (found) resolve(found[1]);
+      const found = /Ready at http:\/\/[^:]+:(\d+)/.exec(output);
+      if (found) resolve(`http://localhost:${found[1]}/`); // by this name, because the cookie of a player is for it
     });
     child.on('exit', code => reject(Error(`the server stopped with ${code}:\n${output}`)));
   });

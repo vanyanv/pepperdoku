@@ -1,93 +1,46 @@
 // 1v1 in the built game: a race against Pepper, two friends with the real server, and every screen on many sizes.
 // OUT=/tmp/v node site/build.mjs && node tests/browser/duel.cjs /tmp/v     ONLY=practice,friends,again,level,asleep,invite,naps,sizes runs some of it. SHOTS=folder keeps pictures.
-const path = require('path'),
-  fs = require('fs'),
-  { spawn } = require('child_process'),
-  { chromium } = require('playwright'),
-  PORT = +process.env.PORT || 8170,
-  AT = `http://localhost:${PORT}/`,
-  ONLY = process.env.ONLY?.split(','),
-  D = process.env.SHOTS;
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0,
-  n = 0;
-const nap = ms => new Promise(r => setTimeout(r, ms)),
-  ok = (t, c, x = '') => {
-    n++;
-    if (!c) fails++;
-    if (!c || process.env.LOUD) console.log(c ? 'ok  ' : 'FAIL', t, c ? '' : JSON.stringify(x));
-  };
-const post = (p, b, c) =>
-  fetch(AT + 'api/' + p, { method: 'POST', headers: { ...(c && { cookie: c }) }, body: JSON.stringify(b) });
-async function player(email, name) {
-  const pg = (await post('account', { do: 'code', email, over13: true })).headers.get('set-cookie').split(';')[0],
-    r = await post('account', { do: 'enter', email, otp: '123456', over13: true }, pg),
-    c = r.headers.get('set-cookie').split(';')[0],
-    first = await r.json(),
-    acc = async b => (await post('account', b, c)).json();
-  await acc({ do: 'name', name });
-  return { email, name, c, rev: first.rev, board: async b => (await post('board', b, c)).json() };
-}
-const base = { seen: '99.0.0', age: { ok: true, under: 0 }, lvl: 12, naps: 40, join: { lvl: true, rare: 3, day: '' } },
-  inside = (P, pals = 1) => ({
-    ...base,
-    me: { key: '', name: P.name },
-    acct: { on: true, email: P.email, rev: P.rev, near: true, dirty: true, pals },
+const paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { arrived } = require('../lib/in-the-page.cjs'),
+  { openBuilt, button, spots, doubleTap } = require('../lib/phone.cjs'),
+  { picture } = require('../lib/pictures.cjs'),
+  { signUp, signedIn } = require('../lib/players.cjs'),
+  { report, runParts } = require('../lib/report.cjs'),
+  { playing } = require('../lib/saves.cjs'),
+  { startStand } = require('../lib/stand.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('duel', { quiet: true });
+const base = playing(),
+  inside = (player, pals) => signedIn(base, player, pals);
+let b, stand;
+const player = (email, name) => signUp(stand, email, name);
+/** Lets a page get made-up answers: what `api` gives for the body of a call, or the real server's when that is nothing. */
+const withAnswers = api => page =>
+  page.route('**/api/board**', r => {
+    let a;
+    try {
+      a = api(r.request().postDataJSON() || {});
+    } catch {}
+    return a ? r.fulfill({ json: a }) : r.continue();
   });
-let b;
-async function phone(state, { P, api, ...o } = {}) {
-  const c = await b.newContext({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-    serviceWorkers: 'block',
-    ...o,
+async function phone(save, { P, api, ...context } = {}) {
+  const p = await openBuilt(b, stand.url, {
+    save,
+    player: P,
+    settle: 1800,
+    before: api && withAnswers(api),
+    context,
   });
-  if (P)
-    await c.addCookies([
-      { name: 'pd', value: P.c.split('=')[1], domain: 'localhost', path: '/api', httpOnly: true, sameSite: 'Strict' },
-    ]);
-  await c.addInitScript(s => {
-    if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = s;
-  }, JSON.stringify(state));
-  const p = await c.newPage();
-  p.errs = [];
-  p.on('pageerror', e => p.errs.push(e.message));
-  if (api)
-    await p.route('**/api/board**', r => {
-      let a;
-      try {
-        a = api(r.request().postDataJSON() || {});
-      } catch {}
-      return a ? r.fulfill({ json: a }) : r.continue();
-    });
-  await p.goto(AT);
-  await p.waitForFunction(() => window.pd && document.querySelector('#app.ready'));
-  await nap(1800);
   p.cur = () => p.evaluate(() => pd.ui.cur.id);
-  p.until = (id, t = 12000) => p.waitForFunction(i => pd.ui.cur.id === i, id, { timeout: t });
-  p.look = f => (D ? p.screenshot({ path: path.join(D, f + '.png') }) : null);
-  p.press = t =>
-    p
-      .locator(`.scr:not([hidden]):not(.away) button:visible, #panel button:visible`)
-      .filter({ hasText: t })
-      .last()
-      .tap();
+  p.look = name => picture(p, name);
+  p.press = words => button(p, words).tap();
   p.go = r =>
     p
       .waitForFunction(k => pd.E.G?.mode === 'v' && pd.E.G.id === k && !pd.E.G.won, r, { timeout: 20000 })
-      .then(() => nap(500));
-  /* until it has slid in */ p.spots = () =>
-    p.evaluate(() => [...pd.E.G.s].map((v, y) => y * pd.E.G.n + parseInt(v, 36)));
-  p.dbl = async i => {
-    const N = await p.evaluate(() => pd.E.G.n),
-      r = await p.locator('#cells').boundingBox(),
-      x = r.x + (((i % N) + 0.5) * r.width) / N,
-      y = r.y + ((((i / N) | 0) + 0.5) * r.height) / N;
-    await p.touchscreen.tap(x, y);
-    await p.touchscreen.tap(x, y);
-    await nap(60);
-  };
+      .then(() => nap(500)); /* until it has slid in */
+  p.spots = () => spots(p);
+  p.dbl = square => doubleTap(p, square);
   p.pick = async (n, how) => {
     await p.press('Change');
     await nap(350);
@@ -104,7 +57,7 @@ async function phone(state, { P, api, ...o } = {}) {
   p.word = () => p.textContent('#word');
   p.done = async t => {
     ok(`${t}: no errors`, !p.errs.length, p.errs);
-    await c.close();
+    await p.context().close();
   };
   return p;
 }
@@ -121,22 +74,7 @@ const SIZES = [
   fitting = (p, at) => async (id, q) => {
     await nap(500);
     /* and until the screen has arrived, which takes longer on a busy machine. What never ends doesn't count. */
-    await p
-      .waitForFunction(
-        () =>
-          !document.getAnimations().some(a => {
-            const e = a.effect?.target;
-            return (
-              a.playState === 'running' &&
-              a.effect.getComputedTiming().endTime < 5000 &&
-              e &&
-              (e.contains(pd.ui.cur) || e.parentElement === pd.ui.cur)
-            );
-          }),
-        null,
-        { timeout: 6000 },
-      )
-      .catch(() => {});
+    await p.waitForFunction(arrived, null, { timeout: 6000 }).catch(() => {});
     await p.look(`${at}-${id}`);
     const bad = await p.evaluate(q => {
       const out = [],
@@ -1042,26 +980,10 @@ const PARTS = {
   },
 };
 (async () => {
-  const s = spawn(process.execPath, [path.join(__dirname, '../lib/stand.mjs'), PORT, process.argv[2]], {
-    env: { ...process.env, DUEL: '1' },
-    stdio: 'ignore',
-  });
-  for (let i = 0; i < 80; i++) {
-    if ((await fetch(AT + 'api/board', { method: 'POST', body: '{}' }).catch(() => ({ status: 503 }))).status !== 503)
-      break;
-    await nap(250);
-  }
-  b = await chromium.launch();
-  for (const k in PARTS)
-    if (!ONLY || ONLY.includes(k))
-      try {
-        await PARTS[k]();
-      } catch (e) {
-        fails++;
-        console.log('FAIL', k, e.stack.split('\n').slice(0, 6).join('\n'));
-      }
+  stand = await startStand(process.argv[2]);
+  b = await launch();
+  await runParts(PARTS, { stopped });
   await b.close();
-  s.kill();
-  console.log(fails ? `duel: ${fails} of ${n} failed` : `duel: ${n} passed`);
-  process.exit(fails ? 1 : 0);
+  stand.stop();
+  end();
 })();

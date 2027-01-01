@@ -1,84 +1,29 @@
 // Hardcore in the built game: a run on the device only, one with the real server, the list, and every screen on many sizes.
 // OUT=/tmp/v node site/build.mjs && node tests/browser/hardcore.cjs /tmp/v     ONLY=guest,player,devices,lost,sizes runs some of it. SHOTS=folder keeps pictures. WEBKIT=1 plays in Safari's engine.
-const path = require('path'),
-  fs = require('fs'),
-  { spawn } = require('child_process'),
-  play = require('playwright'),
-  PORT = +process.env.PORT || 8190,
-  AT = `http://localhost:${PORT}/`,
-  ONLY = process.env.ONLY?.split(','),
-  D = process.env.SHOTS;
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0,
-  n = 0;
-const nap = ms => new Promise(r => setTimeout(r, ms)),
-  ok = (t, c, x = '') => {
-    n++;
-    if (!c) fails++;
-    if (!c || process.env.LOUD) console.log(c ? 'ok  ' : 'FAIL', t, c ? '' : JSON.stringify(x));
-  };
-const post = (p, b, c) =>
-  fetch(AT + 'api/' + p, { method: 'POST', headers: { ...(c && { cookie: c }) }, body: JSON.stringify(b) });
-async function player(email, name) {
-  const pg = (await post('account', { do: 'code', email, over13: true })).headers.get('set-cookie').split(';')[0],
-    r = await post('account', { do: 'enter', email, otp: '123456', over13: true }, pg),
-    c = r.headers.get('set-cookie').split(';')[0],
-    first = await r.json();
-  await post('account', { do: 'name', name }, c);
-  return { email, name, c, rev: first.rev, board: async b => (await post('board', b, c)).json() };
-}
-const base = { seen: '99.0.0', age: { ok: true, under: 0 }, lvl: 40, naps: 90, join: { lvl: true, rare: 3, day: '' } },
-  inside = (P, pals = 1) => ({
-    ...base,
-    me: { key: '', name: P.name },
-    acct: { on: true, email: P.email, rev: P.rev, near: true, dirty: true, pals },
-  });
-let b;
-async function phone(state, { P, ...o } = {}) {
-  const c = await b.newContext({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-    serviceWorkers: 'block',
-    ...o,
-  });
-  if (P)
-    await c.addCookies([
-      { name: 'pd', value: P.c.split('=')[1], domain: 'localhost', path: '/api', httpOnly: true, sameSite: 'Strict' },
-    ]);
-  await c.addInitScript(s => {
-    if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = s;
-  }, JSON.stringify(state));
-  const p = await c.newPage();
-  p.errs = [];
-  p.on('pageerror', e => p.errs.push(e.message));
-  await p.goto(AT);
-  await p.waitForFunction(() => window.pd && document.querySelector('#app.ready'));
-  await nap(1500);
-  p.until = (id, t = 12000) => p.waitForFunction(i => pd.ui.cur.id === i, id, { timeout: t });
-  p.look = f => (D ? p.screenshot({ path: path.join(D, f + '.png') }) : null);
-  p.press = t =>
-    p
-      .locator('.scr:not([hidden]):not(.away) button:visible, #panel button:visible')
-      .filter({ hasText: t })
-      .last()
-      .tap();
+const { launch } = require('../lib/browser.cjs'),
+  { openBuilt, button, spots, middle, doubleTap } = require('../lib/phone.cjs'),
+  { picture } = require('../lib/pictures.cjs'),
+  { signUp, signedIn } = require('../lib/players.cjs'),
+  { report, runParts } = require('../lib/report.cjs'),
+  { playing } = require('../lib/saves.cjs'),
+  { startStand } = require('../lib/stand.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('hardcore', { quiet: true });
+const base = playing({ lvl: 40, naps: 90 }),
+  inside = (player, pals) => signedIn(base, player, pals);
+let b, stand;
+const player = (email, name) => signUp(stand, email, name);
+async function phone(save, { P, ...context } = {}) {
+  const p = await openBuilt(b, stand.url, { save, player: P, context });
+  p.look = name => picture(p, name);
+  p.press = words => button(p, words).tap();
   p.on2 = k =>
     p
       .waitForFunction(k => pd.E.G?.mode === 'h' && pd.E.G.id.endsWith('.' + k) && !pd.E.G.won, k, { timeout: 20000 })
       .then(() => nap(600));
-  p.spots = () => p.evaluate(() => [...pd.E.G.s].map((v, y) => y * pd.E.G.n + parseInt(v, 36)));
-  p.at = async i => {
-    const N = await p.evaluate(() => pd.E.G.n),
-      r = await p.locator('#cells').boundingBox();
-    return [r.x + (((i % N) + 0.5) * r.width) / N, r.y + ((((i / N) | 0) + 0.5) * r.height) / N];
-  };
-  p.dbl = async i => {
-    const [x, y] = await p.at(i);
-    await p.touchscreen.tap(x, y);
-    await p.touchscreen.tap(x, y);
-    await nap(60);
-  };
+  p.spots = () => spots(p);
+  p.at = square => middle(p, square);
+  p.dbl = square => doubleTap(p, square);
   p.sure = async i => {
     await p.dbl(i);
     await nap(320);
@@ -97,11 +42,12 @@ async function phone(state, { P, ...o } = {}) {
   };
   p.done = async t => {
     ok(`${t}: no errors`, !p.errs.length, p.errs);
-    await c.close();
+    await p.context().close();
   };
   return p;
 }
-const free = () => fetch(AT + 'api/seed', { method: 'POST', body: JSON.stringify(['update hardcore set odd = null']) }); // a test plays faster than people do, so its runs would wait for a check
+/** A test plays faster than people do, so its runs would wait for a check. */
+const free = () => stand.sql('update hardcore set odd = null');
 const PARTS = {
   async guest() {
     const p = await phone(base);
@@ -505,30 +451,10 @@ const PARTS = {
   },
 };
 (async () => {
-  const s = spawn(process.execPath, [path.join(__dirname, '../lib/stand.mjs'), PORT, process.argv[2]], {
-    env: { ...process.env, DUEL: '1' },
-    stdio: 'ignore',
-  });
-  for (let i = 0; i < 80; i++) {
-    if ((await fetch(AT + 'api/board', { method: 'POST', body: '{}' }).catch(() => ({ status: 503 }))).status !== 503)
-      break;
-    await nap(250);
-  }
-  b = await play[process.env.WEBKIT ? 'webkit' : 'chromium'].launch();
-  await Promise.all(
-    Object.keys(PARTS)
-      .filter(k => !ONLY || ONLY.includes(k))
-      .map(async k => {
-        try {
-          await PARTS[k]();
-        } catch (e) {
-          fails++;
-          console.log('FAIL', k, e.stack.split('\n').slice(0, 7).join('\n'));
-        }
-      }),
-  );
+  stand = await startStand(process.argv[2]);
+  b = await launch({ engine: process.env.WEBKIT ? 'webkit' : 'chromium' });
+  await runParts(PARTS, { stopped, together: true });
   await b.close();
-  s.kill();
-  console.log(fails ? `hardcore: ${fails} of ${n} failed` : `hardcore: ${n} passed`);
-  process.exit(fails ? 1 : 0);
+  stand.stop();
+  end();
 })();

@@ -1,150 +1,94 @@
 // What is shared of scores and times: the words, the link and the picture of every board, list, race and record, and where the Share button stands.
 // OUT=/tmp/v SITE_URL=https://pepperdoku.vercel.app/ node site/build.mjs && node tests/browser/share-scores.cjs /tmp/v     ONLY=boards,first,modes,away,lists,races,poster,young,sizes runs some of it. SHOTS=folder keeps screens and pictures. SAY=1 prints what was shared.
-const path = require('path'),
-  fs = require('fs'),
-  { spawn } = require('child_process'),
-  { chromium } = require('playwright'),
-  PORT = +process.env.PORT || 8340,
-  AT = `http://localhost:${PORT}/`,
-  ONLY = process.env.ONLY?.split(','),
-  D = process.env.SHOTS;
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0,
-  n = 0;
-const nap = ms => new Promise(r => setTimeout(r, ms)),
-  ok = (t, c, x = '') => {
-    n++;
-    if (!c) fails++;
-    if (!c || process.env.LOUD) console.log(c ? 'ok  ' : 'FAIL', t, c ? '' : JSON.stringify(x));
-  };
-const post = (p, b, c) =>
-    fetch(AT + 'api/' + p, { method: 'POST', headers: { ...(c && { cookie: c }) }, body: JSON.stringify(b) }),
-  sql = async (...l) => (await post('seed', l)).json();
-async function player(email, name) {
-  const pg = (await post('account', { do: 'code', email, over13: true })).headers.get('set-cookie').split(';')[0],
-    r = await post('account', { do: 'enter', email, otp: '123456', over13: true }, pg),
-    c = r.headers.get('set-cookie').split(';')[0],
-    first = await r.json();
-  await post('account', { do: 'name', name }, c);
-  return {
-    email,
-    name,
-    c,
-    rev: first.rev,
-    pid: (await sql(`select pid from accounts where email = '${email}'`))[0].pid,
-    board: async b => (await post('board', b, c)).json(),
-  };
-}
-const friends = async (a, ...l) => {
-  for (const x of l) {
-    await a.board({ do: 'ask', name: x.name });
-    await x.board({ do: 'answer', name: a.name, yes: true });
-  }
-};
+const fs = require('fs'),
+  path = require('path'),
+  { launch } = require('../lib/browser.cjs'),
+  { openBuilt, button } = require('../lib/phone.cjs'),
+  { SHOTS, picture } = require('../lib/pictures.cjs'),
+  { signUp, signedIn, befriend: friends } = require('../lib/players.cjs'),
+  { report, runParts } = require('../lib/report.cjs'),
+  { playing, threeStars } = require('../lib/saves.cjs'),
+  { startStand } = require('../lib/stand.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('share-scores', { quiet: true });
+let b, stand;
+const player = (email, name) => signUp(stand, email, name),
+  sql = (...lines) => stand.sql(...lines);
 const DAY = 864e5,
   key = t => new Date(t).toISOString().slice(0, 10),
   today = key(Date.now()),
   before = k => key(Date.parse(today) - k * DAY),
+  /* a day of another year says which */
   said = k =>
     new Date(k + 'T12:00').toLocaleDateString('en-US', {
       month: 'long',
       day: 'numeric',
       ...(k.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
     }),
-  dated = k => said(k) + (k.slice(0, 4) === today.slice(0, 4) ? '' : `, ${k.slice(0, 4)}`), // a day of another year says which
   clean = (ms = 65000) => ({ ms, stars: 3, hints: 0, finds: 0, misses: 0, added: 0 });
-const base = {
-    seen: '99.0.0',
-    age: { ok: true, under: 0 },
-    lvl: 41,
-    naps: 90,
-    stars: Object.fromEntries([...Array(41).keys()].map(i => [i, 3])),
-    join: { lvl: true, rare: 3, day: '' },
-  },
-  inside = (P, pals = 1) => ({
-    ...base,
-    me: { key: '', name: P.name },
-    acct: { on: true, email: P.email, rev: P.rev, near: true, dirty: true, pals },
-  });
-let b;
-async function phone(state, { P, none, w = 390, h = 844, ...o } = {}) {
-  const small = w < 800,
-    c = await b.newContext({
-      viewport: { width: w, height: h },
-      hasTouch: small,
-      isMobile: small,
-      serviceWorkers: 'block',
-      timezoneId: 'UTC',
-      ...o,
-    });
-  if (P)
-    await c.addCookies([
-      { name: 'pd', value: P.c.split('=')[1], domain: 'localhost', path: '/api', httpOnly: true, sameSite: 'Strict' },
-    ]);
-  await c.addInitScript(
-    ([s, none]) => {
-      if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = s;
-      window.SENT = [];
-      window.DRAWN = 0;
-      const f = HTMLCanvasElement.prototype.toBlob;
-      HTMLCanvasElement.prototype.toBlob = function (...a) {
-        DRAWN++;
-        return f.apply(this, a);
-      };
-      // the picture is drawn in a worker where there is one (postcard.js), and by the page only where there isn't. NO_PICTURE: nobody can draw it
-      const Hands = window.Worker;
-      window.Worker = class extends Hands {
-        constructor(url, how) {
-          super(url, how);
-          this.draws = /drawing/.test(url);
-        }
-        postMessage(job, ...more) {
-          if (!this.draws) return super.postMessage(job, ...more);
-          DRAWN++;
-          if (!window.NO_PICTURE) return super.postMessage(job, ...more);
-          setTimeout(() => this.onmessage({ data: { id: job.id } }));
-        }
-      };
-      const def = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true });
-      def('clipboard', {
-        writeText: async t => {
-          SENT.push({ text: t });
-        },
-      });
-      def('canShare', none ? undefined : () => true);
-      def(
-        'share',
-        none
-          ? undefined
-          : async d => {
-              const u = d.files && new Uint8Array(await d.files[0].arrayBuffer());
-              let x = '';
-              for (let i = 0; u && i < u.length; i += 8000) x += String.fromCharCode(...u.subarray(i, i + 8000));
-              SENT.push({ text: d.text, pic: btoa(x) });
-            },
-      );
+const base = playing({ lvl: 41, naps: 90, stars: threeStars(41) }),
+  inside = (player, pals) => signedIn(base, player, pals);
+/** Runs in the page, before the game: counts the pictures that are drawn, and keeps what is shared. none: this browser can't share. */
+const watchSharing = none => {
+  window.SENT = [];
+  window.DRAWN = 0;
+  const f = HTMLCanvasElement.prototype.toBlob;
+  HTMLCanvasElement.prototype.toBlob = function (...a) {
+    DRAWN++;
+    return f.apply(this, a);
+  };
+  // the picture is drawn in a worker where there is one (graphics/share-picture-worker.js), and by the page only where there isn't. NO_PICTURE: nobody can draw it
+  const Hands = window.Worker;
+  window.Worker = class extends Hands {
+    constructor(url, how) {
+      super(url, how);
+      this.draws = /share-picture-worker/.test(url);
+    }
+    postMessage(job, ...more) {
+      if (!this.draws) return super.postMessage(job, ...more);
+      DRAWN++;
+      if (!window.NO_PICTURE) return super.postMessage(job, ...more);
+      setTimeout(() => this.onmessage({ data: { id: job.id } }));
+    }
+  };
+  const def = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true });
+  def('clipboard', {
+    writeText: async t => {
+      SENT.push({ text: t });
     },
-    [JSON.stringify(state), none],
+  });
+  def('canShare', none ? undefined : () => true);
+  def(
+    'share',
+    none
+      ? undefined
+      : async d => {
+          const u = d.files && new Uint8Array(await d.files[0].arrayBuffer());
+          let x = '';
+          for (let i = 0; u && i < u.length; i += 8000) x += String.fromCharCode(...u.subarray(i, i + 8000));
+          SENT.push({ text: d.text, pic: btoa(x) });
+        },
   );
-  const p = await c.newPage();
-  p.errs = [];
-  p.on('pageerror', e => p.errs.push(e.message));
-  await p.goto(AT);
-  await p.waitForFunction(() => window.pd && document.querySelector('#app.ready'));
-  await nap(1200);
-  p.until = (id, t = 15000) => p.waitForFunction(i => pd.ui.cur.id === i, id, { timeout: t });
-  p.look = f => (D ? p.screenshot({ path: path.join(D, f + '.png') }) : null);
+};
+async function phone(save, { P, none, w = 390, h = 844, ...context } = {}) {
+  const small = w < 800,
+    p = await openBuilt(b, stand.url, {
+      save,
+      player: P,
+      settle: 1200,
+      before: page => page.addInitScript(watchSharing, !!none),
+      context: { viewport: { width: w, height: h }, hasTouch: small, isMobile: small, timezoneId: 'UTC', ...context },
+    });
+  const until = p.until;
+  p.until = (id, within = 15000) => until(id, within);
+  p.look = name => picture(p, name);
   p.txt = () => p.evaluate(() => pd.ui.cur.innerText.replace(/\s+/g, ' '));
   p.go = async (...a) => {
     await p.evaluate(a => pd.ui.go(...a), a);
     await p.until(a[0]);
     await nap(900);
   };
-  p.button = t =>
-    p
-      .locator('.scr:not([hidden]):not(.away) .acts button:visible, #panel button:visible')
-      .filter({ hasText: t })
-      .last();
+  p.button = words => button(p, words, '.acts');
   p.press = t => p.button(t)[small ? 'tap' : 'click']({ timeout: 6000 });
   p.has = async t => (await p.button(t).count()) > 0;
   p.at = m => p.waitForFunction(m => pd.E.G?.mode === m && !pd.E.G.won && !pd.E.G.lost, m, { timeout: 25000 });
@@ -207,7 +151,7 @@ async function phone(state, { P, none, w = 390, h = 844, ...o } = {}) {
     await p.waitForFunction(k => SENT.length > k, at, { timeout: 9000 });
     const s = await p.evaluate(() => SENT.at(-1)),
       drawn = await p.evaluate(() => DRAWN);
-    if (D && s.pic) fs.writeFileSync(path.join(D, name + '-card.jpg'), Buffer.from(s.pic, 'base64'));
+    if (SHOTS && s.pic) fs.writeFileSync(path.join(SHOTS, name + '-card.jpg'), Buffer.from(s.pic, 'base64'));
     if (process.env.SAY) console.log(`     ${name}: ${s.text}`);
     ok(`${name}: one picture, drawn for the finger`, drawn === (again ? 0 : 1) && s.pic?.length > 40000, [
       drawn,
@@ -218,7 +162,7 @@ async function phone(state, { P, none, w = 390, h = 844, ...o } = {}) {
   };
   p.done = async t => {
     ok(`${t}: no errors`, !p.errs.length, p.errs);
-    await c.close();
+    await p.context().close();
   };
   return p;
 }
@@ -314,14 +258,14 @@ const PARTS = {
     is(
       'a past day says which one',
       await p.shared('late'),
-      new RegExp(`daily, ${dated(before(4))}: 0:0\\d with 1 hint\\. Can.*daily#${before(4)}\\.\\d$`),
+      new RegExp(`daily, ${said(before(4))}: 0:0\\d with 1 hint\\. Can.*daily#${before(4)}\\.\\d$`),
     );
     await p.evaluate(k => pd.E.playLate(k), before(1));
     await p.win();
     is(
       'a day that was played shares its first try',
       await p.shared('late-again'),
-      new RegExp(`daily, ${dated(before(1))}: 1:05, perfect paws`),
+      new RegExp(`daily, ${said(before(1))}: 1:05, perfect paws`),
     );
     await p.go('records');
     is(
@@ -860,26 +804,10 @@ const PARTS = {
   },
 };
 (async () => {
-  const s = spawn(process.execPath, [path.join(__dirname, '../lib/stand.mjs'), PORT, process.argv[2]], {
-    env: { ...process.env, DUEL: '1' },
-    stdio: 'ignore',
-  });
-  for (let i = 0; i < 80; i++) {
-    if ((await fetch(AT + 'api/board', { method: 'POST', body: '{}' }).catch(() => ({ status: 503 }))).status !== 503)
-      break;
-    await nap(250);
-  }
-  b = await chromium.launch();
-  for (const k in PARTS)
-    if (!ONLY || ONLY.includes(k))
-      try {
-        await PARTS[k]();
-      } catch (e) {
-        fails++;
-        console.log('FAIL', k, e.stack.split('\n').slice(0, 6).join('\n'));
-      }
+  stand = await startStand(process.argv[2]);
+  b = await launch();
+  await runParts(PARTS, { stopped });
   await b.close();
-  s.kill();
-  console.log(fails ? `share-scores: ${fails} of ${n} failed` : `share-scores: ${n} passed`);
-  process.exit(fails ? 1 : 0);
+  stand.stop();
+  end();
 })();
