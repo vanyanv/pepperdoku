@@ -3,9 +3,8 @@
 import { E } from './engine.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
-import { LOOKS, item, secret } from './data.js';
-import { PACKS } from './packs.js';
-import { INKS, bigCard, kindOf, opens, tight } from './album.js';
+import { LOOKS, item, kin } from './data.js';
+import { INKS, bigCard, kindOf, tight } from './album.js';
 import { WAYS } from './modes.js';
 import { clock, dayTime } from './points.js';
 import * as ui from './ui.js';
@@ -21,7 +20,7 @@ export function parse(to) {
   if (id === 'daily' && l.length < 3) { const day = l[0] ?? today(); return real(day) && day >= FIRST && day <= E.dayKey(new Date(Date.now() + 864e5)) ? out({ day, s: n(l[1], DAY) }) : null; }
   if (id === 'level' && l.length && l.length < 3) return out({ n: n(l[0], 99999), s: n(l[1], DAY) }); if (/^(rush|hardcore)$/.test(id) && l.length < 2) return out({ n: n(l[0], 999) });
   if (l.length) return null; if (/^(endless|secret)$/.test(id)) return { id }; if (id === 'duel') return people.duels && !people.young() ? { id } : null; if (/^(week|month)$/.test(id)) return people.api && !people.young() ? { id } : null;
-  const t = item(id); return !t || t.pack < 0 && !(t.by && (cards.prizes || cards.own(id))) ? null : secret(t) ? { id: 'secret' } : { id, thing: t };
+  const t = item(id); return !t || t.pack < 0 && !(t.by && (cards.prizes || cards.own(id))) ? null : kin(t) ? { id: 'secret' } : { id, thing: t };
 }
 
 /** The first level, started the way the hello does. The hello counts as read, or the letter would come after it. */
@@ -32,13 +31,13 @@ const onward = () => [`Play level ${num(E.S.lvl + 1)}`, () => E.play(), 'go'];
 
 /* ---------- a card or an outfit ---------- */
 function thing(t, to) {
-  const own = cards.own(t.id), won = t.pack < 0, it = t.outfit ? 'it' : 'her', kind = `${kindOf(t)}, ${won ? 'won by playing' : `${LOOKS[t.pack].name} pack`}.`, known = own || !won || cards.prizes, again = () => go('shared', to), away = !won && !own && cards.why(t.pack) === 'closed' && PACKS[t.pack].season ? ` ${opens(t.pack)}.` : '';
+  const own = cards.own(t.id), won = t.pack < 0, it = t.outfit ? 'it' : 'her', kind = `${kindOf(t)}, ${won ? 'won by playing' : `${LOOKS[t.pack].name} pack`}.`, known = own || !won || cards.prizes, again = () => go('shared', to);
   const find = ['Find it in packs', () => go('packs', t.pack, again)], wear = ['Try it on', () => go('wardrobe', t.id)], see = ['See it in my cards', () => go('one', t.id, again)], play = ['Go play', () => home(0)], main = ([a, b]) => [a, b, 'go'];
   return { ink: INKS[t.r], title: t.name, word: own ? 'Yours too' : 'Look!',
-    note: fresh() ? `${kind} Pepper hides on every board. Find her, and playing brings you cards like this.` : `${kind}${own ? ` You have ${it} too.` : won && known ? ` ${t.by}, and ${t.outfit ? 'it’s' : 'she’s'} yours.` : ` You don’t have ${it} yet.`}${away}`,
+    note: fresh() ? `${kind} Pepper hides on every board. Find her, and playing brings you cards like this.` : `${kind}${own ? ` You have ${it} too.` : won && known ? ` ${t.by}, and ${t.outfit ? 'it’s' : 'she’s'} yours.` : ` You don’t have ${it} yet.`}`,
     acts: fresh() ? [FIND()] : !known ? [main(play)] : t.outfit ? [main(wear), ...(own ? [['My card', see[1]]] : won ? [] : [find])] : [main(own ? see : won ? play : find)] };
 }
-const hush = () => ({ ink: 'violet', title: 'It’s a secret', word: 'Shhh!', note: `Somebody found a secret card. ${fresh() ? 'Pepper hides on every board. Find her, and playing brings you cards, maybe a secret one.' : 'Nobody sees it until they find one, and it hides in the packs.'}`, acts: [fresh() ? FIND() : ['Open a pack', () => go('packs'), 'go']] });
+const hush = () => ({ ink: 'pink', title: 'A family card', word: 'Family!', note: `Somebody found one of Pepper’s family, the rarest cards there are. ${fresh() ? 'Pepper hides on every board. Find her, and playing brings you cards.' : 'They hide in every pack.'}`, acts: [fresh() ? FIND() : ['Open a pack', () => go('packs'), 'go']] });
 
 /* ---------- something to beat ---------- */
 const WHO = () => people.young() ? 'Somebody' : 'A friend', apart = (a, b) => { const d = Math.abs(a - b); return d < 60 ? some(d, 'second') : clock(d * 1000); };
@@ -67,7 +66,7 @@ DARE.month = () => ({ ...DARE.week(), ink: 'cobalt' });
 let now = '', was = ''; const facts = to => { const id = to.split('.')[0]; return [fresh(), cards.own(id), cards.prizes, people.young(), E.S.lvl].join(); };
 VIEW.shared = (to = '') => {
   const w = parse(to); if (!w) { queueMicrotask(back); return null; } now = to; was = facts(to); if (fresh()) ui.lazy('tour').catch(() => { }); // so the first level is quick
-  if (w.thing || w.id === 'secret') { const v = w.thing ? thing(w.thing, to) : hush(); return { ...v, back, body: `<span class="fit rword"><span>${v.word}</span></span><div class="deal">${w.thing ? '' : '<div class="place big r6" role="img" aria-label="A secret card"><b>?</b><span>A secret</span></div>'}</div>`, wire: s => { if (w.thing) s.querySelector('.deal').replaceChildren(bigCard(w.id)); else tight(s); } }; }
+  if (w.thing || w.id === 'secret') { const v = w.thing ? thing(w.thing, to) : hush(); return { ...v, back, body: `<span class="fit rword"><span>${v.word}</span></span><div class="deal">${w.thing ? '' : '<div class="place big r6" role="img" aria-label="A family card"><b>?</b><span>Who is it?</span></div>'}</div>`, wire: s => { if (w.thing) s.querySelector('.deal').replaceChildren(bigCard(w.id)); else tight(s); } }; }
   const d = DARE[w.id](w), acts = fresh() ? [FIND()] : d.acts; return { ink: d.ink, cls: 'hello', title: fresh() ? 'Your turn' : d.title, note: fresh() ? `${d.what} Learn it on one small board, then it’s your turn.` : `${d.what} ${d.then}`.trim(), back, acts,
     body: `<button class="poster" aria-label="${acts[0][0]}"><span class="fit"><span>${d.big}</span></span>${fresh() ? pep('none') : pep()}</button>`, wire: s => each(s, '.poster', () => { ui.feel('light', 1); acts[0][1](); }) };
 };

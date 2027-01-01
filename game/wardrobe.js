@@ -2,7 +2,7 @@
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, PLAIN, PRIZES, item } from './data.js';
-import { kindOf, parcel } from './album.js';
+import { kindOf, parcel, wish } from './album.js';
 import { pacer } from './pace.js';
 import * as ui from './ui.js';
 const { $, HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, home, pep } = ui;
@@ -56,9 +56,9 @@ const facts = id => {
   const o = item(id), own = !!cards.own(id), on = cards.wear === id, cost = cards.wish(id), mail = own && id !== 'none' && parcel(id);
   const rich = cards.free || cards.treats >= 15, save = !own && !o.by, back = () => go('wardrobe', id);
   return { o, own, on, ink: inkFor(o), title: on ? 'Wearing it' : own ? 'You have it' : 'Trying it on', note: on ? 'On every screen, and on the board.' : own ? 'Wear it, and the game changes color too.' : o.by ? `${o.by} to get it.` : cards.stars >= cost ? `Yours for ${cost} stars. You have ${cards.stars}.` : `Yours for ${cost} stars, and you have ${cards.stars}. Every pack you open gives you stars.`,
-    acts: [own && !on ? ['Wear it', () => wear(id), 'go'] : !save ? ['Go play', () => home(0), 'go'] : cards.stars >= cost ? [`Get it for ${cost} stars`, () => go('stars'), 'go'] : rich ? ['Open a pack', () => cards.can(o.pack) ? go('packs', o.pack, back) : go('packs', null, back), 'go'] : ['Play for treats', () => home(0), 'go'], save ? ['What stars do', stars] : ['Random', s => s.to(s.luck())], ...(mail ? [['Share', () => mail.send(), '', mail.ahead]] : [])] };
+    acts: [own && !on ? ['Wear it', () => wear(id), 'go'] : !save ? ['Go play', () => home(0), 'go'] : cards.stars >= cost ? [`Get it for ${cost} stars`, () => wish(id), 'go'] : rich ? ['Open a pack', () => cards.can(o.pack) ? go('packs', o.pack, back) : go('packs', null, back), 'go'] : ['Play for treats', () => home(0), 'go'], save ? ['What stars do', stars] : ['Random', s => s.to(s.luck())], ...(mail ? [['Share', () => mail.send(), '', mail.ahead]] : [])] };
 };
-const stars = () => ui.sheet(`<h2 class="ask2">Stars</h2><p>Stars get you the outfit you want. A 15-treat pack gives 1 star, a 60-treat pack gives 4.</p>${ui.row('ok', 'Got it', '', 'quiet')}`, { ok: ui.closeSheet });
+const stars = () => ui.sheet(`<h2 class="ask2">Stars</h2><p>Every pack you open gives you a star. Stars get you the outfit or the card you want.</p>${ui.row('ok', 'Got it', '', 'quiet')}`, { ok: ui.closeSheet });
 /** The grid's pictures (t/o_<id>.webp, 7 KB), all of them fetched and drawn once as soon as nothing else is going on, and then kept: the grid is whole in the first frame. */
 const tiles = new Map(), tile = id => { const k = `${cards.own(id) ? 'o' : 'n'}_${id}`; let i = tiles.get(k); if (!i) { i = new Image(180, 240); i.alt = ''; i.decoding = 'sync'; i.onerror = () => { if (tiles.get(k) === i) tiles.delete(k); }; i.src = `t/${k}.webp`; tiles.set(k, i); } return i; };
 /** That many are always there, more than a screen shows. In a longer grid the rest comes when it is less than a screen away, and goes again: a thousand would take 170 MB. */

@@ -68,10 +68,11 @@ export const SIGNS = [
   { d: 'M-46 -26C-48 -42 -46 -54 -45 -60L-42 -90L-15 -72Q0 -75 15 -72L42 -90L45 -60C46 -54 48 -42 46 -26C44 -6 30 8 12 12V34H40V54H12V64H32V82H-12V12C-30 8 -44 -6 -46 -26Z', cut: [['M0 -44V-20', 17]] }, // Deluxe: a key
   { d: 'M-60 -20C-60 22 -26 34 -20 46H20C26 34 60 22 60 -20A60 56 0 0 0 -60 -20ZM-58 -26L-54 -86L-16 -64ZM58 -26L54 -86L16 -64ZM-19 58H19L15 86H-15Z', cut: [['M-22 -72Q-38 -14 -10 44M22 -72Q38 -14 10 44', 9]] }, // World Tour: a balloon
   { d: 'M0 -88L21 -28H84L34 10L52 70L0 34L-52 70L-34 10L-84 -28H-21Z', cut: [['M-17 -8V6M17 -8V6', 11]] },                          // Make Believe: a star that looks back
+  { d: 'M-84 -46L-44 -14L0 -76L44 -14L84 -46L66 60H-66Z', cut: [['M-54 36H54', 10]] },                                                    // Family: a crown
   { d: 'M-46 -44L-44 -84L-16 -60H16L44 -84L46 -44V-18C46 12 26 28 10 34V52H34V72H-34V52H-10V34C-26 28 -46 12 -46 -18Z', cut: [], ring: 'M-46 -38H-76C-76 -6 -60 8 -40 8M46 -38H76C76 -6 60 8 40 8' } // Won by playing: a cup
 ];
 /** pack -1 (won by playing) has the last sign */
-export function sign(p, pack, x, y, s, ink, bg, foil = 0, h = .5, bfoil = 0) { const g = SIGNS.at(pack); p.move(x, y, 0, s / 100, () => { if (g.ring) p.line(g.ring, ink, 12, foil, h); p.shape(g.d, ink, foil, h); for (const [d, w] of g.cut) p.line(d, bg, w, bfoil, h * .4); }); }
+export function sign(p, pack, x, y, s, ink, bg, foil = 0, h = .5, bfoil = 0) { const g = SIGNS.at(Math.min(pack, 7)); /* Nine Lives and The Sin Pack print theirs differently */ p.move(x, y, 0, s / 100, () => { if (g.ring) p.line(g.ring, ink, 12, foil, h); p.shape(g.d, ink, foil, h); for (const [d, w] of g.cut) p.line(d, bg, w, bfoil, h * .4); }); }
 function seal(p, c, x, y, r, face, ink, foil = 0) { let d = ''; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, R = i % 2 ? r * .9 : r; d += (i ? 'L' : 'M') + (x + Math.sin(a) * R).toFixed(1) + ' ' + (y + Math.cos(a) * R).toFixed(1); } p.shape(d + 'Z', face, foil, .15, 9, .5); sign(p, c.pack, x, y + 3, r * .68, ink, face, 0, .5, foil); }
 const rays = (x, y, n, turn = 0) => { let d = ''; for (let i = 0; i < n; i++) { const a = (i + turn) / n * 6.2832, b = a + 3.1416 / n; d += `M${x} ${y}L${x + Math.sin(a) * 1700} ${y - Math.cos(a) * 1700}L${x + Math.sin(b) * 1700} ${y - Math.cos(b) * 1700}Z`; } return d; };
 const frame = d => box(-5, -5, 1010, 1410) + d; // everything but the window

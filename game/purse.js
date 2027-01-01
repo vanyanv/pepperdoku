@@ -18,13 +18,13 @@ export function finished(s, what, id, left, today) {
   return pay(s.jar, what === 'daily' ? id : today, what === 'late' ? 'level' : what, left);
 }
 const memo = { key: null };
-/** Everything the player has: { own, stars, free, packs, treats, bare }. bare: packs since the last outfit. free: free packs left. own holds the cards from old chests, too. */
+/** Everything the player has: { own, stars, free, packs, treats, bare, dull }. bare: packs since the last outfit. dull: since the last legendary. free: free packs left. own holds the cards from old chests, too. */
 export function purse(s, list) {
   const C = s.packs, key = [C.seed, C.keys, C.free, C.log, C.more, s.cards.seed, s.cards.from, s.cards.keys, s.cards.log, earnedIn(s.jar)].join('|'); if (memo.key === key && memo.list === list) return memo.is;
-  const b = rebuild(s, list), old = bookOf(s.cards); for (const id of C.more ? C.more.split(' ') : []) b.own[id] ||= 1; const is = { own: b.own, stars: b.stars, bare: b.bare, free: Math.max(0, C.free - b.free), packs: b.packs, treats: Math.max(0, earnedIn(s.jar) - old.spent + old.back - b.spent + b.back) };
+  const b = rebuild(s, list), old = bookOf(s.cards); for (const id of C.more ? C.more.split(' ') : []) b.own[id] ||= 1; const is = { own: b.own, stars: b.stars, bare: b.bare, dull: b.dull, free: Math.max(0, C.free - b.free), packs: b.packs, treats: Math.max(0, earnedIn(s.jar) - old.spent + old.back - b.spent + b.back) };
   Object.assign(memo, { key, list, is }); return is;
 }
-/** Today's bowl: { treats, most, boards, daily, dailies, toGo }. treats: from everything but levels and the daily, which has a most. boards: levels. toGo: dailies until the next Deluxe pack. */
+/** Today's bowl: { treats, most, boards, daily, dailies, toGo }. treats: from everything but levels and the daily, which has a most. boards: levels. toGo: dailies until the next 60 treats on top. */
 export function bowl(s, today) { const [boards, , daily, treats = 0] = s.jar.days[today] || [0, 0, 0], n = dailies(s.jar); return { treats, most: MOST, boards, daily: !!daily, dailies: n, toGo: 7 - n % 7 }; }
 /** Puts an outfit on, or picks the favorite cards, with a space between them. what: "wear" or "card". '' takes it off. Only things that were found; won: ids of pieces won by playing. */
 export function pick(s, list, what, id, at, won = []) {

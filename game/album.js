@@ -3,8 +3,8 @@ import { E } from './engine.js';
 import { people } from './account.js';
 import { audio } from './audio.js';
 import { cards } from './collection.js';
-import { LIST, LOOKS, PRIZES, item, secret } from './data.js';
-import { KIND, PACKS } from './packs.js';
+import { ALBUM, LIST, LOOKS, PRIZES, item, kin } from './data.js';
+import { RUNGS } from './packs.js';
 import { postcard } from './postcard.js';
 import * as ui from './ui.js';
 const { $, FISH, INK, PAW, VIEW, calm, feel, go, home, show, some, toast, wipe } = ui;
@@ -12,15 +12,14 @@ const { $, FISH, INK, PAW, VIEW, calm, feel, go, home, show, some, toast, wipe }
 /* ---------- a card ---------- */
 /** The ground a card stands on, by how rare it is. */
 export const INKS = ['leaf', 'cobalt', 'tomato', 'leaf', 'marigold', 'marigold', 'pink', 'paper', 'violet', 'marigold'];
-const MOON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0f0d0e" d="M12 1L6 4 3 10l3 6 6 3 6-3-5-1-3-5 1-5z"/></svg>', STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0f0d0e" d="M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z"/></svg>';
-const PRINTS = [PAW, PAW + PAW, PAW + PAW + PAW, STAR, STAR + STAR, STAR + STAR + STAR, MOON, STAR, STAR.repeat(4), STAR.repeat(5)];
-/** One to three paws, then one to five stars: how rare a card is, also without its color. */
-export const marks = r => `<span class="paws">${PRINTS[r]}</span>`;
-/** "Rare", "Secret Baby", "Rare outfit". */
-export const kindOf = t => t.kind === 6 ? 'Secret Baby' : KIND[t.kind];
-const MONTH = 'January February March April May June July August September October November December'.split(' ');
-/** "Back December 1", for a pack with a season. */
-export const opens = p => { const [m, d] = PACKS[p].season[0].split('-').map(Number); return `Back ${MONTH[m - 1]} ${d}`; };
+const svg = (d, w = 20) => `<svg viewBox="0 0 ${w} 20" aria-hidden="true"><path fill="#0f0d0e" d="${d}"/></svg>`, STAR = svg('M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z'), CROWN = svg('M1 4l6 5 5-8 5 8 6-5-2 14H3z', 24), HANGER = svg('M12 1a4 4 0 0 1 2 7.500l9 6V18H1v-3.500l9-6V7l2-1-1-2-3 1a4 4 0 0 1 4-4zM12 10.500L6 15h12z', 24);
+const PRINTS = [PAW, PAW + PAW, PAW + PAW + PAW, STAR, PAW.repeat(4), STAR + STAR, STAR.repeat(3), CROWN, HANGER];
+/** The color of each rung, and its marks: one to four paws, one to three stars, a crown for the family, a hanger for an outfit. They stand beside a card and never on it. */
+export const RINK = ['paper', 'cobalt', 'tomato', 'leaf', 'marigold', 'violet', 'sky', 'pink', 'gold'], marks = r => `<span class="paws" style="--ri:${INK(RINK[r])}" aria-hidden="true">${PRINTS[r]}</span>`;
+/** "Rare", "Movie", "Outfit": how rare a thing is. */
+export const kindOf = t => RUNGS[t.rung];
+/** Where a thing is found: "Nine Lives", or for the family "in every pack". */
+const home_ = t => t.pack < 0 ? 'won by playing' : kin(t) ? 'in every pack' : LOOKS[t.pack].name;
 /** A card nobody has yet lies face down: Pepper's back, her tail a question mark. */
 export const turned = p => `<img class="turned" loading="lazy" decoding="async" src="t/back${p}.webp" alt="">`;
 /** What a card's element is called. An outfit is as rare as a card with the same marks. */
@@ -48,7 +47,7 @@ export const lend = () => { window.pdCard ||= async (canvas, id, pause) => { con
 /** The chip gets its first program while somebody looks at the album and nothing moves, and not while the first card flies. */
 ui.onShow(id => { if (id === 'album' && !print && !navigator.connection?.saveData) setTimeout(() => { if (ui.cur.id === 'album' && cards.newest.length) press().catch(() => { }); }, 2600); });
 async function wake(k, t, { hand = true } = {}) {
-  hush(t.id); const plays = moving(t); const full = plays && hand && t.pack >= NINE; /* its film fills the whole card, name and foil too: it plays when somebody asks for it */ if (plays) k.reel = reel(t.id, full ? 'low' : 'high').catch(() => { }); const lies = new Promise(r => setTimeout(r, LIES)), here = () => k.isConnected && k.closest('.scr') === ui.cur;
+  hush(t.id); const plays = moving(t); const full = plays && hand && t.first >= NINE; /* its film fills the whole card, name and foil too: it plays when somebody asks for it */ if (plays) k.reel = reel(t.id, full ? 'low' : 'high').catch(() => { }); const lies = new Promise(r => setTimeout(r, LIES)), here = () => k.isConnected && k.closest('.scr') === ui.cur;
   let m = null; try {
     const [{ mountOwned }, lines] = await press(); await lies; await new Promise(r => setTimeout(r, 20)); /* a moment of its own */ if (!here()) return; const c = document.createElement('canvas'); c.className = 'live'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = `inset:${(1 - 1 / ROOM) * 50}%;width:${100 / ROOM}%;height:${100 / ROOM}%`;
     m = mountOwned(c, t.id, { ...PRESS, lines }); if (!await m.ready || !here()) return m.dispose(); /* without a graphics chip its picture stays */
@@ -56,7 +55,7 @@ async function wake(k, t, { hand = true } = {}) {
     const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }), box = new ResizeObserver(fit); eye.observe(k); box.observe(k); k.stir = () => { till = performance.now() + 1500; };
     const step = now => { const mine = k.closest('.scr') === ui.cur; left = mine ? 0 : left || now; if (!k.isConnected || left && now - left > 1000) { /* its screen is gone, and is built anew when somebody comes back: the graphics chip gets its memory back */ eye.disconnect(); box.disconnect(); m.dispose(); c.remove(); k.classList.remove('on'); if (video) { if (hand) audio.hushFilm(); video.pause(); URL.revokeObjectURL(video.src); } return; } requestAnimationFrame(step); const on = seen && mine; if (video && on === video.paused) { if (on) video.play().catch(() => { }); else { video.pause(); if (hand) audio.hushFilm(); } } if (!on || calm.matches && now > till) { last = now; return; } if (!ends && video?.readyState > 1 && part < 1) { if (song) { const s = song, v = video; song = null; s.then(b => b && k.isConnected && audio.film(b, () => v.paused ? null : v.currentTime)); } part = Math.min(1, part + Math.min(50, now - last) / 700); m.film(video, part); } else if (video && ends) { part = Math.max(0, part - Math.min(50, now - last) / 450); m.film(video, part); if (!part) { video.pause(); m.film(null, 0); video = null; ends = false; } } last = now; if (!whole) m.render(now); };
     m.render(performance.now()); k.append(c); requestAnimationFrame(() => k.classList.add('on')); k.stir(); if (hand) { lean(k, m); if (!calm.matches) greet(k, m); } requestAnimationFrame(step);
-    if (plays) { if (!full && hand && LOOKS[t.pack].heard && audio.heard()) song = fetch(`l/${t.id}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); const b = await k.reel; let tune = null; if (!b || !c.isConnected) return; const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, src: URL.createObjectURL(b) }); await v.play(); if (!c.isConnected) return URL.revokeObjectURL(v.src); if (full) v.pause(); else video = v; if (hand) watch(k, async b => { if (busy) return; busy = true; bye.forEach(clearTimeout); /* the end of the last showing must not stop this one */ v.currentTime = 0; if (full) { video = v; part = 1; ends = false; m.film(v, 1); v.play().catch(() => { }); } if (audio.heard()) (song = null, tune ||= fetch(`l/${t.id}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)).then(b => b && k.isConnected && audio.film(b.slice(0), () => v.paused ? null : v.currentTime)); const { cinema } = await import('./cinema.js').catch(() => ({})); if (!cinema || !k.isConnected) { busy = false; ends = full; return; } m.tilt(null); const s = cinema(v, { id: t.id, at: () => { const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }, pic: `t/${t.id}.webp`, big: ui.large(16) / 16, inset: parseFloat(getComputedStyle(b).getPropertyValue('--sb')) || 0, done: skipped => { busy = false; bye = [setTimeout(() => { whole = false; }, 240), full && setTimeout(() => { ends = true; }, 620)]; /* it lies in the card again, and the card comes back */ if (skipped || full) audio.hushFilm(); b.focus({ preventScroll: true }); } }); requestAnimationFrame(() => { whole = !s.gone(); }); }); }
+    if (plays) { if (!full && hand && LOOKS[t.first].heard && audio.heard()) song = fetch(`l/${t.id}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); const b = await k.reel; let tune = null; if (!b || !c.isConnected) return; const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, src: URL.createObjectURL(b) }); await v.play(); if (!c.isConnected) return URL.revokeObjectURL(v.src); if (full) v.pause(); else video = v; if (hand) watch(k, async b => { if (busy) return; busy = true; bye.forEach(clearTimeout); /* the end of the last showing must not stop this one */ v.currentTime = 0; if (full) { video = v; part = 1; ends = false; m.film(v, 1); v.play().catch(() => { }); } if (audio.heard()) (song = null, tune ||= fetch(`l/${t.id}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)).then(b => b && k.isConnected && audio.film(b.slice(0), () => v.paused ? null : v.currentTime)); const { cinema } = await import('./cinema.js').catch(() => ({})); if (!cinema || !k.isConnected) { busy = false; ends = full; return; } m.tilt(null); const s = cinema(v, { id: t.id, at: () => { const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }, pic: `t/${t.id}.webp`, big: ui.large(16) / 16, inset: parseFloat(getComputedStyle(b).getPropertyValue('--sb')) || 0, done: skipped => { busy = false; bye = [setTimeout(() => { whole = false; }, 240), full && setTimeout(() => { ends = true; }, 620)]; /* it lies in the card again, and the card comes back */ if (skipped || full) audio.hushFilm(); b.focus({ preventScroll: true }); } }); requestAnimationFrame(() => { whole = !s.gone(); }); }); }
   } catch { }
 }
 /** The button that shows the film on the whole screen again. */
@@ -73,7 +72,7 @@ function lean(k, m) {
   k.onpointerup = k.onpointercancel = e => { if (!from) return; const X = e.clientX - from[0], Y = e.clientY - from[1], [t0, x0] = path.find(p => e.timeStamp - p[0] < 150) || [0, e.clientX], v = (e.clientX - x0) / Math.max(16, e.timeStamp - t0), whole = X / Math.max(16, e.timeStamp - began); from = null; k.classList.remove('held'); if (e.type === 'pointerup' && k.step && Math.abs(X) > 50 && Math.abs(X) > Math.abs(Y) * 1.4 && (Math.abs(v) > .5 && v * X > 0 || Math.abs(whole) > .4)) return k.step(X < 0 ? 1 : -1); /* a flick: the next one. A slow finger only tilts it */ light(e, false); m.tilt(null); if (e.type === 'pointerup' && moved < 7) { m.flip(); feel('light'); } k.stir(); };
 }
 const NINE = LOOKS.findIndex(l => l.file === 'nine'); /* its cards and the ones of the pack after it were printed ahead, see nine.js and sin.js */ const got = new Set(); /** Fetches the large pictures of a card that is likely to be next. */
-function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.connection?.saveData) return; got.add(id); for (const x of t.pack >= NINE ? [printed(t), ...['art', 'bg', 'geo', 'tex', 'ink', 'mask', ...t.art === 'v' ? ['num'] : []].map(k => t.pack > NINE ? `sin/${id}-${k}.webp` : `nine/${id}-${k}.webp`)] : [printed(t), `depth/${id}.webp`, ...(t.outfit ? [t.world && `l/o_${id}-b.webp`, `l/o_${id}-f.webp`] : [`l/${id}-b.webp`, t.art === 'f' && `l/${id}-f.webp`])]) if (x) new Image().src = x; }
+function ahead(id) { const t = item(id); if (!t || got.has(id) || navigator.connection?.saveData) return; got.add(id); for (const x of t.first >= NINE ? [printed(t), ...['art', 'bg', 'geo', 'tex', 'ink', 'mask', ...t.art === 'v' ? ['num'] : []].map(k => t.first > NINE ? `sin/${id}-${k}.webp` : `nine/${id}-${k}.webp`)] : [printed(t), `depth/${id}.webp`, ...(t.outfit ? [t.world && `l/o_${id}-b.webp`, `l/o_${id}-f.webp`] : [`l/${id}-b.webp`, t.art === 'f' && `l/${id}-f.webp`])]) if (x) new Image().src = x; }
 /** The one behind "Next", once this one is there. */
 const then = (k, id) => id && Promise.allSettled([...k.querySelectorAll('img')].map(i => i.decode())).then(() => setTimeout(async () => { if (!k.isConnected) return; ahead(id); await k.reel; /* its own film first */ const t = item(id); if (t && k.isConnected && moving(t) && !/[23]g/.test(navigator.connection?.effectiveType)) reel(id, 'low').catch(() => { }); }, 300));
 /** A large card that tilts, and moves if it can: an element for a .deal box. */
@@ -87,22 +86,21 @@ ui.onResize(() => { const s = ui.cur, b = s.querySelector('.slab b'); if (/^(one
 /* ---------- sharing a card, an outfit or a whole pack ---------- */
 /** A picture, words and a link. send() for the tap, ahead(button) so the picture is drawn while the finger is down. */
 const post = (what, text, to) => { const p = postcard(what); return { ahead: p.ahead, send: () => p.send(text, to) }; }, packed = p => `the ${LOOKS[p].name} pack`;
-/** One card or outfit that is hers. fresh: it just came out of a pack. A secret keeps its name and its picture, whoever gets the link should still find it. */
+/** One card or outfit that is hers. fresh: it just came out of a pack. Of the family the link only says that they are in every pack. */
 export function parcel(id, fresh) {
-  const t = item(id), won = t.pack < 0, by = `${kindOf(t)}, ${won ? 'won by playing' : `${LOOKS[t.pack].name} pack`}`, from = `${kindOf(t)}${t.outfit ? '' : ' card'}, ${won ? 'won by playing' : `from ${packed(t.pack)}`}.`, on = cards.wear === id;
-  if (secret(t)) return post({ ink: 'violet', big: 'Shhh!', title: 'A secret card', by: 'Nobody sees it until they find one' }, 'I found a secret card in PepperDoku.', 'secret'); if (t.outfit) return post({ ink: t.ink, big: on ? 'Ta-da!' : 'Look!', title: t.name, by, wear: id }, `${t.name}! ${from} ${on ? 'Pepper’s wearing it in PepperDoku.' : 'It hangs in Pepper’s wardrobe in PepperDoku.'}`, id);
+  const t = item(id), won = t.pack < 0, by = `${kindOf(t)}, ${home_(t)}`, from = `${kindOf(t)}${t.outfit ? '' : ' card'}, ${won ? 'won by playing' : `from ${packed(t.pack)}`}.`, on = cards.wear === id;
+  if (kin(t)) return post({ ink: 'pink', big: 'Family!', title: 'A family card', by: 'The rarest there is, in every pack' }, 'I found one of Pepper’s family in PepperDoku.', 'secret'); if (t.outfit) return post({ ink: t.ink, big: on ? 'Ta-da!' : 'Look!', title: t.name, by, wear: id }, `${t.name}! ${from} ${on ? 'Pepper’s wearing it in PepperDoku.' : 'It hangs in Pepper’s wardrobe in PepperDoku.'}`, id);
   return post({ ink: INKS[t.kind], big: fresh ? 'Found her' : 'Mine!', title: t.name, by, card: id }, `${fresh ? 'I just found' : 'She’s in my album:'} “${t.name}” in PepperDoku. ${from}`, id);
 }
 /** A whole pack, with its rarest card in front. */
-export const whole = p => { const l = PACK[p].filter(t => !secret(t)), n = l.length; return post({ ink: LOOKS[p].ink, big: `All ${n}!`, title: LOOKS[p].name, by: 'Every card of the pack is mine', card: byWorth(l)[0].id }, `All ${n} cards of ${packed(p)} are mine in PepperDoku.`, byWorth(l)[0].id); };
+export const whole = p => { const l = PACK[p], n = l.length; return post({ ink: LOOKS[p].ink, big: `All ${n}!`, title: LOOKS[p].name, by: 'Every one of them is mine', card: byWorth(l)[0].id }, `All ${n} cards of ${kin(l[0]) ? 'Pepper’s family' : packed(p)} are mine in PepperDoku.`, kin(l[0]) ? 'secret' : byWorth(l)[0].id); };
 
 /* ---------- the album: what is yours, and the empty places for the rest ---------- */
-const CARDS = LIST.filter(t => !t.outfit), SECRETS = CARDS.filter(secret), PACK = LOOKS.map((_, p) => CARDS.filter(t => t.pack === p)), WON = PRIZES.filter(t => !t.outfit);
+const CARDS = LIST.filter(t => !t.outfit), PACK = LOOKS.map((_, p) => CARDS.filter(t => t.pack === p)), WON = PRIZES.filter(t => !t.outfit);
 /** A card that is there. tag: "New", or a tick on a friend's page. */
 const small = (t, n = cards.own(t.id), tag = cards.fresh.has(t.id) ? '<strong>New</strong>' : '') => `<button class="kard print sm r${t.kind}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : ''}"><img class="face" decoding="async" width="300" height="420" src="t/${t.id}.webp" alt="">${tag}${n > 1 ? `<em>x${n}</em>` : ''}</button>`;
-/** The place of a card that isn't: no picture and no frame, so it can't be taken for one. The color is how rare it is. */
-/** The best kind of a pack that shows itself before it is found. Anything rarer is a surprise: no picture, and no name. */
-const place = t => { const s = secret(t), n = cards.price(t.id); return `<button class="place r${t.kind}" data-id="${t.id}" aria-label="${s ? 'Secret card' : t.name}, ${kindOf(t)}, not found yet"><b>${s ? '?' : t.n || '?'}</b><span>${s ? 'Secret' : t.name}</span>${n ? `<small>${FISH}${n}</small>` : ''}</button>`; };
+/** The place of a card that isn't: no picture and no frame, so it can't be taken for one. The color and the marks are how rare it is. */
+const place = t => `<button class="place" style="--ri:${INK(RINK[t.rung])}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}, not found yet"><b>${t.n || '?'}</b><span>${t.name}</span>${marks(t.rung)}</button>`;
 /** How many cards a page takes, and how tall they may get: the pair of columns and rows that comes closest to a card of 125 by 178 px and leaves the least empty. */
 function fits([W, H], many) { /* many: smaller ones, for everything at once */
   const want = many ? W < 700 ? 88 : 118 : 125, top = many ? [12, 7] : [8, 6]; let best = null; for (let n = 3; n < top[0]; n++) for (let r = 1; r < top[1]; r++) { const w = (W - 20 - 8 * (n - 1)) / n, h = (H - 20 - 8 * (r - 1)) / r, k = h / w; if (w < 78 || k < 1.12) continue; const bad = Math.abs(Math.log(k / 1.42)) + .6 * Math.abs(Math.log(w / want)) - .12 * Math.log(n * r); if (!best || bad < best.bad) best = { bad, n, r, h: Math.round(Math.min(h, w * 1.45)) }; }
@@ -131,19 +129,19 @@ function swipe(s, { f, pages, page, fill, turned, says }) {
 const nobody = (word, pose) => `<div class="nothing"><span class="fit"><span>${word}</span></span>${ui.cat(...pose)}</div>`;
 /** Every pack on one screen, the newest on top, and what was won by playing at the end. l: [pack, ink, name, what it says, how much of it is there]. */
 const shelf = l => `<div class="pg-shelf${l.length % 2 ? '' : ' even'}">${l.map(([p, ink, name, says, k]) => `<button data-pack="${p}" style="--c:${INK(ink)}"><img decoding="async" src="${p < PACK.length ? `t/w${LOOKS[p].file}.webp` : ui.poseOf('party')}" alt=""><b>${name}</b><small>${says}</small><i class="pg-bar"><i style="width:${Math.round(k * 100)}%"></i></i></button>`).join('')}</div>`;
-const SORTS = [['new', 'All'], ['rare', 'Rarest'], ['pack', 'Packs']], WORTH = [0, 1, 2, 3, 4, 5, 6, 0, 8, 9], byWorth = l => [...l].sort((a, b) => WORTH[b.kind] - WORTH[a.kind]), sorts = (l, on, name = 'Order') => `<div class="seg sorts" role="group" aria-label="${name}">${l.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
+const SORTS = [['new', 'All'], ['rare', 'Rarest'], ['pack', 'Packs']], byWorth = l => [...l].sort((a, b) => b.rung - a.rung), sorts = (l, on, name = 'Order') => `<div class="seg sorts" role="group" aria-label="${name}">${l.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
 const TABS = () => ui.large(16) + 40, SEG = () => Math.max(48, ui.large(17) * 1.3) + 5;
 /** The pictures of the page after this one, once this one is there. */
-let soon = 0; const next = l => { clearTimeout(soon); if (l.length && !navigator.connection?.saveData) soon = setTimeout(() => l.forEach(t => { if (!t.outfit && (!secret(t) || cards.own(t.id))) new Image().src = `t/${t.id}.webp`; }), 450); };
+let soon = 0; const next = l => { clearTimeout(soon); if (l.length && !navigator.connection?.saveData) soon = setTimeout(() => l.forEach(t => { if (!t.outfit) new Image().src = `t/${t.id}.webp`; }), 450); };
 /** The first cards of the album come ahead while somebody looks at the packs, so that it isn't empty when it opens. */
 let warm = null; ui.onShow(id => { if (id === 'packs' && !warm && !navigator.connection?.saveData) setTimeout(() => { warm ||= cards.newest.map(item).filter(t => t && !t.outfit).slice(0, 12).map(t => Object.assign(new Image(), { fetchPriority: 'low', src: `t/${t.id}.webp` })); }, 1500); });
-const EARNED = PACK.length; /* the group after the last pack */
+const KIN = ALBUM.at(-1), EARNED = PACK.length; /* the group after the last pack */
 // Where somebody was: the order, the pack that is open (-1: the shelf), and the first card on the page. It stays until home. A turned phone fits another number of cards, so the card is what is kept, not the page.
 let touch = 0, was = { sort: 'new', pack: -1, first: 0 }, size = ''; ui.onShow(id => { if (id === 'home') was = { sort: 'new', pack: -1, first: 0 }; });
 /** at: the pack to open, -1 for where it was, -2 for the newest cards, -3 for the packs. gaps: what is missing instead of what is there. */
 VIEW.album = (at = -1, gaps = false) => {
   if (at >= 0) was = { sort: 'pack', pack: at, first: 0 }; else if (at === -3) was = { sort: 'pack', pack: -1, first: 0 }; else if (at === -2) was = { sort: 'new', pack: -1, first: 0 };
-  const all = cards.set(), mine = cards.newest.map(item).filter(t => t && !t.outfit), extra = mine.filter(secret).length, left = all.all - all.have, hid = SECRETS.length - extra, won = WON.filter(t => cards.prizes || cards.own(t.id)), none = !gaps && !mine.length;
+  const all = cards.set(), mine = cards.newest.map(item).filter(t => t && !t.outfit), left = all.all - all.have, won = WON.filter(t => cards.prizes || cards.own(t.id)), none = !gaps && !mine.length;
   const of = p => p === EARNED ? won : PACK[p], some_ = p => of(p).filter(t => !cards.own(t.id) === gaps), again = g => go('album', -1, g ?? gaps), pack = gaps || was.sort === 'pack' ? was.pack : -1, open = pack >= 0 && !none && of(pack)?.length, seg = !gaps && !none, room = ui.area(TABS() + (seg ? SEG() : 0)), f = fits(room, seg && was.sort !== 'pack'), put = gaps ? place : t => small(t);
   const shut = () => ui.turnTo(() => { was.pack = -1; was.first = 0; again(); }, -1), start = p => ui.turnTo(() => { was.pack = p; was.first = 0; again(); }, 1), name = p => p === EARNED ? 'Earned' : LOOKS[p].name, ink = p => p === EARNED ? 'paper' : LOOKS[p].ink; size = f.per + '|' + room;
   const full = open && !gaps && pack !== EARNED && cards.set(pack).have === cards.set(pack).all && whole(pack);
@@ -151,13 +149,13 @@ VIEW.album = (at = -1, gaps = false) => {
   let body, color = gaps ? 'char' : 'pink', title = gaps ? left ? `${left} to find` : 'All found' : `${all.have} of ${all.all}`, says, page = 0, pages = 1, turn, l = [], note, rich = cards.free || cards.treats >= 15, acts = [rich ? ['Open a pack', () => go('packs'), 'go'] : ['Get treats', () => go('treats'), 'go'], ['Use stars', () => go('stars')]];
   if (none) { body = nobody('Empty', ['box', 100, 0]); note = rich ? 'Open a pack to get your first cards.' : 'Cards come in packs, and 15 treats buy one.'; }
   else if (open) {
-    l = some_(pack); pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; }; const plain = l.filter(t => !secret(t)).length, m = l.length - plain, total = of(pack).filter(t => !secret(t)).length;
+    l = some_(pack); pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; }; const total = of(pack).length;
     title = name(pack); if (!gaps) color = ink(pack); body = l.length ? strip(f, pages, page, fill) : gaps ? nobody('All yours', ['party', 84, 2]) : nobody('Not yet', ['box', 100, 0]);
-    says = page => (gaps ? plain ? `${plain} still to find${m ? ` and ${some(m, 'secret')}` : ''}.` : m ? `Only ${some(m, 'secret')} left.` : 'There is nothing left to find.' : plain ? `${plain} of ${total} are yours${m ? ` and ${some(m, 'secret')}` : ''}.` : `None of ${total} yet.`) + ui.pageOf(page, pages);
-    acts = arrows(page, pages, ['All packs', shut], ...(full ? [['Share', () => full.send()]] : pages < 2 && pack !== EARNED ? [['Open a pack', () => go('packs', pack, () => again())]] : []));
+    says = page => (gaps ? l.length ? `${l.length} still to find.` : 'There is nothing left to find.' : l.length ? `${l.length} of ${total} are yours.` : `None of ${total} yet.`) + (pack === KIN ? ' They are in every pack.' : '') + ui.pageOf(page, pages);
+    acts = arrows(page, pages, ['All packs', shut], ...(full ? [['Share', () => full.send()]] : pages < 2 && pack !== EARNED ? [['Open a pack', () => go('packs', pack === KIN ? null : pack, () => again())]] : []));
   } else if (gaps || was.sort === 'pack') {
-    body = shelf([...PACK.map((_, p) => p), ...(won.length ? [EARNED] : [])].map(p => { const { have, all: n } = p === EARNED ? { have: won.filter(t => cards.own(t.id)).length, all: won.length } : cards.set(p), hide = p === EARNED ? 0 : of(p).filter(t => secret(t) && !cards.own(t.id)).length; return [p, ink(p), name(p), !gaps ? `${have} of ${n}` : n > have ? `${n - have} to find` : hide ? some(hide, 'secret') : 'All yours', have / n]; }));
-    note = gaps ? `${left ? 'Tap a pack to see what is missing.' : 'You found them all.'}${hid ? ` ${some(hid, 'secret')} to find as well.` : ''}` : 'Tap a pack to see its cards.';
+    body = shelf([...ALBUM, ...(won.length ? [EARNED] : [])].map(p => { const { have, all: n } = p === EARNED ? { have: won.filter(t => cards.own(t.id)).length, all: won.length } : cards.set(p); return [p, ink(p), name(p), !gaps ? `${have} of ${n}` : n > have ? `${n - have} to find` : 'All yours', have / n]; }));
+    note = gaps ? left ? 'Tap a pack to see what is missing.' : 'You found them all.' : 'Tap a pack to see its cards.';
   } else { // every card there is, page by page
     l = was.sort === 'rare' ? byWorth(mine) : mine; pages = Math.max(1, Math.ceil(l.length / f.per)); page = Math.min(pages - 1, was.first / f.per | 0); turn = n => { was.first = n * f.per; }; body = strip(f, pages, page, fill);
     says = page => `${pages > 1 && page < pages - 1 && matchMedia('(pointer: coarse)').matches ? 'Swipe for more.' : 'All yours.'}${ui.pageOf(page, pages)}`; if (pages > 1) acts = arrows(page, pages, ...acts);
@@ -175,12 +173,12 @@ VIEW.album = (at = -1, gaps = false) => {
     },
   };
 };
-/** What can be in a pack, before it is opened. The regular and the rare cards show their picture; of the special ones, which come last, there is only the back, so that everybody sees how many there are and nobody sees what they are. What is owned is there, with a tick. */
+/** What can be in a pack, before it is opened, the most special last: its own cards, and then the family. What is owned has a tick, the others are gray. */
 let seen = [-1, 0]; // the pack and the first card on the page, so that coming back from a card is the same page
-const inside = p => PACK[p].filter(t => !secret(t) || cards.own(t.id)).map((t, i) => [t, i]).sort((a, b) => WORTH[a[0].kind] - WORTH[b[0].kind] || a[1] - b[1]).map(x => x[0]);
+const inside = p => [...PACK[p], ...PACK[KIN]].sort((a, b) => a.rung - b.rung);
 VIEW.inside = (p, back = () => go('packs', p)) => {
   if (seen[0] !== p) seen = [p, 0]; const l = inside(p), room = ui.area(0), f = fits(room, true), pages = Math.max(1, Math.ceil(l.length / f.per)), page = Math.min(pages - 1, seen[1] / f.per | 0); size = f.per + '|' + room;
-  const put = t => cards.own(t.id) ? small(t, 1, '<u role="img" aria-label="You have it"></u>') : small(t, 1, '').replace('kard ', 'kard gray ').replace(`aria-label="${t.name}`, `aria-label="Not found yet: ${t.name}`), fill = k => fill.of(k).map(put), says = page => { const { have, all } = cards.set(p); return `${have < all ? `You have ${have} of ${all}.` : 'You have them all.'}${ui.pageOf(page, pages)}`; }; fill.of = k => l.slice(k * f.per, (k + 1) * f.per); // a missing one is gray, and opens nothing
+  const put = t => cards.own(t.id) ? small(t, 1, '<u role="img" aria-label="You have it"></u>') : small(t, 1, '').replace('kard ', 'kard gray ').replace(`aria-label="${t.name}`, `aria-label="Not found yet: ${t.name}`), fill = k => fill.of(k).map(put), says = page => { const { have, all } = cards.set(p), kin = cards.set(KIN); return `You have ${have < all ? `${have} of` : 'all'} ${all}, and ${kin.have} of the ${kin.all} family cards.${ui.pageOf(page, pages)}`; }; fill.of = k => l.slice(k * f.per, (k + 1) * f.per); // a missing one is gray, and opens nothing
   return {
     ink: LOOKS[p].ink, title: LOOKS[p].name, note: says(page), back,
     body: `<div class="pg-box"><div class="pg" style="--c:${INK(LOOKS[p].ink)}">${strip(f, pages, page, fill)}</div></div>`,
@@ -194,11 +192,11 @@ VIEW.inside = (p, back = () => go('packs', p)) => {
 /** What a friend has. p: from theirs() in social.js, with p.has: { id: 1 }. at: 0 all of them, 1 the ones you lack, 2 their outfits. st: the order, the open pack and the first card on the page. */
 VIEW.theirs = (p, back = () => home(5), at = 0, st = { sort: 'rare', pack: -1, first: 0 }) => {
   const has = l => l.filter(t => Object.hasOwn(p.has, t.id)), all = byWorth(has([...LIST, ...PRIZES].filter(t => !t.outfit))), news = all.filter(t => !cards.own(t.id)), suits = has(SUITS), n = ui.esc(p.name); at = +at; if (at === 1 && !news.length || at === 2 && !suits.length) at = 0;
-  const card = t => { const i = cards.own(t.id); return !i && secret(t) ? `<div class="kard print sm r${t.kind}" role="img" aria-label="A secret card"><img class="face" decoding="async" src="t/back.webp" alt=""></div>` : small(t, 1, i ? '<u role="img" aria-label="You have it too"></u>' : ''); }, suit_ = t => `<span class="pg-suit" style="--c:${INK(t.ink)}"><img decoding="async" src="t/o_${t.id}.webp" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`;
+  const card = t => small(t, 1, cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''), suit_ = t => `<span class="pg-suit" style="--c:${INK(t.ink)}"><img decoding="async" src="t/o_${t.id}.webp" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`;
   const tabs = [['Theirs', 'tomato', all.length], ...(news.length ? [['New to you', 'pink', news.length]] : []), ...(suits.length ? [['Outfits', 'leaf', suits.length]] : [])], where = tabs.findIndex(t => t[0] === ['Theirs', 'New to you', 'Outfits'][at]), room = ui.area(TABS() + (at ? 0 : SEG()), true), f = fits(room, !at && st.sort !== 'pack'), again = (o, i = at) => go('theirs', p, back, i, { ...st, ...o }), packs = !at && st.sort === 'pack', open = packs && st.pack >= 0, WONS = has(WON), of = q => q === EARNED ? WONS : has(PACK[q]); size = f.per + '|' + room;
   const l = at === 2 ? suits : at ? news : open ? of(st.pack) : all, paged = at || open || !packs, pages = paged ? Math.max(1, Math.ceil(l.length / f.per)) : 1, page = Math.min(pages - 1, st.first / f.per | 0), fill = k => fill.of(k).map(at === 2 ? suit_ : card), shut = () => ui.turnTo(() => again({ pack: -1, first: 0 }), -1), color = open ? st.pack === EARNED ? 'paper' : LOOKS[st.pack].ink : tabs[where][1];
   fill.of = k => l.slice(k * f.per, (k + 1) * f.per);
-  const body = !l.length ? nobody('Not yet', ['box', 100, 0]) : packs && !open ? shelf([...PACK.map((_, q) => q), ...(WONS.length ? [EARNED] : [])].map(q => { const m = of(q), k = q === EARNED ? WONS.length : PACK[q].filter(t => !secret(t)).length, h = q === EARNED ? k : m.filter(t => !secret(t)).length; return [q, q === EARNED ? 'paper' : LOOKS[q].ink, q === EARNED ? 'Earned' : LOOKS[q].name, q === EARNED ? some(k, 'card') : `${h} of ${k}`, h / k]; })) : strip(f, pages, page, fill);
+  const body = !l.length ? nobody('Not yet', ['box', 100, 0]) : packs && !open ? shelf([...ALBUM, ...(WONS.length ? [EARNED] : [])].map(q => { const m = of(q), k = q === EARNED ? WONS.length : PACK[q].length, h = m.length; return [q, q === EARNED ? 'paper' : LOOKS[q].ink, q === EARNED ? 'Earned' : LOOKS[q].name, q === EARNED ? some(k, 'card') : `${h} of ${k}`, h / k]; })) : strip(f, pages, page, fill);
   const says = page => !l.length ? open ? 'None of this pack yet.' : `${n} has no cards yet.` : at === 2 ? `Their outfits. A tick: you have it, too.${ui.pageOf(page, pages)}` : at ? `Cards you don’t have yet.${ui.pageOf(page, pages)}` : open ? `${st.pack === EARNED ? 'Won by playing' : LOOKS[st.pack].name}. A tick: you have it, too.${ui.pageOf(page, pages)}` : packs ? 'Tap a pack to see their cards.' : `The rarest first. A tick: you have it, too.${ui.pageOf(page, pages)}`;
   return {
     ink: 'tomato', back: open ? shut : back, title: n, note: says(page), acts: open ? arrows(page, pages, ['All packs', shut]) : arrows(page, pages, ['My cards', () => go('album'), 'go']),
@@ -206,42 +204,63 @@ VIEW.theirs = (p, back = () => home(5), at = 0, st = { sort: 'rare', pack: -1, f
     wire: s => {
       ui.onTabs(s, i => { const to = ['Theirs', 'New to you', 'Outfits'].indexOf(tabs[i][0]); ui.turnTo(() => again({ first: 0 }, to), i > where ? 1 : -1); }); ui.each(s, '[data-k]', e => { const k = e.dataset.k; if (k === st.sort && !open) return; ui.turnTo(() => again({ sort: k, pack: -1, first: 0 }), k === 'pack' && !open ? 1 : -1); }); ui.each(s, '[data-pack]', e => ui.turnTo(() => again({ pack: +e.dataset.pack, first: 0 }), 1));
       swipe(s, { f, pages, page, fill, turned: k => { st.first = k * f.per; }, says });
-      s.querySelector('.pg').onclick = e => { const b = e.target.closest('.kard'), t = b && item(b.dataset.id); if (b && !t) toast('A secret. You see it when you find one.'); if (t) toast(cards.own(t.id) ? `${t.name}. You have it too.` : `${t.name}, from ${t.pack < 0 ? 'playing' : LOOKS[t.pack].name}.`); };
+      s.querySelector('.pg').onclick = e => { const b = e.target.closest('.kard'), t = b && item(b.dataset.id); if (t) toast(cards.own(t.id) ? `${t.name}. You have it too.` : `${t.name}. ${kindOf(t)}, ${home_(t)}.`); };
       s.turned = () => again({});
     },
   };
 };
 // Turned, or a window of another size: as many cards as fit now.
-ui.onResize(() => { const s = ui.cur; if (s.id === 'inside') { if (fits(ui.area(0), true).per + '|' + ui.area(0) !== size) s.turned?.(); return; } if (s.id !== 'album' && s.id !== 'theirs') { size = ''; return; } const old = size, r = ui.area(TABS() + (s.querySelector('.sorts') ? SEG() : 0)); if (fits(r, !!s.querySelector('.sorts [aria-pressed=true]:not([data-k=pack])')).per + '|' + r === old) return; if (s.id === 'theirs') s.turned?.(); else go('album', -1, s.classList.contains('gone')); });
+ui.onResize(() => { const s = ui.cur; if (s.id === 'inside' || s.id === 'wishes') { if (fits(ui.area(0), true).per + '|' + ui.area(0) !== size) s.turned?.(); return; } if (s.id !== 'album' && s.id !== 'theirs') { size = ''; return; } const old = size, r = ui.area(TABS() + (s.querySelector('.sorts') ? SEG() : 0)); if (fits(r, !!s.querySelector('.sorts [aria-pressed=true]:not([data-k=pack])')).per + '|' + r === old) return; if (s.id === 'theirs') s.turned?.(); else go('album', -1, s.classList.contains('gone')); });
+
+/* ---------- stars: any piece that is missing ---------- */
+/** Asks, takes the stars, and shows what came. back: where the piece's own page leads. */
+export function wish(id, back) {
+  const t = item(id), n = cards.wish(id), have = cards.stars; if (have < n) return toast(`You have ${some(have, 'star')}. ${n - have} to go.`); let busy = false;
+  ui.sheet(`<h2 class="ask2">${t.name}?</h2><p>That takes ${n} of your ${have} stars.</p>${ui.row('n', 'Not yet')}${ui.row('y', t.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`, { n: ui.closeSheet, y: async () => {
+    if (busy) return; busy = true; ui.closeSheet(); let r; try { r = await cards.buy(id); } catch (e) { return toast(people.why(e), 4000); } if (!r) return; feel('success', 1); if (t.outfit) go('wardrobe', id, 'now'); else go('one', id, back);
+    const { have, all } = t.outfit ? {} : cards.set(t.pack); if (have && have === all) { audio.play('unlock'); toast(`Set complete! All ${all} of ${LOOKS[t.pack].name} are yours.`, 4000); }
+  } });
+}
+/** What is missing of one rung, the cheapest first: what stars can get. first: the one the page begins with. */
+export const lacking = rung => LIST.filter(t => t.rung === rung && !cards.own(t.id)).sort((a, b) => cards.wish(a.id) - cards.wish(b.id));
+VIEW.wishes = (rung, first = 0) => {
+  const l = lacking(rung), room = ui.area(0), f = fits(room, true), pages = Math.max(1, Math.ceil(l.length / f.per)), page = Math.min(pages - 1, first / f.per | 0), again = () => go('wishes', rung, first), back = () => go('stars'); size = f.per + '|' + room;
+  const put = t => t.outfit ? `<button class="kard print sm ${cards.stars < cards.wish(t.id) ? 'dim' : ''}" data-id="${t.id}" aria-label="${t.name}, ${cards.wish(t.id)} stars"><img class="face" decoding="async" width="300" height="420" src="t/c_${t.id}.webp" alt=""><em>${cards.wish(t.id)}</em></button>` : small(t, 1, '').replace('kard ', 'kard gray '), fill = k => fill.of(k).map(put); fill.of = k => l.slice(k * f.per, (k + 1) * f.per);
+  const says = page => `${!l.length ? 'You have them all.' : `${rung === 8 ? 'The number is its price in stars.' : `${cards.wish(l[0].id)} stars each.`} You have ${cards.stars}.`}${ui.pageOf(page, pages)}`;
+  return {
+    ink: 'violet', title: rung === 8 ? 'Outfits' : `${RUNGS[rung]} cards`, note: says(page), back, acts: arrows(page, pages, ['All kinds', back]),
+    body: `<div class="pg-box"><div class="pg" style="--c:${INK(RINK[rung])}">${l.length ? strip(f, pages, page, fill) : nobody('All yours', ['party', 84, 2])}</div></div>`,
+    wire: s => { swipe(s, { f, pages, page, fill, turned: k => { first = k * f.per; }, says }); s.turned = again; s.querySelector('.pg').onclick = e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id) { feel('light', 1); wish(id, again); } }; },
+  };
+};
 
 /* ---------- one card ---------- */
 /** On to the next card, or back to the one before: this one is thrown off, and that one comes in. d: 1 or -1. */
 const turn = (d, swap) => ui.moves.on && ui.moves.toss ? ui.moves.toss(ui.cur.querySelector('.deal .kard'), -d, swap) : wipe('var(--k)', swap);
 VIEW.one = function (id, back = () => go('album', -1, !cards.own(id))) {
   const t = item(id); if (!t || t.pack < 0 && !cards.own(id) && !cards.prizes) { queueMicrotask(() => go('album')); return null; } if (t.outfit) return suit(t, arguments[1]);
-  const r = t.kind, p = t.pack, n = cards.own(id), hid = secret(t), from = p < 0 ? 'Won by playing' : LOOKS[p].name, cost = cards.price(id), wish = cards.wish(id);
+  const r = t.kind, p = t.pack, n = cards.own(id), cost = cards.wish(id), packs = () => go('packs', kin(t) ? null : p, () => go('one', id, back));
   const following = (d = 1) => { const l = [...CARDS, ...WON].filter(c => cards.own(c.id)), i = l.findIndex(c => c.id === id); return l.length < 2 ? null : l[(i + d + l.length) % l.length].id; }, step = d => { const to = following(d); if (!to) return toast('This is your only card so far.'); turn(d, () => go('one', to, back)); }, next = () => step(1);
   const mail = n && parcel(id), shelf = cards.fav().includes(id), put = b => { if (cards.fav().includes(id)) return toast('She’s on your shelf.'); cards.setFav([id, ...cards.fav()].slice(0, 3)); feel('success', 1); toast('On your shelf. Friends see your three best.'); b.textContent = 'On your shelf'; };
-  let busy = false; const make = async () => { if (cards.treats < cost) return toast(`You have ${some(cards.treats, 'treat')}. ${cost - cards.treats} to go.`); if (busy) return; busy = true; let r; try { r = await cards.make(id); } catch (e) { toast(people.why(e), 4000); } busy = false; if (r && ui.cur.id === 'one') { feel('success', 1); go('one', id, back); const { have, all } = cards.set(p); if (have === all && !hid) { audio.play('unlock'); toast(`Set complete! All ${all} of ${from} are yours.`, 4000); } } };
   return {
-    ink: 'k', cls: n ? `show t${r}` : '', back, title: hid && !n ? 'Nobody knows' : t.name,
-    note: n ? `${t.n ? `No. ${t.n}. ` : ''}${kindOf(t)}, ${from}.${n > 1 ? ` You have ${n}.` : ''}` : p < 0 ? `${t.by}, and she’s yours.` : hid ? `A secret. Find her in a pack, or wish for her with ${wish} stars.` : `Not found yet. ${kindOf(t)}, ${from}.${cards.why(p) === 'closed' && PACKS[p].season ? ` ${opens(p)}.` : ''}`,
-    body: `${n ? '' : '<span class="fit rword"><span>Missing</span></span>'}<div class="deal">${n ? '' : `<div class="place big r${r}" role="img" aria-label="An empty place"><b>${hid ? '?' : t.n || '?'}</b><span>Empty place</span>${marks(r)}</div>`}</div>`,
+    ink: 'k', cls: n ? `show t${r}` : '', back, title: t.name,
+    note: n ? `${marks(t.rung)} ${kindOf(t)}, ${home_(t)}.${n > 1 ? ` You have ${n}.` : ''}` : p < 0 ? `${t.by}, and she’s yours.` : `${marks(t.rung)} ${kindOf(t)}, ${home_(t)}. Find her in a pack, or get her for ${cost} stars.`,
+    body: `${n ? '' : '<span class="fit rword"><span>Missing</span></span>'}<div class="deal">${n ? '' : `<div class="place big" style="--ri:${INK(RINK[t.rung])}" role="img" aria-label="An empty place"><b>${t.n || '?'}</b><span>Empty place</span>${marks(t.rung)}</div>`}</div>`,
     acts: n ? [['Next', next, 'go'], [shelf ? 'On your shelf' : 'Put on shelf', put], ['Share', () => mail.send()]]
-      : p < 0 ? [['Go play', () => home(0), 'go']] : hid ? [['Open a pack', () => go('packs', p, () => go('one', id, back)), 'go'], [`${wish} stars`, () => go('stars')]] : [[`Make her, ${cost} treats`, make, cards.treats >= cost ? 'go' : 'off'], ['Find in packs', () => go('packs', p, () => go('one', id, back))]],
+      : p < 0 ? [['Go play', () => home(0), 'go']] : cards.stars >= cost ? [[`Get her for ${cost} stars`, () => wish(id, back), 'go'], ['Find in packs', packs]] : [['Find in packs', packs, 'go'], [`${cost} stars`, () => wish(id, back)]],
     wire: s => { if (!n) tight(s); else { const k = bigCard(id); k.step = step; s.querySelector('.deal').replaceChildren(k); then(k, following()); mail.ahead(s.querySelector('.acts button:last-child')); } },
   };
 };
 /** An outfit as a card. */
 const SUITS = [...LIST, ...PRIZES].filter(t => t.outfit);
 function suit(t, back = () => go('wardrobe', t.id)) { // an outfit that isn't hers stands on gray
-  const id = t.id, n = cards.own(id), won = t.pack < 0, wish = cards.wish(id), on = cards.wear === id, mail = n && parcel(id), try_ = () => go('wardrobe', id);
+  const id = t.id, n = cards.own(id), won = t.pack < 0, cost = cards.wish(id), on = cards.wear === id, mail = n && parcel(id), try_ = () => go('wardrobe', id);
   const following = (d = 1) => { const l = SUITS.filter(c => cards.own(c.id)); return l.length < 2 ? null : l[(l.indexOf(t) + d + l.length) % l.length].id; }, step = d => { const to = following(d); if (!to) return toast('This is her only outfit so far.'); turn(d, () => go('one', to, back)); }, next = () => step(1);
   return {
-    ink: n ? 'k' : 'ash', cls: n ? `show t${t.r}` : '', back, title: t.name, note: n ? `${kindOf(t)}, ${won ? 'won by playing' : LOOKS[t.pack].name}.${on ? ' She’s wearing it.' : n > 1 ? ` You have ${n}.` : ''}` : won ? `${t.by} to get it.` : `${kindOf(t)}. Find it in ${LOOKS[t.pack].name} packs, or get it for ${wish} stars.`,
+    ink: n ? 'k' : 'ash', cls: n ? `show t${t.r}` : '', back, title: t.name, note: n ? `${marks(t.rung)} ${kindOf(t)}, ${home_(t)}.${on ? ' She’s wearing it.' : n > 1 ? ` You have ${n}.` : ''}` : won ? `${t.by} to get it.` : `${marks(t.rung)} Find it in ${LOOKS[t.pack].name} packs, or get it for ${cost} stars.`,
     body: `${n ? '' : '<span class="fit rword"><span>Missing</span></span>'}<div class="deal"></div>`,
     acts: n ? [on ? ['Her wardrobe', try_, 'go'] : ['Wear it', () => ui.need('wardrobe').then(m => m?.wear(id)), 'go'], ['Next', next], ['Share', () => mail.send()]]
-      : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= wish ? [`${wish} stars`, () => go('stars'), 'go'] : ['Find in packs', () => go('packs', t.pack, () => go('one', id, back)), 'go'], ['Try it on', try_]],
+      : won ? [['Go play', () => home(0), 'go'], ['Try it on', try_]] : [cards.stars >= cost ? [`Get it for ${cost} stars`, () => wish(id, back), 'go'] : ['Find in packs', () => go('packs', t.pack, () => go('one', id, back)), 'go'], ['Try it on', try_]],
     wire: s => { const k = bigCard(id); if (n) k.step = step; s.querySelector('.deal').replaceChildren(k); if (n) { then(k, following()); mail.ahead(s.querySelector('.acts button:last-child')); } },
   };
 }

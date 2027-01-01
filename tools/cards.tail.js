@@ -124,29 +124,36 @@ const MORE = [
   ["sin_queen","Queen of hearts",8,14,0,"pink"],
 ];
 
-const card = ([id, name, pack, kind, fx, art, by, world = 0, glow]) => ({ id, name, pack, kind, fx, by: by || undefined, world, glow, place: !!world || kind > 9 && /^(w9|sin)_/.test(id), outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
+/** The pack each thing is in today, by the pack it came out in: Christmas and The Day After went into Snowed In, World Tour into Make Believe, and Deluxe was shared out. A place in PACKS. */
+const HOME = [0, 0, 0, 3, 3, 6, 6, 7, 8], MOVED = { seasons: 0, disco: 6, wizard: 6, rocket: 6, neonrain: 6, portal: 6, arcade: 6, astronaut: 6, kimono: 6, samurai: 6, pharaoh: 6, mermaid: 6, pirate: 6, cowgirl: 6 }, FAMILY = 9;
+/** How rare a thing is today, a place in RUNGS of packs.js. kind only says what a card is made of. */
+const rungOf = (kind, art) => kind > 9 ? 8 : kind === 6 || kind === 9 ? 7 : art === 'v' ? 6 : kind === 5 || kind === 8 ? 5 : kind;
+const card = ([id, name, first, kind, fx, art, by, world = 0, glow]) => ({ id, name, first, pack: first < 0 ? first : rungOf(kind, art) === 7 ? FAMILY : MOVED[id] ?? HOME[first], kind, rung: rungOf(kind, art), fx, by: by || undefined, world, glow, place: !!world || kind > 9 && /^(w9|sin)_/.test(id), outfit: kind > 9, ...(kind > 9 ? { ink: art, r: [0, 1, 2, 4, 8, 9][kind - 10] } : { art, r: kind }) });
 /** Everything that hides in a pack, in the order packs.js counts on. */
 export const LIST = [...ITEMS, ...MORE].map(card);
 /** Won by playing: never in a pack, never for treats or stars. */
-export const PRIZES = EARNED.map(card);
+export const PRIZES = EARNED.map(card), WINNABLE = false; // WINNABLE: true once playing brings them. Until then they have no page to share: run site/og.mjs after changing it
 /** Pepper as she is. Always there. */
 export const PLAIN = { id: 'none', name: 'Just Pepper', pack: -1, kind: -1, r: 0, outfit: true, ink: 'tomato' };
 const ALL = new Map([PLAIN, ...LIST, ...PRIZES].map(c => [c.id, c]));
 export const item = id => ALL.get(id);
 /** The same as rows. Card: id, name, pack, rarity (0 to 9). Outfit: id, name, rarity, ink, pack. */
 export const CARDS = LIST.filter(c => !c.outfit).map(c => [c.id, c.name, c.pack, c.r]), OUTFITS = [PLAIN, ...LIST, ...PRIZES].filter(c => c.outfit).map(c => [c.id, c.name, c.r, c.ink, c.pack]);
-/** Babies and megas: nobody can see them until they find one. */
-export const secret = c => c.kind === 6 || c.kind === 9;
-{ const n = {}; for (const c of LIST) if (!c.outfit && !secret(c)) c.n = n[c.pack] = (n[c.pack] || 0) + 1; }
+/** Lizzy, Jack and the Baby Peppers: they are in every pack. A shared link says that somebody found one, and not which. */
+export const kin = c => c.rung === 7;
+{ const n = {}; for (const c of LIST) if (!c.outfit) c.n = n[c.pack] = (n[c.pack] || 0) + 1; }
 /** How a pack looks, in the order of PACKS in packs.js. Prices, seasons and odds are over there. */
 export const LOOKS = [
-  { name: 'Snowed In', file: 'snow', ink: 'cobalt', when: 'January’s pack', does: 'Crack the ice' },
-  { name: 'Christmas', file: 'xmas', ink: 'tomato', when: 'Until January 6', does: 'Untie the bow' },
-  { name: 'The Day After', file: 'after', ink: 'pink', when: 'New after Christmas', does: 'Shake it till it pops' },
-  { name: 'Classic', file: 'classic', ink: 'leaf', when: 'Always here', does: 'Claw it open' },
-  { name: 'Deluxe', file: 'deluxe', ink: 'marigold', when: 'Super rare or better', does: 'Turn the lock' },
-  { name: 'World Tour', file: 'tour', ink: 'sky', when: 'Places and giant food', does: 'Fly it up' },
-  { name: 'Make Believe', file: 'dream', ink: 'violet', when: 'Full art or better', does: 'Draw the star' },
-  { name: 'Nine Lives', file: 'nine', ink: 'violet', when: 'New: nine lives, nine films', does: 'Wake the eyes', heard: true /* its films have sound: l/<id>.mp3 */ },
-  { name: 'The Sin Pack', file: 'sin', ink: 'leaf', when: 'New: three films, four outfits', does: 'Make it rain', heard: true },
+  { name: 'Snowed In', file: 'snow', ink: 'cobalt', when: 'Snow, Christmas and the day after', does: 'Crack the ice' },
+  { name: 'Christmas', file: 'xmas', ink: 'tomato' }, // no longer opened: its cards are in Snowed In
+  { name: 'The Day After', file: 'after', ink: 'pink' }, // the same
+  { name: 'Classic', file: 'classic', ink: 'leaf', when: 'All the trouble at home', does: 'Claw it open' },
+  { name: 'Deluxe', file: 'deluxe', ink: 'marigold' }, // its cards are in Classic and Make Believe
+  { name: 'World Tour', file: 'tour', ink: 'sky' }, // its cards are in Make Believe
+  { name: 'Make Believe', file: 'dream', ink: 'violet', when: 'Dreams and far places', does: 'Draw the star' },
+  { name: 'Nine Lives', file: 'nine', ink: 'violet', when: 'Nine lives, eight movies', does: 'Wake the eyes', heard: true /* its films have sound: l/<id>.mp3 */ },
+  { name: 'The Sin Pack', file: 'sin', ink: 'leaf', when: 'Seven sins, three movies', does: 'Make it rain', heard: true },
+  { name: 'Family', file: 'family', ink: 'pink' }, // Lizzy, Jack and the Baby Peppers: no pack of its own, they are in every pack
 ];
+/** The packs that can be opened, the way they stand on the shelf, and the pages of the album. */
+export const SHELF = [0, 7, 8, 3, 6], ALBUM = [...SHELF, FAMILY];
