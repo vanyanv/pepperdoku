@@ -124,6 +124,8 @@ export let cur = $('#home');
 let quiet = 0, changed = -1e9, surprise = 0, tapped = { t: -1e9, x: 0, y: 0 }, finger = null, waiting = 0;
 /** Something else is in front from now on, and it takes `ms` to arrive. */
 export const hush = (ms = 0) => { changed = performance.now(); quiet = Math.max(quiet, changed + ms); if (changed - tapped.t > 900) surprise = changed + SURPRISE; };
+/** How many ms until what is in front lies still. */
+export const moving = () => Math.max(0, quiet - performance.now());
 /** A tap that itself brings up the next screen, before the click of it: that screen is no surprise. */
 export const meant = e => { tapped = { t: performance.now(), x: e.clientX, y: e.clientY }; };
 /** The screen or the sheet in front is still on its way: what is under a finger now isn't what will be there. */
