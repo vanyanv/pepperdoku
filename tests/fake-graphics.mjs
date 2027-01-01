@@ -252,12 +252,16 @@ const workerAnswers = {
     H: h,
     strips: Array.from({ length: Math.ceil(h / strip) }, (_, i) => new ImageBitmap(w, Math.min(strip, h - i * strip))),
   }),
-  'card-prep-worker.js': ({ id, c, k, soft }) => {
+  'card-prep-worker.js': ({ id, card, dots, soften }) => {
     const sheet = (name, w, h) => new ImageBitmap(w, h, name);
-    if (soft) return { id, made: [156, 208, new Uint8Array(156 * 208 * 4).fill(7), 0.9, 0.8] };
-    if (k) return { id, made: { ink: sheet('ink', 1000 * k, 1400 * k), mask: sheet('mask', 720 * k, 1008 * k) } };
+    if (soften) return { id, made: [156, 208, new Uint8Array(156 * 208 * 4).fill(7), 0.9, 0.8] };
+    if (dots)
+      return {
+        id,
+        made: { ink: sheet('ink', 1000 * dots, 1400 * dots), mask: sheet('mask', 720 * dots, 1008 * dots) },
+      };
     const made = { art: sheet('art', 940, 1316), bg: sheet('bg', 200, 280), low: sheet('low', 200, 280), hi: null };
-    if (c.cut) made.hi = sheet('hi', 500, 700);
+    if (card.cut) made.hi = sheet('hi', 500, 700);
     return { id, made };
   },
 };

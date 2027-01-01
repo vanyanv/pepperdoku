@@ -11,9 +11,10 @@ pretendPage();
 
 const { mountOwned } = await import('../game/graphics/owned-card.js'),
   { ahead, mountOutfit } = await import('../game/graphics/outfit-stage.js'),
-  { live, ready } = await import('../game/graphics/outfit-world.js'),
-  { print } = await import('../game/graphics/card-print.js'),
-  { make, soften } = await import('../game/graphics/card-prep-worker.js'),
+  { live, ready } = await import('../game/graphics/poster-light.js'),
+  { printCard } = await import('../game/graphics/card-print.js'),
+  { makeLayers } = await import('../game/graphics/card-layers.js'),
+  { softenOutfit } = await import('../game/graphics/outfit-glow.js'),
   { stage } = await import('../game/screens/packs/opening/pack-model.js'),
   { OWNED, owned } = await import('../game/data/card-prints.js'),
   { LIST, PRIZES, PLAIN, item } = await import('../game/data/pieces.js');
@@ -212,18 +213,18 @@ const strokes = async (name, work) => {
 };
 for (const id of OWNED) {
   const c = owned(id, 'Two lines about her, so that the story has to be broken somewhere.');
-  if (c) await strokes('print ' + id, () => print(c, 0.84) && 0);
+  if (c) await strokes('print ' + id, () => printCard(c, 0.84) && 0);
 }
 for (const shape of ['', 'pillow', 'ears', 'plaque', 'crown', 'tag'])
-  await strokes('print of the back ' + shape, () => print({ print: 'back', shape }, 0.8) && 0);
+  await strokes('print of the back ' + shape, () => printCard({ print: 'back', shape }, 0.8) && 0);
 for (const id of ['soup', 'samurai', 'bow', 'deepglow'])
   await strokes('layers ' + id, () =>
-    make(owned(id, ''), 'large/', 'depth/', async () => {}).then(m =>
+    makeLayers(owned(id, ''), 'large/', 'depth/', async () => {}).then(m =>
       Object.entries(m).map(([name, sheet]) => [name, sheet?.width, sheet?.height]),
     ),
   );
 await strokes('soft light around an outfit', async () => {
-  const [w, h, dots, low, wide] = await soften(new ImageBitmap(600, 800), async () => {});
+  const [w, h, dots, low, wide] = await softenOutfit(new ImageBitmap(600, 800), async () => {});
   return [w, h, hashOf(dots), low, wide];
 });
 
