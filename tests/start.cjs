@@ -115,7 +115,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
     for (const [n, f] of [
       ['main.js', file('main')],
       ['a script that main.js imports', deep],
-      ['audio.js', file('audio')],
+      ['audio.js', file('game-sounds')],
     ]) {
       await gone(await start(`${n} is missing once`, (p, k) => p === f && k < 2 && '404'));
       await gone(
@@ -186,7 +186,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       ['missing once', k => k < 2 && '404'],
       ['remembered as missing', k => k < 3 && 'kept'],
     ]) {
-      const f = file('play');
+      const f = file('board-view');
       const p = await start(`starts, play.js is ${n}`, (q, k) => q === f && r(k));
       await p.click(calm);
       ok(
@@ -200,7 +200,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       await gone(p);
     }
     {
-      const f = file('menus'),
+      const f = file('menu'),
         p = await start('starts, menus.js fails for good in this browser', q => q === f && 'never', { alone: true });
       await p.click('#more');
       await wait(4000);

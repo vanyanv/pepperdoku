@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { EVER, lists } from './lists.js';
-import { dayPoints, left as after, worth } from '../../game/points.js';
+import { dayPoints, left as after, worth } from '../../game/rules/points.js';
 const text = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'),
   db = new PGlite();
 await db.exec('create schema neon_auth; create table neon_auth."user" (id uuid primary key)');

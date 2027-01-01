@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { board } from './board.js';
 import { RACE } from './races.js';
-import { colOf, solve } from '../../game/logic.js';
+import { colOf, solve } from '../../game/rules/board-logic.js';
 let bad = 0;
 const ok = (n, c, x = '') => {
   if (!c) bad++;

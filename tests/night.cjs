@@ -26,7 +26,7 @@ const EXTRA = {
   'table everyone': [`ui.go('table','best','all')`, 'table'],
   'how it counts': [`ui.go('how')`, 'how'],
   'last week': [
-    `(async()=>{const t=await import('/table.js'),j=await fetch('/api/board?by=last&of=friends').then(r=>r.json());j.rows[1].me=true;ui.go('over',{...j,me:{...j.rows[1],before:9}})})()`,
+    `(async()=>{const t=await import('/screens/leaderboard/leaderboard.js'),j=await fetch('/api/board?by=last&of=friends').then(r=>r.json());j.rows[1].me=true;ui.go('over',{...j,me:{...j.rows[1],before:9}})})()`,
     'over',
     1800,
   ],

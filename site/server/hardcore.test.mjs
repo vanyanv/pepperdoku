@@ -4,8 +4,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { board } from './board.js';
 import { HARD } from './hardcore.js';
 import { lists } from './lists.js';
-import { step } from '../../game/ladder.js';
-import { colOf, grade, solve } from '../../game/logic.js';
+import { step } from '../../game/rules/hardcore-ladder.js';
+import { colOf, grade, solve } from '../../game/rules/board-logic.js';
 let bad = 0;
 const ok = (n, c, x = '') => {
   if (!c) bad++;

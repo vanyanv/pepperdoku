@@ -1,7 +1,7 @@
-// How sharp a picture is drawn, game/pace.js, on pretend screens and chips: node tests/pace.mjs
+// How sharp a picture is drawn, game/graphics/draw-pace.js, on pretend screens and chips: node tests/pace.mjs
 // A screen shows a frame every hz-th of a second. A chip needs `cost` ms for a frame at full sharpness, less with fewer dots, and never less than `base` ms (the processor's part).
 globalThis.devicePixelRatio = 3;
-const { pacer } = await import('../game/pace.js');
+const { pacer } = await import('../game/graphics/draw-pace.js');
 let bad = 0;
 const ok = (n, c, x = '') => {
   if (!c) bad++;

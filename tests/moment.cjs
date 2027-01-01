@@ -40,7 +40,7 @@ const ok = (n, c, x) => {
       await p.waitForFunction(() => E.G && !E.G.won && ui.cur.id === 'play');
       await nap(500);
       await p.evaluate(async k => {
-        const { colOf } = await import('/logic.js'),
+        const { colOf } = await import('/rules/board-logic.js'),
           n = E.G.n,
           l = Array.from({ length: n }, (_, y) => y * n + colOf(E.G.s, y));
         window.last = l.splice(k, 1)[0];
@@ -346,7 +346,7 @@ const ok = (n, c, x) => {
       await level(p, 7);
       await nap(1800);
       const h = await p.evaluate(async () => {
-        const { colOf } = await import('/logic.js'),
+        const { colOf } = await import('/rules/board-logic.js'),
           top = document.querySelector('#say').getBoundingClientRect().top;
         let low = 0;
         E.guess(colOf(E.G.s, 0) ? 0 : 1, true);

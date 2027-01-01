@@ -8,7 +8,7 @@ import { accounts, neonAuth } from './account.js';
 import { board } from './board.js';
 import { lists } from './lists.js';
 import { person } from './person.js';
-import { LIST } from '../../game/data.js'; // what the packs hold
+import { LIST } from '../../game/data/pieces.js'; // what the packs hold
 import { DEALT, WATCHED } from './shared.js';
 import { mailer, neonKeys, resend } from './mail.js';
 import { together } from './together.js';

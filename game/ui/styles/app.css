@@ -1,0 +1,2201 @@
+/* The shared pieces. Board: play.css. Packs, album, outfits: shop.css. Signing in, friends, letters: social.css.
+   Six inks, one black, one typeface. Flat, hard edges, no shadows.
+   Text that is read: font-size:calc(17px*var(--tx)). ui.js sets --tx from the phone's own text size (1 to 2).
+   Heights that hold such text are minimums, or grow with --tx.
+   A phone on its side gets two panels: see "On its side" at the end. Art in cqw, cqh and var(--slab) fits both. */
+@font-face {
+  font-family: Anybody;
+  src: url(../../anybody.woff2) format('woff2');
+  font-weight: 400 900;
+  font-stretch: 50% 150%;
+  font-display: block;
+}
+:root {
+  --k: #0f0d0e;
+  --paper: #fff;
+  --tomato: #ff5a36;
+  --cobalt: #4f7dff;
+  --marigold: #ffbe14;
+  --pink: #ff8cbe;
+  --leaf: #2fbf6b;
+  --violet: #a578ff;
+  --sky: #8fc7ff;
+  --ash: #aaa2a4;
+  --char: #2b2728;
+  --gold: linear-gradient(110deg, #d99a12, #ffe9a0 45%, #e0a01c 70%, #ffd35a);
+  --pearl: linear-gradient(110deg, #fff, #ffe7a8 40%, #ffd1ee 70%, #cfe4ff);
+  --line: 5px;
+  --nt: env(safe-area-inset-top, 0px);
+  --st: max(12px, env(safe-area-inset-top, 0px));
+  --sb: max(14px, env(safe-area-inset-bottom, 0px));
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --tx: 1;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--k);
+}
+body {
+  font:
+    650 16px/1.3 Anybody,
+    'Arial Black',
+    system-ui,
+    sans-serif;
+  font-stretch: 92%;
+  color: var(--k);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+button {
+  font: inherit;
+  font-stretch: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  text-align: left;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+img {
+  display: block;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: -7px;
+  box-shadow: inset 0 0 0 3px var(--k);
+}
+[hidden] {
+  display: none !important;
+}
+/* The two screens a player goes back and forth between keep their layout while they are away, so coming back costs nothing. Nothing in them is drawn or moves. */
+#home[hidden],
+#play[hidden] {
+  display: block !important;
+  visibility: hidden;
+  transform: translateX(-102%);
+} /* not content-visibility:hidden: Chrome 159 then sometimes stops restyling the whole page, and the board stays away after signing up */
+#pager,
+#index,
+#more {
+  visibility: visible;
+} /* also while home is away, outside of the window: what is invisible is inherited, and turning the posters and the tabs off and on again styled every element of them, 10 ms of every way there and back. home.js keeps the keys and screen readers out of them */
+/* Under a sheet, or behind the next screen, nothing moves either. */
+:is(.scr[inert], .away) :is(.cat, .shut, .r1, .r2, .kard.k2) {
+  animation-play-state: paused !important;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#app {
+  text-rendering: geometricPrecision;
+  position: fixed;
+  inset: 0;
+  max-width: max(480px, min(62vh, 780px));
+  margin: auto;
+  overflow: hidden;
+  container-type: size;
+  --act: 60px;
+}
+.scr {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  overflow: hidden;
+  --slab: calc(66px + 40px * var(--tx) + var(--more, 0px) + var(--sb));
+}
+.scr.has {
+  --slab: calc(68px + 40px * var(--tx) + var(--more, 0px) + var(--act) + var(--sb));
+}
+.in {
+  display: contents;
+}
+
+/* A number or word that fills its box exactly: see fit() in ui.js */
+.fit {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.fit span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 900;
+  line-height: 1;
+  white-space: pre;
+  transform-origin: 0 0;
+  font-kerning: none;
+  -webkit-text-stroke: 10px var(--k);
+  paint-order: stroke fill;
+  color: var(--paper);
+}
+.lv .fit span,
+.count .fit span {
+  -webkit-text-stroke-width: 8px;
+}
+.fit.rword {
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 8px);
+  height: calc(13cqh - 22px);
+}
+
+/* The slab: what this is, and one line about it */
+.slab {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--slab);
+  background: var(--k);
+  color: var(--paper);
+  padding: 10px 76px 0 16px;
+  display: block;
+  overflow: hidden;
+}
+.slab b {
+  display: block;
+  font-weight: 900;
+  font-size: 46px;
+  line-height: 1;
+  font-stretch: 112%;
+  font-kerning: none;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.slab b:focus {
+  outline: 0;
+  box-shadow: none;
+}
+.slab i {
+  display: block;
+  font-style: normal;
+  font-size: min(calc(16px * var(--tx)), max(16px, 8cqw));
+  line-height: 1.25;
+  margin-top: 5px;
+  font-stretch: 84%;
+  overflow-wrap: break-word;
+}
+.scr > .slab.lone {
+  padding-right: 16px;
+}
+/* large words flow around the corner button and then use the whole width */
+.large .scr > .slab:not(.lone) {
+  padding-right: 16px;
+}
+.large .scr > .slab:not(.lone) b {
+  margin-right: 60px;
+}
+.large .scr > .slab:not(.lone)::before {
+  content: '';
+  float: right;
+  width: 60px;
+  height: 58px;
+}
+.corner {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--slab) - 72px);
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+  z-index: 4;
+}
+.corner svg {
+  width: 32px;
+  height: 32px;
+}
+.scr > .slab {
+  padding-bottom: var(--sb);
+}
+.scr.has > .slab {
+  padding-bottom: calc(var(--act) + var(--sb));
+}
+.corner:is(:active, .down) {
+  background: var(--press);
+}
+
+/* The slab can carry one row of buttons */
+.acts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--act) + var(--sb));
+  padding-bottom: var(--sb);
+  display: flex;
+  background: var(--k);
+  color: var(--paper);
+  z-index: 4;
+  border-top: 2px solid #6b6667;
+}
+.acts button {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-weight: 900;
+  font-size: min(calc(18px * var(--tx)), 22px);
+  font-stretch: 86%;
+  text-align: center;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.acts button + button {
+  border-left: 2px solid #6b6667;
+}
+.acts .go {
+  flex: 1.7 1 auto;
+}
+.acts button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--k);
+}
+.large {
+  --act: 66px;
+}
+.large .acts button {
+  padding: 0 3px;
+  font-stretch: 66%;
+  white-space: normal;
+}
+.large .acts .go {
+  font-stretch: 72%;
+}
+@container (max-width:385px) {
+  .acts button {
+    font-size: min(calc(16px * var(--tx)), 19px);
+    font-stretch: 76%;
+  }
+  .acts .go {
+    font-size: min(calc(21px * var(--tx)), 23px);
+  }
+}
+@container (max-width:330px) {
+  .acts button {
+    font-size: min(calc(15px * var(--tx)), 17px);
+    font-stretch: 62%;
+    white-space: normal;
+    padding: 0 4px;
+  }
+  .acts .go {
+    font-size: 19px;
+    font-stretch: 70%;
+  }
+}
+
+/* Posters. --free is what the slab leaves, so every picture fits a short phone as well as a tall one. */
+.poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100cqh;
+  background: var(--ink);
+  overflow: hidden;
+  contain: strict;
+}
+.poster,
+.in {
+  --free: (100cqh - var(--slab));
+}
+.poster .fit {
+  left: 10px;
+  right: 10px;
+  top: calc(var(--st) + 8px);
+  bottom: var(--numb);
+  color: var(--paper);
+}
+.poster > img,
+.poster .cat {
+  position: absolute;
+  max-width: none;
+}
+.cat img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Pepper in what she wears. Every outfit picture has her eyes in the same place, so only the clothes change. */
+.pep {
+  position: absolute;
+  width: var(--w, 205cqw);
+  aspect-ratio: 1240/1560;
+  left: calc(50cqw - var(--w, 205cqw) * 0.484);
+  bottom: var(--b, calc(var(--slab) - var(--w, 205cqw) * 0.478));
+  pointer-events: none;
+}
+.pep img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* all of her at once: the wardrobe lays the sharp picture over a small one */
+.pep.now {
+  animation: swap 0.2s steps(1);
+}
+@keyframes swap {
+  0% {
+    transform: scale(1.12) rotate(-3deg);
+  }
+  35% {
+    transform: scale(0.95) rotate(2deg);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+}
+.pep .shut {
+  left: 20%;
+  top: 15%;
+  width: 60%;
+  height: 55%;
+  opacity: 0;
+} /* the picture holds only the part of her that changes: 744 x 858 at 248, 234 of 1240 x 1560. A layer as large as all of her takes 30 MB on a phone */
+.on .shut {
+  animation: blink 4.6s steps(1) infinite 1s;
+}
+@keyframes blink {
+  0%,
+  93% {
+    opacity: 0;
+  }
+  94%,
+  97% {
+    opacity: 1;
+  }
+  97.1% {
+    opacity: 0;
+  }
+}
+/* Pepper in a pose, on a screen with a word above her: --w and --y in cqw, --x is where her middle is */
+.who {
+  position: absolute;
+  width: calc(var(--w) * 1cqw);
+  left: calc(var(--x) - var(--w) * 0.5cqw);
+  bottom: calc(var(--y) * 1cqw);
+  max-width: none;
+}
+
+/* Win, lose, rush, a new outfit */
+#end .poster {
+  height: 100%;
+}
+#end .cat {
+  width: var(--w);
+  aspect-ratio: var(--a);
+  left: var(--l);
+  bottom: var(--b);
+}
+/* in an outfit her hat reaches higher than her ears: the number stays above it, and lies over its tip */
+#end .fit:has(+ .cat > .pep) {
+  z-index: 1;
+  bottom: calc(var(--slab) + var(--lift, 0px) + (100cqh - var(--slab) - var(--lift, 0px)) * 0.84 - var(--st) - 8px);
+}
+#end.slam .cat {
+  animation: slam 0.26s steps(1) 0.06s backwards;
+}
+#end.slam .fit {
+  animation: thud 0.2s steps(1) 0.1s backwards;
+}
+@keyframes slam {
+  0% {
+    transform: translateY(70%);
+  }
+  25% {
+    transform: translateY(30%) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6%) rotate(2deg);
+  }
+  75% {
+    transform: translateY(2%);
+  }
+}
+@keyframes thud {
+  0% {
+    transform: scale(1.35);
+  }
+  40% {
+    transform: scale(0.94);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+}
+
+/* One card, every size: a printed picture with a shape of its own (tools/print.cjs). What stands on it, like "New", is put on top. */
+.kard {
+  position: relative;
+  display: block;
+  width: var(--cw);
+  aspect-ratio: 5/7;
+  text-align: left;
+}
+.kard .face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: center/contain no-repeat;
+  filter: drop-shadow(0 0.06em 0.1em #0f0d0e73);
+}
+.paws {
+  display: inline-flex;
+  gap: 2px;
+  flex: none;
+}
+.paws svg {
+  width: var(--pw, 20px);
+  height: var(--pw, 20px);
+  display: block;
+}
+.r0,
+.r7 {
+  --ri: var(--paper);
+}
+.r1 {
+  --ri: var(--cobalt);
+}
+.r2 {
+  --ri: var(--tomato);
+}
+.r3 {
+  --ri: var(--leaf);
+}
+.r4 {
+  --ri: var(--marigold);
+}
+.r5 {
+  --ri: var(--gold);
+}
+.r8 {
+  --ri: var(--violet);
+}
+.r9 {
+  --ri: var(--pearl);
+}
+.r6 {
+  --ri: var(--pink);
+}
+.kard.sm em {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  background: var(--k);
+  color: var(--paper);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+}
+.kard:is(button):is(:active, .down) .face {
+  filter: brightness(1.16);
+}
+.fish {
+  width: 30px;
+  height: 22px;
+  flex: none;
+}
+.seven {
+  display: inline-flex;
+  gap: 4px;
+  flex: 1;
+  vertical-align: middle;
+}
+.seven i {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border: 3px solid currentColor;
+  background: none;
+}
+.seven i svg {
+  width: 17px;
+  height: 17px;
+  visibility: hidden;
+}
+.seven i.on {
+  background: var(--marigold);
+  border-color: var(--k);
+}
+.seven i.on svg {
+  visibility: visible;
+}
+
+/* A page that scrolls: a picture on top, then lines */
+.list {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.list::-webkit-scrollbar {
+  display: none;
+}
+.plain {
+  background: var(--paper);
+}
+.acchead {
+  position: relative;
+  height: calc(var(--st) + min(60cqw, 40cqh));
+  background: var(--c);
+  border-bottom: var(--line) solid var(--k);
+  overflow: hidden;
+  --u: min(1cqw, 0.667cqh);
+}
+.acchead .fit {
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 8px);
+  height: calc(17 * var(--u));
+  z-index: 1;
+}
+.acchead .pep {
+  --w: calc(112 * var(--u));
+  --b: calc(14 * var(--u) - var(--w) * 0.774);
+}
+.acchead .pep.hat {
+  z-index: 2;
+  --w: calc(118 * var(--u));
+  --b: calc(11 * var(--u) - var(--w) * 0.774);
+}
+.acchead .who {
+  width: calc(var(--w) * var(--u));
+  left: calc(var(--x) - var(--w) * 0.5 * var(--u));
+  bottom: calc(var(--y) * var(--u));
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  font-weight: 850;
+  font-size: min(calc(19px * var(--tx)), max(19px, 10.5cqw));
+  line-height: 1.15;
+  font-stretch: 88%;
+  border-bottom: 3px solid var(--k);
+}
+.line > span:first-child {
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+.line small {
+  font-size: min(calc(15px * var(--tx)), max(15px, 8.2cqw));
+  font-weight: 700;
+  text-align: right;
+  min-width: min-content;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+.line small.addr {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line > b {
+  font-size: 34px;
+  font-weight: 900;
+  flex: none;
+}
+/* the note goes under the name when large words don't fit side by side */
+.large .line:has(> small) {
+  flex-wrap: wrap;
+  gap: 3px 14px;
+}
+.large .line {
+  font-stretch: 80%;
+}
+button.line:is(:active, .down),
+a.line:is(:active, .down) {
+  background: var(--press);
+  color: #fff;
+}
+.line .seven {
+  display: flex;
+  margin: 7px 0 5px;
+}
+.line .seven i {
+  flex: 1 1 0;
+  width: auto;
+  max-width: 27px;
+}
+.two2 span small {
+  display: block;
+  text-align: left;
+  margin-top: 3px;
+  font-weight: 650;
+  overflow-wrap: break-word;
+}
+.two2 em {
+  font-style: normal;
+  background: var(--tomato);
+  padding: 4px 9px;
+  font-weight: 900;
+  font-size: 15px;
+  flex: none;
+}
+.fine {
+  padding: 14px 16px;
+  font-size: calc(15px * var(--tx));
+  line-height: 1.35;
+}
+/* One of several: a black tray, and the picked one is white, by day and by night */
+.seg,
+.picker {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--k);
+}
+.line + .seg {
+  padding-top: 0;
+}
+.seg button,
+.picker button {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  font-weight: 900;
+  font-size: min(calc(19px * var(--tx)), 24px);
+  font-stretch: 86%;
+  text-align: center;
+}
+.seg button,
+.picker button {
+  background: var(--off);
+  color: #fff;
+}
+.seg button:is(:active, .down),
+.picker button:is(:active, .down) {
+  background: var(--quiet);
+}
+.seg button[aria-pressed='true'],
+.seg button[aria-checked='true'],
+.picker button[aria-pressed='true'],
+.picker button[aria-checked='true'] {
+  background: var(--here);
+  color: var(--k);
+}
+.large .seg button {
+  font-stretch: 68%;
+}
+.set {
+  position: relative;
+  height: 36cqw;
+  background: var(--c);
+  border-block: var(--line) solid var(--k);
+  overflow: hidden;
+}
+.set:first-child {
+  border-top: 0;
+}
+.set .fit {
+  left: 12px;
+  right: 34cqw;
+  bottom: 40px;
+  height: 15cqw;
+}
+.set small {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  font-size: min(calc(16px * var(--tx)), 20px);
+  font-weight: 800;
+}
+.em {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* Sheets */
+#sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+#sheet .out {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: var(--ink);
+  overflow: hidden;
+}
+#sheet .out img {
+  position: absolute;
+  --w: min(118cqw, 130cqh);
+  width: var(--w);
+  max-width: none;
+  left: calc(51cqw - var(--w) * 0.5);
+  top: calc(var(--st) + 8cqh);
+}
+#panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: calc(100% - var(--st) - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--k);
+  color: var(--paper);
+  padding: 18px 0 var(--sb);
+}
+#panel h2 {
+  font-weight: 900;
+  font-size: min(calc(17px * var(--tx)), max(17px, 9cqw));
+  padding: 0 16px 10px;
+  font-stretch: 92%;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#panel h2:focus {
+  outline: 0;
+  box-shadow: none;
+}
+#panel .ask2 {
+  font-size: 44px;
+  line-height: 1;
+  font-stretch: 90%;
+}
+#panel p {
+  padding: 0 16px 14px;
+  font-size: min(calc(17px * var(--tx)), max(17px, 9cqw));
+  line-height: 1.35;
+}
+.row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 66px;
+  padding: 6px 16px;
+  border-top: 2px solid #5b5657;
+  font-weight: 900;
+  font-size: 36px;
+  line-height: 1;
+  font-stretch: 92%;
+}
+.row > span:first-child {
+  min-width: 0;
+}
+.row small {
+  font-size: calc(15px * var(--tx));
+  font-weight: 650;
+  font-stretch: 88%;
+  text-align: right;
+  line-height: 1.2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.large .row:has(> small) {
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.large .row small {
+  font-stretch: 76%;
+}
+.row:is(:active, .down) {
+  background: var(--press);
+}
+.row.sm {
+  font-size: min(calc(21px * var(--tx)), max(21px, 10cqw));
+  line-height: 1.1;
+}
+.row[aria-disabled='true'] {
+  color: #a29c9d;
+}
+/* On: a white knob on the right. Off: a gray one on the left. The word stands in the room the knob leaves */
+.sw {
+  flex: none;
+  width: 72px;
+  height: 36px;
+  border: 3px solid var(--k);
+  background: var(--k);
+  position: relative;
+}
+#panel .sw,
+.pf-pic .sw {
+  border-color: var(--seam);
+}
+.sw::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 24px;
+  background: var(--off-txt);
+}
+.sw::before {
+  content: 'Off';
+  content: 'Off'/'';
+  position: absolute;
+  right: 5px;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  color: var(--off-txt);
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 1;
+  font-stretch: 72%;
+}
+[aria-checked='true'] > .sw::after {
+  transform: translateX(36px);
+  background: #fff;
+}
+[aria-checked='true'] > .sw::before {
+  content: 'On';
+  content: 'On'/'';
+  left: 6px;
+  right: auto;
+  color: #fff;
+}
+@container (max-width:350px) {
+  .row {
+    font-size: 31px;
+  }
+  #panel .ask2 {
+    font-size: 36px;
+  }
+}
+#wipe {
+  position: absolute;
+  inset: -1px;
+  z-index: 15;
+  visibility: hidden;
+  pointer-events: none;
+}
+#toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: var(--paper);
+  color: var(--k);
+  padding: calc(var(--st) + 8px) 16px 12px;
+  font-weight: 800;
+  font-size: calc(16px * var(--tx));
+  z-index: 30;
+  visibility: hidden;
+  border-bottom: var(--line) solid var(--k);
+  pointer-events: none;
+}
+
+/* Home */
+#home {
+  --nav: 70px;
+  --slab: calc(64px + 40px * var(--tx) + var(--more, 0px) + var(--nav) + var(--sb));
+}
+#home.has {
+  --slab: calc(66px + 40px * var(--tx) + var(--more, 0px) + var(--act) + var(--nav) + var(--sb));
+}
+#home .acts {
+  bottom: calc(var(--nav) + var(--sb));
+  height: var(--act);
+  padding-bottom: 0;
+}
+#home .slab {
+  padding: 10px 78px calc(var(--nav) + var(--sb) + 4px) 16px;
+  height: calc(var(--slab) + 1px);
+}
+#home button.poster:is(:active, .down) .slab {
+  background: var(--paper);
+  color: var(--k);
+}
+#home {
+  overflow: clip;
+} /* a focused button must not push the page up */
+#pager {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#pager::-webkit-scrollbar {
+  display: none;
+}
+#pager .poster {
+  touch-action: pan-x;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+#index {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  height: calc(var(--nav) + var(--sb));
+  padding-bottom: var(--sb);
+  background: var(--k);
+  z-index: 6;
+}
+#index button {
+  --on: var(--c);
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--c);
+  color: var(--k);
+  border-top: var(--line) solid var(--k);
+  position: relative;
+}
+#index button + button {
+  border-left: 3px solid var(--k);
+}
+#index svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+#index span {
+  font-weight: 850;
+  font-size: min(calc(15px * var(--tx)), 17px);
+  line-height: 1;
+  font-stretch: 76%;
+  white-space: nowrap;
+}
+.large #index span {
+  font-stretch: 62%;
+}
+#index button[aria-current='page'] {
+  --on: var(--paper);
+  background: var(--paper);
+}
+#index button[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  margin-left: -11px;
+  border: solid transparent;
+  border-width: 0 11px 11px;
+  border-bottom-color: var(--paper);
+}
+#index button:is(:active, .down) {
+  background: var(--k);
+  color: var(--paper);
+  --on: var(--k);
+}
+.touring #index button::before {
+  display: none;
+}
+#more {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--slab) - 92px);
+  width: 66px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 800;
+  font-stretch: 84%;
+  line-height: 1;
+  z-index: 3;
+}
+#more svg {
+  width: 30px;
+  height: 26px;
+  flex: none;
+}
+#index i {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  margin-left: 10px;
+  width: 15px;
+  height: 15px;
+  background: var(--tomato);
+  border: 3px solid var(--k);
+}
+#index .dot i {
+  display: block;
+}
+#index :nth-child(6).dot i {
+  background: var(--marigold);
+}
+#more i {
+  display: none;
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  width: 15px;
+  height: 15px;
+  background: var(--tomato);
+  border: 3px solid var(--k);
+}
+#more.dot i {
+  display: block;
+}
+@container (max-height:720px) {
+  #home {
+    --nav: 62px;
+  }
+}
+@container (max-width:350px) {
+  #index span {
+    font-stretch: 54%;
+  }
+  #home .slab {
+    padding-left: 12px;
+    padding-right: 62px;
+  }
+  .large #index span {
+    font-stretch: 50%;
+    font-size: 15px;
+  }
+  #more {
+    width: 54px;
+    font-stretch: 72%;
+  }
+  #more i {
+    right: 3px;
+  }
+}
+
+#pager .pep {
+  --w: min(205cqw, var(--free) * 1.25);
+}
+:is(.p-level, .p-outfits) .in {
+  --numb: calc(var(--slab) + min(205cqw, var(--free) * 1.25) * 0.578);
+}
+.p-daily .in {
+  --w: min(128cqw, var(--free) * 0.95);
+  --numb: calc(var(--slab) + var(--w) * 0.765);
+}
+.p-daily .cat {
+  width: var(--w);
+  aspect-ratio: 1000/945;
+  left: calc(50cqw - var(--w) * 0.5);
+  bottom: calc(var(--slab) - var(--w) * 0.133);
+  transform-origin: 50% 86%;
+}
+.on.p-daily .cat {
+  animation: breathe 3s steps(1) infinite;
+}
+@keyframes breathe {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.012, 1.022);
+  }
+}
+.bands {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  display: flex;
+  flex-direction: column;
+  background: var(--k);
+  z-index: 2;
+}
+.bd {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  contain: strict;
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: min(7px, 1cqh);
+  background: var(--c);
+  border-bottom: var(--line) solid var(--k);
+}
+.bd:first-child {
+  padding-top: var(--st);
+  flex-grow: 1.06;
+}
+.bd:last-child {
+  border-bottom: 0;
+}
+.bd b {
+  position: relative;
+  z-index: 2;
+  font-weight: 900;
+  font-size: min(13cqw, 7.6cqh);
+  line-height: 1;
+  font-stretch: 104%;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--paper);
+  -webkit-text-stroke: 10px var(--k);
+  paint-order: stroke fill;
+}
+.bd small {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  padding: 5px 9px;
+  background: var(--k);
+  color: var(--paper);
+  font-weight: 850;
+  font-size: min(calc(17px * var(--tx)), max(15px, 6cqw), max(15px, 3.3cqh));
+  font-stretch: 80%;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.bd.lit small {
+  background: var(--paper);
+  color: var(--k);
+}
+.bd:is(:active, .down) {
+  background: var(--paper);
+}
+.bd img {
+  position: absolute;
+  max-width: none;
+  z-index: 1;
+  --h: min(60cqw, 26cqh);
+}
+.bd.rush img {
+  width: calc(var(--h) * 1.05);
+  right: -7cqw;
+  bottom: -1cqw;
+}
+.bd.endless img {
+  width: calc(var(--h) * 0.74);
+  right: -2cqw;
+  top: 10%;
+}
+.bd.duel .me {
+  width: calc(var(--h) * 1.1);
+  right: calc(var(--h) * -0.4);
+  top: -5%;
+}
+.bd.duel .them {
+  width: calc(var(--h) * 1.03);
+  right: calc(var(--h) * 0.08);
+  top: -5%;
+}
+.bd.hard img {
+  width: calc(var(--h) * 0.86);
+  right: -5cqw;
+  top: 6%;
+}
+.bd.hard b {
+  font-stretch: 82%;
+}
+.bd .r2 {
+  opacity: 0;
+}
+.on .bd .r1 {
+  animation: flip 0.26s steps(1) infinite;
+}
+.on .bd .r2 {
+  animation: flip 0.26s steps(1) infinite -0.13s;
+}
+@keyframes flip {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+} /* opacity: the browser flips it by itself. With visibility the whole page was styled anew in every frame */
+:is(.p-cards, .p-friends) .in {
+  --u: min(1cqw, var(--free) * 0.0059);
+}
+.p-cards .cat,
+.p-friends .cat {
+  left: 0;
+  right: 0;
+  bottom: var(--slab);
+  top: 0;
+}
+.p-cards .in {
+  --numb: calc(var(--slab) + 128 * var(--u));
+}
+.p-cards .cat > * {
+  position: absolute;
+  inset: auto;
+  height: auto;
+}
+.p-cards .cat > .w {
+  width: calc(84 * var(--u));
+  left: calc(50cqw - 32 * var(--u));
+  bottom: calc(-46 * var(--u));
+  transform: rotate(7deg);
+}
+.p-cards .kard {
+  --cw: calc(58 * var(--u));
+}
+
+.p-cards .k1 {
+  left: calc(50cqw - 57 * var(--u));
+  bottom: calc(34 * var(--u));
+  transform: rotate(-13deg);
+}
+.p-cards .k2 {
+  left: calc(50cqw - 17 * var(--u));
+  bottom: calc(50 * var(--u));
+  transform: rotate(4deg);
+}
+.on.p-cards .k2 {
+  animation: nod 3.2s steps(1) infinite;
+}
+@keyframes nod {
+  0% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(5.5deg) translateY(-3px);
+  }
+}
+.p-friends .in {
+  --numb: calc(var(--slab) + 122 * var(--u));
+}
+.crowd img {
+  position: absolute;
+  inset: auto;
+  height: auto;
+  max-width: none;
+  width: calc(var(--s) * var(--u));
+  left: calc(50cqw + (var(--x) - 50 - 0.484 * var(--s)) * var(--u));
+  bottom: calc((var(--y) - 0.774 * var(--s)) * var(--u));
+}
+
+/* Cards and outfits: what is yours, and two buttons on the picture */
+.hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.poster.duos {
+  --duo: calc(38px + 18px * var(--tx));
+  --low: calc(var(--slab) + var(--duo));
+  --free: (100cqh - var(--slab) - var(--duo));
+}
+.poster.duos .in {
+  --slab: var(--low);
+}
+.twin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--slab);
+  height: var(--duo);
+  display: flex;
+  background: var(--k);
+  border-top: var(--line) solid var(--k);
+  z-index: 2;
+}
+.twin > span {
+  display: grid;
+  place-items: center;
+}
+.twin > * {
+  flex: 1;
+  min-width: 0;
+  background: var(--k);
+  color: var(--paper);
+  font-weight: 900;
+  font-size: min(calc(20px * var(--tx)), 26px, 6cqw);
+  font-stretch: 80%;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 2px solid #6b6667;
+}
+.p-friends .twin button {
+  min-width: max-content;
+  padding: 0 8px;
+}
+#home .hit:is(:active, .down) .slab {
+  background: var(--paper);
+  color: var(--k);
+}
+.heads {
+  position: absolute;
+  left: 10px;
+  bottom: calc(var(--slab) + 10px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 5px;
+  z-index: 1;
+}
+.heads i {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border: 4px solid var(--k);
+  background: var(--c);
+  overflow: hidden;
+  font-style: normal;
+}
+.heads img {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  left: -9px;
+  top: -4px;
+  max-width: none;
+}
+.heads .n {
+  background: var(--k);
+  color: var(--paper);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 19px;
+  font-stretch: 80%;
+}
+
+/* Levels */
+.nojs {
+  z-index: 9;
+  padding: 28px 22px;
+  overflow: auto;
+  --ink: var(--marigold);
+}
+.nojs h1 {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 900;
+  font-stretch: 80%;
+}
+.nojs p {
+  max-width: 34em;
+  font-size: 19px;
+  line-height: 1.4;
+}
+/* Levels: a title and a page full of squares */
+.lv-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: calc(var(--st) + 48px + 12px * var(--tx));
+  padding: var(--st) 16px 0;
+  background: var(--c);
+  border-bottom: 4px solid var(--k);
+  white-space: nowrap;
+}
+.lv-top b {
+  font-size: min(calc(29px * var(--tx)), 8.4cqw);
+  font-weight: 900;
+  font-stretch: 86%;
+}
+.lv-top small {
+  font-size: min(calc(17px * var(--tx)), max(15px, 5cqw));
+  font-weight: 850;
+  font-stretch: 78%;
+}
+.nums {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--r), minmax(0, 1fr));
+  gap: 4px;
+  background: var(--k);
+}
+.nums button {
+  position: relative;
+  background: var(--c);
+  font-weight: 900;
+  font-size: 26px;
+  text-align: center;
+  font-stretch: 86%;
+  line-height: 1;
+  overflow: hidden;
+  contain: strict;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.nums .l {
+  font-size: 23px;
+  font-stretch: 74%;
+}
+.nums .xl {
+  font-size: 22px;
+  font-stretch: 58%;
+}
+.nums i {
+  width: 15px;
+  height: 13px;
+  background: var(--heart) 0/15px 13px;
+  flex: none;
+}
+.nums .h2 {
+  width: 30px;
+}
+.nums .h3 {
+  width: 45px;
+}
+.nums .far {
+  background: var(--k);
+  color: #a29c9d;
+}
+.nums em {
+  font-style: normal;
+  font-size: 15px;
+  line-height: 0.9;
+  font-weight: 850;
+  font-stretch: 72%;
+}
+.nums .cur {
+  background: var(--paper);
+  justify-content: flex-start;
+  padding-top: 5px;
+}
+.nums .cur span {
+  position: relative;
+  z-index: 1;
+}
+.nums .cur img {
+  position: absolute;
+  width: 52px;
+  left: calc(50% - 26px);
+  top: max(18px, calc(100% - 42px));
+  max-width: none;
+}
+.nums button:is(:active, .down),
+.nums .here {
+  background: var(--paper);
+  color: var(--k);
+}
+@container (max-width:560px) and (min-aspect-ratio:1/1) {
+  .nums .l {
+    font-size: 19px;
+    font-stretch: 62%;
+  }
+  .nums .xl {
+    font-size: 17px;
+    font-stretch: 52%;
+  }
+  .nums i {
+    width: 13px;
+    height: 11px;
+    background-size: 13px 11px;
+  }
+  .nums .h2 {
+    width: 26px;
+  }
+  .nums .h3 {
+    width: 39px;
+  }
+}
+.ask1 input {
+  width: 100%;
+  height: 84px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--k);
+  font:
+    900 52px Anybody,
+    sans-serif;
+  font-stretch: 92%;
+  padding: 0 16px;
+  user-select: text;
+  -webkit-user-select: text;
+  appearance: none;
+}
+.tell textarea {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-top: 4px solid var(--k);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--k);
+  font:
+    700 calc(18px * var(--tx))/1.3 Anybody,
+    system-ui,
+    sans-serif;
+  padding: 14px 16px;
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+  appearance: none;
+}
+#panel .tell + p {
+  padding-top: 12px;
+}
+.tell textarea::placeholder {
+  color: #6d6769;
+  opacity: 1;
+}
+.ask1 input::placeholder {
+  color: #767173;
+  opacity: 1;
+}
+
+/* The daily calendar */
+/* how many weeks this month touches; six when nothing is said */
+.month .fit.w4 {
+  --rows: 4;
+}
+.month .fit.w5 {
+  --rows: 5;
+}
+/* on a phone the seven naps and the words under them always take 8 px more: said here, or every day is styled again once ui.roomy() finds out */
+@container (max-width:405px) {
+  #app:not(.large) .month {
+    --more: 8px;
+  }
+}
+.month {
+  --ch: max(41px, min(max(44px, (100cqw - 18px)/7), 7.8cqh, 64px));
+}
+.month .cal {
+  max-height: calc(100% - var(--slab));
+  overflow-y: auto;
+  scrollbar-width: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--slab);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--k);
+  z-index: 2;
+}
+.cal > i {
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 800;
+  font-style: normal;
+  color: var(--paper);
+}
+.cal > button,
+.cal > span {
+  position: relative;
+  height: calc(var(--ch) + 3px);
+  border: solid var(--k);
+  border-width: 0 3px 3px 0;
+  background-clip: padding-box;
+  background: var(--cobalt);
+  overflow: hidden;
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1;
+  padding: 5px 6px;
+  text-align: left;
+}
+.cal > button > span {
+  position: absolute;
+  inset: 0;
+  padding: 5px 6px;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  -webkit-text-stroke: 4px var(--c1, transparent);
+  paint-order: stroke fill;
+}
+.cal > .f {
+  background: #2f4fae;
+  color: #dfe6ff;
+}
+.cal > :is(.y, .l) > span {
+  background: var(--hd) calc(50% + var(--ch) * 0.0864) calc(var(--ch) * 0.1) / auto calc(var(--ch) * 1.08) no-repeat;
+} /* her head: every one is a square */
+.cal .y {
+  background: var(--marigold);
+  --c1: var(--marigold);
+}
+.cal .l {
+  background: var(--sky);
+  --c1: var(--sky);
+}
+.cal .t {
+  background: var(--paper);
+  --c1: var(--paper);
+}
+.cal .t:not(.y) > span {
+  font-size: 24px;
+}
+.cal .y.t {
+  background: var(--marigold);
+  --c1: var(--marigold);
+  outline: 4px solid var(--paper);
+  outline-offset: -4px;
+}
+.cal .m {
+  background: var(--pink);
+  --c1: var(--pink);
+}
+.cal .m::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 4px dashed var(--k);
+}
+.cal > button:is(:active, .down) {
+  background: var(--paper);
+}
+.turn {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  color: var(--paper);
+}
+.turn button {
+  width: 60px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.turn svg {
+  width: 24px;
+  height: 24px;
+}
+.turn button[aria-disabled] {
+  color: var(--seam);
+}
+.turn button:not([aria-disabled]):is(:active, .down) {
+  background: var(--press);
+}
+.turn p {
+  font-stretch: 78%;
+  font-size: min(calc(16px * var(--tx)), 20px);
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.1;
+}
+.month .fit {
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 8px);
+  bottom: calc(var(--slab) + 26px + 48px + var(--rows, 6) * (var(--ch) + 3px) + 14px);
+}
+.month .slab > i {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.month .slab .seven {
+  flex: none;
+  gap: 3px;
+}
+.month .slab .seven i {
+  width: 24px;
+  height: 24px;
+  border-width: 2.5px;
+}
+.month .slab .seven i.on {
+  border-color: var(--marigold);
+}
+
+.huge .turn p {
+  font-stretch: 62%;
+}
+
+/* Endless, pictures, the More menu */
+.cap {
+  font-size: calc(19px * var(--tx));
+  font-weight: 850;
+  font-stretch: 88%;
+  padding: 16px 16px 8px;
+  border-bottom: var(--line) solid var(--k);
+}
+.seg button small {
+  display: block;
+  font-size: 15px;
+  font-weight: 750;
+  font-stretch: 76%;
+  line-height: 1.1;
+}
+/* She makes room for the choices, so they fit without scrolling */
+#endless .list {
+  display: flex;
+  flex-direction: column;
+}
+#endless .list > * {
+  flex: none;
+}
+#endless .list > .acchead {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+@media (max-height: 700px) {
+  #endless .cap {
+    padding: 9px 16px 6px;
+  }
+  #endless .line {
+    min-height: 50px;
+  }
+}
+@media (max-height: 700px) and (max-width: 300px) {
+  .large #endless .list > .acchead {
+    display: none;
+  }
+  .large #endless .cap:first-of-type {
+    padding-top: calc(var(--st) + 12px);
+  }
+}
+@media (max-height: 600px) and (max-width: 479px), (max-height: 380px) {
+  #endless .list > .acchead {
+    display: none;
+  }
+  #endless .cap:first-of-type {
+    padding-top: calc(var(--st) + 12px);
+  }
+}
+#endless .seg button {
+  min-height: 64px;
+}
+#endless .seg button:has(small) {
+  font-size: 30px;
+  line-height: 1;
+}
+@container (max-width:479px) {
+  #endless .seg:has(small) {
+    flex-wrap: wrap;
+  }
+  #endless .seg button:has(small) {
+    flex: 1 0 22%;
+    border-left: 0;
+    box-shadow: calc(-1 * var(--line)) 0 0 var(--k);
+  }
+  #endless .seg button:has(small):nth-child(n + 5) {
+    border-top: var(--line) solid var(--k);
+  }
+}
+.pics {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+  background: var(--k);
+}
+.pics > * {
+  overflow: hidden;
+  contain: strict;
+}
+.pics img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pics button:is(:active, .down) {
+  outline: 6px solid var(--paper);
+  outline-offset: -6px;
+}
+.pics div {
+  background: #2a2628;
+  color: #cfc9ca;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.pics b {
+  font-size: min(23px, 5.6cqw);
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 70%;
+}
+.pics span {
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 74%;
+}
+.pic1 {
+  padding: 0 16px 14px;
+}
+.pic1 img {
+  width: 100%;
+  max-height: 56cqh;
+  object-fit: contain;
+}
+
+/* On a computer: the window around the game has the color of the screen (around() in ui.js), and a sheet dims all of it */
+@media (min-width: 640px) and (min-height: 541px) {
+  .p-daily .in {
+    --w: min(100cqw, var(--free) * 0.95);
+  }
+  body.sheeted::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 13, 14, 0.55);
+  }
+}
+
+/* On its side: the picture fills the left panel, the words and buttons stand on the right */
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #app {
+    max-width: 1100px;
+    --eb: env(safe-area-inset-bottom, 0px);
+    --side: clamp(282px, 40vw, 370px);
+    --act: 50px;
+  }
+  .in {
+    display: block;
+    position: absolute;
+    inset: 0 var(--side) 0 0;
+    container-type: size;
+    overflow: hidden;
+    --slab: 0px;
+    --more: 0px;
+  }
+  .scr > .slab {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    height: auto;
+    top: 0;
+    padding: var(--st) calc(70px + var(--sr)) 12px 16px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    bottom: 0;
+  }
+  .large .scr > .slab:not(.lone) {
+    padding-right: calc(16px + var(--sr));
+  }
+  .large .scr > .slab:not(.lone) > i {
+    margin-right: 0;
+  }
+  .scr.has > .slab {
+    padding-bottom: 8px;
+    bottom: calc(var(--an, 1) * (var(--act) + 2px) + var(--sb));
+  }
+  .scr > .slab > i {
+    margin-right: -54px;
+  }
+  .scr > .slab.lone {
+    padding-right: calc(16px + var(--sr));
+  }
+  .scr > .slab.lone > i {
+    margin-right: 0;
+  }
+  .corner {
+    bottom: auto;
+    top: 0;
+    right: var(--sr);
+    width: 64px;
+    height: 64px;
+  }
+  .scr > .acts {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    height: auto;
+    flex-direction: column;
+    border-top: 0;
+    padding-right: var(--sr);
+  }
+  .acts button,
+  .acts .go {
+    flex: none;
+    height: calc(var(--act) + 2px);
+    border-top: 2px solid #6b6667;
+  }
+  .acts button + button {
+    border-left: 0;
+  }
+  .acts:has(.ar) {
+    flex-flow: row wrap;
+  }
+  .acts:has(.ar) button {
+    width: 100%;
+  }
+  .acts:has(.ar) .ar {
+    order: 1;
+    flex: 0 0 50%;
+    width: 50%;
+    max-width: none;
+  }
+  .acts .ar ~ .ar {
+    border-left: 2px solid #6b6667;
+  }
+  .fit.rword {
+    height: calc(18cqh - 12px);
+  }
+  .set {
+    height: 24cqw;
+  }
+  #toast {
+    padding-top: 12px;
+  }
+  /* the notch is at the side now: pictures run on under it, words and what you tap don't */
+  #app .in .fit {
+    left: calc(10px + var(--sl));
+  }
+  .in .list {
+    padding-left: var(--sl);
+  }
+  .in .list :is(.acchead, section, .set) {
+    margin-left: calc(-1 * var(--sl));
+  }
+  .in .list section {
+    padding-left: var(--sl);
+  }
+  .in .list button.acchead {
+    width: calc(100% + var(--sl));
+  }
+  .in .set small {
+    left: calc(14px + var(--sl));
+  }
+  .month .in > .cal {
+    padding: 0 0 var(--eb) var(--sl);
+  }
+  #panel {
+    left: auto;
+    width: min(100%, 460px);
+    max-height: 100%;
+    padding-top: 14px;
+    padding-right: var(--sr);
+  }
+  #home {
+    --nav: 58px;
+  }
+  #index span {
+    font-stretch: 58%;
+  }
+  #home .poster .in {
+    inset: 0 var(--side) 0 0;
+  }
+  #home .slab {
+    padding: calc(var(--st) + 72px) calc(16px + var(--sr)) 0 16px;
+    left: auto;
+    width: calc(var(--side) + 1px);
+    height: auto;
+    top: 0;
+    bottom: calc(var(--nav) + var(--sb) - 1px);
+  }
+  #index {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    padding-right: var(--sr);
+  }
+  #more {
+    bottom: auto;
+    top: calc(var(--st) - 6px);
+    width: 76px;
+    height: 70px;
+    right: var(--sr);
+  }
+  .poster {
+    height: 100%;
+  }
+  #home .poster.duos .in {
+    bottom: var(--duo);
+  }
+  .poster.duos .in {
+    --slab: 0px;
+    --free: 100cqh;
+  }
+  .twin {
+    right: var(--side);
+    bottom: 0;
+    --duo: 52px;
+  }
+  .bands {
+    inset: 0 var(--side) 0 0;
+  }
+  .bd {
+    padding-left: calc(14px + var(--sl));
+  }
+  .bd {
+    gap: min(7px, 1.4cqh);
+  }
+  .bd b {
+    font-size: min(9cqw, 11.5cqh);
+  }
+  .bd small {
+    font-size: min(calc(17px * var(--tx)), max(15px, 6cqh));
+  }
+  .bd img {
+    --h: min(34cqw, 52cqh);
+  }
+  .poster.duos {
+    --duo: 52px;
+  }
+  .heads {
+    left: calc(10px + var(--sl));
+  }
+  .heads i:nth-child(n + 4) {
+    display: none;
+  }
+  .month .w4 {
+    --rows: 4;
+  }
+  .month .w5 {
+    --rows: 5;
+  }
+  .month .cal {
+    --ch: max(41px, calc((100cqh - 90px - var(--eb)) / var(--rows, 6) - 3px));
+  }
+  .in .fit.none,
+  .month .in > .fit {
+    display: none;
+  }
+  .month .cal {
+    top: 0;
+    max-height: none;
+    align-content: safe end;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  #index span,
+  .large #index span {
+    font-stretch: 50%;
+    font-size: 15px;
+  }
+  #home .slab {
+    padding-top: calc(var(--st) + 58px);
+  }
+  .slab b {
+    font-size: 38px;
+  }
+  .slab i {
+    font-size: min(calc(16px * var(--tx)), 25px);
+    line-height: 1.18;
+  }
+  .corner {
+    height: 54px;
+  }
+  #panel {
+    width: min(100%, 400px);
+  }
+}
+@media (prefers-contrast: more) {
+  .slab i {
+    font-weight: 800;
+  }
+  .acts,
+  .acts button + button {
+    border-color: #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}
+.calm *,
+.calm *::before,
+.calm *::after {
+  animation: none !important;
+}
+
+/* A new player starts with one page, so there is nothing to choose from yet: see steps.js. */
+#home.alone #index button {
+  visibility: hidden;
+}
+/* what is shared, where the device has no share sheet of its own */
+.sh-pic {
+  display: flex;
+  justify-content: center;
+  padding: 4px 16px 12px;
+}
+.sh-pic img {
+  height: min(46cqh, 380px);
+  max-width: 100%;
+  object-fit: contain;
+}
+.sh-pic:has(img[hidden]) {
+  height: min(46cqh, 380px);
+}
+#panel .sh-words {
+  margin: 0 16px 14px;
+  padding: 10px 12px;
+  border: 2px solid #5b5657;
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 340px) {
+  .large #home .slab i {
+    font-size: 17px;
+    line-height: 1.1;
+  }
+} /* three lines above the buttons on a phone on its side */
+/* opened from the Home Screen, the game lies under the clock too, which is always white there: a little shade keeps it readable. A film lies above the shade */
+@media (display-mode: standalone) {
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: linear-gradient(#0f0d0ea6, #0f0d0e00);
+    pointer-events: none;
+    z-index: 99;
+  }
+}

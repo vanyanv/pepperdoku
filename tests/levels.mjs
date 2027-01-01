@@ -1,7 +1,7 @@
 // Every level from 201 on: one answer, reachable by reasoning alone, in waves of ten that rise slowly. PART=0..3 checks a quarter of them.
 import { readFileSync } from 'node:fs';
-import { countSolutions } from '../game/logic.js';
-import { isBig, isHard } from '../game/hard.js';
+import { countSolutions } from '../game/rules/board-logic.js';
+import { isBig, isHard } from '../game/data/hard-levels.js';
 import { effort, work } from '../tools/effort.mjs';
 let bad = 0;
 const ok = (what, yes, more = '') => {

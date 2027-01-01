@@ -33,9 +33,9 @@ shim = """<script>history.pushState = () => { };
 h = h.replace('<script type="module" src="main.js">', shim + '<script type="module" src="main.js">'); assert shim in h
 h = h.replace('</body>', """<script type="module">
 // Only the profile is in this page: every way home leads back to it.
-import * as ui from './ui.js';
-import { cards } from './collection.js';
-import { people } from './account.js';
+import * as ui from './ui/screens.js';
+import { cards } from './state/collection/collection.js';
+import { people } from './state/account/account.js';
 let wear = 'pirate', fav = ['moon', 'globe', 'northern']; const own = new Set(OWN), put = (k, get) => Object.defineProperty(cards, k, { configurable: true, get });
 put('wear', () => wear); put('setWear', () => id => { wear = id; ui.dress(); return true; }); put('own', () => id => own.has(id)); put('fav', () => () => fav); put('found', () => CARDS); put('newest', () => [...own]); put('set', () => p => p == null ? { have: CARDS, all: 164 } : { have: p === 1 ? 17 : 3, all: 20 }); put('outfits', () => ({ have: 5, all: 37 }));
 ui.dress(); await ui.lazy('profile'); const start = () => ui.go('who'); ui.plug({ home: start }); start(); people.pals().catch(() => { }); people.refresh?.();

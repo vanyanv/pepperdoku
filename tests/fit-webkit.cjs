@@ -124,7 +124,7 @@ const save = JSON.stringify({
             }
             await run(
               code,
-              `window.__do = async code => { const [{ E }, ui, c, p] = await Promise.all(['/engine.js', '/ui.js', '/collection.js', '/account.js'].map(m => import(m))), wait = ms => new Promise(f => setTimeout(f, ms)), solution = async () => (window.lv ??= (await (await fetch('/levels.json')).json()).journey)[E.G.id].s; ui.closeSheet(); if (E.G) E.quit(); ui.home(0); await Promise.race([(0, eval)('(E, ui, cards, people, wait, solution) => { ' + code + ' }')(E, ui, c.cards, p.people, wait, solution), wait(9000)]); }`,
+              `window.__do = async code => { const [{ E }, ui, c, p] = await Promise.all(['/state/game.js', '/ui/screens.js', '/state/collection/collection.js', '/state/account/account.js'].map(m => import(m))), wait = ms => new Promise(f => setTimeout(f, ms)), solution = async () => (window.lv ??= (await (await fetch('/levels.json')).json()).journey)[E.G.id].s; ui.closeSheet(); if (E.G) E.quit(); ui.home(0); await Promise.race([(0, eval)('(E, ui, cards, people, wait, solution) => { ' + code + ' }')(E, ui, c.cards, p.people, wait, solution), wait(9000)]); }`,
               /^ui\.home\(0\);/.test(src) ? src : 'return ' + src,
             );
             await wait(900);

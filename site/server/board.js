@@ -20,12 +20,12 @@ import {
 
 import { review } from './review.js';
 import { wayOf } from './signs.js';
-import { colOf, generate } from '../../game/logic.js';
-import { nextTurn, turned } from '../../game/turn.js';
-import { DEAR, FIND, HINT, SLIP, dayPoints, levelPoints, penalty } from '../../game/points.js';
-import { TITLES, longest, titleOf } from '../../game/ranks.js';
-import { plan } from '../../game/rhythm.js';
-import { packsIn } from '../../game/packs.js';
+import { colOf, generate } from '../../game/rules/board-logic.js';
+import { nextTurn, turned } from '../../game/rules/turned-board.js';
+import { DEAR, FIND, HINT, SLIP, dayPoints, levelPoints, penalty } from '../../game/rules/points.js';
+import { TITLES, longest, titleOf } from '../../game/rules/ranks.js';
+import { plan } from '../../game/rules/daily-rhythm.js';
+import { packsIn } from '../../game/rules/packs.js';
 import { books } from './books.js';
 import { chests } from './chests.js';
 import { friends } from './friends.js';

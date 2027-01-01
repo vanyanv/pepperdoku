@@ -493,9 +493,12 @@ if (require.main === module)
                   const [{ E }, ui, c, a] = window.pd
                       ? [pd, pd.ui, pd, pd]
                       : await Promise.all(
-                          ['./engine.js', './ui.js', './collection.js', './account.js'].map(m =>
-                            import(new URL(m, location.href)).catch(() => ({})),
-                          ),
+                          [
+                            './state/game.js',
+                            './ui/screens.js',
+                            './state/collection/collection.js',
+                            './state/account/account.js',
+                          ].map(m => import(new URL(m, location.href)).catch(() => ({}))),
                         ),
                     wait = ms => new Promise(f => setTimeout(f, ms));
                   const solution = async () => s[E.G.id];

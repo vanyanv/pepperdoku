@@ -26,10 +26,10 @@ shim = """<script>history.pushState = () => { };
 """
 h = h.replace('<script type="module" src="main.js">', shim + '<script type="module" src="main.js">'); assert shim in h
 h = h.replace('</body>', """<script type="module">
-import * as ui from './ui.js';
-import { E } from './engine.js';
-import { LIST } from './data.js';
-import * as K from './packs.js';
+import * as ui from './ui/screens.js';
+import { E } from './state/game.js';
+import { LIST } from './data/pieces.js';
+import * as K from './rules/packs.js';
 await E.ready(); const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = '';
 for (let i = 0; i < 60; i++) if (K.step(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
 Object.assign(E.S.jar, { on: true, was: 1348, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 0, log }); window.THEIRS = Object.fromEntries(LIST.filter((t, i) => i % 2).map(t => [t.id, 1])); E.emit('cards'); ui.home(0);

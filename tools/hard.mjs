@@ -1,7 +1,7 @@
-// Works out which levels are hard, and writes game/hard.js. Run it again whenever a level changes: node tools/hard.mjs (about half a minute)
+// Works out which levels are hard, and writes game/data/hard-levels.js. Run it again whenever a level changes: node tools/hard.mjs (about half a minute)
 // Up to level 200 a level is hard when solving it takes at least 1.15 times the reasoning of the five levels before and after it.
 // Players took about half as long again on those, and slipped more often. From 201 on the levels come in waves of ten, made by
-// game/build-packs.mjs, and it is the two of every ten that are the most work. A Big quilt has a name of its own, so it is never one of them.
+// tools/levels/build-packs.mjs, and it is the two of every ten that are the most work. A Big quilt has a name of its own, so it is never one of them.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { effort, work as solve } from './effort.mjs';
 
@@ -44,7 +44,7 @@ const text = [...bits]
   .join('')
   .replaceAll('\\', '~');
 writeFileSync(
-  new URL('../game/hard.js', import.meta.url),
+  new URL('../game/data/hard-levels.js', import.meta.url),
   `// Which levels are hard. Made by tools/hard.mjs, which says how that is decided. Six levels to a character.
 const HARD = '${text}';
 /** Is level i hard? Counted from 0, like everywhere in the code. */

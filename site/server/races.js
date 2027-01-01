@@ -3,8 +3,8 @@
 // A race moves on when either of the two asks, so nothing has to run in between.
 import { randomBytes } from 'node:crypto';
 import { DAY, Refuse, pairId } from './shared.js';
-import { colOf, generate } from '../../game/logic.js';
-import { stuckAfter } from '../../game/rules.js';
+import { colOf, generate } from '../../game/rules/board-logic.js';
+import { stuckAfter } from '../../game/rules/modes.js';
 import { isRun, runs } from './runs.js';
 
 export const RACE = {
@@ -20,7 +20,7 @@ export const RACE = {
   settle: 1200,
   wins: 2,
   pepper: 300,
-}; // milliseconds, but for wins. late: how much later than it says a guess may arrive. settle: so long the other's last guess may still be on its way. stuck: nobody guesses sooner than this after a wrong guess. The waits grow (STUCK in game/rules.js) and the page keeps to them, but one that was open before 2.33.0 knows only 5 seconds, and its race must not break. pepper: nobody finds one faster than this. here: so long somebody counts as awake after their page last said so. just: so long they can still be asked, because a friend may have the list or Ready? open since then
+}; // milliseconds, but for wins. late: how much later than it says a guess may arrive. settle: so long the other's last guess may still be on its way. stuck: nobody guesses sooner than this after a wrong guess. The waits grow (STUCK in game/rules/modes.js) and the page keeps to them, but one that was open before 2.33.0 knows only 5 seconds, and its race must not break. pepper: nobody finds one faster than this. here: so long somebody counts as awake after their page last said so. just: so long they can still be asked, because a friend may have the list or Ready? open since then
 export const SIZES = [6, 7, 8, 9, 10],
   TIERS = [2, 3, 4];
 const SAYS = ['meow', 'hiss'],

@@ -1,7 +1,7 @@
 // Nothing a player has may get lost on the way from the old game to the new one, or between two copies of it.
-import { absorb, act, begin, freshPurse, open, purse } from '../game/purse.js';
-import { packSteps } from '../game/packs.js';
-import { LIST } from '../game/data.js';
+import { absorb, act, begin, freshPurse, open, purse } from '../game/state/collection/purse.js';
+import { packSteps } from '../game/rules/packs.js';
+import { LIST } from '../game/data/pieces.js';
 let bad = 0;
 const ok = (n, c, x) => {
   if (!c) bad++;

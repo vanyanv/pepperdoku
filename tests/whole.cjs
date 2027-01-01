@@ -467,8 +467,8 @@ async function lesson(p) {
 
 /* ---------- somebody who has played the live version for months ---------- */
 async function veteran(email, name) {
-  const { bookOf } = await import('../game/cards.js'),
-    { solve } = await import('../game/logic.js');
+  const { bookOf } = await import('../game/rules/old-chests.js'),
+    { solve } = await import('../game/rules/board-logic.js');
   void solve;
   let seed;
   for (let k = 1; ; k++) {
@@ -571,7 +571,7 @@ async function veteran(email, name) {
       sent: {},
     },
   };
-  const { earned } = await import('../game/cards.js');
+  const { earned } = await import('../game/rules/old-chests.js');
   return {
     P,
     state,
@@ -627,7 +627,7 @@ const signed = async (P, lvl, more, o) => {
 const one = async (...l) => (await sql(...l))[0],
   calls = (p, f) => p.calls.filter(c => typeof c === 'string' && f.test(c));
 
-/** game/packs.js, loaded before the first journey. */
+/** game/rules/packs.js, loaded before the first journey. */
 let K;
 /** What the log says after so many packs of Snowed In, which is the one that open1() opens. */
 const opened = (n, free = true) => K.openStep(K.PACKS[0].id, free).repeat(n);
@@ -723,7 +723,7 @@ const GO = {
     await p.tab(1);
     await p.tap('.p-daily');
     await p.until('play');
-    const { solve } = await import('../game/logic.js'),
+    const { solve } = await import('../game/rules/board-logic.js'),
       k = day(),
       d = (await p.sv()).dealt[k];
     await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1250);
@@ -884,13 +884,13 @@ const GO = {
     await p.js(`history.back()`);
     await p.until(`cur()!=='haul'`);
     if ((await p.cur()) === 'guard') ok('no ask for somebody with an account', false);
-    const suit = (await import('../game/data.js')).LIST.find(x => x.kind === 10),
-      { starStep, makingStep } = await import('../game/packs.js');
+    const suit = (await import('../game/data/pieces.js')).LIST.find(x => x.kind === 10),
+      { starStep, makingStep } = await import('../game/rules/packs.js');
     void makingStep; // an outfit to wear: ten packs give ten stars, so the scene is set by the server's own rules: a book with more packs
     await p.home();
     s = await p.sv();
-    const { LIST } = await import('../game/data.js'),
-      { collection } = await import('../game/packs.js');
+    const { LIST } = await import('../game/data/pieces.js'),
+      { collection } = await import('../game/rules/packs.js');
     let log = s.packs.log;
     const C = {
       list: LIST,
@@ -1606,7 +1606,7 @@ const GO = {
     await nap(900);
     await p.look('daily-offline');
     if ((await p.cur()) === 'play') {
-      const { solve } = await import('../game/logic.js');
+      const { solve } = await import('../game/rules/board-logic.js');
       const d = (await p.sv()).dealt?.[day()];
       if (d) await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1100);
     } else
@@ -1899,7 +1899,7 @@ const GO = {
     const h = await has(),
       x = (await p.sv()).packs.log,
       y = (await o.sv()).packs.log,
-      { item } = await import('../game/data.js'),
+      { item } = await import('../game/data/pieces.js'),
       suits = (await sql(`select item, n from owned where pid = ${q(P.pid)}`))
         .filter(r => item(r.item).outfit)
         .reduce((all, r) => all + r.n, 0);
@@ -2027,7 +2027,7 @@ const GO = {
 
 /* ---------- all of it ---------- */
 (async () => {
-  K = await import('../game/packs.js');
+  K = await import('../game/rules/packs.js');
   let dir = process.argv[2];
   if (!dir) {
     dir = path.join(T, 'v');

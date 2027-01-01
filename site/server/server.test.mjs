@@ -1,13 +1,13 @@
 // Runs the leaderboard against a real Postgres in memory. Usage: node site/server/server.test.mjs
-import { worth } from '../../game/points.js';
+import { worth } from '../../game/rules/points.js';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
 import { accounts, tidy } from './account.js';
 import { MAILS, inbox, network, nickname } from './shared.js';
 import { board, answer, fits, judge, oddity } from './board.js';
-import { solve } from '../../game/logic.js';
-import { bookOf, earned } from '../../game/cards.js';
+import { solve } from '../../game/rules/board-logic.js';
+import { bookOf, earned } from '../../game/rules/old-chests.js';
 import { chests } from './chests.js';
 import {
   LATE,
@@ -21,11 +21,11 @@ import {
   paidBy,
   pay,
   starStep,
-} from '../../game/packs.js';
+} from '../../game/rules/packs.js';
 import { madeUp } from '../../tests/packs-list.mjs';
 import { pace } from './review.js';
 import { atOnce, inOrder, signs, wayOf } from './signs.js';
-import { colOf } from '../../game/logic.js';
+import { colOf } from '../../game/rules/board-logic.js';
 import { mailer, neonKeys } from './mail.js';
 import { generateKeyPairSync, sign } from 'node:crypto';
 let bad = 0;
@@ -274,8 +274,8 @@ ok('only the first solve counts', r.levels === 2 && r.points === 40 + 40, r);
 }
 {
   // the price of help since 1.16.0
-  const { dayPoints, levelPoints, penalty, worth } = await import('../../game/points.js'),
-    { isBig, isHard } = await import('../../game/hard.js'),
+  const { dayPoints, levelPoints, penalty, worth } = await import('../../game/rules/points.js'),
+    { isBig, isHard } = await import('../../game/data/hard-levels.js'),
     p = (i, misses, hints, finds) => levelPoints(i, { misses, hints, finds });
   ok(
     'further levels pay more',

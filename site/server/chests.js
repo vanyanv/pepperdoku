@@ -1,7 +1,7 @@
 // What is in a player's chests. Every player has a secret here, and it decides the chests, ten to a seed. The phone gets the
 // seeds for the chests it is at and a few more, so chests open without a connection too, but nobody can pick a lucky one.
 import { randomBytes } from 'node:crypto';
-import { BATCH, CARDS, SEED, bookOf, chestsIn, earned, favourite, stepsOf } from '../../game/cards.js';
+import { BATCH, CARDS, SEED, bookOf, chestsIn, earned, favourite, stepsOf } from '../../game/rules/old-chests.js';
 import {
   LATE,
   LONGEST,
@@ -15,8 +15,8 @@ import {
   packsIn,
   paidBy,
   tidyJar,
-} from '../../game/packs.js';
-import { item } from '../../game/data.js';
+} from '../../game/rules/packs.js';
+import { item } from '../../game/data/pieces.js';
 import { DAY, hash } from './shared.js';
 
 export const AHEAD = 1;
@@ -58,7 +58,7 @@ const upTo = (steps, is) => {
 
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
-/** list: everything the five-card packs hold, see game/packs.js. */
+/** list: everything the five-card packs hold, see game/rules/packs.js. */
 export function chests({ sql, now, list = [] }) {
   const dayAt = t => new Date(t).toISOString().slice(0, 10),
     day = () => dayAt(now());

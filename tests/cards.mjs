@@ -15,7 +15,7 @@ import {
   onSale,
   setOf,
   take,
-} from '../game/cards.js';
+} from '../game/rules/old-chests.js';
 let bad = 0;
 const ok = (n, c, x = '') => {
     if (!c) bad++;

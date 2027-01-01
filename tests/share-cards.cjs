@@ -67,8 +67,8 @@ const STUB = how => {
 };
 
 (async () => {
-  const K = await import('../game/packs.js'),
-    { LIST, item, kin, SHELF, ALBUM } = await import('../game/data.js');
+  const K = await import('../game/rules/packs.js'),
+    { LIST, item, kin, SHELF, ALBUM } = await import('../game/data/pieces.js');
   /** A save that owns everything, or whatever the first packs of a kind brought. */
   const all = (() => {
     const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 },

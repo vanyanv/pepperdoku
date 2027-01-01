@@ -170,7 +170,7 @@ const answer = (u, b) => {
 /* A friend who is asleep: the player's run against r20, on one board. */
 let QUILT,
   run = null;
-const quilt = import('../game/logic.js').then(l => {
+const quilt = import('../game/rules/board-logic.js').then(l => {
   const q = l.generate({ n: 8, tier: 3, seed: 'fps', tries: 300 });
   QUILT = { r: q.r, spots: Array.from({ length: 8 }, (_, y) => y * 8 + l.colOf(String(q.s), y)) };
 });
@@ -250,7 +250,7 @@ const go = (id, ...a) => [`ui.go(${[id, ...a].map(x => JSON.stringify(x)).join()
   one = test => [`ui.go('one',LIST.find(t=>${test}).id)`, 'one'],
   size = n => [`(async()=>{for(let i=0;i<1100;i++)if(E.levelInfo(i).n===${n})return E.play(i)})()`, 'play'];
 /** What can be in the biggest pack, and none of it is found, so its cards are gray. Only while that page is open. */
-const GRAY = `(async () => { if (!window.pdGray) { const { cards } = await import('/collection.js'), own = cards.own.bind(cards), V = ui.VIEW, page = V.inside; let on = false; window.pdGray = true; cards.own = id => (on || ui.cur.id === 'inside') && LIST.find(t => t.id === id)?.pack === 8 ? 0 : own(id); V.inside = (...a) => { on = true; try { return page(...a); } finally { on = false; } }; } `;
+const GRAY = `(async () => { if (!window.pdGray) { const { cards } = await import('/state/collection/collection.js'), own = cards.own.bind(cards), V = ui.VIEW, page = V.inside; let on = false; window.pdGray = true; cards.own = id => (on || ui.cur.id === 'inside') && LIST.find(t => t.id === id)?.pack === 8 ? 0 : own(id); V.inside = (...a) => { on = true; try { return page(...a); } finally { on = false; } }; } `;
 const PARTS = {
   home: {
     ...Object.fromEntries(
@@ -604,10 +604,10 @@ const full = p =>
   p.evaluate(async () => {
     // every module is here and every card is found
     const [ui, { E }, { LIST }, K, lv] = await Promise.all([
-      import('/ui.js'),
-      import('/engine.js'),
-      import('/data.js'),
-      import('/packs.js'),
+      import('/ui/screens.js'),
+      import('/state/game.js'),
+      import('/data/pieces.js'),
+      import('/rules/packs.js'),
       fetch('/levels.json').then(r => r.json()),
     ]);
     for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour', 'play'])

@@ -11,16 +11,16 @@ const fs = require('fs'),
 const GAME = path.join(__dirname, '../game');
 /** Newest place first, old ones behind it: /tmp/baseline and other old copies have to go on working. */
 const PLACES = {
-  engine: ['/engine.js'],
-  ui: ['/ui.js'],
-  collection: ['/collection.js'],
-  account: ['/account.js'],
-  data: ['/data.js'],
-  packs: ['/packs.js'],
-  logic: ['/logic.js'],
-  points: ['/points.js'],
-  modes: ['/modes.js'],
-  table: ['/table.js'],
+  engine: ['/state/game.js', '/engine.js'],
+  ui: ['/ui/screens.js', '/ui.js'],
+  collection: ['/state/collection/collection.js', '/collection.js'],
+  account: ['/state/account/account.js', '/account.js'],
+  data: ['/data/pieces.js', '/data.js'],
+  packs: ['/rules/packs.js', '/packs.js'],
+  logic: ['/rules/board-logic.js', '/logic.js'],
+  points: ['/rules/points.js', '/points.js'],
+  modes: ['/parts/mode-list.js', '/modes.js'],
+  table: ['/screens/leaderboard/leaderboard.js', '/table.js'],
   levels: ['/levels.json'],
 };
 /** The address of one module below the game folder, '/engine.js'. Says so when none of its places exists. */

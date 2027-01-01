@@ -1,8 +1,8 @@
-// The reason for a wrong guess (game/why.js), on small boards by hand and on every shipped level: it must be true, use nothing but found Peppers, never the answer or the player's marks, and take under 2 ms.
+// The reason for a wrong guess (game/rules/wrong-guess-reasons.js), on small boards by hand and on every shipped level: it must be true, use nothing but found Peppers, never the answer or the player's marks, and take under 2 ms.
 // node tests/why.mjs   (STEP=20 only every 20th level)
 import fs from 'node:fs';
-import { clash, why } from '../game/why.js';
-import { afterSlip, RULES, stuckAfter, stuckFor, tagOf } from '../game/rules.js';
+import { clash, why } from '../game/rules/wrong-guess-reasons.js';
+import { afterSlip, RULES, stuckAfter, stuckFor, tagOf } from '../game/rules/modes.js';
 let fails = 0;
 const ok = (n, c, more = '') => {
     if (!c) fails++;

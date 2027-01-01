@@ -1,4 +1,4 @@
-// node tools/print.cjs [id ...] : takes the pictures of the printed cards, with the game's own card engine (game/owned.js).
+// node tools/print.cjs [id ...] : takes the pictures of the printed cards, with the game's own card engine (game/graphics/owned-card.js).
 //   game/t/<id>.webp    300 x 420  the album and every other small card; an outfit's card is t/c_<id>.webp, for t/o_<id>.webp is the outfit alone
 //   game/m/<id>.webp    480 x 672  what a pack held, a card that is on its way, and the picture to share; an outfit's is m/o_<id>.webp
 // No ids: all of them, and `back`, the back of every card. Do it again after a change to a painting, current.js, print.js, owned.js, foil.js or lines.json, and then `node site/og.mjs`.
@@ -37,8 +37,8 @@ const srv = http.createServer((q, r) => {
 });
 srv.listen(0, async () => {
   const u = `http://127.0.0.1:${srv.address().port}`,
-    { OWNED } = await import(pathToFileURL(game + '/current.js')),
-    { item } = await import(pathToFileURL(game + '/data.js')),
+    { OWNED } = await import(pathToFileURL(game + '/data/card-prints.js')),
+    { item } = await import(pathToFileURL(game + '/data/pieces.js')),
     [k, n] = (process.env.PART || '1/1').split('/').map(Number),
     all = (want.length ? want : [...OWNED, 'back']).filter((_, i) => i % n === k - 1);
   let bad = 0;
@@ -51,7 +51,7 @@ srv.listen(0, async () => {
   for (const id of all) {
     const s = await p.evaluate(
       async ([id, back]) => {
-        const { mountOwned } = await import('/owned.js'),
+        const { mountOwned } = await import('/graphics/owned-card.js'),
           lines = (window.L ||= await fetch('/lines.json').then(r => r.json())),
           c = document.querySelector('#c'),
           m = mountOwned(c, id, { pics: '/l/', depth: '/depth/', lines, font: '/anybody.woff2', still: true, room: 1 });

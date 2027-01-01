@@ -15,7 +15,7 @@ shim = """<script>history.pushState = () => { }; try { if (!localStorage.pepperd
 h = h.replace('<script type="module" src="main.js">', shim + '<script type="module" src="main.js">'); assert shim in h
 h = h.replace('</body>', """<script type="module">
 // Only 1v1 is in this page: every way home leads back to who is up.
-import * as ui from './ui.js';
+import * as ui from './ui/screens.js';
 const start = () => ui.go('rivals'); ui.plug({ home: start }); await ui.lazy('duel'); start();
 </script>
 </body>""")

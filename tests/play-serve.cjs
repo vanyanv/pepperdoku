@@ -52,8 +52,8 @@ exports.save = (o = {}) =>
   });
 /** Runs in the page: hands the test the same engine and screens the page uses. */
 exports.boot = async () => {
-  window.E = (await import('/engine.js')).E;
-  window.ui = await import('/ui.js');
+  window.E = (await import('/state/game.js')).E;
+  window.ui = await import('/ui/screens.js');
   await ui.lazy('play');
   await E.ready();
 };

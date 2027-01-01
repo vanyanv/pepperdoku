@@ -1,15 +1,15 @@
 // Start-up and wiring. Only what the home screen needs is imported here; everything else loads on first use, and is
 // fetched while the player looks at the posters.
-import { E } from './engine.js';
-import { people } from './account.js';
-import { cards } from './collection.js';
-import { audio } from './audio.js';
-import { native } from './native.js';
-import { center } from './center.js';
-import * as install from './install.js';
-import { setNight } from './night.js';
-import * as ui from './ui.js';
-import { first, settle, standing } from './home.js';
+import { E } from './state/game.js';
+import { people } from './state/account/account.js';
+import { cards } from './state/collection/collection.js';
+import { audio } from './sound/game-sounds.js';
+import { native } from './platform/iphone.js';
+import { center } from './state/game-center.js';
+import * as install from './parts/install-sheet.js';
+import { setNight } from './ui/night-mode.js';
+import * as ui from './ui/screens.js';
+import { first, settle, standing } from './screens/home/home.js';
 const { app, home, toast, need, lazy, onShow } = ui;
 
 ui.link({ E, people, cards, audio, native });
@@ -22,7 +22,7 @@ const S = () => E.S,
 const remind = () => native.remind(S().set.nap ? S().set.napAt : null, !!S().daily[E.dayKey()]);
 
 /* ---------- what the engine says to everybody ---------- */
-let board = false; // is play.js there to draw what the engine starts?
+let board = false; // is board-view.js there to draw what the engine starts?
 const loadBoard = () =>
   lazy('play').then(m => {
     board = true;
@@ -192,7 +192,7 @@ const arrive = async () => {
   const m = await need('social');
   return !!m && !!(await m.arrive());
 };
-// A link somebody sent. #friend=code stays in the address until it is answered, see friends.js. #see= is a card or a board, see shared.js.
+// A link somebody sent. #friend=code stays in the address until it is answered, see friends.js. #see= is a card or a board, see shared-link.js.
 const BUSY = /^(play|open|end|haul|gift|versus|round|fallen)$/,
   busy = () => BUSY.test(ui.cur.id);
 let sent = '',

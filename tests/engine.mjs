@@ -1,10 +1,10 @@
-// The rules without a page: game/engine.js in Node, with stand-ins for storage, fetch, Worker, the page's visibility and the clock.
+// The rules without a page: game/state/game.js in Node, with stand-ins for storage, fetch, Worker, the page's visibility and the clock.
 // Finished boards are handed to the real server code (site/server/board.js) on a Postgres in memory. Usage: node tests/engine.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { colOf, generate, rng, solve } from '../game/logic.js';
-import { cellOf } from '../game/turn.js';
-import { levelPoints, worth } from '../game/points.js';
+import { colOf, generate, rng, solve } from '../game/rules/board-logic.js';
+import { cellOf } from '../game/rules/turned-board.js';
+import { levelPoints, worth } from '../game/rules/points.js';
 
 let bad = 0,
   count = 0;
@@ -161,7 +161,7 @@ async function open(o) {
     if (o !== null) disk.set(KEY, typeof o === 'string' ? o : JSON.stringify(o));
   }
   const tab = (tabNow = { ears: {}, log: [] });
-  tab.E = (await import(new URL(`engine.js?tab=${++tabs}`, GAME).href)).E;
+  tab.E = (await import(new URL(`state/game.js?tab=${++tabs}`, GAME).href)).E;
   await flush();
   for (const n of [
     'start',
@@ -993,7 +993,7 @@ const lose = async E => {
 
 /* ---------- a missed day, found in the calendar ---------- */
 {
-  const { running } = await import('../game/ranks.js'),
+  const { running } = await import('../game/rules/ranks.js'),
     T = Date.UTC(2026, 11, 24) / 864e5,
     set = (...l) => Object.fromEntries(l.map(k => [new Date((T - k) * 864e5).toISOString().slice(0, 10), {}])),
     run = (d, l = []) => {

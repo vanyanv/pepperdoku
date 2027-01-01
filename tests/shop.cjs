@@ -67,7 +67,7 @@ const SAVE = {
   set: { sound: false },
 };
 /** rich: treats for everything, on a fixed day. all: owns every card and outfit. pack(p, test): a seed whose first pack of that kind passes the test. */
-const PRE = `const nap=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)], ui=await import('/ui.js'),{E}=await import('/engine.js'),{cards}=await import('/collection.js'),{LIST,PRIZES,SHELF,item,kin}=await import('/data.js'),K=await import('/packs.js'); await Promise.all(['/shop.js','/album.js','/wardrobe.js'].map(f=>import(f)));
+const PRE = `const nap=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)], ui=await import('/ui/screens.js'),{E}=await import('/state/game.js'),{cards}=await import('/state/collection/collection.js'),{LIST,PRIZES,SHELF,item,kin}=await import('/data/pieces.js'),K=await import('/rules/packs.js'); await Promise.all(['/screens/packs/pack-shop.js','/screens/album/album.js','/screens/wardrobe/wardrobe.js'].map(f=>import(f)));
   const rich=(seed='00000000000000aa',log='')=>{Object.assign(E.S.jar,{on:true,was:99999,days:{}});Object.assign(E.S.packs,{seed,keys:'',free:0,log});};
   const some=(seed='00000000000000aa')=>{let log='';for(let i=0;i<14;i++)log+='aedgfcaeg'[i%9];rich(seed,log)};
   const all=()=>{const C={list:LIST,seed:'00000000000000aa',from:-1,keys:'',most:1e9,free:0},b=K.collection({...C,log:''});let log='';const do_=s=>{const r=K.step(b,C,s);if(r)log+=s;return r};for(let i=0;i<900;i++)do_('abcdefg'[i%7]);for(let i=0;i<4000&&LIST.some(t=>!b.own[t.id]);i++){for(const t of LIST)if(!b.own[t.id])do_(K.makingStep(LIST,t))||do_(K.starStep(LIST,t));do_('e')}rich(C.seed,log);E.S.jar.was=9999999;return LIST.filter(t=>!b.own[t.id]).map(t=>t.id)};
@@ -229,8 +229,8 @@ async function chrome(at) {
   if (!PART || PART === 'speed') await speed(open).catch(e => ok('speed', false, e.message.split('\n')[0]));
   await b.close();
 }
-const cur = p => p.evaluate(async () => (await import('/ui.js')).cur.id),
-  frame = p => p.frames().find(f => f.url().includes('open/')),
+const cur = p => p.evaluate(async () => (await import('/ui/screens.js')).cur.id),
+  frame = p => p.frames().find(f => f.url().includes('opening/') || f.url().includes('open/')),
   until = async (p, id, ms = 6000) => {
     for (const t = Date.now(); (await cur(p)) !== id;) {
       if (Date.now() - t > ms) throw new Error(`never got to ${id}`);
@@ -297,7 +297,7 @@ const flows = (open, chromium, GL) => ({
     await p.context().close();
   },
   async every() {
-    const { PACKS } = await import(path.resolve(GAME, 'packs.js'));
+    const { PACKS } = await import(path.resolve(GAME, 'rules/packs.js'));
     for (let k = +process.env.FROM || 0; k < PACKS.length; k++) {
       if (!PACKS[k].open) continue;
       const p = await open({ W: 375, H: 667 });
@@ -607,7 +607,7 @@ const flows = (open, chromium, GL) => ({
   },
   async old() {
     // everybody's first 32 cards
-    const C = await import('../game/cards.js'),
+    const C = await import('../game/rules/old-chests.js'),
       b = C.bookOf({ seed: '00000000000000aa', log: '', from: -1 }),
       book = { seed: '00000000000000aa', from: -1, keys: '', log: '' };
     for (let i = 0; i < 900 && Object.keys({ ...b.own, ...b.shiny }).length < 32; i++) {
@@ -783,7 +783,7 @@ const flows = (open, chromium, GL) => ({
   async many() {
     // a wardrobe of hundreds: only the outfits near the screen have a picture
     const p = await open();
-    await p.route('**/data.js', async r => {
+    await p.route('**/data/pieces.js', async r => {
       const x = await r.fetch(),
         t = await x.text(),
         at = t.indexOf('];', t.indexOf('const ITEMS = [')),
@@ -925,7 +925,7 @@ async function speed(open) {
     p.evaluate(
       ([sel, id]) =>
         new Promise(async done => {
-          const ui = await import('/ui.js'),
+          const ui = await import('/ui/screens.js'),
             e = document.querySelector(sel);
           const t = performance.now();
           e.click();
@@ -948,7 +948,7 @@ async function speed(open) {
     await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   const t0 = await p.evaluate(async () => {
-    const ui = await import('/ui.js');
+    const ui = await import('/ui/screens.js');
     const t = performance.now();
     ui.go('album');
     const js = performance.now() - t;

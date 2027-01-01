@@ -150,20 +150,20 @@ if (!isMainThread) {
     const { registerHooks } = await import('node:module');
     registerHooks({
       resolve: (s, c, next) =>
-        s === './engine.js'
+        s === './state/game.js'
           ? { url: 'data:text/javascript,' + encodeURIComponent(workerData.stand), shortCircuit: true }
           : next(s, c),
     });
   }
   const { E } = workerData.stand
     ? await import('data:text/javascript,' + encodeURIComponent(workerData.stand))
-    : await import(new URL('engine.js', G));
+    : await import(new URL('state/game.js', G));
   const heard = [];
   for (const n of ['people', 'lapsed', 'toast', 'invite', 'center', 'tools']) E.on(n, d => heard.push([n, d]));
-  const { people } = await import(new URL('account.js', G)),
-    { center } = await import(new URL('center.js', G)),
-    { purse } = await import(new URL('purse.js', G)),
-    { LIST } = await import(new URL('data.js', G));
+  const { people } = await import(new URL('state/account/account.js', G)),
+    { center } = await import(new URL('state/game-center.js', G)),
+    { purse } = await import(new URL('state/collection/purse.js', G)),
+    { LIST } = await import(new URL('data/pieces.js', G));
   const loaded = performance.now();
   E.link?.({ people, cards: null });
   Object.assign(w, {
@@ -217,8 +217,8 @@ if (!isMainThread) {
   const { PGlite } = await import(new URL('node_modules/@electric-sql/pglite/dist/index.js', S));
   const { board } = await import(new URL('server/board.js', S));
   const { accounts } = await import(new URL('server/account.js', S));
-  const { solve } = await import(new URL('logic.js', G));
-  const { LIST } = await import(new URL('data.js', G));
+  const { solve } = await import(new URL('rules/board-logic.js', G));
+  const { LIST } = await import(new URL('data/pieces.js', G));
   const db = new PGlite();
   await db.exec('create schema neon_auth; create table neon_auth."user" (id uuid primary key)');
   await db.exec(readFileSync(new URL('server/schema.sql', S), 'utf8'));
@@ -290,7 +290,7 @@ if (!isMainThread) {
   /* ================= devices ================= */
   // Only while there is no engine.js yet: the least of it that the other modules ask for.
   const STAND =
-    existsSync(new URL('engine.js', G)) && !process.env.STAND
+    existsSync(new URL('state/game.js', G)) && !process.env.STAND
       ? ''
       : `
 const fresh = () => ({ seen: '', age: { ok: false, under: 0 }, join: { lvl: false, rare: 0, day: '' }, lvl: 0, stars: {}, best: {}, daily: {}, endless: { n: 8, tier: 2, won: 0 }, rush: { best: 0, runs: 0 }, rushed: 0, fast: {}, cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 }, set: { center: { on: false, who: '', done: [], points: 0, rush: 0 } }, naps: 0, hints: 5, finds: 5, cur: {}, late: {}, dealt: {}, me: { key: '', name: '' }, post: {}, wins: {}, first: {}, parked: {}, held: {}, blocked: [], acct: { on: false, email: '', rev: 0, dirty: false, points: 0, levels: 0, rank: 0, days: 0, best: 0, asks: 0, pals: -1, near: false, how: { perfect: 0, one: 0, more: 0 }, had: -1, hadF: -1, sent: {} } });
@@ -1038,7 +1038,7 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
             people.packs();
             await pause(300);
           });
-      const { PACKS } = await import(new URL('packs.js', G)),
+      const { PACKS } = await import(new URL('rules/packs.js', G)),
         price = PACKS.find(p => p.open).price;
       let has = 0; // how many things came out of Oda's packs so far. A pack holds five, and some a sixth
       /** Is this what a pack holds? Then it counts. */

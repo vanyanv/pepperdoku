@@ -148,7 +148,7 @@ const MOVES = {
     await p.goto(`http://localhost:${server.address().port}/`);
     await nap(1000);
     await p.evaluate(async () => {
-      const [ui, { E }] = await Promise.all([import('/ui.js'), import('/engine.js')]);
+      const [ui, { E }] = await Promise.all([import('/ui/screens.js'), import('/state/game.js')]);
       for (const m of ['menus', 'play']) await ui.lazy(m);
       await E.ready();
       Object.assign(window, { ui, E });

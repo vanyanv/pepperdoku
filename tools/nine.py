@@ -1,6 +1,6 @@
 # Puts the pack "Nine Lives" into the game: python3 tools/nine.py <folder of the pack> [outfits|cards|films ...]     Needs Pillow and ffmpeg.
-# A card of this pack was printed ahead (engine/a in the folder), because each has a frame of its own: game/nine/<id>-*.webp are its sheets, game/nine.js says how they shine.
-# Its outfits stand in places of their own (game/stage.js). Ids: l9_ a card, w9_ an outfit. Afterwards: node tools/print.cjs <ids>, python3 tools/eyes.py, node site/og.mjs.
+# A card of this pack was printed ahead (engine/a in the folder), because each has a frame of its own: game/nine/<id>-*.webp are its sheets, game/data/nine-lives-prints.js says how they shine.
+# Its outfits stand in places of their own (game/graphics/outfit-stage.js). Ids: l9_ a card, w9_ an outfit. Afterwards: node tools/print.cjs <ids>, python3 tools/eyes.py, node site/og.mjs.
 import json, os, re, subprocess, sys, importlib.util
 from multiprocessing import Pool
 from PIL import Image, ImageChops
@@ -33,7 +33,7 @@ def reel(src, i):  # the film, and its sound beside it
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-an', '-vf', 'scale=760:-2', '-c:v', 'libx264', '-crf', '31', '-preset', 'medium', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', f'{GAME}l/{i}.mp4'], check=True)
 
 
-def eyes(i): e = [float(v) for v in re.search(r'\n  ' + i + r': \{ eyes: \[([^\]]+)', open(GAME + 'stage.js').read()).group(1).split(',')]; return (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, abs(e[0] - e[2])
+def eyes(i): e = [float(v) for v in re.search(r'\n  ' + i + r': \{ eyes: \[([^\]]+)', open(GAME + 'graphics/outfit-stage.js').read()).group(1).split(',')]; return (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, abs(e[0] - e[2])
 def suit(i): return dress('w9_' + i, i, f'{SRC}outfits/{i}.png', f'{SRC}outfits/rooms/{i}.png', f'{SRC}outfits/living/s_{i}', INK[i])
 def dress(o, i, cut, place, live, ink):  # o: its id, i: its name in stage.js, live: the pictures for its place
     a = Image.open(cut).convert('RGBA'); a = a.crop(a.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()); x, y, d = eyes(i); x, y, d = x * a.width, y * a.height, d * a.width
@@ -64,7 +64,7 @@ def main():
             i = new(c); name = tidy(' '.join(c['name'])); lines[i] = tidy(c['line']); how.append({'id': i, **{k: v for k, v in c.items() if k in ('kind', 'no', 'ink', 'nink', 'foil', 'nfoil', 'see', 'tune', 'at', 'edge', 'lift', 'rare', 'cy', 'stamp', 'body')}})
             rows.append([i, name, 7, SUIT[c['outfit']], 0, INK[c['outfit']]] if c['kind'] == 'outfit' else [i, name, 7, 8 if c['id'] == 'ninth' else KIND[c['kind']], 0, 'v' if c['kind'] == 'life' else 'd'])
         print('\n'.join('  ' + json.dumps(r, ensure_ascii=False, separators=(',', ':')) + ',' for r in rows)); d = lambda v: json.dumps(v, ensure_ascii=False)
-        open(GAME + 'nine.js', 'w').write('// Made by tools/nine.py. How the cards of "Nine Lives" shine: they were printed ahead, each with a frame of its own (nine/), see mountCard in foil.js.\nexport const NINE = new Map([\n' + ',\n'.join('  ' + d(h) for h in how) + '\n].map(c => [c.id, c]));\n')
+        open(GAME + 'data/nine-lives-prints.js', 'w').write('// Made by tools/nine.py. How the cards of "Nine Lives" shine: they were printed ahead, each with a frame of its own (nine/), see mountCard in foil.js.\nexport const NINE = new Map([\n' + ',\n'.join('  ' + d(h) for h in how) + '\n].map(c => [c.id, c]));\n')
         L = json.load(open(GAME + 'lines.json')); L.update(lines); open(GAME + 'lines.json', 'w').write(json.dumps(L, ensure_ascii=False, indent=1) + '\n')
 
 

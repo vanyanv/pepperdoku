@@ -17,7 +17,7 @@ const sql = async (s, ...v) =>
       v,
     )
   ).rows;
-const { LIST } = await import(new URL('data.js', G));
+const { LIST } = await import(new URL('data/pieces.js', G));
 let ahead = 0;
 const now = () => Date.now() + ahead;
 const L = JSON.parse(readFileSync(new URL('levels.json', G))),

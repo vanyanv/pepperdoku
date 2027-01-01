@@ -34,12 +34,12 @@ const root = px => p =>
       }
     }).observe(document, { childList: true });
   }, px);
-const cur = p => p.evaluate(async () => (await import('./ui.js')).cur.id),
+const cur = p => p.evaluate(async () => (await import('./ui/screens.js')).cur.id),
   wait = (p, ms = 450) => p.waitForTimeout(ms),
   go = async (p, id, ...a) => {
     await p.evaluate(
       async ([id, a]) => {
-        await (await import('./ui.js')).go(id, ...a);
+        await (await import('./ui/screens.js')).go(id, ...a);
       },
       [id, a],
     );
@@ -259,7 +259,7 @@ run('shell', async open => {
   await wait(b, 500); // plain, because a promise counts as true here
   ok(
     '12 by 12, also on the narrowest phone',
-    (await b.evaluate(async () => (await import('./engine.js')).E.G.n)) === 12 &&
+    (await b.evaluate(async () => (await import('./state/game.js')).E.G.n)) === 12 &&
       (await b.evaluate(() => {
         const n = document.querySelector('#name');
         return n.scrollWidth <= n.clientWidth + 1;
@@ -267,11 +267,11 @@ run('shell', async open => {
   );
   const still = () =>
     b.evaluate(async () => {
-      const u = await import('./ui.js'),
+      const u = await import('./ui/screens.js'),
         c = document.documentElement.classList;
       return u.calm.matches && !u.moves.on && c.contains('calm') && !c.contains('mx');
     });
-  await b.evaluate(async () => (await import('./ui.js')).home(0));
+  await b.evaluate(async () => (await import('./ui/screens.js')).home(0));
   await go(b, 'settings');
   await b.click('[data-k=calm]');
   await wait(b);
@@ -289,7 +289,7 @@ run('shell', async open => {
   await q.mouse.dblclick(195, 750 - 60);
   await wait(q, 1500);
   ok('two quick taps open one board', (await cur(q)) === 'play' && !q.errs.length);
-  await q.evaluate(async () => (await import('./ui.js')).home(0));
+  await q.evaluate(async () => (await import('./ui/screens.js')).home(0));
   await wait(q, 800);
   await q.mouse.move(195, 470);
   await q.mouse.down();

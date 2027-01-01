@@ -13,8 +13,8 @@ const STORED = { replay: '449c53f46f0719e3', odds: 'f9e49d7e1212ee79', prices: '
 const THINGS = 321;
 
 const game = (given, own) => import(given ? pathToFileURL(resolve(given)) : new URL(own, import.meta.url));
-const P = await game(process.argv[2], '../game/packs.js'),
-  LIST = (await game(process.argv[3], '../game/data.js')).LIST.slice(0, THINGS);
+const P = await game(process.argv[2], '../game/rules/packs.js'),
+  LIST = (await game(process.argv[3], '../game/data/pieces.js')).LIST.slice(0, THINGS);
 
 let bad = 0;
 const ok = (name, pass, more = '') => {

@@ -2,7 +2,7 @@
 
     python3 tools/cards.py <folder> [--posters <folder with finished fit/*.webp>] [--force]
 
-The folder holds list.json, cards/ and outfits/. This writes game/data.js and
+The folder holds list.json, cards/ and outfits/. This writes game/data/pieces.js and
     t/<id>.webp     300 x 400   the album                       t/back<n>.webp, t/w<pack>.webp   backs and packs, small
     m/<id>.webp     480 x 640   what a pack held
     l/<id>-b.webp   840 x 1120  one card and the opening        l/<id>-d.webp    where Pepper is, soft (white, seen through its alpha)
@@ -128,13 +128,13 @@ def main():
         for part in ([t for t in todo if t[0] is not stand], [t for t in todo if t[0] is stand]):  # her head in its place needs the finished outfit
             for n, r in enumerate([p.apply_async(f, (j,)) for f, j in part]): print(f'\r{n + 1} of {len(part)} {r.get()}   ', end='', flush=True)
     for n in range(len(PACK)):
-        b = f'{GAME}open/a/back{n}.webp'
+        b = f'{GAME}screens/packs/opening/a/back{n}.webp'
         if os.path.exists(b): save(Image.open(b).convert('RGBA').resize((240, 336), Image.LANCZOS), f'{GAME}t/back{n}.webp', 78)
     for n in 'snow xmas after classic deluxe tour dream'.split():
-        w = Image.open(f'{GAME}open/a/w{n}.webp').convert('RGBA'); save(w.resize((260, round(260 * w.height / w.width)), Image.LANCZOS), f'{GAME}t/w{n}.webp', 78)
+        w = Image.open(f'{GAME}screens/packs/opening/a/w{n}.webp').convert('RGBA'); save(w.resize((260, round(260 * w.height / w.width)), Image.LANCZOS), f'{GAME}t/w{n}.webp', 78)
 
     line = lambda r: '  ' + json.dumps(r, ensure_ascii=False, separators=(',', ':')) + ','
-    open(GAME + 'data.js', 'w').write('\n'.join(['''// Made by tools/cards.py. Don't edit it by hand, and never change the order: packs.js finds things by their place in ITEMS.
+    open(GAME + 'data/pieces.js', 'w').write('\n'.join(['''// Made by tools/cards.py. Don't edit it by hand, and never change the order: packs.js finds things by their place in ITEMS.
 // One row: id, name, pack (a place in PACKS of packs.js), kind (a place in KIND of packs.js), moving light in the opening, and
 // for a card what her big picture is made of: d one picture and where Pepper is in it, f Pepper on top of a room, v a film;
 // for an outfit (kind 10 and up) the ink her posters turn. Things to earn have no pack, and say how. The finest outfits end with the

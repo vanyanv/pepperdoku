@@ -1,5 +1,5 @@
 // The rules for five-card packs, without a browser: node tests/packs.mjs
-import { newSeed } from '../game/cards.js';
+import { newSeed } from '../game/rules/old-chests.js';
 import {
   AGAIN,
   BY,
@@ -42,10 +42,10 @@ import {
   oldStar,
   step,
   tidyJar,
-} from '../game/packs.js';
+} from '../game/rules/packs.js';
 import { madeUp } from './packs-list.mjs';
-import { LIST } from '../game/data.js';
-import { isBig, isHard } from '../game/hard.js';
+import { LIST } from '../game/data/pieces.js';
+import { isBig, isHard } from '../game/data/hard-levels.js';
 import { createHash } from 'node:crypto';
 let bad = 0;
 const ok = (n, c, x = '') => {

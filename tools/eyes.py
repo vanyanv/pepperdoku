@@ -1,4 +1,4 @@
-# Measures Pepper in the picture of every outfit and writes game/eyes.js, for alive.js. Run it after adding an outfit, then look at her:
+# Measures Pepper in the picture of every outfit and writes game/data/pepper-eyes.js, for alive.js. Run it after adding an outfit, then look at her:
 #   python3 tools/eyes.py          (needs Pillow)
 import glob, json, os
 from PIL import Image
@@ -54,7 +54,7 @@ for path in sorted(glob.glob(os.path.join(GAME, 'fit', '*.webp'))):
         eyes = [eye(dots, *s) for s in SPOTS]
         more = [[round(x0 / w - .005, 2), round(y0 / h - .005, 2), round(x1 / w + .005, 2), round(y1 / h + .005, 2)], lid(dots, eyes), EARS.get(name, [1, 1]), HEAD.get(name, 1)]
         lines.append(f"  {name if name.isidentifier() else json.dumps(name)}: {json.dumps(eyes + more)},\n")
-with open(os.path.join(GAME, 'eyes.js'), 'w') as f:
+with open(os.path.join(GAME, 'data/pepper-eyes.js'), 'w') as f:
     f.write('// Pepper in the picture of every outfit. Written by tools/eyes.py, which also says why an ear or the head keeps still.\n'
             '// Both eyes: middle, half width, half height, at 500 by 629. Then the part of the picture that is not empty (0 to 1), the color of\n'
             '// her lids, how far each ear may flick, how far the head may turn.\nexport const EYES = {\n' + ''.join(lines) + '};\n')

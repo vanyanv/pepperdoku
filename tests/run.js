@@ -19,7 +19,7 @@ const CHECKS = {
   'site/server/races.test.mjs': 108,
   'site/server/hardcore.test.mjs': 57,
   'tests/packs.mjs': 100,
-  'game/test-logic.mjs': 5,
+  'tests/board-logic.mjs': 5,
   'tests/engine.mjs': 204,
   'site/server/together.test.mjs': 12,
   'tests/golden-boards.mjs': 42,

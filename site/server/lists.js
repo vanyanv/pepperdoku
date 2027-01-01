@@ -1,7 +1,7 @@
 // The leaderboards. What is the same for everybody, the first names and how the points are spread, is asked for once and kept for a
 // few seconds. What is about the player who looks is always read fresh, so a level that was just finished counts at once.
-import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
-import { byRun } from '../../game/ladder.js';
+import { DEAR, FIND, HINT, SLIP } from '../../game/rules/points.js';
+import { byRun } from '../../game/rules/hardcore-ladder.js';
 
 /** In the table weeks, the row of this day holds everything a player ever did. */
 export const EVER = '1970-01-01';
@@ -133,14 +133,12 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
       select w.pid, p.name, w.perfect, w.score as points, w.levels from weeks w join players p on p.pid = w.pid where w.monday = ${monday}::date and w.score > 0 and w.score <= ${me.points}::int and (w.score <> ${me.points}::int or p.at >= (select at from players where pid = ${me.pid})) and w.pid <> ${me.pid} and p.name is not null and p.odd is null and exists (select 1 from accounts a where a.pid = w.pid) order by w.score desc, p.at limit 1`,
     ]);
     return Promise.all(
-      [up, down]
-        .filter(Boolean)
-        .map(async r => ({
-          ...r,
-          me: false,
-          held: false,
-          rank: r.points === me.points ? me.rank : (await ahead(monday, r)) + 1 + (r === down && !seen(me) ? 1 : 0),
-        })),
+      [up, down].filter(Boolean).map(async r => ({
+        ...r,
+        me: false,
+        held: false,
+        rank: r.points === me.points ? me.rank : (await ahead(monday, r)) + 1 + (r === down && !seen(me) ? 1 : 0),
+      })),
     );
   }
   const ordered = rows => {

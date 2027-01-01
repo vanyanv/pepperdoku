@@ -363,7 +363,7 @@ const ok = (n, c, more = '') => {
     // the tag never lies on what is framed. First every place there is, by arithmetic: each square with each row, column and color, on every size of board
     p = await phone({ lvl: 9000 });
     const l = await p.evaluate(async () => {
-      const { beside } = await import('./answers.js'),
+      const { beside } = await import('./board/board-answers.js'),
         out = [],
         turn = performance.now();
       let k = 0;

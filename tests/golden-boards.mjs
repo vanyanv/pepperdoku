@@ -53,8 +53,8 @@ const STORED = {
   turned12: 'a0628165446b',
 };
 const game = (given, own) => import(given ? pathToFileURL(resolve(given)) : new URL(own, import.meta.url));
-const L = await game(process.argv[2], '../game/logic.js'),
-  { cellOf, turned } = await game(process.argv[3], '../game/turn.js');
+const L = await game(process.argv[2], '../game/rules/board-logic.js'),
+  { cellOf, turned } = await game(process.argv[3], '../game/rules/turned-board.js');
 
 let bad = 0;
 const fingerprint = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12);

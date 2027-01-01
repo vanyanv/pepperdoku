@@ -21,8 +21,8 @@ shim = """<script>history.pushState = () => { };
 h = h.replace('<script type="module" src="main.js">', shim + '<script type="module" src="main.js">'); assert shim in h
 h = h.replace('</body>', """<script type="module">
 // Only hardcore and its list are in this page: every way home leads back to the page before a run.
-import * as ui from './ui.js';
-import { E } from './engine.js';
+import * as ui from './ui/screens.js';
+import { E } from './state/game.js';
 globalThis.pdHard = () => E.S.hard.week; const start = () => ui.go('hardcore'); ui.plug({ home: start }); await ui.lazy('hardcore'); start();
 </script>
 </body>""")

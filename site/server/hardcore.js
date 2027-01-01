@@ -3,8 +3,8 @@
 // A run belongs to the week it began in, and rests between two boards for as long as that week goes on. While a board is open its clock runs, whatever the player does.
 import { randomBytes } from 'node:crypto';
 import { DAY, Refuse } from './shared.js';
-import { step } from '../../game/ladder.js';
-import { colOf, generate } from '../../game/logic.js';
+import { step } from '../../game/rules/hardcore-ladder.js';
+import { colOf, generate } from '../../game/rules/board-logic.js';
 
 export const HARD = { load: 700, late: 4000, pepper: 300, runs: 150, asks: 6000 }; // load: milliseconds before the clock starts, for the way to the phone. late: how much later than it says a guess may arrive. pepper: nobody finds one faster than this. runs, asks: a day
 

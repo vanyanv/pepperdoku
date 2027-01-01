@@ -1,6 +1,6 @@
 // Treats, stars and packs inside the saved game, without a browser: node tests/purse.mjs
-import { bookOf, earned } from '../game/cards.js';
-import { starStep } from '../game/packs.js';
+import { bookOf, earned } from '../game/rules/old-chests.js';
+import { starStep } from '../game/rules/packs.js';
 import {
   absorb,
   act,
@@ -15,8 +15,8 @@ import {
   packed,
   pick,
   purse,
-} from '../game/purse.js';
-import { createCollection } from '../game/holding.js';
+} from '../game/state/collection/purse.js';
+import { createCollection } from '../game/state/collection/create-collection.js';
 import { madeUp } from './packs-list.mjs';
 let bad = 0;
 const ok = (n, c, x = '') => {

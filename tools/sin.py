@@ -33,7 +33,7 @@ def main():
         for c in sorted(pack, key=lambda c: c['no']):
             i = c['id']; h = how[i[4:]]; lines[i] = tidy(c['line']); shine.append({'id': i, **{k: v for k, v in h.items() if k in ('kind', 'no', 'of', 'ink', 'nink', 'foil', 'nfoil', 'see', 'tune', 'at', 'edge', 'lift', 'rare', 'cy', 'stamp', 'body', 'deep', 'shape', 'num', 'core', 'hole', 'step', 'set')}})
             print('  ' + json.dumps([i, tidy(c['name']), 8, SUIT[c['kind']], 0, INK[i]] if c['type'] == 'outfit' else [i, tidy(c['name']), 8, KIND[c['kind']], 0, 'v' if c.get('film') else 'd'], ensure_ascii=False, separators=(',', ':')) + ',')
-        open(GAME + 'sin.js', 'w').write('// Made by tools/sin.py. How the cards of "The Sin Pack" shine: they were printed ahead (sin/), see mountCard in foil.js.\nexport const SIN = new Map([\n' + ',\n'.join('  ' + json.dumps(h, ensure_ascii=False) for h in shine) + '\n].map(c => [c.id, c]));\n')
+        open(GAME + 'data/sin-pack-prints.js', 'w').write('// Made by tools/sin.py. How the cards of "The Sin Pack" shine: they were printed ahead (sin/), see mountCard in foil.js.\nexport const SIN = new Map([\n' + ',\n'.join('  ' + json.dumps(h, ensure_ascii=False) for h in shine) + '\n].map(c => [c.id, c]));\n')
         L = json.load(open(GAME + 'lines.json')); L.update(lines); open(GAME + 'lines.json', 'w').write(json.dumps(L, ensure_ascii=False, indent=1) + '\n')
 
 

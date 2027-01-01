@@ -18,7 +18,7 @@ import {
   step,
   stillDone,
   tidyJar,
-} from '../../game/packs.js';
+} from '../../game/rules/packs.js';
 import { room, packSeed } from './chests.js';
 import { DAY, Refuse } from './shared.js';
 

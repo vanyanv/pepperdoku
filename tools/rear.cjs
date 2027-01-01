@@ -1,5 +1,5 @@
-// node tools/rear.cjs [pack ...] : the back of every pack, as game/open/a/r<pack>.webp. The same foil as its front, and the back of its cards (game/open/a/back<pack>.webp) under a window.
-// Do it again after a change to a pack's front (game/open/a/w<file>.webp), its cards' back or its name. Needs Playwright and Python with Pillow.
+// node tools/rear.cjs [pack ...] : the back of every pack, as game/screens/packs/opening/a/r<pack>.webp. The same foil as its front, and the back of its cards (game/screens/packs/opening/a/back<pack>.webp) under a window.
+// Do it again after a change to a pack's front (game/screens/packs/opening/a/w<file>.webp), its cards' back or its name. Needs Playwright and Python with Pillow.
 const fs = require('fs'),
   path = require('path'),
   http = require('http'),
@@ -12,7 +12,7 @@ try {
   ({ chromium } = require('/opt/node22/lib/node_modules/playwright'));
 }
 const root = path.join(__dirname, '..'),
-  src = fs.readFileSync(root + '/game/open/open.js', 'utf8'),
+  src = fs.readFileSync(root + '/game/screens/packs/opening/opening.js', 'utf8'),
   PACKS = [...src.matchAll(/\['([^']+)', '(\w+)', '#\w{6}', '#\w{6}', \[/g)].map(m => [m[1], m[2]]),
   want = process.argv.slice(2).map(Number);
 const srv = http
@@ -42,8 +42,8 @@ const srv = http
               if (!r.ok) throw Error(p);
               return createImageBitmap(await r.blob());
             },
-            img = await pic(`/game/open/a/w${file}.webp`),
-            back = await pic(`/game/open/a/back${i}.webp`);
+            img = await pic(`/game/screens/packs/opening/a/w${file}.webp`),
+            back = await pic(`/game/screens/packs/opening/a/back${i}.webp`);
           await document.fonts.load('800 38px Anybody');
           await document.fonts.load('600 25px Anybody');
           const w = img.width,
@@ -109,7 +109,7 @@ const srv = http
         [
           '-c',
           `import sys,io;from PIL import Image;Image.open(io.BytesIO(sys.stdin.buffer.read())).save(sys.argv[1],quality=84,method=6)`,
-          `${root}/game/open/a/r${i}.webp`,
+          `${root}/game/screens/packs/opening/a/r${i}.webp`,
         ],
         { input: Buffer.from(s, 'base64') },
       );

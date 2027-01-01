@@ -40,10 +40,10 @@ const save = {
     await nap(500);
     p.js = c =>
       p.evaluate(async c => {
-        const ui = await import('./ui.js'),
-          { E } = await import('./engine.js'),
-          { LIST, ALBUM, item, kin } = await import('./data.js'),
-          { cards } = await import('./collection.js'),
+        const ui = await import('./ui/screens.js'),
+          { E } = await import('./state/game.js'),
+          { LIST, ALBUM, item, kin } = await import('./data/pieces.js'),
+          { cards } = await import('./state/collection/collection.js'),
           nap = t => new Promise(r => setTimeout(r, t)),
           q = s => document.querySelector(s),
           qa = s => [...document.querySelectorAll(s)],

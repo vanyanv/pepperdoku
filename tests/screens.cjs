@@ -104,7 +104,7 @@ run('screens', async open => {
     await p.evaluate(boot);
     await p.evaluate(() => ui.go('treats'));
     await nap(700);
-    const n = await p.evaluate(async () => (await import('/collection.js')).cards.treats);
+    const n = await p.evaluate(async () => (await import('/state/collection/collection.js')).cards.treats);
     ok('Treats: the poster is the player’s own number', (await p.textContent('#treats .fit')) === String(n));
     ok(
       'five rows of one shape',
@@ -183,10 +183,10 @@ run('screens', async open => {
     const again = () =>
         p
           .evaluate(async () => {
-            const { E } = await import('/engine.js'),
-              ui = await import('/ui.js');
+            const { E } = await import('/state/game.js'),
+              ui = await import('/ui/screens.js');
             E.S.acct.pals = 3;
-            await (await import('/home.js')).standing(true);
+            await (await import('/screens/home/home.js')).standing(true);
             ui.home(5);
           })
           .then(() => nap(500)),

@@ -22,8 +22,8 @@ import {
   solvedHow,
   tally,
 } from './shared.js';
-import { LONGEST, tidyJar } from '../../game/packs.js';
-import { DEAR, FIND, HINT, SLIP } from '../../game/points.js';
+import { LONGEST, tidyJar } from '../../game/rules/packs.js';
+import { DEAR, FIND, HINT, SLIP } from '../../game/rules/points.js';
 import { troubleKey } from './mail.js';
 import { JARS, books, better } from './books.js';
 import { chests, keeps, packSeed } from './chests.js';
