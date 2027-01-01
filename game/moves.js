@@ -47,9 +47,9 @@ const AT = [0, .15, .3, .45, .65, .82, 1], drawn = new Map, shaped = (d, c) => {
 export function thrower(host) {
   const b = document.createElement('div'), all = []; b.className = 'scraps'; b.inert = true; b.hidden = true; let on = [], set = [];
   const stop = () => { const l = on; on = []; set = []; b.hidden = true; l.forEach(a => a.cancel()); };
-  return { stop, get full() { return set.length; }, add(x, y, T, { n = 10, colors = ['#fff'], size = 9, far = 70, d, up = 0, ms = 520, fall = 0, wait = 0 } = {}) {
+  return { stop, get full() { return set.length; }, add(x, y, T, { n = 10, colors = ['#fff'], size = 9, far = 70, d, up = 0, ms = 520, fall = 0, wait = 0, turn = 0 /* of a step: for a ring made in pieces */ } = {}) {
     if (on.length) stop(); if (!b.isConnected) host().append(b); b.hidden = false;
-    for (let i = 0; i < n; i++) { const a = (i + rnd(-.3, .3)) / n * 6.283, r = far * rnd(.6, 1.1), s = rnd(.7, 1.25), spin = rnd(-5, 5), vx = Math.cos(a) * r, vy = Math.sin(a) * r - up * rnd(.5, 1), last = Math.min(ms * rnd(.8, 1.15), T - wait), e = all[set.length] ||= b.appendChild(document.createElement('i')), c = colors[i % colors.length];
+    for (let i = 0; i < n; i++) { const a = (i + turn + rnd(-.3, .3)) / n * 6.283, r = far * rnd(.6, 1.1), s = rnd(.7, 1.25), spin = rnd(-5, 5), vx = Math.cos(a) * r, vy = Math.sin(a) * r - up * rnd(.5, 1), last = Math.min(ms * rnd(.8, 1.15), T - wait), e = all[set.length] ||= b.appendChild(document.createElement('i')), c = colors[i % colors.length];
       e.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px;` + (d ? `background:${shaped(d, c)};outline:0` : `background:${c}`);
       const at = k => { const o = 1 - (1 - k) ** 3, z = s * (k < .15 ? k / .15 : k > .65 ? (1 - k) / .35 : 1); return { transform: `translate(${(x + vx * o).toFixed(1)}px,${(y + vy * o + fall * k * k).toFixed(1)}px) rotate(${(spin * k).toFixed(2)}rad) scale(${Math.max(.01, z).toFixed(3)})`, offset: Math.min(1, (wait + k * last) / T) }; }, l = AT.map(at);
       if (wait) l.unshift({ ...l[0], offset: 0 }); if (l.at(-1).offset < 1) l.push({ ...l.at(-1), offset: 1 }); set.push(new Animation(new KeyframeEffect(e, l, { duration: T }), document.timeline)); }
