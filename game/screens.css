@@ -48,7 +48,7 @@
 #tools #undo{flex-grow:1.25}#tools #find{flex-grow:2.1;font-stretch:var(--narrow)} /* Hint stands beside the middle of the answer that takes its place: rules.cjs taps both fast */
 #tools button>span{display:flex;align-items:center;gap:.4em}#tools i{font-style:normal;margin-left:-.12em}
 #tools b{min-width:1.45em;padding:.2em .25em;text-align:center;font-size:max(var(--t1),.92em);line-height:.9;box-shadow:inset 0 0 0 2px currentColor}#tools b:empty{display:none}
-#tools small{font-size:var(--t1);font-weight:800;line-height:1;font-stretch:var(--narrow);color:var(--marigold)}#tools button:has(small:not([hidden])) b{padding-block:.1em}
+#tools small{font-size:var(--t1);font-weight:800;line-height:1;font-stretch:var(--narrow);color:var(--marigold)}#tools button:has(small:not([hidden])) .cn{padding-block:.1em}
 #tools button,#hintbar button,#lead button{transform:translateY(0)} /* going from no transform to one lays the page out, at every press */
 #tools button:is(:active,.down){transform:translateY(var(--lip));box-shadow:none}
 #tools button[aria-disabled=true]{background:var(--off);color:var(--off-txt);box-shadow:none;transform:translateY(0)}
@@ -59,7 +59,7 @@
 .large #mode button{font-stretch:58%;font-size:min(calc(var(--t3)*var(--tx)),26px,max(var(--t1),6cqw))}.large #tools button,.large #tools #find{font-stretch:var(--slim);font-size:min(calc(var(--t3)*var(--tx)),25px,max(var(--t1),6cqw))}.large #tools i{display:none}.large #tools #find{flex-grow:1.3}.large #tools small{font-stretch:56%}
 @media (max-height:720px){#mode{--gap:6px;--h:48px;--lip:4px}.under{--gap:6px;--h:44px;--lip:4px}#tools button{gap:1px}}
 @media (max-height:600px){#mode{--gap:4px;--h:44px;--lip:3px}.under{--gap:2px;--h:44px;--lip:3px}#tools small{line-height:.9}}
-@media (max-height:760px){#tools button{gap:3px}#tools button:has(small:not([hidden])) b{padding-block:0;font-size:15px;line-height:1}} /* the price stays clear of the box with the count */
+@media (max-height:760px){#tools button{gap:3px}#tools button:has(small:not([hidden])) .cn{padding-block:0;font-size:15px;line-height:1}} /* the price stays clear of the box with the count */
 @media (min-width:700px) and (min-height:600px) and (max-aspect-ratio:1/1){#mode,#tools{padding-inline:max(12px,50cqw - 320px)}}
 @media (min-aspect-ratio:1/1) and (max-height:540px){.large #lead button{font-size:24px;font-stretch:62%;white-space:nowrap}#mode{--gap:6px;--h:46px;--lip:4px}.under{--gap:4px;--h:44px;--lip:4px}#mode{padding-inline:8px max(8px,var(--sr))}#say{padding-right:max(16px,var(--sr))}#tools{padding-inline:8px}#tools{gap:7px}}
 

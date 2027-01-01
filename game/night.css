@@ -65,7 +65,7 @@ body .poster,body .scr,body .nothing,.side>div{background-image:radial-gradient(
 .sw{border-color:var(--seam)}
 :root .case button,:root .seven i,:root .bowl,:root .pips i{border-color:currentColor}.case button{background:none}.case button.sure{color:var(--k)}.pips i.on{background:currentColor}
 .rival .up{background-color:#2b2219}.rival .off>.tag{background:none;color:var(--txt);border-color:var(--soft)}.rival .turn{border-color:var(--txt)}
-body .six .at,.seven i.on,:root .two2 em,body .halves [aria-pressed=true],body .halves [aria-selected=true],body .nums .cur,body .cal .y,body .cal .t,.cal .y b,:root .kard,.table li.me{color:var(--k)}.gone .halves [aria-pressed=true]{color:var(--txt)}
+body .six .at,.seven i.on,:root .two2 em,body .halves [aria-pressed=true],body .halves [aria-selected=true],body .nums .cur,body .cal .y,body .cal .t,.cal .y>span,:root .kard,.table li.me{color:var(--k)}.gone .halves [aria-pressed=true]{color:var(--txt)}
 .table li.me{background:var(--paper) none}.bowl{background:none}
 .days i{background:#4a4350}.days [aria-pressed=true]{background:#2a2430}
 .cal>.f{background:#1b2030;color:#98a0bf}.pick b,.pick small{color:var(--txt)}

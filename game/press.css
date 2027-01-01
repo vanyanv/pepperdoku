@@ -49,7 +49,7 @@
 /* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. ui.js says which */
 .acts .go.longgo:nth-last-child(n+3){flex:1 1 0;min-width:47%;font-size:min(calc(20px*var(--tx)),24px);font-stretch:66%;line-height:1.05;white-space:normal;overflow-wrap:anywhere}
 /* between two arrows there is less room: they are as wide as a thumb, and the words share the rest */
-@media (max-aspect-ratio:1/1),(min-height:541px){.acts:has(.ar) .ar{flex:0 0 54px}.acts:has(.ar)>.go,.acts:has(.ar)>.go.longgo{flex:1.5 1 0;min-width:0;font-size:min(calc(21px*var(--tx)),24px);font-stretch:66%;line-height:1.05;white-space:normal}.acts:has(.ar)>button:not(.go,.ar){flex:1 1 0;white-space:normal}}
+@media (max-aspect-ratio:1/1),(min-height:541px){.acts:has(.ar) .ar{flex:0 0 54px}.acts:has(.ar)>.go,.acts:has(.ar)>.go.longgo{flex:1.5 1 0;min-width:0;font-size:min(calc(21px*var(--tx)),24px);font-stretch:66%;line-height:1.05;white-space:normal}.acts>.ar~button:not(.go,.ar){flex:1 1 0;white-space:normal}}
 /* no connection: trying again is the next step, not the button below it */
 #table:has([data-again])>.acts .go{--face:var(--quiet);--over:var(--quiet-hover);--low:var(--under);color:#fff}
 /* In place of the tools: what Pepper offers, and one answer */

@@ -237,18 +237,18 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--press);c
 
 /* The daily calendar */
 /* how many weeks this month touches; six when nothing is said */
-.month.w4{--rows:4}.month.w5{--rows:5}
+.month .fit.w4{--rows:4}.month .fit.w5{--rows:5}
 /* on a phone the seven naps and the words under them always take 8 px more: said here, or every day is styled again once ui.roomy() finds out */
 @container (max-width:405px){#app:not(.large) .month{--more:8px}}
 .month{--ch:max(41px,min(max(44px,(100cqw - 18px)/7),7.8cqh,64px))}
 .month .cal{max-height:calc(100% - var(--slab));overflow-y:auto;scrollbar-width:none;position:absolute;left:0;right:0;bottom:var(--slab);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--k);z-index:2}
 .cal>i{height:26px;display:grid;place-items:center;font-size:15px;font-weight:800;font-style:normal;color:var(--paper)}
 .cal>button,.cal>span{position:relative;height:calc(var(--ch) + 3px);border:solid var(--k);border-width:0 3px 3px 0;background-clip:padding-box;background:var(--cobalt);overflow:hidden;font-weight:900;font-size:17px;line-height:1;padding:5px 6px;text-align:left}
-.cal>button>span{position:absolute;inset:0;padding:5px 6px;display:grid;align-content:center;justify-items:start}.cal>button b{position:relative;font-weight:900;-webkit-text-stroke:4px var(--c1,transparent);paint-order:stroke fill}
+.cal>button>span{position:absolute;inset:0;padding:5px 6px;display:grid;align-content:center;justify-items:start;-webkit-text-stroke:4px var(--c1,transparent);paint-order:stroke fill}
 .cal>.f{background:#2f4fae;color:#dfe6ff}
-.cal img{position:absolute;height:108%;width:auto;left:50%;bottom:-18%;transform:translateX(-42%);max-width:none}
+.cal>:is(.y,.l)>span{background:var(--hd) calc(50% + var(--ch)*.0864) calc(var(--ch)*.1)/auto calc(var(--ch)*1.08) no-repeat} /* her head: every one is a square */
 .cal .y{background:var(--marigold);--c1:var(--marigold)}.cal .l{background:var(--sky);--c1:var(--sky)}
-.cal .t{background:var(--paper);--c1:var(--paper)}.cal .t:not(.y) b{font-size:24px}.cal .y.t{background:var(--marigold);--c1:var(--marigold);outline:4px solid var(--paper);outline-offset:-4px}
+.cal .t{background:var(--paper);--c1:var(--paper)}.cal .t:not(.y)>span{font-size:24px}.cal .y.t{background:var(--marigold);--c1:var(--marigold);outline:4px solid var(--paper);outline-offset:-4px}
 .cal .m{background:var(--pink);--c1:var(--pink)}.cal .m::after{content:"";position:absolute;inset:3px;border:4px dashed var(--k)}
 .cal>button:is(:active,.down){background:var(--paper)}
 .turn{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:48px;color:var(--paper)}
@@ -302,7 +302,7 @@ button.line:is(:active,.down),a.line:is(:active,.down){background:var(--press);c
 #more{bottom:auto;top:calc(var(--st) - 6px);width:76px;height:70px;right:var(--sr)}
 .poster{height:100%}
 #home .poster.duos .in{bottom:var(--duo)}.poster.duos .in{--slab:0px;--free:100cqh}.twin{right:var(--side);bottom:0;--duo:52px}.bands{inset:0 var(--side) 0 0}.bd{padding-left:calc(14px + var(--sl))}.bd{gap:min(7px,1.4cqh)}.bd b{font-size:min(9cqw,11.5cqh)}.bd small{font-size:min(calc(17px*var(--tx)),max(15px,6cqh))}.bd img{--h:min(34cqw,52cqh)}.poster.duos{--duo:52px}.heads{left:calc(10px + var(--sl));}.heads i:nth-child(n+4){display:none}
-.month{--ch:max(41px,calc((100cqh - 90px - var(--eb))/var(--rows,6) - 3px))}.in .fit.none,.month .in>.fit{display:none}.month .cal{top:0;max-height:none;align-content:safe end}
+.month .w4{--rows:4}.month .w5{--rows:5}.month .cal{--ch:max(41px,calc((100cqh - 90px - var(--eb))/var(--rows,6) - 3px))}.in .fit.none,.month .in>.fit{display:none}.month .cal{top:0;max-height:none;align-content:safe end}
 }
 @media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){#index span,.large #index span{font-stretch:50%;font-size:15px}#home .slab{padding-top:calc(var(--st) + 58px)}.slab b{font-size:38px}.slab i{font-size:min(calc(16px*var(--tx)),25px);line-height:1.18}.corner{height:54px}#panel{width:min(100%,400px)}}
 @media (prefers-contrast:more){.slab i{font-weight:800}.acts,.acts button+button{border-color:#fff}}
