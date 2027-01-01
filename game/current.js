@@ -534,7 +534,7 @@ export function owned(id, line = '') {
         ? INK[t.ink]
         : t.pack < 0
           ? WON
-          : INK[LOOKS[t.first].ink]) /* the color of the pack it came out in, for good */;
+          : INK[LOOKS[t.first].ink]); /* the color of the pack it came out in, for good */
   return {
     id,
     kind: 'own',

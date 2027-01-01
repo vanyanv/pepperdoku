@@ -45,7 +45,12 @@ const DAY = 864e5,
   key = t => new Date(t).toISOString().slice(0, 10),
   today = key(Date.now()),
   before = k => key(Date.parse(today) - k * DAY),
-  said = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }),
+  said = k =>
+    new Date(k + 'T12:00').toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      ...(k.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
+    }),
   dated = k => said(k) + (k.slice(0, 4) === today.slice(0, 4) ? '' : `, ${k.slice(0, 4)}`), // a day of another year says which
   clean = (ms = 65000) => ({ ms, stars: 3, hints: 0, finds: 0, misses: 0, added: 0 });
 const base = {

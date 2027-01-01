@@ -22,6 +22,7 @@ export const NEWS = [
     v: '2.33.0',
     items: [
       {
+        when: () => people.api && !people.young() && people.duels,
         name: 'Think before you guess again',
         text: 'In a 1v1 each wrong guess leaves you stuck for longer than the last, most of all on hard boards. A new round starts over.',
         go: () => go('rivals'),

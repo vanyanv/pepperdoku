@@ -1122,7 +1122,7 @@ export function end({ ink, big, art, numb, word, note, go, main = 'Play', tabs =
   s.style.setProperty('--lift', lift + 'px');
   s.className = `scr has ${moves.on ? '' : 'slam'}`;
   backs.end = back;
-  s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
+  s.innerHTML = `<div class="in"><button class="poster" style="--numb:${numb}"><span class="fit"><span>${big}</span></span>${art}</button>${extra}</div><div class="slab lone"><b role="heading" aria-level="1" tabindex="-1">${word}</b><i>${note}</i></div>${buttons(acts)}`;
   const p = s.querySelector('.poster');
   p.setAttribute(
     'aria-label',
