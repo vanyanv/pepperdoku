@@ -5,8 +5,8 @@ import { readFileSync, existsSync } from 'node:fs';
 const S = new URL('../site/', import.meta.url),
   G = new URL('../game/', import.meta.url);
 const { PGlite } = await import(new URL('node_modules/@electric-sql/pglite/dist/index.js', S));
-const { board } = await import(new URL('server/board.js', S));
-const { accounts } = await import(new URL('server/account.js', S));
+const { gameApi: board } = await import(new URL('server/game-api.js', S));
+const { accountApi: accounts } = await import(new URL('server/account/account-api.js', S));
 const db = new PGlite();
 await db.exec('create schema neon_auth; create table neon_auth."user" (id uuid primary key)');
 await db.exec(readFileSync(new URL('server/schema.sql', S), 'utf8'));
@@ -57,8 +57,19 @@ const both = (accounts, board) => {
   news = both(accounts, board);
 let n = 0,
   on = news;
-const O = process.env.OLD && new URL(`file://${process.env.OLD}/site/server/`),
-  olds = O && both((await import(new URL('account.js', O))).accounts, (await import(new URL('board.js', O))).board);
+/** One of the two APIs from another checkout. Before the server was cut into folders they had other names. */
+const fromOld = async (path, name, before, nameBefore) => {
+  const root = new URL(`file://${process.env.OLD}/site/server/`),
+    isNew = existsSync(new URL(path, root));
+  return (await import(new URL(isNew ? path : before, root)))[isNew ? name : nameBefore];
+};
+const O = process.env.OLD,
+  olds =
+    O &&
+    both(
+      await fromOld('account/account-api.js', 'accountApi', 'account.js', 'accounts'),
+      await fromOld('game-api.js', 'gameApi', 'board.js', 'board'),
+    );
 createServer(async (q, r) => {
   let t = '';
   for await (const c of q) t += c;

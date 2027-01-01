@@ -34,11 +34,11 @@ try {
         v,
       )
     ).rows;
-  server = await import(process.env.BOARD || '../site/server/board.js');
+  server = await import('../site/server/game-api.js');
 } catch (e) {
   console.log("no database here, so only the server's own judge is used:", e.message);
 }
-const { judge, oddity } = server ?? (await import('../site/server/board.js'));
+const { judge, oddity } = await import('../site/server/play/judge.js');
 
 /* ---------- a clock that only moves when told ---------- */
 const flush = async () => {
@@ -1136,7 +1136,7 @@ const lose = async E => {
 if (server) {
   const day = '2026-12-27';
   shift = 3 * 864e5;
-  const b = server.board({
+  const b = server.gameApi({
       sql,
       days: async () => J.daily.map(d => String(d.s)),
       now: () => Date.now(),

@@ -13,15 +13,15 @@ const CHECKS = {
   'tests/people.mjs': 200,
   'tests/why.mjs': 22,
   'tests/levels.mjs': 8,
-  'site/server/server.test.mjs': 599,
+  'tests/server/server.test.mjs': 599,
   'tests/golden-packs.mjs': 4,
-  'site/server/lists.test.mjs': 33,
-  'site/server/races.test.mjs': 108,
-  'site/server/hardcore.test.mjs': 57,
+  'tests/server/lists.test.mjs': 33,
+  'tests/server/races.test.mjs': 108,
+  'tests/server/hardcore.test.mjs': 57,
   'tests/packs.mjs': 100,
   'tests/board-logic.mjs': 5,
   'tests/engine.mjs': 204,
-  'site/server/together.test.mjs': 12,
+  'tests/server/query-batches.test.mjs': 12,
   'tests/golden-boards.mjs': 42,
   'tests/cards.mjs': 31,
   'tests/purse.mjs': 37,
@@ -79,9 +79,9 @@ const forgotten = [
   ...readdirSync(ROOT + 'tests')
     .filter(f => f.endsWith('.mjs'))
     .map(f => 'tests/' + f),
-  ...readdirSync(ROOT + 'site/server')
+  ...readdirSync(ROOT + 'tests/server')
     .filter(f => f.endsWith('.test.mjs'))
-    .map(f => 'site/server/' + f),
+    .map(f => 'tests/server/' + f),
 ].filter(f => !(f in CHECKS) && !NO_TESTS.includes(f));
 
 const words = process.argv.slice(2),
