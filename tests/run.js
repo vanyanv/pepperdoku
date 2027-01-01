@@ -26,6 +26,7 @@ const CHECKS = {
   'tests/cards.mjs': 31,
   'tests/purse.mjs': 37,
   'tests/keep.mjs': 6,
+  'tests/piece-data.mjs': 12,
   'tests/pace.mjs': 10,
 };
 /** Files in the same folders that are no tests: helpers, and servers for the browser tests. */
