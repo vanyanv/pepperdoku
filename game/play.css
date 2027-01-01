@@ -6,6 +6,8 @@
 .desk{position:absolute;inset:0;display:grid;grid-template:var(--st) var(--bar) minmax(0,1fr) var(--B) var(--md) calc(var(--tl) + var(--sb))/minmax(0,1fr)}
 /* Every row has a size of its own, so new words in one never lay out the others. */
 .bar,.count,.spot,#mode,.under{contain:layout size}
+/* The same for what lies loose in a row. Chrome then lays out only that and not the page: a new number, or the words for ears, cost 3 ms of a 8 ms picture on a slow phone. (For the rows themselves it doesn't: they stand in a grid.) */
+.nook,.saybox,#tools,#hintbar,#lead{contain:layout size}.vh.one{contain:strict}.saybox{position:absolute;inset:0;z-index:2;pointer-events:none}
 .bar{grid-row:2;display:flex;align-items:stretch;min-width:0;padding-right:max(12px,var(--sr))}
 .bar button{flex:none;width:60px;background:var(--k);color:var(--paper);display:grid;place-items:center}
 .bar button svg{width:26px;height:26px}.bar button:is(:active,.down){background:var(--press)}
@@ -29,13 +31,13 @@
 
 /* The squares */
 .spot{grid-row:4;position:relative;z-index:1;display:grid;justify-content:center;align-content:center}
-#board{position:relative;width:var(--B);height:var(--B);background:var(--k);outline:4px solid var(--k);touch-action:none;contain:layout style;forced-color-adjust:none}
+#board{position:relative;width:var(--B);height:var(--B);background:var(--k);outline:4px solid var(--k);touch-action:none;contain:layout size style;forced-color-adjust:none}
 #art,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lines{z-index:1}
 #cells{position:absolute;inset:0;display:flex;flex-direction:column}
 .r{flex:1 1 0;min-height:0;display:flex}.r>.c{flex:1 1 0;min-width:0}
 .c{font-style:normal}
 #board{--x:polygon(38% 32%,50% 44%,62% 32%,68% 38%,56% 50%,68% 62%,62% 68%,50% 56%,38% 68%,32% 62%,44% 50%,32% 38%)} /* the shapes are said once for all squares: said on each of them, every move worked them out again */
-[data-b=d] #board,#press{--x:polygon(31% 21%,50% 40%,69% 21%,79% 31%,60% 50%,79% 69%,69% 79%,50% 60%,31% 79%,21% 69%,40% 50%,21% 31%)}
+[data-b=d] #board{--x:polygon(31% 21%,50% 40%,69% 21%,79% 31%,60% 50%,79% 69%,69% 79%,50% 60%,31% 79%,21% 69%,40% 50%,21% 31%)}
 .k0{--c:var(--c0);--g:var(--ground0);--m:var(--mark0);--h:var(--home0);--f:var(--faint0)}
 .k1{--c:var(--c1);--g:var(--ground1);--m:var(--mark1);--h:var(--home1);--f:var(--faint1)}
 .k2{--c:var(--c2);--g:var(--ground2);--m:var(--mark2);--h:var(--home2);--f:var(--faint2)}
@@ -62,7 +64,7 @@
 .c::before{inset:-24% -12% 0}
 .c.p::before{background:var(--hd) center/100% 100% no-repeat}
 [data-b=c] .c.p{outline:0;z-index:3}
-.c.dim.m::after,#press.gm::after,.c.gm::after{background:var(--paw) center/66% no-repeat}
+.c.dim.m::after,.c.gm::after{background:var(--paw) center/66% no-repeat}
 /* Sewn boards: a cross is a white stitch on the fabric, and Pepper lies on a round patch of it. The cross is a white shape on a dark one. */
 .sewn #board{background:#2a1524;outline-color:#2a1524}
 .sewn #cells,.sewn #lens{--x:polygon(28.43% 36.64%,26.73% 32.53%,28.43% 28.43%,32.53% 26.73%,36.64% 28.43%,50% 41.8%,63.36% 28.43%,67.47% 26.73%,71.57% 28.43%,73.27% 32.53%,71.57% 36.64%,58.2% 50%,71.57% 63.36%,73.27% 67.47%,71.57% 71.57%,67.47% 73.27%,63.36% 71.57%,50% 58.2%,36.64% 71.57%,32.53% 73.27%,28.43% 71.57%,26.73% 67.47%,28.43% 63.36%,41.8% 50%);--y:polygon(25.11% 39.96%,22.03% 32.53%,25.11% 25.11%,32.53% 22.03%,39.96% 25.11%,50% 35.15%,60.04% 25.11%,67.47% 22.03%,74.89% 25.11%,77.97% 32.53%,74.89% 39.96%,64.85% 50%,74.89% 60.04%,77.97% 67.47%,74.89% 74.89%,67.47% 77.97%,60.04% 74.89%,50% 64.85%,39.96% 74.89%,32.53% 77.97%,25.11% 74.89%,22.03% 67.47%,25.11% 60.04%,35.15% 50%)}
@@ -89,9 +91,8 @@
 .r>.c.x:focus-visible,.r>.c.p:focus-visible{outline-offset:-3px}
 /* Where the finger is, and what lifting it will do */
 #press{position:absolute;left:0;top:0;width:calc(100%/var(--n));height:calc(100%/var(--n));background:var(--paper);outline:4px solid var(--k);outline-offset:-2px;z-index:4;visibility:hidden;pointer-events:none;will-change:transform}
-#press::after{content:"";position:absolute;inset:0;pointer-events:none}
-#press.gx::after{background:var(--k);clip-path:var(--x)}
-#press.gp::after{background:var(--hd) center/96% 96% no-repeat}
+#press.gx{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M31 21L50 40 69 21 79 31 60 50 79 69 69 79 50 60 31 79 21 69 40 50 21 31z' fill='%230f0d0e'/%3E%3C/svg%3E") center/100% 100% no-repeat var(--paper)}
+#press.gp{background:var(--hd) center/96% 96% no-repeat var(--paper)}#press.gm{background:var(--paw) center/66% no-repeat var(--paper)}
 #pop{position:absolute;left:0;top:0;width:calc(100%/var(--n));height:calc(100%/var(--n));z-index:5;opacity:0;pointer-events:none;will-change:transform,opacity}
 #pop.x{background:var(--m);clip-path:var(--x)}#pop.m{background:var(--paw) center/66% no-repeat}#pop.p{background:var(--hd) center 100%/124% 124% no-repeat}
 [data-b=c] #pop.x{clip-path:inset(36%)}
