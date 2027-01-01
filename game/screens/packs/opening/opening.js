@@ -26,6 +26,10 @@ import {
   tone,
   wake,
 } from '../../../sound/opening-sounds.js';
+import { cardScene, cardSmall, nineLivesSheet, outfitScene, sinPackSheet, stageScene } from '../../../art.js';
+
+/** From this page back to index.html, from where the addresses in art.js count */
+const HOME = '../../../';
 {
   const $ = i => document.getElementById(i),
     st = $('st'),
@@ -129,15 +133,15 @@ import {
   const room = c =>
     c.r === 7
       ? c.world
-        ? `../../../l/o_${c.id.slice(2)}-b.webp`
+        ? HOME + outfitScene(c.id.slice(2))
         : /^f_(w9|sin)_/.test(c.id)
-          ? `../../../l/s_${c.id.slice(2)}-r.webp`
+          ? HOME + stageScene(c.id.slice(2))
           : ''
       : /^l9_/.test(c.id)
-        ? `../../../nine/${c.id}-bg.webp`
+        ? HOME + nineLivesSheet(c.id, 'bg')
         : /^sin_/.test(c.id)
-          ? `../../../sin/${c.id}-bg.webp`
-          : `../../../l/${c.id}-b.webp`;
+          ? HOME + sinPackSheet(c.id, 'bg')
+          : HOME + cardScene(c.id);
   function hex(h) {
     return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   }
@@ -702,7 +706,7 @@ import {
     const c = cinema(o.v, {
       id: o.c.id,
       at: () => ({ x: P.cx, y: P.cy, w: P.w }),
-      pic: `../../../t/${o.c.id}.webp`,
+      pic: HOME + cardSmall(o.c.id),
       inset: INS.sb,
       big: INS.tx,
       done: skipped => {

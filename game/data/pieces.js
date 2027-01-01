@@ -421,7 +421,7 @@ export const LOOKS = [
     ink: 'violet',
     when: 'Nine lives, eight movies',
     does: 'Wake the eyes',
-    heard: true /* its films have sound: l/<id>.mp3 */,
+    heard: true /* its films have sound: cardSong() in art.js */,
   },
   {
     name: 'The Sin Pack',

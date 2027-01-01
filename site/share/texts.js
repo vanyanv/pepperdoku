@@ -1,6 +1,8 @@
 // What the preview of a shared link says: for every card and outfit outside the family, and for each kind of thing that can be shared besides.
 // Shared links have the ids in them, /s/<id>, so an id stays for ever.
 
+import { cardMedium, outfitPicture, posePicture } from '../../game/art.js';
+
 /** The posters' inks by day, which a preview has for its background. The game's own are in its styles. */
 export const DAY = {
   tomato: '#ff5a36',
@@ -16,7 +18,7 @@ export const DAY = {
 export const FIXED = {
   daily: {
     ink: 'cobalt',
-    pic: 'b-curl.webp',
+    pic: posePicture('curl'),
     big: 'Beat my nap?',
     sub: 'The daily puzzle',
     title: 'Can you beat my time?',
@@ -24,7 +26,7 @@ export const FIXED = {
   },
   level: {
     ink: 'tomato',
-    pic: 'b-puzzled.webp',
+    pic: posePicture('puzzled'),
     big: 'Can you find her?',
     sub: 'The same level',
     title: 'Can you solve this level, too?',
@@ -32,7 +34,7 @@ export const FIXED = {
   },
   rush: {
     ink: 'marigold',
-    pic: 'b-run.webp',
+    pic: posePicture('run'),
     big: 'Beat my run?',
     sub: 'Pepper Rush',
     title: 'Can you beat my Pepper Rush?',
@@ -40,7 +42,7 @@ export const FIXED = {
   },
   endless: {
     ink: 'pink',
-    pic: 'b-yarn.webp',
+    pic: posePicture('yarn'),
     big: 'It never ends',
     sub: 'Endless',
     title: 'Endless boards, never the same one',
@@ -48,7 +50,7 @@ export const FIXED = {
   },
   hardcore: {
     ink: 'hardcore',
-    pic: 'b-shy.webp',
+    pic: posePicture('shy'),
     big: 'One life',
     sub: 'Hardcore',
     title: 'One life. How far do you get?',
@@ -56,7 +58,7 @@ export const FIXED = {
   },
   duel: {
     ink: 'leaf',
-    pic: 'b-party.webp',
+    pic: posePicture('party'),
     big: '1v1?',
     sub: 'Same board, same time',
     title: 'Race me, 1v1',
@@ -64,7 +66,7 @@ export const FIXED = {
   },
   week: {
     ink: 'violet',
-    pic: 'b-sit2.webp',
+    pic: posePicture('sit2'),
     big: 'What a week',
     sub: 'Points with friends',
     title: 'My week in PepperDoku',
@@ -72,7 +74,7 @@ export const FIXED = {
   },
   month: {
     ink: 'cobalt',
-    pic: 'b-sit.webp',
+    pic: posePicture('sit'),
     big: 'Day after day',
     sub: 'A daily streak',
     title: 'My streak in PepperDoku',
@@ -80,7 +82,7 @@ export const FIXED = {
   },
   friend: {
     ink: 'cobalt',
-    pic: 'b-mail.webp',
+    pic: posePicture('mail'),
     big: 'Be my friend?',
     sub: 'You have mail',
     title: 'Be my friend on PepperDoku?',
@@ -88,7 +90,7 @@ export const FIXED = {
   },
   secret: {
     ink: 'violet',
-    pic: 'b-shy.webp',
+    pic: posePicture('shy'),
     big: 'Family!',
     sub: 'A family card',
     title: 'I found one of Pepper’s family',
@@ -96,7 +98,7 @@ export const FIXED = {
   },
   play: {
     ink: 'tomato',
-    pic: 'b-box.webp',
+    pic: posePicture('box'),
     big: 'Where is Pepper?',
     sub: 'A free cat puzzle',
     title: 'Where is Pepper napping?',
@@ -117,7 +119,7 @@ export function things({ LIST, PRIZES, WINNABLE, LOOKS, RUNGS, kin }) {
       all.set(c.id, {
         ink: c.outfit ? c.ink : pack?.ink || 'marigold',
         card: !c.outfit,
-        pic: c.outfit ? `fit/${c.id}.webp` : `m/${c.id}.webp`,
+        pic: c.outfit ? outfitPicture(c.id) : cardMedium(c.id),
         big: c.name,
         kind,
         sub: c.outfit ? kind : `${kind} card`,

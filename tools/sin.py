@@ -13,18 +13,18 @@ def sheets(i):
     for k in ('art', 'bg', 'geo', 'tex', 'num', 'ink', 'mask'):
         p = f'{SRC}frame/baked/sn-{i[4:]}-{k}.webp'
         if not os.path.exists(p): continue
-        if k == 'art': N.save(Image.open(p).convert('RGB'), f'{GAME}sin/{i}-art.webp', 80)
-        else: open(f'{GAME}sin/{i}-{k}.webp', 'wb').write(open(p, 'rb').read())
+        if k == 'art': N.save(Image.open(p).convert('RGB'), f'{GAME}art/cards/sin-pack/{i}-art.webp', 80)
+        else: open(f'{GAME}art/cards/sin-pack/{i}-{k}.webp', 'wb').write(open(p, 'rb').read())
 def film(i): N.reel(f'{SRC}films/master/{i}.mp4', i)
 def suit(i): N.dress(i, i, f'{SRC}outfits/{i}.png', f'{SRC}rooms/{i}.png', f'{SRC}living/s_{i}', INK[i])
 
 
 def main():
-    do = sys.argv[2:] or ['cards', 'films', 'outfits', 'rows']; pack = json.load(open(SRC + 'pack.json'))['items']; os.makedirs(GAME + 'sin', exist_ok=True)
+    do = sys.argv[2:] or ['cards', 'films', 'outfits', 'rows']; pack = json.load(open(SRC + 'pack.json'))['items']; os.makedirs(GAME + 'art/cards/sin-pack', exist_ok=True)
     with Pool(4) as p:
         if 'cards' in do:
             p.map(sheets, [c['id'] for c in pack])
-            for k in ('ink', 'mask'): open(f'{GAME}sin/back-{k}.webp', 'wb').write(open(f'{SRC}pack/back-{k}.webp', 'rb').read())
+            for k in ('ink', 'mask'): open(f'{GAME}art/cards/sin-pack/back-{k}.webp', 'wb').write(open(f'{SRC}pack/back-{k}.webp', 'rb').read())
         if 'films' in do: p.map(film, [c['id'] for c in pack if c.get('film')])
         if 'outfits' in do: p.map(suit, INK)
     if 'rows' in do:

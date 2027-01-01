@@ -3,11 +3,12 @@
 //   m.tilt(x, y)            -1..1: how the phone is held     m.press(x, y, down)  0..1 on the canvas     m.burst()  her light goes off once, strong
 //   m.reveal(v)             0: only her outline in the dark, 1: all of her. Anything between: the light climbs up her clothes
 //   m.dispose()             gives everything back            m.ready               a promise: false when only a still picture can be shown
-// In calm mode render() draws one still picture. Pictures: l/s_<id>-r.webp the place, l/s_<id>-h.webp she, cut out, depth/s_<id>.webp how near everything is (left she, right the place).
-// An older outfit takes l/o_<id>-b.webp and fit/<id>.webp instead.
+// In calm mode render() draws one still picture. Pictures: art/cards/large/s_<id>-r.webp the place, art/cards/large/s_<id>-h.webp she, cut out, art/cards/depth/s_<id>.webp how near everything is (left she, right the place).
+// An older outfit takes art/cards/large/o_<id>-b.webp and art/outfits/<id>.webp instead.
 import { soft } from './card-prep.js';
 import { SHAPES, outfit } from './outfit-world.js';
 import { item } from '../data/pieces.js';
+import { outfitPicture, outfitScene, stageDepth, stagePepper, stageScene } from '../art.js';
 
 const HEX = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8fc0', leaf: '#3fbf6a' }; // the posters' inks
 
@@ -282,8 +283,8 @@ export const ahead = (id, stage = stageOf(id), dir = '') => {
   const l = !stage
       ? []
       : stage.fit
-        ? [stage.room && `l/o_${id}-b.webp`, `fit/${id}.webp`, `depth/s_${id}.webp`]
-        : [`l/s_${id}-r.webp`, `l/s_${id}-h.webp`, `depth/s_${id}.webp`],
+        ? [stage.room && outfitScene(id), outfitPicture(id), stageDepth(id)]
+        : [stageScene(id), stagePepper(id), stageDepth(id)],
     p = Promise.all(l.map(f => (f ? load(dir + f) : flat(stage.ink))));
   p.catch(() => {});
   return Object.assign(p, { stage, her: l[1] });

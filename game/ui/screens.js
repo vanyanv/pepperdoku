@@ -7,6 +7,8 @@
 //
 // screens.js imports nothing. main.js hands over the rest once: link({ E, people, cards, audio, native }).
 
+import { outfitPicture, posePicture } from '../art.js';
+
 let D = {}; // engine, people, cards, audio, native
 export const link = o => {
   D = { ...D, ...o };
@@ -41,24 +43,10 @@ export const esc = t => String(t ?? '').replace(/[&<>"'`]/g, c => `&#${c.charCod
 
 /* ---------- where the pictures are ---------- */
 /** Pepper's poses: curl, sit, sit2, run, run2, party, yarn, wave, box, mail, puzzled, shy. */
-const POSE = {
-  box: 'b-box.webp',
-  curl: 'b-curl.webp',
-  mail: 'b-mail.webp',
-  party: 'b-party.webp',
-  puzzled: 'b-puzzled.webp',
-  run: 'b-run.webp',
-  run2: 'b-run2.webp',
-  shy: 'b-shy.webp',
-  sit: 'b-sit.webp',
-  sit2: 'b-sit2.webp',
-  wave: 'b-wave.webp',
-  yarn: 'b-yarn.webp',
-}; // whole names, so the build can put its own in
-export const poseOf = n => POSE[n];
+export const poseOf = name => posePicture(name);
 /** Pepper in an outfit: the big picture, and her head for lists, the calendar and the board. */
-export const fitOf = (id = worn()) => `fit/${id}.webp`,
-  headOf = (id = worn()) => `fit/${id}-h.webp`;
+export const fitOf = (id = worn()) => outfitPicture(id),
+  headOf = (id = worn()) => outfitPicture(id, 'h');
 export const worn = () => D.cards?.wear || 'none';
 
 /* ---------- printed marks ---------- */
@@ -1108,7 +1096,7 @@ export function tabbed(s, shown) {
 /* ---------- Pepper ---------- */
 /** Pepper in an outfit. Her eyes are in the same place in every picture. */
 export const pep = (id = worn(), now = '') =>
-  `<span class="pep ${now}" data-pep><img src="${fitOf(id)}" alt="">${id === 'none' ? '<img class="shut" src="fit/none2.webp" alt="">' : ''}</span>`;
+  `<span class="pep ${now}" data-pep><img src="${fitOf(id)}" alt="">${id === 'none' ? `<img class="shut" src="${outfitPicture('none2')}" alt="">` : ''}</span>`;
 export const still = (img, a, w, l, b) =>
   `<span class="cat" style="--w:${w};--a:${a};--l:${l};--b:${b}"><img src="${img}" alt=""></span>`;
 export const cat = (n, w, y, x = 50) =>

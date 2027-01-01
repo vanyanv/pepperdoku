@@ -4,6 +4,7 @@ import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { RULES } from '../rules/modes.js';
 import * as ui from '../ui/screens.js';
+import { outfitPicture } from '../art.js';
 const { go, home, poseOf, some, still } = ui;
 
 /* what: the line on its band, until there is something better to say (fact, and lit when it can't wait).
@@ -38,7 +39,7 @@ export const WAYS = [
     id: 'duel',
     name: '1v1',
     ink: 'tomato',
-    art: '<img class="them" src="fit/pirate.webp" alt="" loading="lazy"><img class="me" src="fit/none.webp" alt="" loading="lazy">',
+    art: `<img class="them" src="${outfitPicture('pirate')}" alt="" loading="lazy"><img class="me" src="${outfitPicture('none')}" alt="" loading="lazy">`,
     what: 'Race a friend, same board',
     on: () => people.duels && !people.young() /* racing friends is not for children */,
     fact: () => (!people.on() ? '' : people.run ? 'A race is waiting' : people.awake ? `${people.awake} is awake` : ''),

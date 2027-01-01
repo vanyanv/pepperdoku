@@ -34,6 +34,7 @@ import { night } from '../../ui/night-mode.js';
 import { early } from '../../state/first-steps.js';
 import { PACK } from '../home/home.js';
 import * as ui from '../../ui/screens.js';
+import { cardFilm, cardSong, outfitPepper, packFront, packFrontSmall } from '../../art.js';
 const {
   $,
   FISH,
@@ -226,7 +227,7 @@ function pick() {
       return `<h2>${n} treats each<small>${enough(n)}</small></h2>${l
         .map((p, i) => {
           const w = rest === 2 && l.length === 2 ? 3 : i ? 2 : rest === 2 ? 4 : rest ? 6 : 2;
-          return `<button class="${w > 2 ? 'wide' : ''} ${w === 4 ? 'first' : ''}" style="--c:${INK(LOOKS[p].ink)};grid-column:span ${w}" data-p="${p}" aria-label="${LOOKS[p].name}, ${n} treats. ${when(p)}. ${found(p)}"><span class="art"><img decoding="async" width="400" height="690" src="screens/packs/opening/a/s${LOOKS[p].file}.webp" alt="">${w > 2 ? `<em>${when(p).replace(/ (\d+)$/, '\u00a0$1')}</em>` : ''}</span><b>${LOOKS[p].name}</b><small>${w > 2 ? found(p) : found(p).replace(' found', '')}</small></button>`;
+          return `<button class="${w > 2 ? 'wide' : ''} ${w === 4 ? 'first' : ''}" style="--c:${INK(LOOKS[p].ink)};grid-column:span ${w}" data-p="${p}" aria-label="${LOOKS[p].name}, ${n} treats. ${when(p)}. ${found(p)}"><span class="art"><img decoding="async" width="400" height="690" src="${packFrontSmall(LOOKS[p].file)}" alt="">${w > 2 ? `<em>${when(p).replace(/ (\d+)$/, '\u00a0$1')}</em>` : ''}</span><b>${LOOKS[p].name}</b><small>${w > 2 ? found(p) : found(p).replace(' found', '')}</small></button>`;
         })
         .join('')}`;
     })
@@ -330,7 +331,7 @@ const nap = ms => new Promise(r => setTimeout(r, ms)),
   calmly = () => new Promise(r => setTimeout(() => idle(r), 90)); // one small piece at a time, the frame of the opening gets ready meanwhile
 /* The way in and out: the color of the tapped pack grows over the grid, and the pack with it. Going back, it shrinks to its place. The same as the outfits (wardrobe.js):
  * only transforms and opacity move, each in a layer of its own, so the page has nothing to do between the first picture and the last. */
-const small_ = p => `background:url(screens/packs/opening/a/s${LOOKS[p].file}.webp) 0 0/100% 100%`; // the grid's picture, until the large one is there
+const small_ = p => `background:url(${packFrontSmall(LOOKS[p].file)}) 0 0/100% 100%`; // the grid's picture, until the large one is there
 const ZOOM = {
   duration: 260,
   delay: -16,
@@ -360,7 +361,7 @@ const fetch_ = p => {
   const i = new Image(),
     my = (near = { p, i, ready: false });
   i.fetchPriority = 'high';
-  i.src = `screens/packs/opening/a/w${LOOKS[p].file}.webp`;
+  i.src = packFront(LOOKS[p].file);
   i.decode().then(
     () => {
       my.ready = true;
@@ -516,7 +517,7 @@ const measure = (d, title, order, tx = app.style.getPropertyValue('--tx')) =>
         mid: mid(d.querySelector('.w')),
       });
 const slide = (p, here) =>
-  `<span class="fit"><span>${LOOKS[p].does}</span></span><img class="w" ${here ? 'fetchpriority="high"' : `fetchpriority="low" data-src="screens/packs/opening/a/w${LOOKS[p].file}.webp"`} decoding="${here && near.p === p && near.ready ? 'sync' : 'async'}" width="640" height="1130" style="${small_(p)}" src="${here ? `screens/packs/opening/a/w${LOOKS[p].file}.webp` : `screens/packs/opening/a/s${LOOKS[p].file}.webp`}" alt="${LOOKS[p].name} pack"><small class="tag">${found(p)}</small>`; // here: with the large picture from the start
+  `<span class="fit"><span>${LOOKS[p].does}</span></span><img class="w" ${here ? 'fetchpriority="high"' : `fetchpriority="low" data-src="${packFront(LOOKS[p].file)}"`} decoding="${here && near.p === p && near.ready ? 'sync' : 'async'}" width="640" height="1130" style="${small_(p)}" src="${here ? packFront(LOOKS[p].file) : packFrontSmall(LOOKS[p].file)}" alt="${LOOKS[p].name} pack"><small class="tag">${found(p)}</small>`; // here: with the large picture from the start
 const fill = (d, order, k) => {
   const c = d.children[k];
   if (c && !c.firstChild) {
@@ -859,7 +860,7 @@ const told = ({ id, outfit }) => {
       kind: kindOf(t),
       world: t.world,
       glow: t.glow,
-      f: at(`l/o_${id}-f.webp`),
+      f: at(outfitPepper(id)),
       ray: HEX[t.ink] || HEX.cobalt,
     };
   return {
@@ -868,8 +869,8 @@ const told = ({ id, outfit }) => {
     r: t.kind,
     rung: t.rung,
     kind: kindOf(t),
-    film: t.art === 'v' ? at(`l/${id}.mp4`) : '',
-    heard: t.art === 'v' && LOOKS[t.first].heard ? at(`l/${id}.mp3`) : '',
+    film: t.art === 'v' ? at(cardFilm(id)) : '',
+    heard: t.art === 'v' && LOOKS[t.first].heard ? at(cardSong(id)) : '',
   };
 };
 function boot() {

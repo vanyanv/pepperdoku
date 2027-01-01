@@ -7,6 +7,7 @@ import { rowIn } from './poster-motion.js';
 import { sew } from './board-motion.js';
 import { deal, hang, shine } from './collection-motion.js';
 import { $, $$, BOUNCY, OUT, SOFT, box, clamp, fx, go, later, rnd } from './springs.js';
+import { cardSmall } from '../art.js';
 const { app, moves } = ui;
 /* ---------- from screen to screen ---------- */
 let pressed = null;
@@ -391,7 +392,7 @@ function over(b, from) {
       { opacity: v },
     ];
   e.className = 'over';
-  e.innerHTML = '<img src="t/back.webp" alt="">';
+  e.innerHTML = `<img src="${cardSmall('back')}" alt="">`;
   k.append(e);
   const an = go(e, half(0, 1), 520, 'linear');
   an.onfinish = an.oncancel = () => e.remove();

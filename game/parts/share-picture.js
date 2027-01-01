@@ -2,6 +2,7 @@
 // It is drawn on the device, nothing is uploaded, and it never shows where she was on a board.
 import { paint } from '../graphics/share-picture-worker.js';
 import { INK, fitOf, sendsPictures, share, site } from '../ui/screens.js';
+import { cardMedium } from '../art.js';
 
 /* the picture is always in the colors of the day, also when it is sent at night */
 const DAY = {
@@ -68,7 +69,7 @@ async function draw({ ink, big, title, by, wear, card }) {
     big: String(big),
     title: String(title),
     by: String(by),
-    her: to(card ? `m/${card}.webp` : fitOf(wear)),
+    her: to(card ? cardMedium(card) : fitOf(wear)),
     card: !!card,
     home: home(),
   };

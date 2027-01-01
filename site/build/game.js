@@ -36,10 +36,8 @@ export function addFolder(name, names, data) {
 /** From now on point() turns the first name into the second. */
 export function rename(name, to) {
   const start = `(["'\`(=])(?:\\./)?`;
-  let rest = escapeRegex(name);
-  if (name === 'b-') rest = `b-(?=(?:[\\w-]+|\\$\\{[^\`"']+?\\})\\.webp)`;
-  else if (!name.endsWith('/')) rest += '(?=["\'`)?#])';
-  renamed.push([name, to, new RegExp(start + rest, 'g')]);
+  const end = name.endsWith('/') ? '' : '(?=["\'`)?#])';
+  renamed.push([name, to, new RegExp(start + escapeRegex(name) + end, 'g')]);
 }
 
 const sorted = names => names.sort((a, b) => (a < b ? -1 : 1));
@@ -49,7 +47,7 @@ function gather(folder) {
   const all = readdirSync(join(GAME, folder), { withFileTypes: true }).filter(f => !NOT_GAME.test(f.name)),
     below = sorted(all.filter(f => f.isDirectory()).map(f => f.name)),
     read = n => withoutPlace(folder + n, readFileSync(join(GAME, folder, n)));
-  let names = sorted(all.filter(f => f.isFile()).map(f => f.name));
+  const names = sorted(all.filter(f => f.isFile()).map(f => f.name));
 
   if (folder && names.includes('index.html')) {
     const inside = readdirSync(join(GAME, folder), { recursive: true })
@@ -60,15 +58,8 @@ function gather(folder) {
     return;
   }
   if (folder && !below.length && !names.some(n => /\.(js|css|woff2)$/.test(n))) {
-    // the album is asked for as photos/ until it has moved to art/album/
-    if (names.length) rename(folder === 'album/' ? 'photos/' : folder, addFolder(folder, names, names.map(read)));
+    if (names.length) rename(folder, addFolder(folder, names, names.map(read)));
     return;
-  }
-  if (!folder) {
-    // until the poses have moved to art/poses/
-    const poses = names.filter(n => /^b-[\w-]+\.webp$/.test(n));
-    if (poses.length) rename('b-', addFolder('b/', poses, poses.map(read)) + 'b-');
-    names = names.filter(n => !poses.includes(n));
   }
   for (const n of names) {
     const path = folder + n;

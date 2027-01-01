@@ -1123,7 +1123,11 @@ async function flows(open) {
   ok('two ask', (await p.locator('[data-y]').count()) === 2);
   {
     const on = await p.$$eval('#asks .rq img', l => l.map(e => e.getAttribute('src')));
-    ok('each in their own outfit, and a made-up one is none', on.join() === 'fit/none-h.webp,fit/pirate-h.webp', on);
+    ok(
+      'each in their own outfit, and a made-up one is none',
+      on.join() === 'art/outfits/none-h.webp,art/outfits/pirate-h.webp',
+      on,
+    );
   }
   await p.click('[data-y] >> nth=0');
   await p.waitForFunction(() => document.querySelectorAll('[data-y]').length === 1);
@@ -1576,7 +1580,10 @@ async function flows(open) {
   p = await open(READ, { hash: '#friend=abcdefghjk' });
   await p.waitForSelector('#sheet:not([hidden])');
   ok('link: who it is', /Moon Whisker/.test(await p.textContent('#panel h2')));
-  ok('link: and how their Pepper is dressed', (await p.getAttribute('#sheet .duo img', 'src')) === 'fit/pirate.webp');
+  ok(
+    'link: and how their Pepper is dressed',
+    (await p.getAttribute('#sheet .duo img', 'src')) === 'art/outfits/pirate.webp',
+  );
   await p.waitForTimeout(400);
   await p.click('[data-a=y]');
   await until(p, 'email');

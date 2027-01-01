@@ -5,6 +5,7 @@ import * as ui from '../ui/screens.js';
 import { item } from '../data/pieces.js';
 import { S, tone, quiet, wake } from '../sound/opening-sounds.js';
 import { $, $$, BOUNCY, SOFT, STAR, app, box, burst, go, later, rnd, thrower } from './springs.js';
+import { cardSmall } from '../art.js';
 /** How rare it is, 0 to 9 like the cards, also for an outfit, and the light that goes with it. The same light as in an opening. */
 export const rank = t => (t.outfit ? [0, 1, 2, 4, 8, 9][t.kind - 10] : t.kind);
 export const GLOW = [
@@ -45,7 +46,7 @@ function glint(e, wait = 0, all = 620) {
   const g = bit(
       e,
       'glint',
-      `-webkit-mask:url(t/${e.dataset.id}.webp) center/contain no-repeat;mask:url(t/${e.dataset.id}.webp) center/contain no-repeat`,
+      `-webkit-mask:url(${cardSmall(e.dataset.id)}) center/contain no-repeat;mask:url(${cardSmall(e.dataset.id)}) center/contain no-repeat`,
       '<i></i>',
     ),
     a = go(

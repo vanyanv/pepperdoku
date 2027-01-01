@@ -6,6 +6,7 @@ import { early } from '../../state/first-steps.js';
 import * as ui from '../../ui/screens.js';
 import { join, frame, have } from '../account/sign-in-steps.js';
 import { NEWS, items, newcomer, read, unread, word } from '../news/news.js';
+import { outfitPicture } from '../../art.js';
 const { $, VIEW, INK, go, home, toast, feel, head, pep, cat, pager, each, worn } = ui;
 
 const low = n => word(n).toLowerCase();
@@ -305,7 +306,7 @@ VIEW.gift = () => {
       home(3);
       toast(n > 1 ? 'Your free packs are waiting here.' : 'Your free pack is waiting here.');
     },
-    body: `<div class="step"><div class="top"><span class="fit rword"><span>For you</span></span><img class="present" src="fit/wsnow.webp" alt="A pack of cards"></div></div>`,
+    body: `<div class="step"><div class="top"><span class="fit rword"><span>For you</span></span><img class="present" src="${outfitPicture('wsnow')}" alt="A pack of cards"></div></div>`,
     acts: [
       early(8)
         ? ['Open it', () => ui.need('shop').then(m => m?.present()), 'go']

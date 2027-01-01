@@ -10,6 +10,7 @@ import { SIN } from '../data/sin-pack-prints.js';
 import { item } from '../data/pieces.js';
 import { print, font, outline } from './card-print.js';
 import { lay, plates } from './card-prep.js';
+import { LARGE_FOLDER, NINE_LIVES_FOLDER, SIN_PACK_FOLDER } from '../art.js';
 const VS = `#version 300 es
 layout(location=0) in vec2 p;out vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
 const HEAD = `#version 300 es
@@ -297,14 +298,14 @@ export function mountOwned(
   canvas,
   id,
   {
-    pics = './l/',
+    pics = LARGE_FOLDER,
     depth = './d/',
     lines = {},
     font: url,
     dots = 1,
     pause = breath,
-    sheets = './nine/',
-    sins = './sin/',
+    sheets = NINE_LIVES_FOLDER,
+    sins = SIN_PACK_FOLDER,
     ...rest
   } = {},
 ) {

@@ -10,6 +10,7 @@ import { native } from '../../platform/iphone.js';
 import { postcard } from '../../parts/share-picture.js';
 import { clock, dayTime } from '../../rules/points.js';
 import * as ui from '../../ui/screens.js';
+import { cardSmall } from '../../art.js';
 const {
   $,
   VIEW,
@@ -172,7 +173,7 @@ const empty = (k, t, s) => `<button class="pf-none" data-k="${k}">${PAW}<span><b
 const ladder = at =>
   `<div class="pf-steps" aria-hidden="true">${TITLES.map((t, i) => `<i class="${i < at ? 'was' : i === at ? 'is' : ''}">${i <= at ? PAW : t.at}</i>`).join('')}</div>`;
 const tiny = c =>
-  `<button class="kard print sm" data-c="${c.id}" aria-label="${esc(c.name)}"><img class="face" src="t/${c.id}.webp" alt="" loading="lazy" decoding="async"></button>`;
+  `<button class="kard print sm" data-c="${c.id}" aria-label="${esc(c.name)}"><img class="face" src="${cardSmall(c.id)}" alt="" loading="lazy" decoding="async"></button>`;
 const three = p => (p.favs || []).map(CARD).filter(Boolean).slice(0, 3),
   fan = l => `<div class="fan">${l.map(tiny).join('')}</div>`;
 const long = t => (TITLES[t].name.length > 16 ? ' wordy' : ''); // smaller on a small phone, or it runs under the corner button

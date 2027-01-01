@@ -230,7 +230,7 @@ async function chrome(at) {
   await b.close();
 }
 const cur = p => p.evaluate(async () => (await import('/ui/screens.js')).cur.id),
-  frame = p => p.frames().find(f => f.url().includes('opening/') || f.url().includes('open/')),
+  frame = p => p.frames().find(f => f.url().includes('opening/') || /open(ing)?\//.test(f.url())),
   until = async (p, id, ms = 6000) => {
     for (const t = Date.now(); (await cur(p)) !== id;) {
       if (Date.now() - t > ms) throw new Error(`never got to ${id}`);
@@ -536,7 +536,7 @@ const flows = (open, chromium, GL) => ({
     await nap(2500);
     ok(
       'without the large pictures the small one stands in',
-      await l.js(`return !q('.live')&&q('#one .face').style.backgroundImage.includes('t/c_')`),
+      await l.js(`return !q('.live')&&q('#one .face').style.backgroundImage.includes('art/cards/small/c_')`),
       await l.js(`return q('#one .kard').outerHTML.slice(0,400)`),
     );
     await l.context().close();
@@ -769,14 +769,14 @@ const flows = (open, chromium, GL) => ({
     await nap(4000);
     ok(
       'the film of the next card comes ahead',
-      await p.js(`return asked.includes('l/${id}.mp4')`),
+      await p.js(`return asked.includes('art/cards/large/${id}.mp4')`),
       await p.js(`return asked.join()`),
     );
     const n = await p.js(
       `const n=asked.length;qa('#one .acts button').find(b=>b.textContent.trim()==='Next').click();window.n=n;return n`,
     );
     await p.waitForFunction(() => window.ran > 0, null, { timeout: 15000 });
-    ok('and is not fetched again', await p.js(`return asked.filter(u=>u==='l/${id}.mp4').length===1`));
+    ok('and is not fetched again', await p.js(`return asked.filter(u=>u==='art/cards/large/${id}.mp4').length===1`));
     ok('nothing went wrong on the way', !p.errs.length, p.errs.join());
     await p.context().close();
   },

@@ -5,13 +5,14 @@ import { LIST, LOOKS, PLAIN, PRIZES, item } from '../../data/pieces.js';
 import { kindOf, parcel, wish } from '../album/album.js';
 import { pacer } from '../../graphics/draw-pace.js';
 import * as ui from '../../ui/screens.js';
+import { cardSmall, outfitCardSmall, outfitPicture } from '../../art.js';
 const { $, HIGH, INK, VIEW, after, cheer, dress, end, feel, fit, go, home, pep } = ui;
 
 const WON = PRIZES.filter(t => t.outfit),
   SUITS = [PLAIN, ...LIST.filter(t => t.outfit)],
   shown = () => [...SUITS, ...WON.filter(t => cards.prizes || cards.own(t.id))];
 /** Her pictures, ready to be drawn, so an outfit is there the moment somebody asks for it. The sharp ones take 8 MB each once decoded: only a few
- * stay. The small ones (fit/<id>-s.webp, 7 KB) stay, up to 90: one of them shows in the same frame as the tap, until the sharp one can be drawn. */
+ * stay. The small ones (art/outfits/<id>-s.webp, 7 KB) stay, up to 90: one of them shows in the same frame as the tap, until the sharp one can be drawn. */
 const kept = new Map(),
   small = new Map();
 function load(id, src, how, all) {
@@ -36,7 +37,7 @@ function load(id, src, how, all) {
   return p;
 }
 function picture(id, first) {
-  const p = kept.get(id) || load(id, `fit/${id}.webp`, { first }, kept);
+  const p = kept.get(id) || load(id, outfitPicture(id), { first }, kept);
   kept.delete(id);
   kept.set(id, p);
   while (kept.size > 6) kept.delete(kept.keys().next().value);
@@ -44,7 +45,7 @@ function picture(id, first) {
 }
 function tiny(id, first) {
   let p = small.get(id);
-  if (!p) p = load(id, `fit/${id}-s.webp`, { first, now: true }, small);
+  if (!p) p = load(id, outfitPicture(id, 's'), { first, now: true }, small);
   small.delete(id);
   small.set(id, p);
   while (small.size > 90) small.delete(small.keys().next().value);
@@ -237,7 +238,7 @@ const theatre = s => {
 const mini = o =>
   o.id === 'none' || !cards.own(o.id)
     ? ''
-    : `<button class="mini kard print" aria-label="${o.name} as a card"><img class="face" decoding="async" src="t/c_${o.id}.webp" alt=""></button>`;
+    : `<button class="mini kard print" aria-label="${o.name} as a card"><img class="face" decoding="async" src="${outfitCardSmall(o.id)}" alt=""></button>`;
 /** The page of an outfit has its ink once it's hers. Until then it's gray, so nobody takes a try-on for the real thing. */
 const inkFor = o => (cards.own(o.id) ? o.ink : 'ash');
 const facts = id => {
@@ -284,7 +285,7 @@ const stars = () =>
     `<h2 class="ask2">Stars</h2><p>Every pack you open gives you a star. Stars get you the outfit or the card you want.</p>${ui.row('ok', 'Got it', '', 'quiet')}`,
     { ok: ui.closeSheet },
   );
-/** The grid's pictures (t/o_<id>.webp, 7 KB), all of them fetched and drawn once as soon as nothing else is going on, and then kept: the grid is whole in the first frame. */
+/** The grid's pictures (art/cards/small/o_<id>.webp, 7 KB), all of them fetched and drawn once as soon as nothing else is going on, and then kept: the grid is whole in the first frame. */
 const tiles = new Map(),
   tile = id => {
     const k = `${cards.own(id) ? 'o' : 'n'}_${id}`;
@@ -296,7 +297,7 @@ const tiles = new Map(),
       i.onerror = () => {
         if (tiles.get(k) === i) tiles.delete(k);
       };
-      i.src = `t/${k}.webp`;
+      i.src = cardSmall(k);
       tiles.set(k, i);
     }
     return i;
@@ -520,7 +521,7 @@ const one = (id, now = '') => {
     comes = !zoom && !ui.calm.matches && ui.cur.id !== 'wardrobe';
   const mid = L.findIndex(o => o.id === id),
     head = (o, far) =>
-      `<img ${far ? 'loading="lazy"' : ''} fetchpriority="low" decoding="async" width="88" height="88" src="fit/${o.id}-${o.place ? 'w' : 'h'}.webp" alt="">`,
+      `<img ${far ? 'loading="lazy"' : ''} fetchpriority="low" decoding="async" width="88" height="88" src="${outfitPicture(o.id, o.place ? 'w' : 'h')}" alt="">`,
     heads = L.map((o, i) => {
       const own = cards.own(o.id);
       return `<button class="r${o.r} ${own ? 'own' : ''}" data-o="${o.id}" style="--c:${INK(o.ink)}" ${o.id === id ? 'aria-current="true"' : ''} aria-label="${o.name}${own ? ', yours' : ', not found yet'}">${Math.abs(i - mid) > 6 ? '' : head(o)}</button>`;

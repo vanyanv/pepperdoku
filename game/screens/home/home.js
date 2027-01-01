@@ -10,6 +10,7 @@ import { WAYS } from '../../parts/mode-list.js';
 import { early as novice, page } from '../../state/first-steps.js';
 import { homeTreats } from '../../parts/treat-row.js';
 import * as ui from '../../ui/screens.js';
+import { cardSmall, outfitPicture } from '../../art.js';
 const { $, app, INK, go, toast, feel, pep, some, calm, land, pager, poseOf, headOf, onShow, onResize } = ui;
 
 export const PACK = 15,
@@ -112,7 +113,7 @@ const today = () => {
 /* ---------- the posters ---------- */
 const outfits = () => cards.outfits || { have: 0, all: 0 };
 const kard = (k, src) =>
-  `<span class="kard print ${k}" aria-hidden="true"><img class="face" src="t/${src}.webp" alt=""></span>`;
+  `<span class="kard print ${k}" aria-hidden="true"><img class="face" src="${cardSmall(src)}" alt=""></span>`;
 /** Two of the player's own cards: from the shelf, else the rarest, the newest first. A place without one is a card face down. */
 const best = () => {
   const l = cards.newest
@@ -128,7 +129,7 @@ const best = () => {
 const hand = () => {
   const l = best();
   return (
-    '<img class="w" src="fit/wsnow.webp" alt="" loading="lazy">' +
+    `<img class="w" src="${outfitPicture('wsnow')}" alt="" loading="lazy">` +
     ['k1', 'k2'].map((k, i) => kard(k, l[i] ? l[i].id : 'back')).join('')
   );
 };
@@ -379,14 +380,14 @@ function dress() {
   e.dataset.worn = w;
   e.innerHTML = pep(w);
   $('.crowd').innerHTML = CROWD.map(
-    ([o, x, y, s]) => `<img src="fit/${o || w}.webp" alt="" loading="lazy" style="--x:${x};--y:${y};--s:${s}">`,
+    ([o, x, y, s]) => `<img src="${outfitPicture(o || w)}" alt="" loading="lazy" style="--x:${x};--y:${y};--s:${s}">`,
   ).join('');
   {
     const me = $('.bd.duel .me'),
       them = $('.bd.duel .them');
     if (me) {
-      me.src = `fit/${w}.webp`;
-      them.src = `fit/${w === 'pirate' ? 'bee' : 'pirate'}.webp`;
+      me.src = outfitPicture(w);
+      them.src = outfitPicture(w === 'pirate' ? 'bee' : 'pirate');
     }
   }
   for (const el of [pEls[0], tabs[0]]) el.style.setProperty(el === pEls[0] ? '--ink' : '--c', INK(inkOf()));
@@ -483,14 +484,14 @@ function mineNow() {
   if (k === shown) return;
   shown = k;
   $('[data-hand]').innerHTML = hand();
-  $('[data-suit]').innerHTML = `<img src="fit/${c[0]?.id || 'none'}.webp" alt="" loading="lazy">`;
+  $('[data-suit]').innerHTML = `<img src="${outfitPicture(c[0]?.id || 'none')}" alt="" loading="lazy">`;
   $('[data-heads]').innerHTML =
     c.length > 1
       ? c
           .slice(0, c.length > 5 ? 4 : 5)
           .map(
             t =>
-              `<i style="--c:${INK(t.ink)}"><img src="fit/${t.id}-${t.place ? 'w' : 'h'}.webp" alt="" loading="lazy"></i>`,
+              `<i style="--c:${INK(t.ink)}"><img src="${outfitPicture(t.id, t.place ? 'w' : 'h')}" alt="" loading="lazy"></i>`,
           )
           .join('') + (c.length > 5 ? `<i class="n">+${c.length - 4}</i>` : '')
       : '';

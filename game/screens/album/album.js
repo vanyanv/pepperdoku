@@ -7,6 +7,26 @@ import { ALBUM, LIST, LOOKS, PRIZES, item, kin } from '../../data/pieces.js';
 import { RUNGS } from '../../rules/packs.js';
 import { postcard } from '../../parts/share-picture.js';
 import * as ui from '../../ui/screens.js';
+import {
+  DEPTH_FOLDER,
+  LARGE_FOLDER,
+  cardDepth,
+  cardFilm,
+  cardMedium,
+  cardPepper,
+  cardScene,
+  cardSmall,
+  cardSong,
+  nineLivesSheet,
+  outfitCardMedium,
+  outfitCardSmall,
+  outfitPepper,
+  outfitScene,
+  outfitTile,
+  packBack,
+  packOnShelf,
+  sinPackSheet,
+} from '../../art.js';
 const { $, FISH, INK, PAW, VIEW, calm, feel, go, home, show, some, toast, wipe } = ui;
 
 /* ---------- a card ---------- */
@@ -25,13 +45,14 @@ export const kindOf = t => RUNGS[t.rung];
 /** Where a thing is found: "Nine Lives", or for the family "in every pack". */
 const home_ = t => (t.pack < 0 ? 'won by playing' : kin(t) ? 'in every pack' : LOOKS[t.pack].name);
 /** A card nobody has yet lies face down: Pepper's back, her tail a question mark. */
-export const turned = p => `<img class="turned" loading="lazy" decoding="async" src="t/back${p}.webp" alt="">`;
+export const turned = p => `<img class="turned" loading="lazy" decoding="async" src="${packBack(p)}" alt="">`;
 /** What a card's element is called. An outfit is as rare as a card with the same marks. */
 export const look = t => `r${t.r}${t.outfit ? ' suit' : ''}`;
 /** Behind the two rarest kinds stands a sun. */
 const rays = t => (t.r > 7 ? '<i class="rays"></i>' : '');
 /** A printed card is one picture, with its shape, its name and how rare it is in it (tools/print.cjs). small: for the album. */
-export const printed = (t, small) => `${small ? 't/' : 'm/'}${t.outfit ? (small ? 'c_' : 'o_') : ''}${t.id}.webp`;
+export const printed = (t, small) =>
+  (t.outfit ? (small ? outfitCardSmall : outfitCardMedium) : small ? cardSmall : cardMedium)(t.id);
 /** A card or an outfit as in a pack, for the size of a palm. */
 export const face = t =>
   `${rays(t)}<img class="face" decoding="async" width="480" height="672" src="${printed(t)}" alt="">`;
@@ -52,7 +73,7 @@ function reel(id, priority) {
     f = {
       stop,
       here: false,
-      film: fetch(`l/${id}.mp4`, { signal: stop.signal, priority }).then(r => {
+      film: fetch(cardFilm(id), { signal: stop.signal, priority }).then(r => {
         if (!r.ok) throw Error(r.status);
         return r.blob();
       }),
@@ -94,7 +115,7 @@ const press = () =>
 const ROOM = 0.8,
   FONT =
     'anybody.woff2'; /* how much of its canvas a card takes: the rest is for the corners that lean out, and its shadow */
-const PRESS = { pics: './l/', depth: './depth/', font: FONT, room: ROOM };
+const PRESS = { pics: LARGE_FOLDER, depth: DEPTH_FOLDER, font: FONT, room: ROOM };
 /** The pack opening is a page in a frame (screens/packs/opening/): it shows the same card, made here. pause: waits for a quiet moment, between two steps of the work */
 export const lend = () => {
   window.pdCard ||= async (canvas, id, pause) => {
@@ -219,7 +240,7 @@ async function wake(k, t, { hand = true } = {}) {
     requestAnimationFrame(step);
     if (plays) {
       if (!full && hand && LOOKS[t.first].heard && audio.heard())
-        song = fetch(`l/${t.id}.mp3`)
+        song = fetch(cardSong(t.id))
           .then(r => (r.ok ? r.arrayBuffer() : null))
           .catch(() => null);
       const b = await k.reel;
@@ -246,7 +267,7 @@ async function wake(k, t, { hand = true } = {}) {
           }
           if (audio.heard())
             ((song = null),
-            (tune ||= fetch(`l/${t.id}.mp3`)
+            (tune ||= fetch(cardSong(t.id))
               .then(r => (r.ok ? r.arrayBuffer() : null))
               .catch(() => null))).then(
               b => b && k.isConnected && audio.film(b.slice(0), () => (v.paused ? null : v.currentTime)),
@@ -264,7 +285,7 @@ async function wake(k, t, { hand = true } = {}) {
               const r = k.getBoundingClientRect();
               return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
             },
-            pic: `t/${t.id}.webp`,
+            pic: cardSmall(t.id),
             big: ui.large(16) / 16,
             inset: parseFloat(getComputedStyle(b).getPropertyValue('--sb')) || 0,
             done: skipped => {
@@ -392,15 +413,15 @@ function ahead(id) {
     ? [
         printed(t),
         ...['art', 'bg', 'geo', 'tex', 'ink', 'mask', ...(t.art === 'v' ? ['num'] : [])].map(k =>
-          t.first > NINE ? `sin/${id}-${k}.webp` : `nine/${id}-${k}.webp`,
+          t.first > NINE ? sinPackSheet(id, k) : nineLivesSheet(id, k),
         ),
       ]
     : [
         printed(t),
-        `depth/${id}.webp`,
+        cardDepth(id),
         ...(t.outfit
-          ? [t.world && `l/o_${id}-b.webp`, `l/o_${id}-f.webp`]
-          : [`l/${id}-b.webp`, t.art === 'f' && `l/${id}-f.webp`]),
+          ? [t.world && outfitScene(id), outfitPepper(id)]
+          : [cardScene(id), t.art === 'f' && cardPepper(id)]),
       ])
     if (x) new Image().src = x;
 }
@@ -516,7 +537,7 @@ const CARDS = LIST.filter(t => !t.outfit),
   WON = PRIZES.filter(t => !t.outfit);
 /** A card that is there. tag: "New", or a tick on a friend's page. */
 const small = (t, n = cards.own(t.id), tag = cards.fresh.has(t.id) ? '<strong>New</strong>' : '') =>
-  `<button class="kard print sm r${t.kind}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : ''}"><img class="face" decoding="async" width="300" height="420" src="t/${t.id}.webp" alt="">${tag}${n > 1 ? `<em>x${n}</em>` : ''}</button>`;
+  `<button class="kard print sm r${t.kind}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}${n > 1 ? `, you have ${n}` : ''}"><img class="face" decoding="async" width="300" height="420" src="${cardSmall(t.id)}" alt="">${tag}${n > 1 ? `<em>x${n}</em>` : ''}</button>`;
 /** The place of a card that isn't: no picture and no frame, so it can't be taken for one. The color and the marks are how rare it is. */
 const place = t =>
   `<button class="place" style="--ri:${INK(RINK[t.rung])}" data-id="${t.id}" aria-label="${t.name}, ${kindOf(t)}, not found yet"><b>${t.n || '?'}</b><span>${t.name}</span>${marks(t.rung)}</button>`;
@@ -669,7 +690,7 @@ const nobody = (word, pose) =>
   `<div class="nothing"><span class="fit"><span>${word}</span></span>${ui.cat(...pose)}</div>`;
 /** Every pack on one screen, the newest on top, and what was won by playing at the end. l: [pack, ink, name, what it says, how much of it is there]. */
 const shelf = l =>
-  `<div class="pg-shelf${l.length % 2 ? '' : ' even'}">${l.map(([p, ink, name, says, k]) => `<button data-pack="${p}" style="--c:${INK(ink)}"><img decoding="async" src="${p < PACK.length ? `t/w${LOOKS[p].file}.webp` : ui.poseOf('party')}" alt=""><b>${name}</b><small>${says}</small><i class="pg-bar"><i style="width:${Math.round(k * 100)}%"></i></i></button>`).join('')}</div>`;
+  `<div class="pg-shelf${l.length % 2 ? '' : ' even'}">${l.map(([p, ink, name, says, k]) => `<button data-pack="${p}" style="--c:${INK(ink)}"><img decoding="async" src="${p < PACK.length ? packOnShelf(LOOKS[p].file) : ui.poseOf('party')}" alt=""><b>${name}</b><small>${says}</small><i class="pg-bar"><i style="width:${Math.round(k * 100)}%"></i></i></button>`).join('')}</div>`;
 const SORTS = [
     ['new', 'All'],
     ['rare', 'Rarest'],
@@ -688,7 +709,7 @@ const next = l => {
     soon = setTimeout(
       () =>
         l.forEach(t => {
-          if (!t.outfit) new Image().src = `t/${t.id}.webp`;
+          if (!t.outfit) new Image().src = cardSmall(t.id);
         }),
       450,
     );
@@ -702,7 +723,7 @@ ui.onShow(id => {
         .map(item)
         .filter(t => t && !t.outfit)
         .slice(0, 12)
-        .map(t => Object.assign(new Image(), { fetchPriority: 'low', src: `t/${t.id}.webp` }));
+        .map(t => Object.assign(new Image(), { fetchPriority: 'low', src: cardSmall(t.id) }));
     }, 1500);
 });
 const KIN = ALBUM.at(-1),
@@ -987,7 +1008,7 @@ VIEW.theirs = (p, back = () => home(5), at = 0, st = { sort: 'rare', pack: -1, f
   if ((at === 1 && !news.length) || (at === 2 && !suits.length)) at = 0;
   const card = t => small(t, 1, cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''),
     suit_ = t =>
-      `<span class="pg-suit" style="--c:${INK(t.ink)}"><img decoding="async" src="t/o_${t.id}.webp" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`;
+      `<span class="pg-suit" style="--c:${INK(t.ink)}"><img decoding="async" src="${outfitTile(t.id)}" alt=""><small>${t.name}</small>${cards.own(t.id) ? '<u role="img" aria-label="You have it too"></u>' : ''}</span>`;
   const tabs = [
       ['Theirs', 'tomato', all.length],
       ...(news.length ? [['New to you', 'pink', news.length]] : []),
@@ -1146,7 +1167,7 @@ VIEW.wishes = (rung, first = 0) => {
   size = f.per + '|' + room;
   const put = t =>
       t.outfit
-        ? `<button class="kard print sm ${cards.stars < cards.wish(t.id) ? 'dim' : ''}" data-id="${t.id}" aria-label="${t.name}, ${cards.wish(t.id)} stars"><img class="face" decoding="async" width="300" height="420" src="t/c_${t.id}.webp" alt=""><em>${cards.wish(t.id)}</em></button>`
+        ? `<button class="kard print sm ${cards.stars < cards.wish(t.id) ? 'dim' : ''}" data-id="${t.id}" aria-label="${t.name}, ${cards.wish(t.id)} stars"><img class="face" decoding="async" width="300" height="420" src="${outfitCardSmall(t.id)}" alt=""><em>${cards.wish(t.id)}</em></button>`
         : small(t, 1, '').replace('kard ', 'kard gray '),
     fill = k => fill.of(k).map(put);
   fill.of = k => l.slice(k * f.per, (k + 1) * f.per);

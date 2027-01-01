@@ -7,6 +7,7 @@ import { item } from '../../data/pieces.js';
 import { GIFT_UNTIL, word } from '../news/news.js';
 import { early } from '../../state/first-steps.js';
 import * as ui from '../../ui/screens.js';
+import { outfitPicture } from '../../art.js';
 const {
   $,
   app,
@@ -432,7 +433,7 @@ VIEW.nick = (change = false) => {
     back: change ? () => go('account') : leave,
     body: frame(
       'Who’s this?',
-      '<img class="who fitted" src="fit/detective.webp" alt="" style="--w:152;--y:-88;--x:51.6%">',
+      `<img class="who fitted" src="${outfitPicture('detective')}" alt="" style="--w:152;--y:-88;--x:51.6%">`,
       `<label class="big"><span class="vh">Your nickname</span><input name="nickname" maxlength="14" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Up to 14 letters" value="${esc(change ? E.S.me.name : '')}"></label>`,
     ),
     acts: [

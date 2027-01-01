@@ -1,6 +1,6 @@
 // node tools/print.cjs [id ...] : takes the pictures of the printed cards, with the game's own card engine (game/graphics/owned-card.js).
-//   game/t/<id>.webp    300 x 420  the album and every other small card; an outfit's card is t/c_<id>.webp, for t/o_<id>.webp is the outfit alone
-//   game/m/<id>.webp    480 x 672  what a pack held, a card that is on its way, and the picture to share; an outfit's is m/o_<id>.webp
+//   game/art/cards/small/<id>.webp    300 x 420  the album and every other small card; an outfit's card is art/cards/small/c_<id>.webp, for art/cards/small/o_<id>.webp is the outfit alone
+//   game/art/cards/medium/<id>.webp    480 x 672  what a pack held, a card that is on its way, and the picture to share; an outfit's is art/cards/medium/o_<id>.webp
 // No ids: all of them, and `back`, the back of every card. Do it again after a change to a painting, current.js, print.js, owned.js, foil.js or lines.json, and then `node site/og.mjs`.
 // PART=1/3 takes a third of them. Needs Playwright and Python with Pillow.
 const fs = require('fs'),
@@ -54,7 +54,14 @@ srv.listen(0, async () => {
         const { mountOwned } = await import('/graphics/owned-card.js'),
           lines = (window.L ||= await fetch('/lines.json').then(r => r.json())),
           c = document.querySelector('#c'),
-          m = mountOwned(c, id, { pics: '/l/', depth: '/depth/', lines, font: '/anybody.woff2', still: true, room: 1 });
+          m = mountOwned(c, id, {
+            pics: '/art/cards/large/',
+            depth: '/art/cards/depth/',
+            lines,
+            font: '/anybody.woff2',
+            still: true,
+            room: 1,
+          });
         if (!(await m.ready)) return null;
         m.size(780, 1092, 1);
         m.set(0, 0, back);
@@ -74,7 +81,13 @@ srv.listen(0, async () => {
     const f = `${tmp}/${id}.png`,
       o = item(id)?.outfit;
     fs.writeFileSync(f, Buffer.from(s.split(',')[1], 'base64'));
-    await run('python3', ['-c', PY, f, `${game}/t/${o ? 'c_' : ''}${id}.webp`, `${game}/m/${o ? 'o_' : ''}${id}.webp`]);
+    await run('python3', [
+      '-c',
+      PY,
+      f,
+      `${game}/art/cards/small/${o ? 'c_' : ''}${id}.webp`,
+      `${game}/art/cards/medium/${o ? 'o_' : ''}${id}.webp`,
+    ]);
     fs.unlinkSync(f);
   }
   await b.close();

@@ -44,7 +44,7 @@ const how = { perfect: 61, one: 20, more: 9 },
   day = i => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10),
   many = (n, f) => Array.from({ length: n }, (_, i) => f(i)),
   HEADS = fs
-    .readdirSync(GAME + '/fit')
+    .readdirSync(GAME + '/art/outfits')
     .filter(f => /-h\.webp$/.test(f))
     .map(f => f.slice(0, -7));
 const SAVE = {

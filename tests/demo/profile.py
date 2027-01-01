@@ -4,14 +4,14 @@ import glob, json, os, re, shutil, sys
 G = os.path.join(os.path.dirname(__file__), '../../game/'); O = sys.argv[1].rstrip('/') + '/'; shutil.rmtree(O, ignore_errors=True)
 def cp(f): os.makedirs(os.path.dirname(O + f), exist_ok=True); shutil.copy(G + f, O + f)
 OUTFITS = 'pirate bee frostqueen cowgirl racer pyjamas'.split()
-CARDS = ['moon', 'globe', 'northern', 'bath'] + [c for c in sorted(os.path.basename(f)[:-5] for f in glob.glob(G + 't/*.webp')) if '_' not in c and '-' not in c and c not in ('moon', 'globe', 'northern', 'bath')][::6]
+CARDS = ['moon', 'globe', 'northern', 'bath'] + [c for c in sorted(os.path.basename(f)[:-5] for f in glob.glob(G + 'art/cards/small/*.webp')) if '_' not in c and '-' not in c and c not in ('moon', 'globe', 'northern', 'bath')][::6]
 EXTRA = ['angel', 'arcade'] if 'angel' not in CARDS else []
-for p in ['*.js', '*.css', 'b-*.webp', 'anybody.woff2', 'levels.json', 'fit/none*.webp', 't/n_*.webp', 't/back*.webp', 't/w[a-z]*.webp']:
+for p in ['*.js', '*.css', 'art/poses/*.webp', 'anybody.woff2', 'levels.json', 'art/outfits/none*.webp', 'art/cards/small/n_*.webp', 'art/cards/small/back*.webp', 'art/cards/small/w[a-z]*.webp']:
     for f in glob.glob(G + p): cp(os.path.relpath(f, G))
-for c in CARDS + EXTRA: cp(f't/{c}.webp')
+for c in CARDS + EXTRA: cp(f'art/cards/small/{c}.webp')
 for w in OUTFITS:
-    for f in glob.glob(G + f'fit/{w}*.webp'): cp(os.path.relpath(f, G))
-    if os.path.exists(G + f't/o_{w}.webp'): cp(f't/o_{w}.webp')
+    for f in glob.glob(G + f'art/outfits/{w}*.webp'): cp(os.path.relpath(f, G))
+    if os.path.exists(G + f'art/cards/small/o_{w}.webp'): cp(f'art/cards/small/o_{w}.webp')
 h = open(G + 'index.html').read()
 h = h.replace('<title>PepperDoku</title>', '<title>PepperDoku profile test</title>')
 h = re.sub(r'<meta name="claude:search"[^>]*>', '<meta name="claude:search" content="A tappable test of the new player profile in PepperDoku, a cat logic puzzle in the style of Star Battle and Queens. A made-up player with a big black cat in a pirate outfit, records, a calendar of paws, cards, friends and who sees what.">', h, count=1)

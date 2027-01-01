@@ -26,7 +26,11 @@ ok('32 cards, 24 Classic and 8 Christmas', CARDS.length === 32 && setOf('c').len
 ok('every id once', new Set(CARDS.map(c => c.id)).size === 32);
 ok(
   'every scene and every Pepper is there',
-  CARDS.every(c => ['t', 'm'].every(d => here(`${d}/${c.id}.webp`)) && here(`l/${c.id}-b.webp`)),
+  CARDS.every(
+    c =>
+      ['art/cards/small', 'art/cards/medium'].every(d => here(`${d}/${c.id}.webp`)) &&
+      here(`art/cards/large/${c.id}-b.webp`),
+  ),
 );
 ok(
   'the Christmas chest keeps to its dates',

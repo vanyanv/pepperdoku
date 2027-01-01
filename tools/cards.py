@@ -1,18 +1,18 @@
 """Everything the game needs to show the cards and outfits, from one folder of the cards thread.
 
-    python3 tools/cards.py <folder> [--posters <folder with finished fit/*.webp>] [--force]
+    python3 tools/cards.py <folder> [--posters <folder with finished art/outfits/*.webp>] [--force]
 
 The folder holds list.json, cards/ and outfits/. This writes game/data/pieces.js and
-    t/<id>.webp     300 x 400   the album                       t/back<n>.webp, t/w<pack>.webp   backs and packs, small
-    m/<id>.webp     480 x 640   what a pack held
-    l/<id>-b.webp   840 x 1120  one card and the opening        l/<id>-d.webp    where Pepper is, soft (white, seen through its alpha)
-    l/<id>-f.webp   840 x 1120  Pepper cut out, on some cards   l/<id>.mp4       on cards that move
-    fit/<id>.webp   1240 x 1560 the outfit, her eyes always at (600, 600) and 218 apart        fit/<id>-h.webp  her head
-    fit/<id>-s.webp 248 x 312   the whole outfit, small: the wardrobe shows it until the sharp one can be drawn
+    art/cards/small/<id>.webp     300 x 400   the album                       art/cards/small/back<n>.webp, art/cards/small/w<pack>.webp   backs and packs, small
+    art/cards/medium/<id>.webp     480 x 640   what a pack held
+    art/cards/large/<id>-b.webp   840 x 1120  one card and the opening        art/cards/large/<id>-d.webp    where Pepper is, soft (white, seen through its alpha)
+    art/cards/large/<id>-f.webp   840 x 1120  Pepper cut out, on some cards   art/cards/large/<id>.mp4       on cards that move
+    art/outfits/<id>.webp   1240 x 1560 the outfit, her eyes always at (600, 600) and 218 apart        art/outfits/<id>-h.webp  her head
+    art/outfits/<id>-s.webp 248 x 312   the whole outfit, small: the wardrobe shows it until the sharp one can be drawn
     and for the outfit as a card, where super rare and better ones stand in a painted place and the others on flat ink:
-    m/o_<id>.webp   480 x 640   what a pack held               l/o_<id>-f.webp  640 x 853   her, on nothing
-    t/o_<id>.webp   180 x 240   small                          l/o_<id>-b.webp  720 x 960   the place
-    fit/<id>-w.webp 176 x 176   her head in that place
+    art/cards/medium/o_<id>.webp   480 x 640   what a pack held               art/cards/large/o_<id>-f.webp  640 x 853   her, on nothing
+    art/cards/small/o_<id>.webp   180 x 240   small                          art/cards/large/o_<id>-b.webp  720 x 960   the place
+    art/outfits/<id>-w.webp 176 x 176   her head in that place
 A picture is only made again when its source changed. tools/cards.lock.json remembers that, and the order of the list:
 packs.js finds things by their place, so what is there keeps its place, its pack and its kind, and new things go to the end.
 """
@@ -41,10 +41,10 @@ def fitted(p, w, h, mode='RGB'):  # cuts the longer side, never squeezes
 
 def card(job):
     src, c, i = job; g = lambda k: os.path.join(src, c[k])
-    full = g('full'); save(fitted(full, 300, 400), f'{GAME}t/{i}.webp', 72); save(fitted(full, 480, 640), f'{GAME}m/{i}.webp', 74); save(fitted(g('plate'), 840, 1120), f'{GAME}l/{i}-b.webp', 76)
-    if 'pepper' in c: save(fitted(g('pepper'), 840, 1120, 'RGBA'), f'{GAME}l/{i}-f.webp', 80)
-    if 'depth' in c: d = Image.open(g('depth')).convert('L').resize((96, 128), Image.LANCZOS); o = Image.new('RGBA', d.size, (255, 255, 255, 0)); o.putalpha(d); o.save(f'{GAME}l/{i}-d.webp', 'WEBP', quality=60, alpha_quality=80, method=6, exact=True)
-    if 'video' in c: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', g('video'), '-an', '-vf', 'scale=600:-2', '-c:v', 'libx264', '-crf', '27', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', f'{GAME}l/{i}.mp4'], check=True)
+    full = g('full'); save(fitted(full, 300, 400), f'{GAME}art/cards/small/{i}.webp', 72); save(fitted(full, 480, 640), f'{GAME}art/cards/medium/{i}.webp', 74); save(fitted(g('plate'), 840, 1120), f'{GAME}art/cards/large/{i}-b.webp', 76)
+    if 'pepper' in c: save(fitted(g('pepper'), 840, 1120, 'RGBA'), f'{GAME}art/cards/large/{i}-f.webp', 80)
+    if 'depth' in c: d = Image.open(g('depth')).convert('L').resize((96, 128), Image.LANCZOS); o = Image.new('RGBA', d.size, (255, 255, 255, 0)); o.putalpha(d); o.save(f'{GAME}art/cards/large/{i}-d.webp', 'WEBP', quality=60, alpha_quality=80, method=6, exact=True)
+    if 'video' in c: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', g('video'), '-an', '-vf', 'scale=600:-2', '-c:v', 'libx264', '-crf', '27', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', f'{GAME}art/cards/large/{i}.mp4'], check=True)
     return i
 
 
@@ -69,21 +69,21 @@ def outfit(job):
     else:
         a = Image.open(os.path.join(src, o['file'])).convert('RGBA'); x, y, d = eyes(a); s = 218 / d; big = a.resize((round(a.width * s), round(a.height * s)), Image.LANCZOS)
         im = Image.new('RGBA', (1240, 1560)); im.paste(big, (round(600 - x * s), round(600 - y * s)))
-    save(im, f'{GAME}fit/{i}.webp', 82); save(im.crop((230, 130, 970, 870)).resize((200, 200), Image.LANCZOS), f'{GAME}fit/{i}-h.webp', 80)
-    im.resize((248, 312), Image.LANCZOS).save(f'{GAME}fit/{i}-s.webp', 'WEBP', quality=50, alpha_quality=60, method=6)
+    save(im, f'{GAME}art/outfits/{i}.webp', 82); save(im.crop((230, 130, 970, 870)).resize((200, 200), Image.LANCZOS), f'{GAME}art/outfits/{i}-h.webp', 80)
+    im.resize((248, 312), Image.LANCZOS).save(f'{GAME}art/outfits/{i}-s.webp', 'WEBP', quality=50, alpha_quality=60, method=6)
     return i
 
 
 def stand(job):
     """The outfit as a card. world.js and shop.css know how her picture lies on the place: it is 1/.913 as large as the frame, and the frame shows .87 of the place."""
     src, o = job; i = o['id']; a = Image.open(os.path.join(src, o['file'])).convert('RGBA'); k = min(625 / a.width, 722 / a.height); a = a.resize((round(a.width * k), round(a.height * k)), Image.LANCZOS)
-    f = Image.new('RGBA', (640, 853)); f.paste(a, ((640 - a.width) // 2, 840 - a.height)); save(f, f'{GAME}l/o_{i}-f.webp', 84)
+    f = Image.new('RGBA', (640, 853)); f.paste(a, ((640 - a.width) // 2, 840 - a.height)); save(f, f'{GAME}art/cards/large/o_{i}-f.webp', 84)
     W, H = 960, 1280; w, h = round(W / .913), round(H / .913); her = Image.new('RGBA', (W, H)); her.paste(f.resize((w, h), Image.LANCZOS), ((W - w) // 2, round(-.11 * h)))
     if o.get('background'):
-        b = fitted(os.path.join(src, o['background']), 900, 1200); save(b.resize((720, 960), Image.LANCZOS), f'{GAME}l/o_{i}-b.webp', 70)
+        b = fitted(os.path.join(src, o['background']), 900, 1200); save(b.resize((720, 960), Image.LANCZOS), f'{GAME}art/cards/large/o_{i}-b.webp', 70)
         place = b.crop((round(900 * .065), 0, round(900 * .935), round(1200 * .87))).resize((W, H), Image.LANCZOS).convert('RGBA'); her = Image.alpha_composite(place, her).convert('RGB')
-        head = Image.open(f'{GAME}fit/{i}.webp').convert('RGBA').crop((230, 130, 970, 870)).resize((176, 176), Image.LANCZOS); save(Image.alpha_composite(place.crop((0, 60, 960, 1020)).resize((176, 176), Image.LANCZOS), head).convert('RGB'), f'{GAME}fit/{i}-w.webp', 76)
-    save(her.resize((480, 640), Image.LANCZOS), f'{GAME}m/o_{i}.webp', 76); save(her.resize((180, 240), Image.LANCZOS), f'{GAME}t/o_{i}.webp', 72)
+        head = Image.open(f'{GAME}art/outfits/{i}.webp').convert('RGBA').crop((230, 130, 970, 870)).resize((176, 176), Image.LANCZOS); save(Image.alpha_composite(place.crop((0, 60, 960, 1020)).resize((176, 176), Image.LANCZOS), head).convert('RGB'), f'{GAME}art/outfits/{i}-w.webp', 76)
+    save(her.resize((480, 640), Image.LANCZOS), f'{GAME}art/cards/medium/o_{i}.webp', 76); save(her.resize((180, 240), Image.LANCZOS), f'{GAME}art/cards/small/o_{i}.webp', 72)
     return i
 
 
@@ -122,16 +122,16 @@ def main():
     for f, job, files in jobs:
         i = job[1]['id'] if f is outfit else 'o_' + job[1]['id'] if f is stand else job[2]; h = hashlib.sha256(str(VERSION).encode())
         for p in files: h.update(open(os.path.join(src, p), 'rb').read())
-        made[i] = h.hexdigest()[:16]; there = f'{GAME}fit/{i}.webp' if f is outfit else f'{GAME}m/{i}.webp' if f is stand else f'{GAME}l/{i}-b.webp'
+        made[i] = h.hexdigest()[:16]; there = f'{GAME}art/outfits/{i}.webp' if f is outfit else f'{GAME}art/cards/medium/{i}.webp' if f is stand else f'{GAME}art/cards/large/{i}-b.webp'
         if lock['made'].get(i) != made[i] or not os.path.exists(there): todo.append((f, job))
     with Pool() as p:
         for part in ([t for t in todo if t[0] is not stand], [t for t in todo if t[0] is stand]):  # her head in its place needs the finished outfit
             for n, r in enumerate([p.apply_async(f, (j,)) for f, j in part]): print(f'\r{n + 1} of {len(part)} {r.get()}   ', end='', flush=True)
     for n in range(len(PACK)):
         b = f'{GAME}screens/packs/opening/a/back{n}.webp'
-        if os.path.exists(b): save(Image.open(b).convert('RGBA').resize((240, 336), Image.LANCZOS), f'{GAME}t/back{n}.webp', 78)
+        if os.path.exists(b): save(Image.open(b).convert('RGBA').resize((240, 336), Image.LANCZOS), f'{GAME}art/cards/small/back{n}.webp', 78)
     for n in 'snow xmas after classic deluxe tour dream'.split():
-        w = Image.open(f'{GAME}screens/packs/opening/a/w{n}.webp').convert('RGBA'); save(w.resize((260, round(260 * w.height / w.width)), Image.LANCZOS), f'{GAME}t/w{n}.webp', 78)
+        w = Image.open(f'{GAME}screens/packs/opening/a/w{n}.webp').convert('RGBA'); save(w.resize((260, round(260 * w.height / w.width)), Image.LANCZOS), f'{GAME}art/cards/small/w{n}.webp', 78)
 
     line = lambda r: '  ' + json.dumps(r, ensure_ascii=False, separators=(',', ':')) + ','
     open(GAME + 'data/pieces.js', 'w').write('\n'.join(['''// Made by tools/cards.py. Don't edit it by hand, and never change the order: packs.js finds things by their place in ITEMS.

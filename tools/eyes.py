@@ -45,7 +45,7 @@ def lid(dots, eyes):
 
 
 lines = []
-for path in sorted(glob.glob(os.path.join(GAME, 'fit', '*.webp'))):
+for path in sorted(glob.glob(os.path.join(GAME, 'art/outfits', '*.webp'))):
     name, im = os.path.basename(path)[:-5], Image.open(path).convert('RGBA')
     if not name.endswith(('-s', '-h', '-w')) and abs(im.width / im.height - 500 / 629) < .01:
         w, h = im.size

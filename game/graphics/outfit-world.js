@@ -4,6 +4,7 @@
 // `world` is the place (0: none, she stands on flat ink), `fx` how her clothes move, `glow` the color of her light.
 
 import { pacer } from './draw-pace.js';
+import { outfitPepper, outfitPicture, outfitScene } from '../art.js';
 
 /** Small shapes and noises. t is the time, k how the card is tilted. Most cells of a pattern are empty: those are left at once. */
 export const SHAPES = `float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -142,7 +143,7 @@ vec3 place(vec2 u,vec3 b){vec2 s=u*vec2(.75,1.);vec2 e=s-vec2(.375,.45);float l=
 vec4 near(vec2 u){vec2 s=u*vec2(.75,1.);float fc2=smoothstep(.24,.33,length((u-vec2(.5,.4))*vec2(.75,1.)));${NEAR[w] || ''}return vec4(0.);}`
     : ''
 }`;
-/** Where her picture l/o_<id>-f.webp has the point u of the space the effects were made in. */
+/** Where her picture art/cards/large/o_<id>-f.webp has the point u of the space the effects were made in. */
 export const HER = 'vec4 her(vec2 u){return texture2D(F,(u-.5)*1.22+vec2(.5,.5956));}';
 /** The light around her, for legendary and better. o: how rare, 3 to 5 (2: a trace). Her outline, made soft, is in V: see light(). */
 export const AURA = o =>
@@ -487,7 +488,7 @@ const texture = (src, id, w, h) => {
   });
   return e.p;
 };
-const files = (t, card) => (card ? [`l/o_${t.id}-f.webp`, `l/o_${t.id}-b.webp`] : [`fit/${t.id}.webp`]);
+const files = (t, card) => (card ? [outfitPepper(t.id), outfitScene(t.id)] : [outfitPicture(t.id)]);
 const build = (t, card, o) => program(key(t, card), () => (card ? CARD : POSTER)(t, o));
 const FIT = [1000 / 918, 1333 / 1154, -56 / 918, 4 / 1154],
   softs = new WeakMap(),

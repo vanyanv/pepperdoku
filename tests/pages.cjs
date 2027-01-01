@@ -31,7 +31,6 @@ const save = {
       p = await x.newPage();
     p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message));
-    await p.route('**/photos/**', r => r.continue({ url: r.request().url().replace('/photos/', '/album/') }));
     await p.addInitScript(s => {
       if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = JSON.stringify(s);
     }, save);

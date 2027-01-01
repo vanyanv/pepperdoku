@@ -12,6 +12,7 @@ import * as install from '../../parts/install-sheet.js';
 import { clock, dayTime } from '../../rules/points.js';
 import { postcard } from '../../parts/share-picture.js';
 import * as ui from '../../ui/screens.js';
+import { albumPicture, albumThumb } from '../../art.js';
 const {
   $,
   VIEW,
@@ -65,7 +66,7 @@ export function menu() {
     quiet = (id, t, small = '') =>
       `<button class="btn" data-a="${id}"><span>${t}${small ? `<small>${small}</small>` : ''}</span></button>`;
   sheet(
-    `<div class="menu"><div class="mtop"><h2>Menu</h2><button class="x" data-a="close" aria-label="Close">${ui.CLOSE}</button></div><div class="tiles">${tile('levels', 'tomato', 'All levels', `${num(E.S.lvl)} solved`, `<img class="mh" src="${headOf()}" alt="">`) + tile('month', 'cobalt', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every daily puzzle', pose('mc', 'curl')) + tile('pictures', 'sky', 'Pictures', `${have} of ${E.PICS.length}`, have ? `<img class="mp" src="photos/s-${have}.webp" alt="">` : pose('ms', 'sit')) + tile('who', 'marigold', 'Your profile', 'Your numbers', pose('mw', 'wave'))}</div>
+    `<div class="menu"><div class="mtop"><h2>Menu</h2><button class="x" data-a="close" aria-label="Close">${ui.CLOSE}</button></div><div class="tiles">${tile('levels', 'tomato', 'All levels', `${num(E.S.lvl)} solved`, `<img class="mh" src="${headOf()}" alt="">`) + tile('month', 'cobalt', 'Daily calendar', E.streak() ? `${some(E.streak(), 'day')} in a row` : 'Every daily puzzle', pose('mc', 'curl')) + tile('pictures', 'sky', 'Pictures', `${have} of ${E.PICS.length}`, have ? `<img class="mp" src="${albumThumb(have)}" alt="">` : pose('ms', 'sit')) + tile('who', 'marigold', 'Your profile', 'Your numbers', pose('mw', 'wave'))}</div>
     <div class="quiets">${quiet('how', 'How to play') + quiet('settings', 'Settings') + (early(12) ? '' : quiet('news', 'News', n ? `${some(n, 'letter')} to read` : '')) + quiet('pet', 'Pet Pepper') + (on ? quiet('account', 'Account', esc(people.me().name)) : people.api && !people.young() ? quiet('join', 'Sign up', 'or log in') : '') + (install.way() ? quiet('put', 'Home screen', 'Add the game to it') : '')}</div></div>`,
     {
       how: () => board(m => m.how(menu)),
@@ -664,11 +665,11 @@ VIEW.pictures = open => {
     title: 'Pictures',
     note: `You have ${have} of ${P.length}. You get them by solving levels.${nx ? ` The next one comes at level ${num(nx[0])}.` : ''}`,
     back: () => home(),
-    body: `<div class="pics" style="--n:${n}">${P.map(([at, name], i) => (E.S.lvl >= at ? `<button data-p="${i}" aria-label="${name}"><img decoding="async" src="photos/s-${i + 1}.webp" alt=""></button>` : `<div aria-label="A picture at level ${num(at)}" role="img"><b>${num(at)}</b><span>Level</span></div>`)).join('')}</div>`,
+    body: `<div class="pics" style="--n:${n}">${P.map(([at, name], i) => (E.S.lvl >= at ? `<button data-p="${i}" aria-label="${name}"><img decoding="async" src="${albumThumb(i + 1)}" alt=""></button>` : `<div aria-label="A picture at level ${num(at)}" role="img"><b>${num(at)}</b><span>Level</span></div>`)).join('')}</div>`,
     wire: s => {
       const big = i => {
         sheet(
-          `<div class="pic1"><img src="photos/${i + 1}.jpg" alt="Pepper: ${P[i][1]}"></div><h2>${P[i][1]}</h2>${row('ok', 'Lovely', '', 'quiet')}`,
+          `<div class="pic1"><img src="${albumPicture(i + 1)}" alt="Pepper: ${P[i][1]}"></div><h2>${P[i][1]}</h2>${row('ok', 'Lovely', '', 'quiet')}`,
           { ok: closeSheet },
           { ink: 'k' },
         );

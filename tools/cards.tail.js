@@ -193,7 +193,7 @@ export const LOOKS = [
     ink: 'violet',
     when: 'Nine lives, eight movies',
     does: 'Wake the eyes',
-    heard: true /* its films have sound: l/<id>.mp3 */,
+    heard: true /* its films have sound: art/cards/large/<id>.mp3 */,
   },
   {
     name: 'The Sin Pack',
