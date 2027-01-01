@@ -1,9 +1,10 @@
 // What all motion is made of: springs, and one canvas for whatever flies. Only transforms and opacity are moved, so the browser runs it by itself.
 // The rule for everything in here: what a tap asked for is on the screen first. Motion plays on top of it, takes no taps, and the next tap ends it.
+import { randomBetween } from '../lib/random.js';
+import { $ } from '../lib/dom.js';
+import { mix } from '../lib/math.js';
 import { moves } from '../ui/screens.js';
-export const $ = s => document.querySelector(s),
-  $$ = (s, r = document) => [...r.querySelectorAll(s)],
-  app = $('#app'),
+export const app = $('#app'),
   html = document.documentElement;
 export const box = e => {
   const a = app.getBoundingClientRect(),
@@ -17,10 +18,7 @@ export const box = e => {
     cy: r.top - a.top + r.height / 2,
   };
 };
-export const later = (fn, ms) => setTimeout(fn, ms),
-  rnd = (a, b) => a + Math.random() * (b - a),
-  clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
-  mix = (a, b, k) => a + (b - a) * k;
+export const later = (fn, ms) => setTimeout(fn, ms);
 
 /* ---------- springs, written out as CSS easings, so the browser runs them by itself ---------- */
 const spring = (z, w = 1) => {
@@ -269,13 +267,13 @@ export function thrower(host) {
       if (!b.isConnected) host().append(b);
       b.hidden = false;
       for (let i = 0; i < n; i++) {
-        const a = ((i + turn + rnd(-0.3, 0.3)) / n) * 6.283,
-          r = far * rnd(0.6, 1.1),
-          s = rnd(0.7, 1.25),
-          spin = rnd(-5, 5),
+        const a = ((i + turn + randomBetween(-0.3, 0.3)) / n) * 6.283,
+          r = far * randomBetween(0.6, 1.1),
+          s = randomBetween(0.7, 1.25),
+          spin = randomBetween(-5, 5),
           vx = Math.cos(a) * r,
-          vy = Math.sin(a) * r - up * rnd(0.5, 1),
-          last = Math.min(ms * rnd(0.8, 1.15), T - wait),
+          vy = Math.sin(a) * r - up * randomBetween(0.5, 1),
+          last = Math.min(ms * randomBetween(0.8, 1.15), T - wait),
           e = (all[set.length] ||= b.appendChild(document.createElement('i'))),
           c = colors[i % colors.length];
         e.style.cssText =

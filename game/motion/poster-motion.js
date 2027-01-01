@@ -1,9 +1,10 @@
 // After a board, in the wardrobe and in a sheet.
+import { $, $$ } from '../lib/dom.js';
 import * as ui from '../ui/screens.js';
 import { rig } from './living-pepper.js';
 import { opening, treats } from './win-moment.js';
 import { flourish } from './collection-motion.js';
-import { $, $$, BOUNCY, SOFT, STAR, box, burst, fx, go, hold, later } from './springs.js';
+import { BOUNCY, SOFT, STAR, box, burst, fx, go, hold, later } from './springs.js';
 const { moves } = ui;
 /* ---------- after a board ---------- */
 let rest = null; // puts a poster that is still arriving at rest: the true time, every treat in its slot

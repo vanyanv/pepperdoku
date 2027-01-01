@@ -4,6 +4,7 @@
 //   .treats            the row. .ready when a pack can be opened
 //   .treats .cell      fifteen of them, one for each treat a pack costs. .on: the player has it. .new: this board brought it
 //   .treats [data-open]  Open, only while .ready
+import { formatNumber } from '../lib/numbers.js';
 import { E } from '../state/game.js';
 import { cards } from '../state/collection/collection.js';
 import { page } from '../state/first-steps.js';
@@ -11,7 +12,6 @@ import * as ui from '../ui/screens.js';
 
 export const PACK = 15,
   NEAR = 10; // NEAR: from that many treats on, home shows the row, too
-const num = n => n.toLocaleString('en-US');
 /** paid: what this board brought. On home the whole row is a button until there is something to open. */
 export function treatRow({ paid = 0, home } = {}) {
   const have = cards.treats,
@@ -22,7 +22,7 @@ export function treatRow({ paid = 0, home } = {}) {
     was = have - paid;
   const words =
       packs > 1
-        ? `${num(packs)} packs ready`
+        ? `${formatNumber(packs)} packs ready`
         : packs
           ? 'Pack ready'
           : free > 1
@@ -32,7 +32,7 @@ export function treatRow({ paid = 0, home } = {}) {
               : `${PACK - have} more<br>for a pack`,
     said = `${paid ? `${ui.some(paid, 'treat')} earned. ` : ''}You have ${ui.some(have, 'treat')}. ${ready ? words : `${PACK - have} more for a pack`}.`;
   const tag = home && !ready ? 'button' : 'div',
-    inside = `${ui.FISH}<b>${paid ? `+${paid}` : num(have)}</b><span class="cells">${Array.from({ length: PACK }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
+    inside = `${ui.FISH}<b>${paid ? `+${paid}` : formatNumber(have)}</b><span class="cells">${Array.from({ length: PACK }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
   return `<${tag} class="treats${ready ? ' ready' : ''}"${tag === 'button' ? ` aria-label="${said} See the packs"` : ''}>${tag === 'button' ? inside : `<span class="vh">${said}</span><span class="what" aria-hidden="true">${inside}</span>`}${ready ? '<button class="btn small" data-open aria-label="Open a pack">Open</button>' : ''}</${tag}>`;
 }
 /** Open shows the pack up close, where it is paid. go: { main: [words, fn], back }, how it goes on after the pack. */

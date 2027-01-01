@@ -1,4 +1,6 @@
 // From screen to screen: how a page arrives, and how home, the board and a card open out of what was tapped.
+import { $, $$ } from '../lib/dom.js';
+import { clamp } from '../lib/math.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { awake, mine, rig } from './living-pepper.js';
@@ -6,7 +8,7 @@ import { due, open, rest } from './win-moment.js';
 import { rowIn } from './poster-motion.js';
 import { sew } from './board-motion.js';
 import { deal, hang, shine } from './collection-motion.js';
-import { $, $$, BOUNCY, OUT, SOFT, box, clamp, fx, go, later, rnd } from './springs.js';
+import { BOUNCY, OUT, SOFT, box, fx, go, later } from './springs.js';
 import { cardSmall } from '../art.js';
 const { app, moves } = ui;
 /* ---------- from screen to screen ---------- */

@@ -1,10 +1,14 @@
 // Pepper, alive: one picture of her, bent a little in every frame by a small WebGL program. The same for every outfit, no art of its own.
 // Under the canvas her plain picture stays where it is. It is hidden only while the canvas shows her, and it is all there is whenever that can't be.
+import { $ } from '../lib/dom.js';
+import { clamp, easeInOut } from '../lib/math.js';
+import { randomBetween } from '../lib/random.js';
+import { startShader } from '../lib/webgl.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { EYES } from '../data/pepper-eyes.js';
 import { pacer } from '../graphics/draw-pace.js';
-import { $, box, clamp, fx, later, rnd } from './springs.js';
+import { box, fx, later } from './springs.js';
 const { app, moves } = ui,
   MOST = 9e5,
   KEEP = 3; // dots she is drawn with at most, and pictures the chip holds: 8 MB each
@@ -75,10 +79,7 @@ precision mediump float;
       [gl.VERTEX_SHADER, VS],
       [gl.FRAGMENT_SHADER, FS],
     ]) {
-      const x = gl.createShader(k);
-      gl.shaderSource(x, s);
-      gl.compileShader(x);
-      gl.attachShader(P, x);
+      gl.attachShader(P, startShader(gl, k, s));
     }
     gl.bindAttribLocation(P, 0, 'p');
     gl.linkProgram(P);
@@ -253,23 +254,23 @@ precision mediump float;
   function mood(now) {
     if (now > st.next) {
       st.blink = now;
-      st.next = now + (Math.random() < 0.22 ? 260 : rnd(1700, 4600));
+      st.next = now + (Math.random() < 0.22 ? 260 : randomBetween(1700, 4600));
     }
     if (now > st.flick) {
       if (!st.sleepy) {
         const i = Math.random() < 0.5 ? 0 : 1;
-        st.earV[i] = (i ? 1 : -1) * rnd(0.09, 0.13);
+        st.earV[i] = (i ? 1 : -1) * randomBetween(0.09, 0.13);
       }
-      st.flick = now + rnd(1800, 5200);
+      st.flick = now + randomBetween(1800, 5200);
     }
     if (now < st.held) {
       if (eyeing) gaze(now);
     } else {
       eyeing = null;
       if (now > st.wander) {
-        st.to = st.sleepy ? [0, 0.4] : Math.random() < 0.35 ? [0, 0] : [rnd(-1, 1), rnd(-0.6, 0.7)];
-        st.tiltTo = st.sleepy ? 0.02 : rnd(-0.045, 0.045);
-        st.wander = now + rnd(1100, 2600);
+        st.to = st.sleepy ? [0, 0.4] : Math.random() < 0.35 ? [0, 0] : [randomBetween(-1, 1), randomBetween(-0.6, 0.7)];
+        st.tiltTo = st.sleepy ? 0.02 : randomBetween(-0.045, 0.045);
+        st.wander = now + randomBetween(1100, 2600);
       }
     }
   }
@@ -356,7 +357,7 @@ precision mediump float;
     const b = (now - st.blink) / 190,
       L = Math.min(1, Math.max(b < 1 && b > 0 ? Math.sin(b * Math.PI) * 1.25 : 0, st.lid)),
       [l, r, , fur, ears, head] = her,
-      a = amp * amp * (3 - 2 * amp),
+      a = easeInOut(amp),
       ear = i => clamp(st.ear[i], -0.17, 0.17) * ears[i] * a;
     gl.viewport(0, 0, w, h);
     gl.bindTexture(gl.TEXTURE_2D, x);

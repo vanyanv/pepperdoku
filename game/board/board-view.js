@@ -3,6 +3,10 @@
 //
 // Speed is the point here. A board's squares are made once and reused, a move changes only the class of the squares it is about,
 // nothing is measured after something was written, and only transform and opacity ever move.
+import { dayInWords } from '../lib/dates.js';
+import { clamp } from '../lib/math.js';
+import { counted, formatNumber, plural } from '../lib/numbers.js';
+import { capitalize } from '../lib/text.js';
 import { E } from '../state/game.js';
 import { cards } from '../state/collection/collection.js';
 import { people } from '../state/account/account.js';
@@ -266,9 +270,9 @@ const title = () =>
   rushing()
     ? `${E.R?.n || 0} done`
     : {
-        j: () => `Level ${(G.id + 1).toLocaleString('en-US')}`,
+        j: () => `Level ${formatNumber(G.id + 1)}`,
         d: () => 'Daily',
-        l: () => dayName(G.id),
+        l: () => dayInWords(G.id),
         e: () => (n > 9 ? `${n} by ${n}` : `${n} by ${n}`),
         v: () => duel.title || `Round ${G.id}`,
         h: () => `Board ${kth() + 1}`,
@@ -284,7 +288,6 @@ const named = () => {
   nameEl.classList.toggle('far', !!m);
 };
 const kth = () => +G.id.split('.')[1]; // hardcore: how many boards of the run are cleared
-const dayName = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 const ground = () => (rushing() ? 'marigold' : { d: 'cobalt', l: 'cobalt', e: 'pink', h: 'k' }[G.mode] || ownInk());
 /** The room around a level takes the color of the outfit. Without one, a sewn board lies on the teal it had in version 1. */
 const ownInk = () => (sewn(look()) && ui.worn() === 'none' ? '#35a3b5' : cards.ink || 'tomato');
@@ -641,7 +644,7 @@ function lives(hit) {
   livesEl.innerHTML = Array.from({ length: all }, (_, i) =>
     ui.HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`),
   ).join('');
-  livesEl.setAttribute('aria-label', `${k} ${k === 1 ? 'life' : 'lives'} left`);
+  livesEl.setAttribute('aria-label', `${k} ${plural(k, 'life', 'lives')} left`);
 }
 const setMode = m => {
   mode = m;
@@ -987,7 +990,7 @@ function onSlip(i) {
   act('duck');
   say(G.said, true, 'wrong');
   jump();
-  aside(RULES[G.mode].lives < 2 ? '' : `${G.treats} ${G.treats === 1 ? 'life' : 'lives'} left.`);
+  aside(RULES[G.mode].lives < 2 ? '' : `${counted(G.treats, 'life', 'lives')} left.`);
   ui.feel('error');
   audio.play('wrong');
   wait(() => audio.play('treat'), 160);
@@ -1253,7 +1256,7 @@ function zoom(i, x, y, kind) {
     ly = Math.max(-geo.top, py - L / 2);
     lx = px > geo.w / 2 ? px - L - 56 : px + 56;
   } // no room above the finger: beside it
-  lx = Math.max(4 - geo.left, Math.min(geo.room - geo.left - L - 4, lx));
+  lx = clamp(lx, 4 - geo.left, geo.room - geo.left - L - 4);
   lens.style.transform = `translate(${lx | 0}px,${ly | 0}px)`;
   lens.style.visibility = 'visible';
 }
@@ -1519,7 +1522,7 @@ addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key,
     on = box.contains(document.activeElement),
     a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-  const clampd = v => Math.max(0, Math.min(n - 1, v));
+  const clampd = v => clamp(v, 0, n - 1);
   if (a) {
     e.preventDefault();
     return focus(on ? clampd(row(cur) + a[1]) * n + clampd(col(cur) + a[0]) : cur);
@@ -2149,8 +2152,8 @@ function won(d) {
       e: () => E.playEndless(true),
     }[d.mode],
     main = {
-      j: `${lead} ${(d.id + 2).toLocaleString('en-US')}`,
-      d: `${lead} ${(lvl + 1).toLocaleString('en-US')}`,
+      j: `${lead} ${formatNumber(d.id + 2)}`,
+      d: `${lead} ${formatNumber(lvl + 1)}`,
       l: 'Calendar',
       e: 'Another board',
     }[d.mode];
@@ -2219,7 +2222,7 @@ function won(d) {
             pic && [`New picture: ${pic[1]}`, leaveTo(() => go('pictures', E.PICS.indexOf(pic))), 'pic'],
             d.mode === 'j' && d.best
               ? ['New best time', null, 'best']
-              : told.best >= 0 && [`New best time on level ${(told.best + 1).toLocaleString('en-US')}`, null, 'best'],
+              : told.best >= 0 && [`New best time on level ${formatNumber(told.best + 1)}`, null, 'best'],
             way && [way.hey, leaveTo(() => way.go()), 'way'],
             !ask &&
               canJoin() &&
@@ -2249,7 +2252,7 @@ function won(d) {
   if (tale?.[2] === 'best') told.best = -1;
   if (tale?.[2] === 'stay') S().set.offered = true;
   E.save();
-  const cheers = hit ? `${lvl.toLocaleString('en-US')} levels` : d.perfect ? 'Perfect paws' : 'Found them',
+  const cheers = hit ? `${formatNumber(lvl)} levels` : d.perfect ? 'Perfect paws' : 'Found them',
     note = () =>
       calmly && lvl < 3
         ? lvl === 1
@@ -2343,15 +2346,15 @@ const ran = d => {
     ? dayRun(d.id, r)
     : { time: d.time ?? d.ms, perfect: d.perfect, misses: d.misses, hints: d.hints, finds: d.finds, again: d.again };
 };
-const dated = k => `${dayName(k)}${k.slice(0, 4) === E.dayKey().slice(0, 4) ? '' : `, ${k.slice(0, 4)}`}`,
-  levelNo = d => (d.id + 1).toLocaleString('en-US');
+const dated = k => `${dayInWords(k)}${k.slice(0, 4) === E.dayKey().slice(0, 4) ? '' : `, ${k.slice(0, 4)}`}`,
+  levelNo = d => formatNumber(d.id + 1);
 /** What was played, for whoever hears of it. */
 const sort = d =>
   d.mode === 'j' ? `level ${levelNo(d)}` : d.mode === 'e' ? `Endless, ${n} by ${n}` : `daily, ${dated(d.id)}`;
 /** The line on a picture that is shared: with the nickname, when there is one. */
 export const signed = t => {
   const name = people.on() && S().me.name;
-  return name ? `${name}, ${t}` : t[0].toUpperCase() + t.slice(1);
+  return name ? `${name}, ${t}` : capitalize(t);
 };
 /** The picture is drawn as soon as a finger is on Share, and never before. It is the last button but one. */
 export const offer = (s, picture) =>
@@ -2388,7 +2391,7 @@ function cardOf(d, ink, round) {
         : row
           ? r.perfect
             ? `${well}, ${row}`
-            : row[0].toUpperCase() + row.slice(1)
+            : capitalize(row)
           : well,
     by: signed(sort(d)),
   };
@@ -2404,7 +2407,7 @@ function result(d, round) {
     row = inRow(d),
     ask = 'Can you beat it?';
   if (round) return `PepperDoku: ${levelNo(d)} levels done! The last one${kind && `, ${kind},`} took ${t}. ${ask}`;
-  return `PepperDoku ${sort(d)}${r.again ? ', once more' : ''}: ${t}. ${d.best ? 'My new best time. ' : ''}${kind ? `${kind[0].toUpperCase()}${kind.slice(1)}! ` : ''}${row ? `${row}. ` : ''}${ask}`;
+  return `PepperDoku ${sort(d)}${r.again ? ', once more' : ''}: ${t}. ${d.best ? 'My new best time. ' : ''}${kind ? `${capitalize(kind)}! ` : ''}${row ? `${row}. ` : ''}${ask}`;
 }
 function lost() {
   const k = n - G.found,
