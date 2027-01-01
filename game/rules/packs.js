@@ -1,11 +1,6 @@
 // TEMPORARY: the names from before the rules of packs were cut into files, for those who still import them from here. New code imports from packs/.
 export { copyOfBook, emptyBook as empty } from './packs/book.js';
-export {
-  makingStep,
-  oldOdds as odds,
-  oldPackStep as oldStep,
-  oldStarStep as oldStar,
-} from './packs/old-dealing.js';
+export { makingStep, oldOdds as odds, oldPackStep as oldStep, oldStarStep as oldStar } from './packs/old-dealing.js';
 export {
   OLD_PACKS as OLD,
   OLD_REPEAT_TREATS as REPEAT,
