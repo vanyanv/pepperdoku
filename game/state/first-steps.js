@@ -3,8 +3,7 @@
 import { E } from './game.js';
 import { people } from './account/account.js';
 
-/** Hints cost nothing, and the clock and the prices stay out of the way, on the first LEARN levels. */
-export const LEARN = 10;
+export { LEARNING_LEVELS as LEARN } from './help.js';
 /** True while a new player has solved fewer than n levels. */
 export const early = n => E.S.intro && !people.on() && E.S.lvl < n;
 /** After how many levels each page of the home screen comes along, and what the button after that win says. */
@@ -16,12 +15,13 @@ export const PAGES = {
   friends: [10, 'New: play with friends'],
   modes: [12],
 };
+/** Has the player come to this page of the home screen? */
 export const page = id => !early(PAGES[id]?.[0] ?? 0);
 /** The page that came with this win: [words, id], or nothing. Modes brings itself up, see meet() in mode-list.js, and the cards come as a present. */
 export const fresh = () => {
   if (!E.S.intro || people.on()) return null;
-  const k = Object.keys(PAGES).find(k => PAGES[k][0] === E.S.lvl && PAGES[k][1]);
-  return k ? [PAGES[k][1], k] : null;
+  const id = Object.keys(PAGES).find(name => PAGES[name][0] === E.S.lvl && PAGES[name][1]);
+  return id ? [PAGES[id][1], id] : null;
 };
 /** From which level on a tool is on the board, counted from 0, with what Pepper says about it that first time. */
 export const TOOLS = {
@@ -29,7 +29,7 @@ export const TOOLS = {
   find: [7, 'New: Find Pepper. She shows you one, once a level.'],
   clock: [5],
 };
-/** What she says first on each of the first levels: one idea at a time. */
+/** What she says first on each of the first levels: one idea at a time. A level without an entry has only the usual ones. */
 export const TIPS = [
   [],
   [

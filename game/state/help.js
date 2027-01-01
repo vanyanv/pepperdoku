@@ -4,7 +4,8 @@ import { nextStep } from '../rules/board-hints.js';
 import { RULES } from '../rules/modes.js';
 
 const MOST_IN_A_TRY = { hints: 3, finds: 1 }; // so stored hints and finds can't finish a level alone
-const LEARNING_LEVELS = 10; // the same as LEARN in first-steps.js
+/** Hints cost nothing, and the clock and the prices stay out of the way, on so many first levels. */
+export const LEARNING_LEVELS = 10;
 const LEARNING_HINTS = 9; // shown while hints don't run out
 const LOOKING = 640; // ms until Find Pepper has found her
 

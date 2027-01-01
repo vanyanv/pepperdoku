@@ -22,6 +22,7 @@ export const AWARDS = [
   ['pepperdoku.cards16', p => p.cards >= 16],
   ['pepperdoku.naps1000', p => p.naps >= 1000],
 ];
+/** What the awards and leaderboards look at. cards: how many different ones the player has */
 export const progress = (s, cards = 0) => ({
   levels: s.lvl,
   perfect: Object.values(s.stars).filter(v => v === 3).length,
@@ -44,31 +45,31 @@ function createCenter() {
       again() {},
       open: async () => ({ live: false, text: '' }),
     };
-  const C = () => E.S.set.center; // stays when the player signs out of PepperDoku or erases: what Game Center has, it keeps
-  let live = false,
-    me = '',
-    timer = 0,
-    sending = false,
-    rest = 0,
-    cards = () => 0; // live: signed in right now, as me
+  const known = () => E.S.set.center; // stays when the player signs out of PepperDoku or erases: what Game Center has, it keeps
+  let live = false; // signed in right now, as `me`
+  let me = '';
+  let timer = 0;
+  let sending = false;
+  let rest = 0;
+  let cards = () => 0;
   const ask = (method, options) => native.call('GameCenter', method, options, 10000);
 
   function take(r) {
     // what the plugin tells about the player
     const was = live;
     live = !!r?.signedIn;
-    const c = C();
+    const center = known();
     if (live) {
       me = r.player || '';
-      if (me !== c.who) Object.assign(c, { who: me, done: [], points: 0, rush: 0 });
-      c.on = true;
-    } else if (r?.declined) c.on = false; // no connection is not a no
+      if (me !== center.who) Object.assign(center, { who: me, done: [], points: 0, rush: 0 });
+      center.on = true;
+    } else if (r?.declined) center.on = false; // no connection is not a no
     E.saveNow();
     if (live !== was) E.emit('center', live);
     look();
   }
   const signIn = asked =>
-    native.call('GameCenter', 'signIn', { ask: asked, known: C().on }, 0).then(r => {
+    native.call('GameCenter', 'signIn', { ask: asked, known: known().on }, 0).then(r => {
       take(r);
       return r;
     }); // it takes as long as the player does, and a late answer still counts
@@ -87,17 +88,17 @@ function createCenter() {
   async function send() {
     if (!live || sending || busy()) return;
     sending = true;
-    const who = C().who,
-      p = progress(E.S, cards()),
-      had = C(),
-      ids = AWARDS.filter(([id, done]) => !had.done.includes(id) && done(p)).map(a => a[0]);
-    let sent = false,
-      failed = false;
+    const who = known().who;
+    const p = progress(E.S, cards());
+    const had = known();
+    const ids = AWARDS.filter(([id, done]) => !had.done.includes(id) && done(p)).map(a => a[0]);
+    let sent = false;
+    let failed = false;
     const give = async (method, options, note) => {
       try {
         await ask(method, options);
-        if (C().who === who) {
-          note(C());
+        if (known().who === who) {
+          note(known());
           sent = true;
         }
       } catch {
@@ -108,13 +109,13 @@ function createCenter() {
       await give('unlock', { ids }, c => {
         c.done = [...new Set([...c.done, ...ids])];
       });
-    for (const [k, score] of [
+    for (const [name, score] of [
       ['points', people.me().points],
       ['rush', p.rush],
     ])
-      if (score > had[k])
-        await give('submit', { board: BOARDS[k], score }, c => {
-          c[k] = score;
+      if (score > had[name])
+        await give('submit', { board: BOARDS[name], score }, c => {
+          c[name] = score;
         });
     sending = false;
     if (failed) rest = Date.now() + 60000;
@@ -124,7 +125,7 @@ function createCenter() {
   native.on('GameCenter', 'changed', take);
   E.on('saved', () => look());
   const again = () => {
-    if (live && C().who !== me) take({ signedIn: true, player: me });
+    if (live && known().who !== me) take({ signedIn: true, player: me });
   };
   E.on('adopt', again);
   return {
@@ -162,12 +163,13 @@ function createCenter() {
         () => {},
       );
       setTimeout(() => {
-        if (!heard && C().on) {
-          C().on = false;
+        if (!heard && known().on) {
+          known().on = false;
           E.saveNow();
         }
       }, 12000);
     },
   };
 }
+/** Game Center for the whole game: { app, live, look, again, open, start }. On the website none of it does anything. */
 export const center = createCenter();
