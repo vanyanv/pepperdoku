@@ -154,13 +154,18 @@ export const onShow = (fn, now) => { (now ? first : seen).push(fn); };
 /** After the next picture is on the glass: for everything a tap doesn't have to wait for. */
 export const after = fn => { let done = false; const go = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 150); };
 /** Only the screen under a sheet is inert; one that is away is hidden, which is enough. Changing it styles every element in it anew, so that is never done while a finger waits. */
-const under = () => { const on = !$('#sheet').hidden; for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.inert !== v) s.inert = v; } };
+const under = () => { const on = !$('#sheet').hidden; cancelAnimationFrame(bit); for (const s of app.querySelectorAll('.scr')) { const v = on && s === cur; if (s.id === 'home') bits(s, v); else if (s.inert !== v) s.inert = v; } };
+/** Home gets it piece by piece, one in every picture: the whole of it at once was 170 elements to style, 25 ms and more on a slow phone. What a finger can reach is free again at once, the posters to its left and right after that. */
+let bit = 0; const bits = (s, v) => {
+  const l = [...s.children].flatMap(e => e === pager ? [...e.children] : e).filter(e => e.inert !== v), step = () => { const e = l.shift(); if (e) { e.inert = v; bit = requestAnimationFrame(step); } else if (s.inert !== v) s.inert = v; };
+  if (!v) { if (s.inert) s.inert = false; l.splice(0).forEach(e => { if (e.matches('.poster:not(.on)')) l.push(e); else e.inert = false; }); } step();
+};
 /** Puts a screen away. What moves on it stops first: the browser doesn't look at a hidden screen's style any more. */
-const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* the album under one of its cards: aside() in arrive.js */ if (/^(home|play)$/.test(s.id)) s.classList.add('away'); /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
+const away = s => { if (s.hidden || moves.on && s.matches('.kept')) return; /* the album under one of its cards: aside() in arrive.js */ if (/^(home|play)$/.test(s.id)) (s.querySelector('.poster.on') || s).classList.add('away'); /* on home only the poster in front moves, and only that is styled anew */ /* the others are taken out of the page, which stops them too, and the album has a thousand elements to style anew */ after(() => { if (s !== cur) s.hidden = true; }); };
 /** A long page takes the whole window of a computer, see "On a computer" in social.css. */
 const broad = s => app.classList.toggle('broad', s.classList.contains('long'));
 export function show(id, back, slab) {
-  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 220); /* until it lies still: at 140 it can be 40 px short, and a tap on a button at the bottom hit what is above it */ cur = b; b.hidden = false; b.classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
+  const a = cur, b = $('#' + id); if (a === b) return; broad(b); hush(calm.matches ? 0 : 220); /* until it lies still: at 140 it can be 40 px short, and a tap on a button at the bottom hit what is above it */ cur = b; b.hidden = false; (b.querySelector('.poster.away') || b).classList.remove('away'); if (b.inert) b.inert = false; b.style.zIndex = 5; a.style.zIndex = 1;
   document.querySelectorAll('.scr').forEach(s => { if (s !== a && s !== b) away(s); }); if (id !== 'home') refit(b, slab); /* home keeps its layout, and home.js has fitted what is new on it */
   const an = moves.on ? moves.enter(b, a, back) : lead(b.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${back ? -100 : 100}%)` }, { transform: 'none' }], { duration: calm.matches ? 160 : 220, easing: calm.matches ? 'linear' : 'cubic-bezier(.3,.7,.1,1)' }));
   an.onfinish = an.oncancel = () => { if (cur !== a) away(a); }; first.forEach(f => f(id, a.id)); after(() => seen.forEach(f => f(id, a.id)));
@@ -218,7 +223,12 @@ export function go(id, ...args) {
 /** Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it. */
 function focusOn(e) { const s = cur; after(() => { if (cur === s && e.isConnected && $('#sheet').hidden && !s.contains(document.activeElement)) e.focus({ preventScroll: true }); }); }
 /** With large text the slab grows until its note fits. True when it had to. */
-function grow(s) { const e = s.querySelector(':scope>.slab'); s.style.removeProperty('--more'); if (!e || land.matches) return false; const over = e.scrollHeight - e.clientHeight; if (over > 1) s.style.setProperty('--more', over + 'px'); return over > 1; }
+function grow(s) {
+  const e = s.querySelector(':scope>.slab'), key = e && !land.matches && [s.id, s.className, e.className, e.innerHTML, innerWidth, innerHeight, app.className, app.style.getPropertyValue('--tx')].join(), known = grown.get(key), was = s.style.getPropertyValue('--more'), put = v => { if (v !== was) if (v) s.style.setProperty('--more', v); else s.style.removeProperty('--more'); };
+  if (!key) { put(''); return false; } if (known != null) { put(known); return !!known; }
+  s.style.removeProperty('--more'); const over = e.scrollHeight - e.clientHeight, v = over > 1 ? over + 'px' : ''; if (v) s.style.setProperty('--more', v); if (grown.size > 60) grown.clear(); grown.set(key, v); return !!v;
+}
+const grown = new Map; // by the words and the window: the same page again is laid out once and not twice
 export const roomy = s => { if (grow(s)) refit(s); };
 export const each = (s, q, f) => s.querySelectorAll(q).forEach((e, i) => { e.onclick = () => f(e, i); });
 export const some = (n, one, many = one + 's') => `${(Number(n) || 0).toLocaleString('en-US')} ${n === 1 ? one : many}`;

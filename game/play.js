@@ -64,7 +64,7 @@ function land(i) {
 }
 /** The squares themselves, made only when the size of the board changes. */
 function squares() {
-  if (cells.length === n * n) return; app.style.setProperty('--n', n); play.style.setProperty('--n', n);
+  if (cells.length === n * n) return; play.style.setProperty('--n', n); /* not on #app: every element of the game would be styled anew, 30 ms on a slow phone */
   box.innerHTML = ('<div class="r" role="row">' + '<div class="c" role="gridcell" tabindex="-1"></div>'.repeat(n) + '</div>').repeat(n); cells = [...box.querySelectorAll('.c')]; shown = [];
 }
 /** Patches and lines: once per board, and again when the style changes. */
@@ -143,10 +143,13 @@ const strip = msg.parentNode, row3 = strip.parentNode, nook = watch.parentNode, 
 }; { const eye = new ResizeObserver(fits); eye.observe(strip); eye.observe(row3); }
 /** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
 function lay(lv, key, ink, still, mode, id, c) {
-  const was = G; made = ''; play.classList.toggle('duel', mode === 'v'); n = lv.n; patch = patchesOf(lv.r); squares(); paper();
+  made = ''; play.classList.toggle('duel', mode === 'v'); n = lv.n; patch = patchesOf(lv.r); ink = INK(ink); if (play.style.getPropertyValue('--ink') !== ink) play.style.setProperty('--ink', ink); squares(); paper(); aheadT = wait(() => { if (still()) words(key, still, mode, id, c); }, 50); // the browser lays out the squares by themselves first: with the words it was one job of 30 ms on a slow phone, while somebody swiped
+}
+function words(key, still, mode, id, c) {
+  const was = G;
   const st = c && !c.turn && c.st?.length === n * n ? [...c.st] : []; G = { mode, slot: mode === 'j' && id < S().lvl ? 'r' + id : mode, id, st: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3' ? CROSS : +st[i] || 0), bad: Uint8Array.from({ length: n * n }, (_, i) => st[i] === '3'), found: st.filter(v => +v === PEPPER).length, treats: c?.treats ?? (RULES[mode].lives || 3) }; laying = mode;
   for (let i = 0; i < n * n; i++) paint(i); named(); lives(); if (!helpers[0].was || helpers[0].b.hidden !== rushing()) tools(); /* what help costs is only known once it is open, and mostly the same as last time */ setMode(modes.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross'); if (mode !== 'v') greet(); count(); foundEl.classList.toggle('hard', tough()); newbie(); timeEl.hidden = noClock(); clockAt(clock(mode === 'x' ? RUSH : (c?.ms || 0) + (mode === 'd' && c ? E.added(c) : 0))); G = was; laying = '';
- dressed(); play.style.setProperty('--ink', INK(ink)); aheadT = wait(() => { if (still()) { measure(); made = key; } }, 30); // the dear part, in a task of its own
+ dressed(); aheadT = wait(() => { if (still()) { measure(); made = key; } }, 30); // the dear part, in a task of its own
 }
 function dressed() { const w = ui.worn(); if (wearing === w && watch.firstChild) return; wearing = w; ui.dress(); watch.innerHTML = ui.pep(); play.classList.toggle('wide', TALL.has(w)); }
 let aheadT = 0; const plan = ms => { clearTimeout(aheadT); aheadT = wait(() => { if (ui.cur.id !== 'home' || document.hidden) return; const go = () => { if (ui.cur.id === 'home') ahead(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(); }, ms); };
