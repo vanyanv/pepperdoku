@@ -1,19 +1,5 @@
 /* Treats, Stars and the odds. */
 
-@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  .in .list .three {
-    --cw: calc((100cqw - var(--sl) - 20px - 8px * (var(--n) - 1)) / var(--n));
-  }
-}
-@container (max-width:300px) {
-  .three .nm {
-    font-stretch: 50%;
-    letter-spacing: -0.01em;
-    padding-inline: 0;
-  }
-}
-
-/* Treats, stars, odds */
 .bowl {
   display: block;
   height: 22px;
@@ -28,22 +14,6 @@
   background: var(--marigold);
   transform-origin: 0 0;
 }
-.wish {
-  font-size: 26px;
-  font-weight: 900;
-  font-stretch: 84%;
-  line-height: 1.1;
-  padding: 18px 14px 8px;
-  margin: 0;
-}
-.wish small {
-  display: block;
-  font-size: min(calc(17px * var(--tx)), 28px);
-  font-weight: 800;
-  font-stretch: 88%;
-  line-height: 1.2;
-  margin-top: 3px;
-}
 #panel .odds {
   width: 100%;
   border-collapse: collapse;
@@ -52,7 +22,7 @@
 }
 .odds :is(th, td) {
   padding: 12px 16px;
-  border-top: 2px solid #5b5657;
+  border-top: 2px solid var(--hair);
   font-weight: 800;
   text-align: left;
   line-height: 1.15;
@@ -114,7 +84,7 @@
 }
 #panel .after {
   padding-top: 12px;
-  border-top: 2px solid #5b5657;
+  border-top: 2px solid var(--hair);
 }
 @container (max-width:389px) {
   #panel .odds {
@@ -127,45 +97,6 @@
   .odds :is(th, td) {
     padding-inline: 10px;
   }
-}
-
-/* The cards on Stars */
-.three {
-  --n: 3;
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px 10px 16px;
-  background: var(--c);
-  --cw: calc((100cqw - 20px - 8px * (var(--n) - 1)) / var(--n));
-}
-.three .kard {
-  height: auto;
-  aspect-ratio: auto;
-  width: 100%;
-}
-.three .face {
-  position: static;
-  height: auto;
-}
-.three .nm {
-  display: block;
-  padding: 4px 2px 2px;
-  color: var(--paper);
-  font-weight: 850;
-  font-size: 15px;
-  font-stretch: 72%;
-  line-height: 1.05;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-@container (min-width:560px) {
-  .three {
-    --n: 5;
-  }
-}
-#stars .three {
-  background: none;
 }
 #stars .list {
   display: flex;

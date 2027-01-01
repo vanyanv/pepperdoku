@@ -1,6 +1,5 @@
 /* Friend requests, and the lookout. */
 
-/* Asks */
 .rqs {
   display: grid;
   grid-template-rows: repeat(var(--r), minmax(0, 1fr));

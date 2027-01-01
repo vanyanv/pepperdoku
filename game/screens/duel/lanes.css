@@ -1,6 +1,5 @@
 /* 1v1 on the board: two lanes where Pepper sits, one step for every Pepper found. They on top, you in white. */
 
-/* ---------- 1v1: two lanes where Pepper sits, one step for every Pepper found. They on top, you in white ---------- */
 #track,
 #score,
 #play.duel :is(.nook, #lives, #hint, #find),

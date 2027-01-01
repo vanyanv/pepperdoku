@@ -152,16 +152,6 @@
 .table [data-n] > span:has(> i:last-child:not(.gpaw)) {
   grid-template-columns: 38px var(--hw) minmax(0, 1fr) auto 0px;
 }
-@container (min-width:520px) {
-  #app:not(.large) .table [data-n] > span:has(> i:last-child:not(.gpaw)) {
-    grid-template-columns: 52px var(--hw) minmax(0, 1fr) auto 0px;
-  }
-}
-@container (max-width:350px) {
-  .table [data-n] > span:has(> i:last-child:not(.gpaw)) {
-    grid-template-columns: 26px var(--hw) minmax(0, 1fr) auto 0px;
-  }
-}
 .table li button:is(:active, .down) {
   background: var(--k);
   color: var(--paper);
@@ -294,6 +284,9 @@
   display: block;
 }
 @container (min-width:520px) {
+  #app:not(.large) .table [data-n] > span:has(> i:last-child:not(.gpaw)) {
+    grid-template-columns: 52px var(--hw) minmax(0, 1fr) auto 0px;
+  }
   #app:not(.large) .table [data-n] > span {
     grid-template-columns: 52px var(--hw) minmax(0, 1fr) auto 40px;
     gap: 0 10px;
@@ -311,6 +304,9 @@
   }
 }
 @container (max-width:350px) {
+  .table [data-n] > span:has(> i:last-child:not(.gpaw)) {
+    grid-template-columns: 26px var(--hw) minmax(0, 1fr) auto 0px;
+  }
   .table ol,
   .pals .table ol {
     --hw: 54px;
@@ -387,18 +383,6 @@
   .table .last button {
     min-height: 48px;
   }
-  .podium .p1 {
-    --ph: calc((100cqh - var(--slab)) * 0.42);
-  }
-  .podium .p2 {
-    --ph: calc((100cqh - var(--slab)) * 0.36);
-  }
-  .podium .p3 {
-    --ph: calc((100cqh - var(--slab)) * 0.31);
-  }
-  .podium img {
-    width: 12cqh;
-  }
 }
 
 /* Friends or everyone: two pages, so the open one has the page's color */
@@ -430,6 +414,8 @@
   font-weight: 750;
   font-stretch: 80%;
   text-align: right;
+  align-self: start;
+  padding-bottom: 12px;
 }
 .table [data-n] > span:has(.unit) {
   grid-template-rows: 1fr auto;
@@ -441,10 +427,6 @@
   grid-column: 4/6;
   align-self: end;
   width: auto;
-}
-.table .unit {
-  align-self: start;
-  padding-bottom: 12px;
 }
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
   .table {

@@ -21,7 +21,7 @@
   font-size: min(calc(24px * var(--tx)), 30px);
 }
 
-/* A new player's first levels, see steps.js: less on the screen, and one button instead of the tools while Pepper explains. */
+/* A new player's first levels, see state/first-steps.js: less on the screen, and one button instead of the tools while Pepper explains. */
 #play.taught #mode {
   opacity: 0;
   pointer-events: none;
@@ -46,20 +46,6 @@
   font-stretch: 84%;
 }
 
-/* beside the board she passes behind the buttons */
-@media (min-aspect-ratio: 1/1) {
-  .coming #mode {
-    animation: mxband 0.53s steps(1);
-  }
-  @keyframes mxband {
-    40% {
-      background: var(--ink);
-    }
-  }
-}
-.coming #mode button:not([aria-pressed='true']) {
-  background: var(--ink);
-} /* on its side she comes past behind them */
 #lead .soft {
   --face: var(--quiet);
   --over: var(--quiet-hover);
@@ -85,15 +71,6 @@
   }
 }
 
-/* the edge stands in the room under the buttons */
-@media (max-height: 600px) {
-  #hintbar,
-  #lead {
-    padding-bottom: 0;
-  }
-}
-
-/* ---------- The tools ---------- one switch that says what a tap does, and under it what helps */
 #mode,
 .under {
   container-type: inline-size;
@@ -235,9 +212,6 @@
   box-shadow: none;
   transform: translateY(0);
 }
-.coming #mode {
-  animation: none;
-}
 .coming #mode button:not([aria-pressed='true']) {
   background: var(--quiet);
 }
@@ -350,19 +324,15 @@
     --gap: 6px;
     --h: 46px;
     --lip: 4px;
+    padding-inline: 8px max(8px, var(--sr));
   }
   .under {
     --gap: 4px;
     --h: 44px;
     --lip: 4px;
   }
-  #mode {
-    padding-inline: 8px max(8px, var(--sr));
-  }
   #tools {
     padding-inline: 8px;
-  }
-  #tools {
     gap: 7px;
   }
 }

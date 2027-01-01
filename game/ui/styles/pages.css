@@ -1,6 +1,6 @@
 /* What is under the tabs when it is more than fits: pages side by side, turned with arrows (.pg-box, .pg). Album, 1v1 and the lists use it. */
 
-/* What is under the tabs. ui.area() knows how much room it has, so these heights and those in album.js belong together */
+/* What is under the tabs. ui.area() knows how much room it has, so these heights and those in screens/album/album.js belong together */
 .pg-box {
   position: absolute;
   left: 0;
@@ -10,8 +10,6 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--ink);
-}
-.pg-box {
   top: var(--nt);
 }
 .pg-box:has(> .lv-top) {
@@ -39,7 +37,6 @@
   align-content: space-evenly;
   gap: 8px;
   padding: 10px;
-  --nb: 44px;
 }
 .pg-strip {
   position: absolute;

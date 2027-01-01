@@ -9,7 +9,7 @@
 }
 .looks button {
   display: block;
-  border: 4px solid #6b6667;
+  border: 4px solid var(--seam);
   background: var(--k);
   position: relative;
 }
@@ -109,7 +109,7 @@
   flex-wrap: wrap;
   gap: 16px 10px;
   padding-top: 14px;
-  border-top: 2px solid #5b5657;
+  border-top: 2px solid var(--hair);
 }
 .pausing .btn {
   flex-direction: column;

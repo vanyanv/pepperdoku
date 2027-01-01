@@ -1,7 +1,5 @@
 /* The daily calendar. */
 
-/* The daily calendar */
-
 /* how many weeks this month touches; six when nothing is said */
 .month .fit.w4 {
   --rows: 4;
@@ -178,8 +176,6 @@
   }
   .month .cal {
     --ch: max(41px, calc((100cqh - 90px - var(--eb)) / var(--rows, 6) - 3px));
-  }
-  .month .cal {
     top: 0;
     max-height: none;
     align-content: safe end;

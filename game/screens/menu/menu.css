@@ -1,6 +1,5 @@
 /* The menu: four places as color tiles, the rest as quiet buttons. */
 
-/* ---------- The menu ---------- four places as color tiles, the rest as quiet buttons */
 #panel:has(.menu) {
   padding-top: 0;
   padding-bottom: calc(var(--sb) + 4px);

@@ -252,7 +252,7 @@
   }
 }
 
-/* ---------- 1v1 ---------- */
+/* The list of rivals, and picking one */
 .rival {
   display: grid;
   grid-template-rows: repeat(var(--r), minmax(0, 1fr));

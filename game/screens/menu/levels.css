@@ -1,6 +1,5 @@
 /* Levels: a title and a page full of squares. What is solved is in color, the next one white. */
 
-/* Levels: a title and a page full of squares */
 .lv-top {
   flex: none;
   display: flex;
@@ -30,7 +29,8 @@
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   grid-template-rows: repeat(var(--r), minmax(0, 1fr));
   gap: 4px;
-  background: var(--k);
+  background: var(--c);
+  overflow: hidden;
 }
 .nums button {
   position: relative;
@@ -67,10 +67,6 @@
 }
 .nums .h3 {
   width: 45px;
-}
-.nums .far {
-  background: var(--k);
-  color: #a29c9d;
 }
 .nums em {
   font-style: normal;
@@ -161,10 +157,6 @@
 }
 .large .lv-top .btn {
   font-stretch: 66%;
-}
-.nums {
-  background: var(--c);
-  overflow: hidden;
 }
 .nums .nap {
   position: absolute;

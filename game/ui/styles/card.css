@@ -171,8 +171,6 @@
   overflow: hidden;
   padding: 0 5px;
   background: #1d1a1b;
-}
-.place {
   --pt: var(--ri);
 }
 .place b {

@@ -1,6 +1,5 @@
 /* The album: packs on a shelf, suits, and what is missing. */
 
-/* the packs */
 .pg-shelf {
   position: absolute;
   inset: 0;
@@ -42,17 +41,13 @@
 }
 .pg-shelf b {
   max-width: calc(100cqw - 8px - min(50cqw, 58cqh));
-}
-.pg-shelf:not(.even) button:first-child b {
-  max-width: none;
-}
-.pg-shelf b {
   font-weight: 900;
   font-size: min(calc(22px * var(--tx)), 30px, max(15px, min(28cqh, 23cqw)));
   line-height: 1.02;
   font-stretch: 76%;
 }
 .pg-shelf:not(.even) button:first-child b {
+  max-width: none;
   font-size: min(calc(36px * var(--tx)), 32cqh, 18cqw);
 }
 .pg-shelf small {
@@ -103,30 +98,6 @@
 .large .pg-shelf small {
   font-stretch: 60%;
 }
-@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  .pg-shelf {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .pg-shelf:not(.even) button:first-child {
-    grid-column: span 2;
-  }
-  .pg-shelf button:not(:first-child),
-  .pg-shelf.even button {
-    padding: 0 8px 8px;
-  }
-  .pg-shelf button:not(:first-child) img,
-  .pg-shelf.even button img {
-    height: 54%;
-    top: -6px;
-    right: 4px;
-  }
-  .pg-shelf button:not(:first-child) b,
-  .pg-shelf.even b {
-    font-size: min(19px, max(15px, 18cqw));
-    font-stretch: 66%;
-    white-space: nowrap;
-  }
-}
 .pg-suit {
   position: relative;
   border: 4px solid var(--k);
@@ -158,6 +129,28 @@
   top: 0;
 }
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .pg-shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pg-shelf:not(.even) button:first-child {
+    grid-column: span 2;
+  }
+  .pg-shelf button:not(:first-child),
+  .pg-shelf.even button {
+    padding: 0 8px 8px;
+  }
+  .pg-shelf button:not(:first-child) img,
+  .pg-shelf.even button img {
+    height: 54%;
+    top: -6px;
+    right: 4px;
+  }
+  .pg-shelf button:not(:first-child) b,
+  .pg-shelf.even b {
+    font-size: min(19px, max(15px, 18cqw));
+    font-stretch: 66%;
+    white-space: nowrap;
+  }
   .in :is(.pg-box, .pics) {
     padding-left: var(--sl);
   }

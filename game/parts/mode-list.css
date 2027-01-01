@@ -122,8 +122,6 @@
   }
   .bd {
     padding-left: calc(14px + var(--sl));
-  }
-  .bd {
     gap: min(7px, 1.4cqh);
   }
   .bd b {

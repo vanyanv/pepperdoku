@@ -1,29 +1,24 @@
 /* Home: the posters you swipe through, each with its own picture (.p-level, .p-daily, .p-cards, .p-outfits, .p-friends) and two buttons (.twin). */
 
-/* Home */
 #home {
   --nav: 70px;
   --slab: calc(64px + 40px * var(--tx) + var(--more, 0px) + var(--nav) + var(--sb));
-}
+  overflow: clip;
+} /* a focused button must not push the page up */
 #home.has {
   --slab: calc(66px + 40px * var(--tx) + var(--more, 0px) + var(--act) + var(--nav) + var(--sb));
 }
+
+/* Home: the title says what it is, and what to do stands right under it, where the thumb is */
 #home .acts {
   bottom: calc(var(--nav) + var(--sb));
   height: var(--act);
-  padding-bottom: 0;
+  padding-bottom: 2px;
 }
 #home .slab {
   padding: 10px 78px calc(var(--nav) + var(--sb) + 4px) 16px;
   height: calc(var(--slab) + 1px);
 }
-#home button.poster:is(:active, .down) .slab {
-  background: var(--paper);
-  color: var(--k);
-}
-#home {
-  overflow: clip;
-} /* a focused button must not push the page up */
 #pager {
   position: absolute;
   inset: 0;
@@ -151,23 +146,12 @@
   height: 100%;
 }
 .poster.duos {
-  --duo: calc(38px + 18px * var(--tx));
   --low: calc(var(--slab) + var(--duo));
   --free: (100cqh - var(--slab) - var(--duo));
+  --duo: calc(56px + 18px * var(--tx));
 }
 .poster.duos .in {
   --slab: var(--low);
-}
-.twin {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: var(--slab);
-  height: var(--duo);
-  display: flex;
-  background: var(--k);
-  border-top: var(--line) solid var(--k);
-  z-index: 2;
 }
 .twin > span {
   display: grid;
@@ -183,15 +167,11 @@
   font-stretch: 80%;
   text-align: center;
   white-space: nowrap;
-  border-bottom: 2px solid #6b6667;
+  border: 0;
 }
 .p-friends .twin button {
   min-width: max-content;
   padding: 0 8px;
-}
-#home .hit:is(:active, .down) .slab {
-  background: var(--paper);
-  color: var(--k);
 }
 .heads {
   position: absolute;
@@ -229,7 +209,7 @@
   font-stretch: 80%;
 }
 
-/* On a computer: the window around the game has the color of the screen (around() in ui.js), and a sheet dims all of it */
+/* On a computer: the window around the game has the color of the screen (around() in ui/screens.js), and a sheet dims all of it */
 @media (min-width: 640px) and (min-height: 541px) {
   .p-daily .in {
     --w: min(100cqw, var(--free) * 0.95);
@@ -250,20 +230,9 @@
     top: 0;
     bottom: calc(var(--nav) + var(--sb) - 1px);
   }
-  #home .poster.duos .in {
-    bottom: var(--duo);
-  }
   .poster.duos .in {
     --slab: 0px;
     --free: 100cqh;
-  }
-  .twin {
-    right: var(--side);
-    bottom: 0;
-    --duo: 52px;
-  }
-  .poster.duos {
-    --duo: 52px;
   }
   .heads {
     left: calc(10px + var(--sl));
@@ -285,14 +254,6 @@
     line-height: 1.1;
   }
 }
-
-/* Home: the title says what it is, and what to do stands right under it, where the thumb is */
-#home .acts {
-  padding-bottom: 2px;
-}
-.poster.duos {
-  --duo: calc(56px + 18px * var(--tx));
-}
 #home .poster.duos .slab {
   height: calc(var(--low) + 1px);
   padding-right: 16px;
@@ -304,6 +265,10 @@
   color: var(--paper);
 }
 .twin {
+  position: absolute;
+  height: var(--duo);
+  display: flex;
+  z-index: 2;
   left: 12px;
   right: 86px;
   bottom: calc(var(--nav) + var(--sb));
@@ -311,9 +276,6 @@
   border: 0;
   gap: 10px;
   padding: 2px 0 16px;
-}
-.twin > * {
-  border: 0;
 }
 .twin .go {
   flex-grow: 1.35;
@@ -339,37 +301,6 @@
   }
   .twin {
     padding-bottom: 14px;
-  }
-}
-@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  #home .poster.duos {
-    --duo: 66px;
-  }
-  #home .poster.duos .in {
-    bottom: 0;
-  }
-  #home .poster.duos .slab {
-    height: auto;
-    padding-bottom: 0;
-    padding-right: max(16px, var(--sr));
-  }
-  .twin {
-    left: auto;
-    right: calc(12px + var(--sr));
-    width: calc(var(--side) - 24px - var(--sr));
-    bottom: calc(var(--nav) + var(--sb));
-    height: 64px;
-    padding: 4px 0 12px;
-  }
-  .twin button {
-    font-size: min(calc(17px * var(--tx)), 20px);
-    font-stretch: 70%;
-  }
-  .twin > span.go {
-    font-size: min(calc(26px * var(--tx)), 30px);
-  }
-  .large .twin button {
-    font-stretch: 58%;
   }
 }
 
@@ -450,6 +381,36 @@
   box-shadow: none;
 }
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #home .poster.duos {
+    --duo: 66px;
+  }
+  #home .poster.duos .in {
+    bottom: 0;
+  }
+  #home .poster.duos .slab {
+    height: auto;
+    padding-bottom: 0;
+    padding-right: max(16px, var(--sr));
+  }
+  .twin {
+    --duo: 52px;
+    left: auto;
+    right: calc(12px + var(--sr));
+    width: calc(var(--side) - 24px - var(--sr));
+    bottom: calc(var(--nav) + var(--sb));
+    height: 64px;
+    padding: 4px 0 12px;
+  }
+  .twin button {
+    font-size: min(calc(17px * var(--tx)), 20px);
+    font-stretch: 70%;
+  }
+  .twin > span.go {
+    font-size: min(calc(26px * var(--tx)), 30px);
+  }
+  .large .twin button {
+    font-stretch: 58%;
+  }
   .p-level.fed .in {
     --slab: var(--tr);
     --free: (100cqh - var(--tr));

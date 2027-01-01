@@ -1,7 +1,7 @@
 /* The black field at the bottom of every screen (.slab), the button in its corner (.corner), and words drawn as large as they fit (.fit).
    Heights that hold text which is read are minimums, or grow with --tx. */
 
-/* A number or word that fills its box exactly: see fit() in ui.js */
+/* A number or word that fills its box exactly: see fit() in ui/screens.js */
 .fit {
   position: absolute;
   overflow: visible;

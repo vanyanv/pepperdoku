@@ -9,7 +9,7 @@
 /* The tour */
 .mx #home.scr #tour .slab > * {
   animation: none;
-} /* never "[hidden] *" or "[hidden] x>*", here or in play.css: then the browser styles every element of home anew each time home goes away or comes back, 20 ms on a slow phone, on every page */ /* the depth of a swiped poster (motion.css) took hold of the tour's words, too, and pushed them out on the left */
+} /* never "[hidden] *" or "[hidden] x>*", here or in any other sheet: then the browser styles every element of home anew each time home goes away or comes back, 20 ms on a slow phone, on every page */ /* the depth of a swiped poster (motion.css) took hold of the tour's words, too, and pushed them out on the left */
 #home #tour .slab {
   padding-right: 16px;
   padding-bottom: calc(var(--nav) + var(--sb) + var(--act) + 6px);
@@ -100,7 +100,7 @@
     flex: 1.7;
   }
   #home.touring #tour .acts button + button {
-    border-left: 2px solid #6b6667;
+    border-left: 2px solid var(--seam);
   }
   #tour .slab b {
     width: auto;

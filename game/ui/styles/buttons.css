@@ -2,7 +2,7 @@
    1 Lime (--go) is the one next step on a screen, and always a button. Never a ground, never "Close", "Never mind" or "How it works". No next step: no lime.
    2 White (--here) is what is picked or where you are, by day and by night. An open tab takes the color of its page. Every other button is quiet and dark.
    3 A button: class="btn", plus one of go, erase (can't be undone), small (in a row or on a page). Two or three side by side go in class="btns".
-   4 The buttons a page gets from ui.js look the same without btn: acts [text, fn, 'go'], and in a sheet row(id, text, note, 'go'), 'quiet' or 'sure'.
+   4 The buttons a page gets from ui/screens.js look the same without btn: acts [text, fn, 'go'], and in a sheet row(id, text, note, 'go'), 'quiet' or 'sure'.
    5 States come by themselves: hover (only with a mouse), keyboard focus, pressed (sinks by --lip), off (aria-disabled="true").
    6 Loading: add busy and aria-disabled="true", and write what it waits for as its text ("Getting it"). Three dots walk behind the words. Take both away when done.
    7 One of several: class="picker" (or seg) with aria-checked or aria-pressed on the picked one. A flat part under the finger turns --press.
@@ -30,9 +30,6 @@
   font-size: min(calc(19px * var(--tx)), 24px);
   font-stretch: 86%;
   text-align: center;
-}
-.seg button,
-.picker button {
   background: var(--off);
   color: #fff;
 }
@@ -192,6 +189,8 @@
   justify-content: center;
   gap: 8px;
   cursor: default;
+  padding-right: 0;
+  padding-left: 0;
 }
 .busy::after {
   content: '';
@@ -214,22 +213,7 @@
   margin: 0 0 0 -36px;
   translate: 0 0;
   background: currentColor;
-  animation: walk 1.05s steps(1) infinite;
-}
-.busy.busy {
-  padding-right: 0;
-  padding-left: 0;
-}
-@keyframes walk {
-  0% {
-    transform: none;
-  }
-  33% {
-    transform: translateX(11px);
-  }
-  66% {
-    transform: translateX(22px);
-  }
+  animation: walk 1.4s ease-in-out infinite;
 }
 
 /* under a mouse */
@@ -268,7 +252,7 @@
   box-shadow: none;
 }
 
-/* with the keyboard: a black gap, then a white ring, around the button. Seen on lime, black and white. Flat parts keep the ring inside them (app.css) */
+/* with the keyboard: a black gap, then a white ring, around the button. Seen on lime, black and white. Flat parts keep the ring inside them (base.css) */
 .btn:focus-visible,
 .acts button:focus-visible,
 .twin > button:focus-visible,
@@ -310,7 +294,7 @@
   margin-bottom: 20px;
 }
 
-/* Loading: the dark dot walks over the three pale ones, and rests on each. The name is the one press.css gives it. */
+/* Loading: the dark dot walks over the three pale ones, and rests on each. */
 @keyframes walk {
   0%,
   18% {
@@ -327,9 +311,6 @@
   100% {
     transform: none;
   }
-}
-.busy::before {
-  animation: walk 1.4s ease-in-out infinite;
 }
 .calm .busy::before {
   display: none;

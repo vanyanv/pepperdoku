@@ -221,21 +221,6 @@
     visibility: hidden;
   }
 }
-
-/* on its side there is more width than height */
-@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  .snug .pf-tab > .line.line {
-    min-height: 44px;
-    padding-block: 0;
-  }
-  .snug .pf-tab > .line small {
-    display: inline;
-    margin-left: 8px;
-  }
-  .snug .pf-tab > .hero:has(~ .line:nth-child(6)) {
-    display: none;
-  }
-}
 .snug .pf-tab > .line {
   flex: 0 1 auto;
 }
@@ -271,7 +256,20 @@
     font-stretch: 70%;
   }
 }
+
+/* on its side there is more width than height */
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .snug .pf-tab > .line.line {
+    min-height: 44px;
+    padding-block: 0;
+  }
+  .snug .pf-tab > .line small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .snug .pf-tab > .hero:has(~ .line:nth-child(6)) {
+    display: none;
+  }
   .in .page > :not(.hero) {
     padding-left: calc(16px + var(--sl));
   }

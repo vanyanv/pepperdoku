@@ -21,7 +21,7 @@
   display: none;
 }
 [data-b='c'] #cells .c.c:is(.no, .bad) {
-  background: #0f0d0e;
+  background: var(--black);
   box-shadow: inset 0 0 0 2px #fff;
 }
 [data-b='c'] #cells .c.c:is(.no, .bad)::after {
@@ -36,7 +36,7 @@
 }
 .sewn #cells .c.out::before {
   inset: 0;
-  background: #2a1524;
+  background: var(--plum);
   clip-path: var(--y);
   opacity: 0.62;
 }
@@ -95,7 +95,8 @@
   }
 }
 
-/* What it cost, near the square. answers.js knows its size (15 px around the words in all, 13 above and below) and says where it stands */
+/* What it cost, near the square. board-answers.js knows its size (15 px around the words in all, 13 above and below) and says where it stands.
+   The tag is there at once, without moving: the square, the board, Pepper and the heart move already */
 #cost {
   position: absolute;
   inset: 0;

@@ -18,6 +18,7 @@
   align-content: space-evenly;
   padding: 0 1.5cqw;
   --a: min(31cqw, (100cqh - var(--slab) - var(--st) - 13cqh - 92px)/3.3);
+  isolation: isolate;
 }
 .haul .kard {
   grid-column: span 2;
@@ -41,9 +42,6 @@
 .haul.six .kard:nth-child(n) {
   grid-column: span 2;
   --cw: min(calc(var(--a) * 1.05), 31.5cqw);
-}
-.haul {
-  isolation: isolate;
 }
 .haul .kard:is(.r8, .r9) {
   z-index: -1;

@@ -14,7 +14,8 @@
   inset: 0;
   margin: auto;
   max-width: 640px;
-  --w: min(92cqw, 212cqh, 540px);
+  bottom: var(--say);
+  --w: min(82cqw, (100cqh - var(--say)) * 1.9, 480px);
 }
 #watch {
   position: absolute;
@@ -36,10 +37,6 @@
   .nook {
     right: var(--sr);
   }
-}
-.nook {
-  bottom: var(--say);
-  --w: min(82cqw, (100cqh - var(--say)) * 1.9, 480px);
 }
 .talk {
   position: absolute;
@@ -70,6 +67,7 @@
   -webkit-text-stroke: min(10px, 0.09em) var(--k);
   paint-order: stroke fill;
   font-kerning: none;
+  transform-origin: 100% 100%;
 }
 #found.two b {
   font-size: min(var(--high) / 0.7, var(--room) / 0.86);
@@ -134,7 +132,7 @@
   --room: calc((100cqw - var(--of)) * 0.75 - 40px);
 }
 
-/* ---------- What Pepper says ---------- say() in play.js writes into it, and nothing else does. #say can carry .wrong or .good: a mark in front of the words */
+/* ---------- What Pepper says ---------- say() in board-view.js writes into it, and nothing else does. #say can carry .wrong or .good: a mark in front of the words */
 #say {
   position: absolute;
   left: 0;
@@ -212,9 +210,6 @@
   #msg {
     line-height: 1.16;
   }
-}
-#found b {
-  transform-origin: 100% 100%;
 }
 .nocat #watch {
   opacity: 0;

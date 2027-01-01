@@ -1,6 +1,5 @@
 /* One card: under the word with its name, and up close in a dark room. */
 
-/* One card */
 .deal {
   position: absolute;
   left: 50%;
@@ -35,14 +34,10 @@
   background: var(--paper);
   color: var(--k);
 }
-.sec {
-  background: conic-gradient(var(--pink) 25%, #ff6cae 0 50%, var(--pink) 0 75%, #ff6cae 0) 0 0/80px 80px;
-}
 @container (min-aspect-ratio:1/1) {
   .deal {
     top: calc(var(--st) + 18cqh);
     --cw: min(60cqw, calc((82cqh - var(--st) - 80px) * 0.75));
-    --kb: 38px;
   }
 }
 
@@ -54,7 +49,6 @@
   .deal {
     top: calc(var(--st) + 12px);
     --cw: min(88cqw, calc((100cqh - var(--slab) - var(--st) - 88px) * 0.735));
-    --kb: 40px;
   }
 }
 @container (max-height:620px) and (min-aspect-ratio:1/1) {
@@ -79,7 +73,6 @@
   .huge .deal {
     top: calc(var(--st) + 12px);
     --cw: min(88cqw, calc((100cqh - var(--slab) - var(--st) - 88px) * 0.735));
-    --kb: 38px;
   }
   .huge .haul {
     top: calc(var(--st) + 8px);
@@ -95,7 +88,7 @@
 .show {
   --room: calc(100cqh - var(--slab) - var(--st));
   --in: #241d22;
-  background: radial-gradient(90% 62% at 50% 38%, var(--in), #0f0d0e 100%) #0f0d0e;
+  background: radial-gradient(90% 62% at 50% 38%, var(--in), var(--black) 100%) var(--black);
 }
 .show > .inkin {
   background: inherit;

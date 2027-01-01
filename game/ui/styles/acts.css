@@ -1,18 +1,18 @@
 /* The row of buttons at the bottom of a page (.acts). ui/screens.js makes it from a screen's list of buttons. Colors and how a button feels: buttons.css. */
 
-/* The slab can carry one row of buttons */
 .acts {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   height: calc(var(--act) + var(--sb));
-  padding-bottom: var(--sb);
   display: flex;
   background: var(--k);
   color: var(--paper);
   z-index: 4;
-  border-top: 2px solid #6b6667;
+  border-top: 0;
+  gap: 10px;
+  padding: 2px 12px calc(var(--sb) + 2px);
 }
 .acts button {
   flex: 1 1 auto;
@@ -30,11 +30,10 @@
   line-height: 1.1;
   white-space: nowrap;
 }
-.acts button + button {
-  border-left: 2px solid #6b6667;
-}
 .acts .go {
   flex: 1.7 1 auto;
+  font-size: min(calc(25px * var(--tx)), 30px);
+  font-stretch: 88%;
 }
 .acts button[aria-pressed='true'] {
   background: var(--paper);
@@ -56,9 +55,6 @@
     font-size: min(calc(16px * var(--tx)), 19px);
     font-stretch: 76%;
   }
-  .acts .go {
-    font-size: min(calc(21px * var(--tx)), 23px);
-  }
 }
 @container (max-width:330px) {
   .acts button {
@@ -66,50 +62,6 @@
     font-stretch: 62%;
     white-space: normal;
     padding: 0 4px;
-  }
-  .acts .go {
-    font-size: 19px;
-    font-stretch: 70%;
-  }
-}
-@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  .scr > .acts {
-    left: auto;
-    width: calc(var(--side) + 1px);
-    height: auto;
-    flex-direction: column;
-    border-top: 0;
-    padding-right: var(--sr);
-  }
-  .acts button,
-  .acts .go {
-    flex: none;
-    height: calc(var(--act) + 2px);
-    border-top: 2px solid #6b6667;
-  }
-  .acts button + button {
-    border-left: 0;
-  }
-  .acts:has(.ar) {
-    flex-flow: row wrap;
-  }
-  .acts:has(.ar) button {
-    width: 100%;
-  }
-  .acts:has(.ar) .ar {
-    order: 1;
-    flex: 0 0 50%;
-    width: 50%;
-    max-width: none;
-  }
-  .acts .ar ~ .ar {
-    border-left: 2px solid #6b6667;
-  }
-}
-@media (prefers-contrast: more) {
-  .acts,
-  .acts button + button {
-    border-color: #fff;
   }
 }
 
@@ -126,13 +78,6 @@
   flex: 1;
 }
 
-/* the two arrows share a row */
-@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  .scr.has:has(> .acts .ar) > .slab {
-    bottom: calc((var(--an) - 1) * (var(--act) + 2px) + var(--sb));
-  }
-}
-
 /* the first button stays the widest, whatever the others say */
 #one > .acts .go {
   min-width: 40%;
@@ -140,7 +85,6 @@
 #app {
   --act: 78px;
 }
-.large #app,
 #app.large {
   --act: 86px;
 }
@@ -150,23 +94,12 @@
 #sure button:focus-visible {
   overflow: visible;
 }
-
-/* The row of buttons at the bottom of every page */
-.acts {
-  border-top: 0;
-  gap: 10px;
-  padding: 2px 12px calc(var(--sb) + 2px);
-}
 .acts button,
 .acts .go {
   height: calc(var(--act) - 18px);
 }
 .acts button + button {
   border-left: 0;
-}
-.acts .go {
-  font-size: min(calc(25px * var(--tx)), 30px);
-  font-stretch: 88%;
 }
 #one .acts .go {
   font-stretch: 76%;
@@ -186,7 +119,7 @@
   padding: 0 3px;
 }
 
-/* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. ui.js says which */
+/* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. ui/screens.js says which */
 .acts .go.longgo:nth-last-child(n + 3) {
   flex: 1 1 0;
   min-width: 47%;
@@ -251,19 +184,32 @@
   }
 }
 
-/* On its side: the buttons stand under each other on the right, each as high as app.css counts for it (--act + 2px), and Play is there, too, over the tabs */
+/* On its side: the buttons stand under each other on the right, each as high as slab.css counts for it (--act + 2px). Two arrows share a row */
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .scr > .acts {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    height: auto;
+    flex-direction: column;
+    border-top: 0;
+    gap: 6px;
+    padding: 6px calc(12px + var(--sr)) var(--sb) 12px;
+  }
+  .acts:has(.ar) {
+    flex-flow: row wrap;
+  }
+  .acts:has(.ar) button {
+    width: 100%;
+  }
+  .scr.has:has(> .acts .ar) > .slab {
+    bottom: calc((var(--an) - 1) * (var(--act) + 2px) + var(--sb));
+  }
   #app {
     --act: 50px;
     --lip: 4px;
   }
-  .large #app,
   #app.large {
     --act: 56px;
-  }
-  .scr > .acts {
-    gap: 6px;
-    padding: 6px calc(12px + var(--sr)) var(--sb) 12px;
   }
   .acts .go.longgo.longgo {
     flex: none;
@@ -274,10 +220,13 @@
   }
   .acts button,
   .acts .go {
+    flex: none;
     height: calc(var(--act) - 4px);
     border: 0;
   }
   .acts:has(.ar) .ar {
+    order: 1;
+    max-width: none;
     flex: 1 1 40%;
     width: auto;
   }

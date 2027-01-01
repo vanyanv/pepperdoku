@@ -2,9 +2,6 @@
    Shapes and colors that are the same for all squares are said once, on #board: said on each of them, every move worked them out again.
    .c is a square. .x crossed off, .p Pepper, .m maybe, .no and .bad wrong. */
 
-/* the number, the strip under it and the two rows of tools: screens.css */
-
-/* The squares */
 .spot {
   grid-row: 4;
   position: relative;
@@ -22,7 +19,21 @@
   touch-action: none;
   contain: layout size style;
   forced-color-adjust: none;
-}
+  --x: polygon(
+    38% 32%,
+    50% 44%,
+    62% 32%,
+    68% 38%,
+    56% 50%,
+    68% 62%,
+    62% 68%,
+    50% 56%,
+    38% 68%,
+    32% 62%,
+    44% 50%,
+    32% 38%
+  );
+} /* the shapes are said once for all squares: said on each of them, every move worked them out again */
 #art,
 #lines {
   position: absolute;
@@ -52,22 +63,6 @@
 .c {
   font-style: normal;
 }
-#board {
-  --x: polygon(
-    38% 32%,
-    50% 44%,
-    62% 32%,
-    68% 38%,
-    56% 50%,
-    68% 62%,
-    62% 68%,
-    50% 56%,
-    38% 68%,
-    32% 62%,
-    44% 50%,
-    32% 38%
-  );
-} /* the shapes are said once for all squares: said on each of them, every move worked them out again */
 [data-b='d'] #board {
   --x: polygon(
     31% 21%,
@@ -169,7 +164,7 @@
   --f: var(--faint11);
 }
 
-/* A square is one thing with a picture on it: --X the cross, --Y the pale one for a square that steps back, both made in play.js. With layers of their own and a cut-out shape on each, a board full of crosses
+/* A square is one thing with a picture on it: --X the cross, --Y the pale one for a square that steps back, both made in board-view.js. With layers of their own and a cut-out shape on each, a board full of crosses
    had 350 more things to go through at every touch and in every picture. Only the few squares that need more than one picture have layers. */
 .c::before,
 .c::after {
@@ -304,8 +299,8 @@
 
 /* Sewn boards: a cross is a white stitch on the fabric, and Pepper lies on a round patch of it. The cross is a white shape on a dark one. */
 .sewn #board {
-  background: #2a1524;
-  outline-color: #2a1524;
+  background: var(--plum);
+  outline-color: var(--plum);
 }
 .sewn #cells,
 .sewn #lens {
@@ -388,6 +383,6 @@
 }
 .sewn #lens .c.x.go::before {
   content: '';
-  background: #2a1524;
+  background: var(--plum);
   clip-path: var(--y);
 }

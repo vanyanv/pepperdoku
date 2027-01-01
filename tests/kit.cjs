@@ -1,4 +1,4 @@
-// The kit in press.css: lime is one button on a screen or none, closing is never lime, picked is white, Hardcore is violet, and every state of a button looks its own.
+// The buttons in ui/styles/buttons.css: lime is one button on a screen or none, closing is never lime, picked is white, Hardcore is violet, and every state of a button looks its own.
 // Needs the page server on 8123, or U=address. Browser: Chrome.
 const { ok, run } = require('./lib.cjs'),
   SAVE = { lvl: 24, naps: 300, stars: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, 3])) },

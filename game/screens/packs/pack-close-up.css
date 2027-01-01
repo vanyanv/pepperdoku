@@ -1,6 +1,5 @@
 /* Packs: one of them up close, what you have to spend (.purse), the arrows, and the two layers that hold the grid and this. */
 
-/* Packs */
 .side {
   position: absolute;
   inset: 0 0 var(--low);

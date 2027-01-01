@@ -8,18 +8,26 @@
   transform-origin: 50% 100%;
   margin-left: max(-50%, -280px);
 }
+
+/* ---------- The board: how many are found, as a poster number ----------
+   --say is the strip with one line in it. It lies at the bottom of the room above the board and grows upward, over Pepper, so the board stays where it is.
+   The number stands high enough for a second line. */
 #play {
   --bar: 52px;
   --md: 72px;
   --tl: 70px;
   --talk: min(calc(80px + 95px * (var(--tx) - 1)), max(84px, 24cqh));
   --B: min(100cqw, calc(100cqh - var(--st) - var(--sb) - var(--bar) - var(--md) - var(--tl) - var(--talk)));
+  --say: calc(24px + 21px * var(--tx));
+  --two: calc(21px * var(--tx));
 }
 .desk {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: var(--st) var(--bar) minmax(0, 1fr) var(--B) var(--md) calc(var(--tl) + var(--sb)) / minmax(0, 1fr);
+  grid-template:
+    var(--st) var(--bar) minmax(0, 1fr) var(--B) var(--md) calc(var(--tl) + var(--sb))
+    / minmax(0, 1fr);
 }
 
 /* Every row has a size of its own, so new words in one never lay out the others. */
@@ -111,11 +119,6 @@
     display: none;
   }
 }
-@container (max-width:340px) {
-  #name.far span {
-    display: none;
-  }
-}
 #lives {
   flex: none;
   display: flex;
@@ -148,7 +151,7 @@
   }
 }
 
-/* What a tap does, and help */
+/* The two rows of tools: only where they stand. What is in them: tools.css */
 #mode {
   grid-row: 5;
   grid-column: 1;
@@ -158,7 +161,6 @@
 .under {
   grid-row: 6;
   grid-column: 1;
-  background: var(--k);
   color: var(--paper);
   padding-bottom: var(--sb);
 }
@@ -175,6 +177,9 @@
   font-stretch: 64%;
 }
 @container (max-width:340px) {
+  #name.far span {
+    display: none;
+  }
   .bar button {
     width: 52px;
   }
@@ -207,6 +212,8 @@
     --st: max(4px, env(safe-area-inset-top, 0px));
     --sb: max(6px, env(safe-area-inset-bottom, 0px));
     --talk: min(calc(80px + 95px * (var(--tx) - 1)), max(76px, 17cqh));
+    --say: calc(13px + 20px * var(--tx));
+    --two: 0px;
   }
 }
 @media (max-height: 520px) {
@@ -219,7 +226,6 @@
 }
 @media (min-width: 700px) and (min-height: 600px) {
   #play {
-    --ms: 20px;
     --talk: calc(104px + 95px * (var(--tx) - 1));
   }
 }
@@ -237,7 +243,8 @@
   }
   .desk {
     grid-template:
-      max(8px, var(--et)) var(--bar) minmax(0, 1fr) var(--md) calc(var(--tl) + var(--eb)) / calc(var(--sl) + var(--B))
+      max(8px, var(--et)) var(--bar) minmax(0, 1fr) var(--md) calc(var(--tl) + var(--eb))
+      / calc(var(--sl) + var(--B))
       minmax(0, 560px);
     justify-content: center;
     border-left: 0;
@@ -253,14 +260,12 @@
     padding-left: 4px;
   }
   .count {
-    grid-row: 3;
     grid-column: 2;
   }
   #mode {
     grid-row: 4;
     grid-column: 2;
     margin-left: 4px;
-    padding-right: var(--sr);
   }
   .under {
     grid-row: 5;
@@ -334,7 +339,7 @@
   }
 }
 
-/* What a board paid, on the poster after it */
+/* A window that is narrow and still wider than tall: everything beside the board gets smaller */
 @media (min-aspect-ratio: 1/1) and (max-width: 720px) {
   .bar {
     padding-right: 8px;
@@ -383,18 +388,4 @@
   font-weight: 900;
   font-size: 26px;
   line-height: 1;
-}
-
-/* ---------- The board: how many are found, as a poster number ----------
-   --say is the strip with one line in it. It lies at the bottom of the room above the board and grows upward, over Pepper, so the board stays where it is.
-   The number stands high enough for a second line. */
-#play {
-  --say: calc(24px + 21px * var(--tx));
-  --two: calc(21px * var(--tx));
-}
-@media (max-height: 600px) {
-  #play {
-    --say: calc(13px + 20px * var(--tx));
-    --two: 0px;
-  }
 }

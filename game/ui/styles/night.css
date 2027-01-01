@@ -5,6 +5,13 @@
    Lists are written out, without :is() at the end of a selector: the browser would try those on every square, and a board opened 6 ms later. :root and body in front only add weight. */
 
 @media (prefers-color-scheme: dark) {
+  @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+    #pager .poster:not(.p-modes) {
+      --mx: calc(50% - var(--side)/2);
+      --my: calc(46cqh - var(--slab));
+      --mr: min(40cqh, 34cqw);
+    }
+  }
   :root {
     color-scheme: dark;
     --k: #0d0b10;
@@ -16,7 +23,6 @@
     --leaf: #2a9d5e;
     --violet: #9a79e0;
     --sky: #6d9ccc;
-    --ash: #7d7682;
     --char: #1c181f;
     --page: #17131a;
     --rule: #3d3644;
@@ -59,11 +65,6 @@
   #pager .p-daily {
     --mr: min(56cqw, calc((100cqh - var(--slab)) * 0.44));
   }
-  #pager .p-rush {
-    --my: min(30cqw, calc((100cqh - var(--slab)) * 0.3));
-    --mx: 62%;
-    --mr: min(40cqw, calc((100cqh - var(--slab)) * 0.4));
-  }
   #pager .p-friends {
     --my: min(56cqw, calc((100cqh - var(--slab)) * 0.44));
     --mr: min(60cqw, calc((100cqh - var(--slab)) * 0.5));
@@ -73,13 +74,6 @@
   }
   #pager .p-outfits {
     --my: min(66cqw, calc((100cqh - var(--slab)) * 0.48));
-  }
-  @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-    #pager .poster:not(.p-modes) {
-      --mx: calc(50% - var(--side)/2);
-      --my: calc(46cqh - var(--slab));
-      --mr: min(40cqh, 34cqw);
-    }
   }
   .top {
     background-color: var(--ink);
@@ -135,7 +129,6 @@
   .table li,
   .table .how,
   .table .says,
-  :root .pickfav,
   :root .pics > *,
   :root .three,
   :root .closet span,
@@ -156,7 +149,6 @@
   .pick > button:not(.purse) {
     background-image: linear-gradient(rgba(16, 12, 20, 0.6), rgba(16, 12, 20, 0.6));
   }
-  .gone .three,
   .gone .list,
   .nums .far,
   .nums .cur,
@@ -180,9 +172,6 @@
     --on: var(--c);
     background: var(--c);
     color: var(--k);
-  }
-  #index button[aria-current='page']::before {
-    border-bottom-color: var(--c);
   }
   #index button[aria-current='page'] span {
     color: var(--k);
@@ -210,6 +199,7 @@
   }
   .table li.me {
     --ink: var(--marigold);
+    background: var(--paper) none;
   }
   .nums .cur {
     background: var(--here);
@@ -309,7 +299,6 @@
   :root .facts,
   :root .page,
   .rival .line,
-  .rival .fold,
   .rival .bot,
   :root .case,
   .case.odd,
@@ -424,9 +413,6 @@
   .gone .halves [aria-pressed='true'] {
     color: var(--txt);
   }
-  .table li.me {
-    background: var(--paper) none;
-  }
   .bowl {
     background: none;
   }
@@ -458,9 +444,7 @@
     color: var(--txt);
   }
   .pick > button:active,
-  .pick > button.down,
-  body .pickfav:active,
-  body .pickfav.down {
+  .pick > button.down {
     background-image: none;
   }
   .heads i {

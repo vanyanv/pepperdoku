@@ -1,6 +1,5 @@
 /* Hardcore: black and violet (--hardcore), one life, and one question before every guess. The page before a run, and how it ended. */
 
-/* ---------- hardcore: black and violet (--hardcore), one life, and one question before every guess ---------- */
 #sure {
   grid-row: 5/7;
   grid-column: 1;
@@ -78,16 +77,6 @@
   height: calc(var(--w) * 0.5);
   background: var(--hardcore);
   border-radius: 0;
-}
-@media (max-height: 720px) {
-  #sure b {
-    padding-top: 6px;
-    font-size: 22px;
-  }
-  #sure p {
-    padding-top: 0;
-    font-size: 15px;
-  }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 1050px), (min-aspect-ratio: 7/6) {
   #sure {
@@ -338,6 +327,14 @@
   }
 }
 @media (max-height: 720px) {
+  #sure b {
+    padding-top: 6px;
+    font-size: 22px;
+  }
+  #sure p {
+    padding-top: 0;
+    font-size: 15px;
+  }
   #sure div {
     padding-top: 0;
   }

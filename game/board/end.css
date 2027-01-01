@@ -48,8 +48,6 @@
   }
 }
 
-/* The tag stands there at once: the square, the board, Pepper and the heart move already */
-
 /* No lives left: the number they just looked at, and the last board beside Pepper */
 #end:has(.lastb) {
   --yarn: min(108cqw, 56cqh);
@@ -68,7 +66,7 @@
   left: 0;
   bottom: var(--slab);
   width: calc(var(--lb) + 4px);
-  background: #0f0d0e;
+  background: var(--black);
   color: #fff;
   text-align: left;
   z-index: 2;
@@ -93,8 +91,6 @@
 }
 .lastb p {
   padding-top: 7px;
-}
-.lastb p {
   font-size: min(calc(15px * var(--tx)), 20px);
   font-weight: 750;
 }
@@ -105,7 +101,7 @@
   overflow: hidden;
 }
 .lastb .no {
-  fill: #0f0d0e;
+  fill: var(--black);
 }
 .lastb .pale {
   fill: #fff;
@@ -126,7 +122,7 @@
   stroke-width: 7px;
 }
 .lastb .o {
-  stroke: #0f0d0e;
+  stroke: var(--black);
   stroke-width: 4px;
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 540px) {
@@ -163,7 +159,7 @@
   pointer-events: none;
 }
 
-/* she isn't cut off where the poster ends; as wide as #app itself is around a poster: app.css */
+/* she isn't cut off where the poster ends; as wide as #app itself is around a poster: base.css */
 @media (min-width: 640px) and (min-height: 541px) {
   #app.field > #end {
     --pw: min(100%, max(480px, min(62vh, 780px)));

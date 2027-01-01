@@ -169,7 +169,7 @@ a.line:is(:active, .down) {
   overflow-wrap: anywhere;
 }
 
-/* Endless, pictures, the More menu */
+/* A heading between lines */
 .cap {
   font-size: calc(19px * var(--tx));
   font-weight: 850;

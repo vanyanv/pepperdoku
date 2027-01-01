@@ -45,13 +45,6 @@
     display: none;
   }
 }
-
-/* the line under it says so, too */
-@container (max-width:300px) {
-  .pick .purse small {
-    display: none;
-  }
-}
 .pick .btn[data-album] {
   min-height: 44px;
   margin: 0 8px 4px 0;
@@ -76,7 +69,12 @@
   font-stretch: 84%;
   text-align: right;
 }
+
+/* the line under it says so, too */
 @container (max-width:300px) {
+  .pick .purse small {
+    display: none;
+  }
   .pick h2 {
     padding: 5px 8px;
     gap: 5px;
@@ -154,17 +152,6 @@
   line-height: 0.98;
   font-size: min(56px, 33cqh, calc((100cqw - var(--pw) - 30px) / 3.5));
 }
-.pick .shutp:not(.wide) .art em {
-  left: 0;
-  right: 0;
-  top: auto;
-  bottom: 0;
-  transform: none;
-  background: var(--k);
-  color: var(--paper);
-  padding: 5px 8px;
-  font-size: 15px;
-}
 
 /* The name is printed on the pack. Large text says it again below, and so does the button to a screen reader. */
 .pick b,
@@ -191,10 +178,6 @@
 .pick > button:is(:active, .down):not(.purse) :is(b, small) {
   background: var(--press);
 }
-.pick .shutp img {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
 #app:not(.large) .pick > button > b {
   position: absolute;
   clip-path: inset(50%);
@@ -205,9 +188,6 @@
   bottom: 0;
   padding: 5px 9px;
   font-weight: 800;
-}
-#app:not(.large) .pick .shutp:not(.wide) > small {
-  display: none;
 }
 #app:not(.large) #packs.grid {
   --slab: calc(46px + 40px * var(--tx) + var(--more, 0px) + var(--sb));
