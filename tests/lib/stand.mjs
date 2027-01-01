@@ -1,13 +1,16 @@
 // The built game together with the real server code on an in-memory database, on one port, for tests that go all the way.
-// node tests/lib/stand.mjs [port] [built folder]      Without a folder it builds the game first. The sign-in code is always 123456, and no email is sent.
+// node tests/lib/stand.mjs [port] [built folder]      Without a port, or with 0, it takes a free one and prints it. Without a folder it builds the game first. The sign-in code is always 123456, and no email is sent.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../../site/serve.mjs';
+import { freePort } from './free-port.cjs';
+
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)),
-  port = +process.argv[2] || 8130;
+  port = +process.argv[2] || 0,
+  /* of the server code, behind the pages */ behind = await freePort();
 let dir = process.argv[3];
 if (!dir) {
   dir = join(mkdtempSync(join(tmpdir(), 'pd-stand-')), 'v');
@@ -20,7 +23,7 @@ if (!dir) {
 const back = spawn(process.execPath, [join(ROOT, 'tests/lib/api.mjs')], {
   env: {
     ...process.env,
-    PORT: port + 1,
+    PORT: behind,
     SINCE: process.env.SINCE || '2026-01-05',
     WATCHED: process.env.WATCHED || '2026-01-05',
   },
@@ -44,7 +47,7 @@ const s = await serve({
     delete h.host;
     delete h.connection;
     delete h['content-length'];
-    const o = await fetch(`http://localhost:${port + 1}${q.url}`, {
+    const o = await fetch(`http://localhost:${behind}${q.url}`, {
       method: q.method,
       headers: h,
       body: q.method === 'POST' ? await read(q) : undefined,
@@ -63,4 +66,4 @@ const s = await serve({
     return true;
   },
 });
-console.log('Ready at ' + (s.url || `http://localhost:${port}/`));
+console.log('Ready at ' + s.url);

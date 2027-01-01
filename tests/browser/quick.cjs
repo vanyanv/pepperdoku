@@ -1,38 +1,26 @@
 // Nothing gets lost for the sake of speed: moves saved when idle, quick second taps, the pressed look, and the quiet downloads.
-// node quick.cjs [built site folder]. Without a folder the downloads are left out. Browser: Chrome.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright'),
-  { serve, save, boot } = require('../lib/serve.cjs'),
-  http = require('http'),
+// node tests/browser/quick.cjs [built folder]     Without a folder the downloads are left out.
+const http = require('http'),
   fs = require('fs'),
-  path = require('path');
-let fails = 0;
-const ok = (n, c, more = '') => {
-    if (!c) fails++;
-    console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : more);
-  },
-  wait = ms => new Promise(r => setTimeout(r, ms));
+  path = require('path'),
+  { launch } = require('../lib/browser.cjs'),
+  { openPhone } = require('../lib/phone.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { save } = require('../lib/saves.cjs'),
+  { serve, TYPES } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('quick');
 (async () => {
-  const web = serve(+process.env.PORT || 8146),
-    b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+  const web = await serve(),
+    b = await launch();
   const phone = async (o, setup) => {
-    const c = await b.newContext({
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        isMobile: true,
-        deviceScaleFactor: 2,
-      }),
-      p = await c.newPage();
-    p.errs = [];
-    p.on('pageerror', e => p.errs.push(e.message));
-    await p.addInitScript(s => {
-      localStorage.pepperdoku1 ||= s;
-    }, save(o));
-    if (setup) await p.addInitScript(setup);
-    await p.goto(web.url);
-    await wait(500);
-    await p.evaluate(boot);
-    await wait(900);
-    return { c, p };
+    const p = await openPhone(b, web.url, {
+      save: save(o),
+      settle: [500, 900],
+      before: page => setup && page.addInitScript(setup),
+      context: { deviceScaleFactor: 2 },
+    });
+    return { c: p.context(), p };
   };
   try {
     /* ---------- saving ---------- */
@@ -116,7 +104,7 @@ const ok = (n, c, more = '') => {
       document.dispatchEvent(new Event('visibilitychange'));
       ui.closeSheet?.();
     });
-    await wait(700);
+    await nap(700);
     ok(
       'a slip is written at once',
       await p.evaluate(() => {
@@ -216,18 +204,18 @@ const ok = (n, c, more = '') => {
         bad = [];
       for (const [n, x, y] of names) {
         await cd.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        await wait(70);
+        await nap(70);
         if (!(await p.evaluate(() => !!document.querySelector('.down')))) bad.push(n);
         await cd.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-        await wait(30);
+        await nap(30);
       }
       ok(`every button on the first screen looks pressed (${names.length})`, names.length && !bad.length, bad);
     }
     const go1 = async k => {
       await tap(await tab(5));
-      await wait(900);
+      await nap(900);
       await tap(await at('.poster.on'));
-      await wait(k);
+      await nap(k);
       const back = await p.evaluate(() => {
         const s = document.querySelector('.scr:not([hidden]):not(#home)'),
           e = s?.querySelector('.corner');
@@ -237,7 +225,7 @@ const ok = (n, c, more = '') => {
       });
       const there = await id();
       if (back) await tap(back);
-      await wait(900);
+      await nap(900);
       return [there, await id(), !!back];
     };
     for (const k of [40, 120, 220]) {
@@ -248,11 +236,11 @@ const ok = (n, c, more = '') => {
       const x = await tab(1),
         y = await tab(3);
       await tap(x);
-      await wait(900);
+      await nap(900);
       await tap(y);
-      await wait(60);
+      await nap(60);
       await tap(x);
-      await wait(1200);
+      await nap(1200);
       ok(
         'two tabs, one right after the other: the last one counts',
         await p.evaluate(
@@ -262,10 +250,10 @@ const ok = (n, c, more = '') => {
     }
     {
       await tap(await at('#more'));
-      await wait(60);
+      await nap(60);
       const s = await at('#panel [data-a=levels]');
       await tap(s);
-      await wait(1200);
+      await nap(1200);
       ok(
         'a tap in a sheet that is still sliding in is not lost',
         await p.evaluate(() => ui.cur.id !== 'home' || document.querySelector('#sheet').hidden),
@@ -278,14 +266,6 @@ const ok = (n, c, more = '') => {
     const D = process.argv[2];
     if (D)
       for (const thrifty of [false, true]) {
-        const TYPE = {
-          html: 'text/html',
-          js: 'text/javascript',
-          css: 'text/css',
-          json: 'application/json',
-          webp: 'image/webp',
-          woff2: 'font/woff2',
-        };
         let log = [];
         const t0 = Date.now(),
           s = http.createServer((q, r) => {
@@ -299,7 +279,7 @@ const ok = (n, c, more = '') => {
             const d = fs.readFileSync(file);
             log.push([Date.now() - t0, f, d.length]);
             r.writeHead(200, {
-              'Content-Type': TYPE[file.split('.').pop()] || 'application/octet-stream',
+              'Content-Type': TYPES[file.split('.').pop()] || 'application/octet-stream',
               'Cache-Control': 'max-age=31536000',
             });
             r.end(d);
@@ -316,7 +296,7 @@ const ok = (n, c, more = '') => {
           [save({ lvl: 60 }), thrifty],
         );
         await p.goto(`http://localhost:${s.address().port}/`);
-        await wait(thrifty ? 20000 : 11000);
+        await nap(thrifty ? 20000 : 11000);
         if (thrifty) {
           ok(
             `somebody who saves data: nothing in the background (${kb(log)} KB in all)`,
@@ -325,9 +305,9 @@ const ok = (n, c, more = '') => {
         } else {
           const a = log.length;
           await p.locator('.poster.on').first().tap();
-          await wait(600);
+          await nap(600);
           const k = log.length;
-          await wait(9000);
+          await nap(9000);
           const during = log.slice(k);
           ok(
             `nothing is fetched while a board is up (${a} files before)`,
@@ -335,18 +315,16 @@ const ok = (n, c, more = '') => {
             during.map(x => x[1]),
           );
           await p.reload();
-          await wait(38000);
+          await nap(38000);
           ok(`everything after the first visit: ${kb(log)} KB`, kb(log) < 3600, kb(log));
         }
         await c.close();
         s.close();
       }
   } catch (e) {
-    fails++;
-    console.log('FAIL', e.message.split('\n')[0]);
+    stopped('quick', e);
   }
   await b.close();
   web.close();
-  console.log(fails ? `quick FAILS ${fails}` : 'quick all passed');
-  process.exit(fails ? 1 : 0);
+  end();
 })();

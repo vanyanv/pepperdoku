@@ -1,9 +1,9 @@
 // The frame of 2.0: home, menus, sheets, the way back, every screen size, large text and the start-up.
-// Needs the page server on 8123, or U=address. SHOTS=folder keeps pictures. Browser: Chrome.
-const { ok, run } = require('../lib/guest.cjs'),
-  fs = require('fs'),
-  D = process.env.SHOTS;
-if (D) fs.mkdirSync(D, { recursive: true });
+// node tests/browser/shell.cjs     SHOTS=folder keeps pictures.
+const paths = require('../paths.cjs'),
+  { guest } = require('../lib/guest.cjs'),
+  { picture } = require('../lib/pictures.cjs'),
+  { ok, run } = guest('shell');
 const SAVE = {
   seen: '99.0.0',
   lvl: 24,
@@ -34,12 +34,12 @@ const root = px => p =>
       }
     }).observe(document, { childList: true });
   }, px);
-const cur = p => p.evaluate(async () => (await import('./ui/screens.js')).cur.id),
+const cur = p => p.evaluate(async () => (await import(MODULES.ui)).cur.id),
   wait = (p, ms = 450) => p.waitForTimeout(ms),
   go = async (p, id, ...a) => {
     await p.evaluate(
       async ([id, a]) => {
-        await (await import('./ui/screens.js')).go(id, ...a);
+        await (await import(MODULES.ui)).go(id, ...a);
       },
       [id, a],
     );
@@ -81,7 +81,7 @@ const faults = p =>
     }
     return [...new Set(out)];
   });
-run('shell', async open => {
+run(async open => {
   /* every size, plain and with text twice as large */
   for (const [w, h] of SIZES)
     for (const px of [16, 32]) {
@@ -90,7 +90,7 @@ run('shell', async open => {
         bad = [],
         look = async k => {
           for (const f of await faults(p)) bad.push(k + ': ' + f);
-          if (D) await p.screenshot({ path: `${D}/${w}x${h}-${px}-${k}.png` });
+          await picture(p, `${w}x${h}-${px}-${k}`);
         };
       if (px > 16)
         ok(
@@ -259,7 +259,7 @@ run('shell', async open => {
   await wait(b, 500); // plain, because a promise counts as true here
   ok(
     '12 by 12, also on the narrowest phone',
-    (await b.evaluate(async () => (await import('./state/game.js')).E.G.n)) === 12 &&
+    (await b.evaluate(async () => (await import(MODULES.engine)).E.G.n)) === 12 &&
       (await b.evaluate(() => {
         const n = document.querySelector('#name');
         return n.scrollWidth <= n.clientWidth + 1;
@@ -267,11 +267,11 @@ run('shell', async open => {
   );
   const still = () =>
     b.evaluate(async () => {
-      const u = await import('./ui/screens.js'),
+      const u = await import(MODULES.ui),
         c = document.documentElement.classList;
       return u.calm.matches && !u.moves.on && c.contains('calm') && !c.contains('mx');
     });
-  await b.evaluate(async () => (await import('./ui/screens.js')).home(0));
+  await b.evaluate(async () => (await import(MODULES.ui)).home(0));
   await go(b, 'settings');
   await b.click('[data-k=calm]');
   await wait(b);
@@ -289,7 +289,7 @@ run('shell', async open => {
   await q.mouse.dblclick(195, 750 - 60);
   await wait(q, 1500);
   ok('two quick taps open one board', (await cur(q)) === 'play' && !q.errs.length);
-  await q.evaluate(async () => (await import('./ui/screens.js')).home(0));
+  await q.evaluate(async () => (await import(MODULES.ui)).home(0));
   await wait(q, 800);
   await q.mouse.move(195, 470);
   await q.mouse.down();
@@ -305,14 +305,14 @@ run('shell', async open => {
   ok('a new player is greeted', (await cur(f)) === 'hello' && !f.errs.length);
   await f.context().close();
   /* a module that can't be loaded, and storage that is full */
-  const o = await open(SAVE, { pre: p => p.route(/menus/, r => r.abort()) });
+  const o = await open(SAVE, { pre: p => p.route('**' + paths.url('menu'), r => r.abort()) });
   await o.click('#more');
   await wait(o, 800);
   ok(
     'says so when a part can’t load',
     /did not load/.test(await o.locator('#toast').innerText()) && (await cur(o)) === 'home',
   );
-  await o.unroute(/menus/);
+  await o.unroute('**' + paths.url('menu'));
   await o.waitForTimeout(200);
   await o.click('#more');
   await wait(o, 1200);

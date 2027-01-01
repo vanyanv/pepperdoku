@@ -1,38 +1,23 @@
 // The win opens out of the square of the last Pepper: on every size and in every mode, by hand or by a hint, ended by a tap, and not at all with less motion. Then the treat row, the strip over the board and a waiting button.
-// node tests/browser/moment.cjs     PORT=8143
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  { serve, save, boot } = require('../lib/serve.cjs'),
-  nap = ms => new Promise(r => setTimeout(r, ms));
-let fails = 0;
-const ok = (n, c, x) => {
-  if (!c) fails++;
-  console.log(c ? 'ok  ' : 'FAIL', n, c || x === undefined ? '' : JSON.stringify(x));
-};
+// node tests/browser/moment.cjs
+const { launch } = require('../lib/browser.cjs'),
+  { openPhone } = require('../lib/phone.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { save, threeStars } = require('../lib/saves.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('moment');
 (async () => {
-  const web = serve(+process.env.PORT || 8143),
-    b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+  const web = await serve(),
+    b = await launch();
   const FEW = { jar: { on: true, was: 5, days: {} } },
     NEARLY = { jar: { on: true, was: 13, days: {} } }; // treats before the win: a row with room, and one that fills up
   const open = async (o = {}, s = {}) => {
-    const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...o }),
-      p = await c.newPage();
-    p.errs = [];
-    p.on('pageerror', e => p.errs.push(e.message));
-    await p.addInitScript(
-      s => {
-        localStorage.pepperdoku1 ||= s;
-      },
-      save({
-        lvl: 40,
-        naps: 300,
-        set: { sound: false },
-        stars: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i, 3])),
-        ...s,
-      }),
-    );
-    await p.goto(web.url);
-    await nap(700);
-    await p.evaluate(boot);
+    const p = await openPhone(b, web.url, {
+      save: save({ lvl: 40, naps: 300, set: { sound: false }, stars: threeStars(40), ...s }),
+      settle: [700, 0],
+      context: { isMobile: false, ...o },
+    });
     await p.waitForFunction(() => ui.moves.on || ui.calm.matches);
     await nap(500);
     /** Everything found but one, in row k. */
@@ -40,7 +25,7 @@ const ok = (n, c, x) => {
       await p.waitForFunction(() => E.G && !E.G.won && ui.cur.id === 'play');
       await nap(500);
       await p.evaluate(async k => {
-        const { colOf } = await import('/rules/board-logic.js'),
+        const { colOf } = await import(MODULES.logic),
           n = E.G.n,
           l = Array.from({ length: n }, (_, y) => y * n + colOf(E.G.s, y));
         window.last = l.splice(k, 1)[0];
@@ -346,7 +331,7 @@ const ok = (n, c, x) => {
       await level(p, 7);
       await nap(1800);
       const h = await p.evaluate(async () => {
-        const { colOf } = await import('/rules/board-logic.js'),
+        const { colOf } = await import(MODULES.logic),
           top = document.querySelector('#say').getBoundingClientRect().top;
         let low = 0;
         E.guess(colOf(E.G.s, 0) ? 0 : 1, true);
@@ -378,11 +363,9 @@ const ok = (n, c, x) => {
       await p.context().close();
     }
   } catch (e) {
-    fails++;
-    console.log('FAIL', e.message.split('\n')[0]);
+    stopped('moment', e);
   }
   await b.close();
   web.close();
-  console.log(fails ? `moment FAILS ${fails}` : 'moment all passed');
-  process.exit(fails ? 1 : 0);
+  end();
 })();

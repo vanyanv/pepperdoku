@@ -9,18 +9,20 @@
 // How it counts: a second has sixty places of 16.7 ms. A picture is lost when the page's own thread was busy in all of its place (less than 0.7 ms free). Chrome writes a task down twice,
 // one entry inside the other, so entries are joined first; adding them up counts every task double. The drawing itself is not judged:
 // there is no graphics chip here, and what moves on the compositor stays smooth meanwhile. So 60 here means "the page is never in the way".
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  http = require('http'),
+const http = require('http'),
   fs = require('fs'),
-  path = require('path');
+  path = require('path'),
+  paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { TYPES } = require('../lib/serve.cjs');
 const GAME = path.resolve(process.env.GAME || path.join(__dirname, '../../game')),
   RUNS = +process.env.RUNS || 4,
   ONLY = process.env.ONLY?.split(','),
   PAGE = process.env.PAGE && new RegExp(process.env.PAGE),
   LOCK = process.env.LOCK,
   HZ = +process.env.HZ || 60,
-  SLOT = 1000 / HZ,
-  nap = ms => new Promise(r => setTimeout(r, ms));
+  SLOT = 1000 / HZ;
 // slow: how many times slower than this computer. A cheap Android phone, a laptop.
 const VIEWS = {
   phone: { size: [390, 844], dots: 3, touch: true, slow: 4 },
@@ -170,7 +172,7 @@ const answer = (u, b) => {
 /* A friend who is asleep: the player's run against r20, on one board. */
 let QUILT,
   run = null;
-const quilt = import('../../game/rules/board-logic.js').then(l => {
+const quilt = import(paths.file('logic')).then(l => {
   const q = l.generate({ n: 8, tier: 3, seed: 'fps', tries: 300 });
   QUILT = { r: q.r, spots: Array.from({ length: 8 }, (_, y) => y * 8 + l.colOf(String(q.s), y)) };
 });
@@ -207,17 +209,6 @@ const alone = b => {
     }),
   };
 };
-const TYPES = {
-  html: 'text/html',
-  js: 'text/javascript',
-  json: 'application/json',
-  css: 'text/css',
-  webp: 'image/webp',
-  jpg: 'image/jpeg',
-  mp4: 'video/mp4',
-  mp3: 'audio/mpeg',
-  woff2: 'font/woff2',
-};
 const server = http.createServer(async (q, r) => {
   const u = new URL(q.url, 'http://x'),
     f = u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname.slice(1));
@@ -250,7 +241,7 @@ const go = (id, ...a) => [`ui.go(${[id, ...a].map(x => JSON.stringify(x)).join()
   one = test => [`ui.go('one',LIST.find(t=>${test}).id)`, 'one'],
   size = n => [`(async()=>{for(let i=0;i<1100;i++)if(E.levelInfo(i).n===${n})return E.play(i)})()`, 'play'];
 /** What can be in the biggest pack, and none of it is found, so its cards are gray. Only while that page is open. */
-const GRAY = `(async () => { if (!window.pdGray) { const { cards } = await import('/state/collection/collection.js'), own = cards.own.bind(cards), V = ui.VIEW, page = V.inside; let on = false; window.pdGray = true; cards.own = id => (on || ui.cur.id === 'inside') && LIST.find(t => t.id === id)?.pack === 8 ? 0 : own(id); V.inside = (...a) => { on = true; try { return page(...a); } finally { on = false; } }; } `;
+const GRAY = `(async () => { if (!window.pdGray) { const { cards } = await import(MODULES.collection), own = cards.own.bind(cards), V = ui.VIEW, page = V.inside; let on = false; window.pdGray = true; cards.own = id => (on || ui.cur.id === 'inside') && LIST.find(t => t.id === id)?.pack === 8 ? 0 : own(id); V.inside = (...a) => { on = true; try { return page(...a); } finally { on = false; } }; } `;
 const PARTS = {
   home: {
     ...Object.fromEntries(
@@ -604,11 +595,11 @@ const full = p =>
   p.evaluate(async () => {
     // every module is here and every card is found
     const [ui, { E }, { LIST }, K, lv] = await Promise.all([
-      import('/ui/screens.js'),
-      import('/state/game.js'),
-      import('/data/pieces.js'),
-      import('/rules/packs.js'),
-      fetch('/levels.json').then(r => r.json()),
+      import(MODULES.ui),
+      import(MODULES.engine),
+      import(MODULES.data),
+      import(MODULES.packs),
+      fetch(MODULES.levels).then(r => r.json()),
     ]);
     for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour', 'play'])
       await ui.lazy(m);
@@ -642,10 +633,7 @@ if (require.main === module)
   (async () => {
     await quilt;
     await new Promise(r => server.listen(0, '127.0.0.1', r));
-    const b = await chromium.launch({
-        args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
-        ...(process.env.CHROME && { executablePath: process.env.CHROME }),
-      }),
+    const b = await launch({ bundled: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }),
       rows = [],
       seen = new Set(),
       bad = [];

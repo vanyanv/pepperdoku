@@ -1,20 +1,19 @@
 // How fast the board answers, on an 11 by 11 board with the processor slowed down four times.
 // Other programs on the machine only ever add time, so each part counts by the best of ROUNDS runs. Every run is printed.
-// node play-speed.cjs   (SLOW=4 the slow-down, ROUNDS=3, LOOKS=q,d,c,b, TRACE=1 names the longest tasks)
-const { chromium } = require('/opt/node22/lib/node_modules/playwright'),
-  { serve, save, boot, sized } = require('../lib/serve.cjs');
+// node tests/speed/play-speed.cjs   (SLOW=4 the slow-down, ROUNDS=3, LOOKS=q,d,c,b, TRACE=1 names the longest tasks)
+const { launch } = require('../lib/browser.cjs'),
+  { boot, sized } = require('../lib/in-the-page.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { save, threeStars } = require('../lib/saves.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('play-speed');
 const SLOW = +process.env.SLOW || 4,
   TAP = 50,
   FRAME = 16;
-let fails = 0;
-const ok = (n, c) => {
-    if (!c) fails++;
-    console.log(c ? 'ok  ' : 'FAIL', n);
-  },
-  wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const web = serve(+process.env.PORT || 8143),
-    b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const web = await serve(),
+    b = await launch();
   try {
     for (const [look, plain] of (process.env.LOOKS || 'q,d,c,b').split(',').map(l => [l, l === 'b'])) {
       const best = {};
@@ -35,19 +34,19 @@ const ok = (n, c) => {
           },
           save({
             lvl: 1500,
-            stars: Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [i, 3])),
+            stars: threeStars(1500),
             best: Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [i, 61234 + i])),
             plain,
             set: { look, own: true, fill: true, sound: false, buzz: false },
           }),
         );
         await p.goto(web.url);
-        await wait(600);
+        await nap(600);
         await p.evaluate(boot);
         const lv = await p.evaluate(sized, [11, 0]);
         if (lv < 0) throw new Error('no 11 by 11 level');
         await p.evaluate(i => E.play(i), lv);
-        await wait(1500);
+        await nap(1500);
         const cdp = await c.newCDPSession(p),
           g = await p.evaluate(() => {
             const r = document.querySelector('#board').getBoundingClientRect();
@@ -72,7 +71,7 @@ const ok = (n, c) => {
         });
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
         const measure = async (name, fn, settle = 300, limit = FRAME) => {
-          await wait(250);
+          await nap(250);
           await p.evaluate(() => {
             lag.length = 0;
           });
@@ -84,7 +83,7 @@ const ok = (n, c) => {
             ],
           });
           await fn();
-          await wait(settle);
+          await nap(settle);
           const buf = await b.stopTracing(),
             ev = JSON.parse(buf).traceEvents,
             lag = await p.evaluate(() => lag);
@@ -166,7 +165,7 @@ const ok = (n, c) => {
             const q = at(blank[(k * 7) % blank.length]);
             await touch('touchStart', q);
             await touch('touchEnd');
-            await wait(35);
+            await nap(35);
           }
         });
         await p.evaluate(() => {
@@ -179,34 +178,34 @@ const ok = (n, c) => {
             await touch('touchStart', a);
             for (let k = 1; k <= 30; k++) {
               await touch('touchMove', { x: a.x + ((z.x - a.x) * k) / 30, y: a.y });
-              await wait(6);
+              await nap(6);
             }
             await touch('touchEnd');
-            await wait(60);
+            await nap(60);
           }
         });
         await p.evaluate(() => {
           while (E.undo());
         });
         await p.click('[data-m=pepper]');
-        await wait(400);
+        await nap(400);
         await measure('placing, with "cross off for me"', async () => {
           for (const i of homes.slice(0, 9)) {
             await touch('touchStart', at(i));
             await touch('touchEnd');
-            await wait(330);
+            await nap(330);
           }
         });
         await measure('a hint', async () => {
           await p.evaluate(() => E.hint());
-          await wait(300);
+          await nap(300);
           await p.evaluate(() => E.closeHint());
         });
         await measure('winning', async () => {
           for (const i of homes.slice(9, -1)) {
             await touch('touchStart', at(i));
             await touch('touchEnd');
-            await wait(300);
+            await nap(300);
           }
         });
         await measure(
@@ -214,7 +213,7 @@ const ok = (n, c) => {
           async () => {
             await touch('touchStart', at(homes.at(-1)));
             await touch('touchEnd');
-            await wait(1900);
+            await nap(1900);
           },
           0,
           33,
@@ -232,11 +231,9 @@ const ok = (n, c) => {
       }
     }
   } catch (e) {
-    fails++;
-    console.log('FAIL', e.message.split('\n')[0]);
+    stopped('play-speed', e);
   }
   await b.close();
   web.close();
-  console.log(fails ? `play-speed FAILS ${fails}` : 'play-speed all passed');
-  process.exit(fails ? 1 : 0);
+  end();
 })();

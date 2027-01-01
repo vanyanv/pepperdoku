@@ -3,7 +3,7 @@
 // and only with an easing it knows: linear, ease..., cubic-bezier. One with linear(...) or steps(...) goes to the page, up to Safari 27.3 at least.
 // node tests/speed/glide.cjs      ONLY=home,board,...   PAGE='pack|card'   the parts and names of fps.cjs      JOBS=4   pages at the same time      ALL=1   prints what is fine, too      GAME=folder
 // It runs the game as Safari gets it: see PLAIN in moves.js. Fails for motion that covers ground and isn't in FINE below. It counts no milliseconds, so other programs on the machine don't matter. About a minute.
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
+const { launch } = require('../lib/browser.cjs'),
   { PARTS, full, server, nap, SAVE } = require('./fps.cjs');
 const ONLY = process.env.ONLY?.split(','),
   PAGE = process.env.PAGE && new RegExp(process.env.PAGE),
@@ -63,10 +63,7 @@ const watch = () => {
 };
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({
-      args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
-      ...(process.env.CHROME && { executablePath: process.env.CHROME }),
-    }),
+  const b = await launch({ bundled: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }),
     todo = [],
     out = [];
   for (const part in PARTS)

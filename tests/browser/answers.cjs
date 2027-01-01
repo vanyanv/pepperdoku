@@ -1,44 +1,32 @@
 // How the board answers a touch: why a guess was wrong and how long that stays, what it cost in every mode, hints, silent touches, Undo, and the last board after a loss.
-// node tests/browser/answers.cjs   (SHOTS=folder keeps pictures, U=address a server that is already running)
-const { chromium } = require('playwright'),
-  fs = require('fs'),
-  { serve, save, boot } = require('../lib/serve.cjs'),
-  D = process.env.SHOTS;
-if (D) fs.mkdirSync(D, { recursive: true });
-let fails = 0;
-const ok = (n, c, more = '') => {
-    if (!c) fails++;
-    console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(more));
-  },
-  wait = ms => new Promise(r => setTimeout(r, ms));
+// node tests/browser/answers.cjs     SHOTS=folder keeps pictures, U=address uses a server that is already running
+const { launch } = require('../lib/browser.cjs'),
+  { openPhone } = require('../lib/phone.cjs'),
+  { picture } = require('../lib/pictures.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { save } = require('../lib/saves.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, end } = report('answers');
 (async () => {
-  const web = serve(+process.env.PORT || 8213),
-    b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+  const web = await serve(),
+    b = await launch();
   const phone = async (o, { w = 390, h = 844, big, ...how } = {}) => {
-    const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, ...how }),
-      p = await c.newPage();
-    p.errs = [];
-    p.on('pageerror', e => p.errs.push(e.message));
-    await p.addInitScript(
-      s => {
-        localStorage.pepperdoku1 ||= s;
-      },
-      save({ set: { near: false, fill: false }, ...o }),
-    );
-    await p.goto(web.url);
-    await wait(300);
-    await p.evaluate(boot);
+    const p = await openPhone(b, web.url, {
+      save: save({ set: { near: false, fill: false }, ...o }),
+      context: { viewport: { width: w, height: h }, ...how },
+    });
     if (big) {
       await p.addStyleTag({ content: 'html{font-size:200%}' });
       await p.evaluate(() => ui.text());
     }
-    p.look = n => (D ? p.screenshot({ path: `${D}/${n}.png` }) : 0);
+    p.look = name => picture(p, name);
     p.play = async (f, a) => {
       await p.evaluate(f, a);
       await p.waitForFunction(() => E.G && ui.cur.id === 'play' && !document.querySelector('#play').inert, null, {
         timeout: 9000,
       });
-      await wait(700);
+      await nap(700);
     };
     p.press = async i => {
       const q = await p.evaluate(i => {
@@ -86,7 +74,7 @@ const ok = (n, c, more = '') => {
       });
     p.done = async n => {
       ok(`${n}: no errors`, !p.errs.length, p.errs);
-      await c.close();
+      await p.context().close();
     };
     return p;
   };
@@ -96,11 +84,11 @@ const ok = (n, c, more = '') => {
   await p.play(() => E.play(15));
   for (const y of [0, 1]) {
     await p.twice(await p.home(y));
-    await wait(450);
+    await nap(450);
   }
-  await wait(700);
+  await nap(700);
   await p.twice(27);
-  await wait(500);
+  await nap(500);
   x = await p.now();
   await p.look('mistake');
   ok(
@@ -112,11 +100,11 @@ const ok = (n, c, more = '') => {
     x,
   );
   ok('what it cost stands beside it', x.tag === 'Mistake. 2 lives left' && x.inside, x);
-  await wait(3500);
+  await nap(3500);
   x = await p.now();
   ok('all of it is still there after four seconds', x.frame && x.tag && x.pale > 30 && /framed row/.test(x.msg), x);
   await p.press(0);
-  await wait(200);
+  await nap(200);
   x = await p.now();
   ok(
     'and gone with the next touch, which counts',
@@ -128,20 +116,20 @@ const ok = (n, c, more = '') => {
       (await p.evaluate(() => E.G.st[0])) === 1,
     x,
   );
-  await wait(500);
+  await nap(500);
   // Touches that change nothing
   await p.press(27);
-  await wait(80);
+  await nap(80);
   ok('a tap on a mistake answers', (await p.msg()) === 'She isn’t here. You tried this one.', await p.msg());
   await p.press(await p.home(0));
-  await wait(80);
+  await nap(80);
   ok('a tap on Pepper, too', (await p.msg()) === 'Pepper is already here.');
   ok('and neither changes anything', await p.evaluate(() => E.G.treats === 2 && E.G.found === 2));
-  await wait(800);
+  await nap(800);
   await p.press(40);
-  await wait(420);
+  await nap(420);
   await p.press(40);
-  await wait(80);
+  await nap(80);
   ok(
     'a slow double tap says how',
     (await p.evaluate(() => E.G.st[40])) === 0 && /tap twice faster/.test(await p.msg()),
@@ -152,17 +140,17 @@ const ok = (n, c, more = '') => {
     const q = await phone({ lvl: 15 });
     await q.play(() => E.play(15));
     await q.evaluate(i => E.guess(i, false, true), await q.home(0));
-    await wait(400);
+    await nap(400);
     for (const [n, f] of [
       ['the button', () => q.tap('#hint')],
       ['the H key', () => q.keyboard.press('h')],
       ['the game itself', () => q.evaluate(() => E.hint())],
     ]) {
       await q.evaluate(i => E.guess(i, false, true), await q.wrong('col'));
-      await wait(400);
+      await nap(400);
       const was = await q.now();
       await f();
-      await wait(400);
+      await nap(400);
       const y = await q.now();
       ok(
         `a hint by ${n} takes the mistake's frame and tag away`,
@@ -173,7 +161,7 @@ const ok = (n, c, more = '') => {
         E.closeHint();
         E.G.treats = 3;
       });
-      await wait(300);
+      await nap(300);
     }
     await q.done('hint after a mistake');
   }
@@ -184,29 +172,29 @@ const ok = (n, c, more = '') => {
       for (const i of [35, 36, 37, 38]) E.cross(i);
     });
   });
-  await wait(400);
+  await nap(400);
   await p.tap('#undo');
-  await wait(60);
+  await nap(60);
   x = await p.now();
   await p.look('undo');
   ok('Undo counts what it took back and frames it', x.msg === 'Took back 4 crosses.' && x.frame, x);
-  await wait(1100);
+  await nap(1100);
   ok('the frames fade', !(await p.now()).frame);
   await p.evaluate(() => {
     while (E.canUndo) E.undo();
   });
   await p.tap('#undo', { force: true });
-  await wait(80);
+  await nap(80);
   ok('nothing to undo is said', (await p.msg()) === 'Nothing to undo.');
   // Hints
   const button = () => p.evaluate(() => document.querySelector('#doit').textContent);
   for (const y of [0, 1])
     if ((await p.evaluate(i => E.G.st[i], await p.home(y))) !== 2) {
       await p.evaluate(i => E.guess(i, false, true), await p.home(y));
-      await wait(300);
+      await nap(300);
     }
   await p.tap('#hint');
-  await wait(300);
+  await nap(300);
   ok('a reminder: Cross them off', (await button()) === 'Cross them off' && /This one is free/.test(await p.msg()));
   const paint = await p.evaluate(() => {
     const e = document.querySelector('#cells .tgt'),
@@ -221,9 +209,9 @@ const ok = (n, c, more = '') => {
   );
   for (let k = 0; k < 4 && (await button()) !== 'Place her'; k++) {
     await p.evaluate(() => E.doHint());
-    await wait(300);
+    await nap(300);
     await p.tap('#hint');
-    await wait(400);
+    await nap(400);
   }
   await p.look('hint');
   ok(
@@ -233,14 +221,14 @@ const ok = (n, c, more = '') => {
     [await button(), await p.msg()],
   );
   await p.tap('#doit');
-  await wait(500);
+  await nap(500);
   ok('and it does', (await p.evaluate(() => E.G.found)) === 3);
   // The loss
   for (let k = 0; k < 2; k++) {
     await p.evaluate(i => E.guess(i, false, true), await p.wrong('col'));
-    await wait(500);
+    await nap(500);
   }
-  await wait(2300);
+  await nap(2300);
   await p.look('loss');
   x = await p.evaluate(() => {
     const s = ui.cur,
@@ -276,7 +264,7 @@ const ok = (n, c, more = '') => {
   p = await phone({ lvl: 40 });
   await p.play(() => E.rush());
   await p.evaluate(i => E.guess(i, false, true), await p.wrong('none'));
-  await wait(300);
+  await nap(300);
   x = await p.now();
   ok('Rush has one life', x.tag === 'Mistake. The run is over' && !/hint/i.test(x.msg), x);
   await p.look('rush');
@@ -284,7 +272,7 @@ const ok = (n, c, more = '') => {
   p = await phone({ lvl: 40 });
   await p.play(() => E.brave({ id: 'x.0', n: 5, r: 'aabbcaabbcaddbcaddeeadeee', zero: performance.now() }));
   await p.evaluate(i => E.guess(i, false, true), await p.wrong('none'));
-  await wait(200);
+  await nap(200);
   x = await p.now();
   ok('Hardcore, too', x.tag === 'Mistake. The run is over', x);
   await p.look('hardcore');
@@ -292,11 +280,11 @@ const ok = (n, c, more = '') => {
   p = await phone({ lvl: 40 });
   await p.play(() => E.race({ round: 1, n: 5, r: 'aabbcaabbcaddbcaddeeadeee', zero: performance.now() }));
   await p.evaluate(i => E.guess(i, false, true), await p.wrong('none'));
-  await wait(200);
+  await nap(200);
   x = await p.now();
   ok('1v1 has none, and no help', x.tag === 'Mistake. 10 seconds' && !x.frame, x);
   await p.look('race');
-  await wait(10300);
+  await nap(10300);
   x = await p.now();
   ok('after ten seconds it is gone', !x.tag, x);
   await p.done('1v1');
@@ -319,9 +307,9 @@ const ok = (n, c, more = '') => {
       await p.evaluate(() => {
         E.G.treats = 3;
       });
-      await wait(320);
+      await nap(320);
       if ((await p.evaluate(i => E.guess(i, false, true), i)) !== 'slip') continue;
-      await wait(250);
+      await nap(250);
       const x = await p.now();
       if (!x.inside || !x.tag) bad.push(i, x);
     }
@@ -329,9 +317,9 @@ const ok = (n, c, more = '') => {
     await p.evaluate(() => {
       E.G.treats = 1;
     });
-    await wait(320);
+    await nap(320);
     await p.evaluate(i => E.guess(i, false, true), (await p.wrong('none')) ?? (await p.wrong('row')));
-    await wait(2600);
+    await nap(2600);
     await p.look(`loss-${w}x${h}${big ? '-big' : ''}`);
     x = await p.evaluate(() => {
       const l = document.querySelector('#end .lastb')?.getBoundingClientRect(),
@@ -363,7 +351,7 @@ const ok = (n, c, more = '') => {
     // the tag never lies on what is framed. First every place there is, by arithmetic: each square with each row, column and color, on every size of board
     p = await phone({ lvl: 9000 });
     const l = await p.evaluate(async () => {
-      const { beside } = await import('./board/board-answers.js'),
+      const { beside } = await import(MODULES.boardAnswers),
         out = [],
         turn = performance.now();
       let k = 0;
@@ -440,6 +428,5 @@ const ok = (n, c, more = '') => {
   }
   await b.close();
   web.close();
-  console.log(fails ? `FAILS ${fails}` : 'all passed');
-  process.exit(fails ? 1 : 0);
+  end();
 })();

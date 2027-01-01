@@ -3,11 +3,13 @@
 //   ONLY=load,play,soak   only these parts        ROUNDS=40   boards and packs in the memory test, about ten minutes of play
 //   RUNS=3   how often each move is measured; the best run counts, because other programs only ever make it slower
 // Headless Chrome draws without a graphics card, so frames are judged by the work on the page's own thread, not by the drawing.
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  { execFileSync } = require('child_process'),
+const { execFileSync } = require('child_process'),
   fs = require('fs'),
   os = require('os'),
-  path = require('path');
+  path = require('path'),
+  paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { nap } = require('../lib/wait.cjs');
 const BUDGET = {
   firstBytes: 450,
   firstUsable: 5000,
@@ -30,8 +32,7 @@ const SLOW = {
   RUNS = +process.env.RUNS || 3,
   ROUNDS = +process.env.ROUNDS || 40,
   ONLY = (process.env.ONLY || 'load,play,soak').split(',');
-const wait = ms => new Promise(r => setTimeout(r, ms)),
-  T = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-speed-')),
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-speed-')),
   ROOT = path.join(__dirname, '../..');
 let bad = 0;
 const row = (name, value, unit, most, note = '') => {
@@ -78,13 +79,12 @@ const miss = (name, why) => {
     });
     url = s.url;
   }
-  const b = await chromium.launch({
-    executablePath: process.env.CHROME || '/usr/bin/google-chrome',
+  const b = await launch({
     args: ['--no-sandbox', '--js-flags=--expose-gc', '--enable-precise-memory-info'],
   });
   const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
-  const levels = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/levels.json'))).journey,
-    { VERSION: version } = await import('../../game/config.js');
+  const levels = JSON.parse(fs.readFileSync(paths.file('levels'))).journey,
+    { VERSION: version } = await import(paths.file('config'));
   const context = async (lvl = 0) => {
     const c = await b.newContext(phone);
     await c.addInitScript(
@@ -205,7 +205,7 @@ const miss = (name, why) => {
         null,
         `${r.long.length} over 50 ms`,
       );
-      await wait(4000);
+      await nap(4000);
       row('downloaded after 4 more seconds', got / 1024, 'KB');
       if (s) {
         // with the offline worker
@@ -226,7 +226,7 @@ const miss = (name, why) => {
           ]),
         );
         if (!ready) miss('the offline worker', 'did not get ready');
-        await wait(1500);
+        await nap(1500);
         await p.close();
         for (const [name, net, most] of [
           ['second visit', SLOW, BUDGET.again],
@@ -278,13 +278,13 @@ const miss = (name, why) => {
       await f.down(x0, y0);
       for (let i = 1; i <= n; i++) {
         await f.move(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n);
-        await wait(12);
+        await nap(12);
       }
       await f.up();
     };
     const tapAt = async (f, x, y) => {
       await f.down(x, y);
-      await wait(30);
+      await nap(30);
       await f.up();
     };
     /** The work on the page's own thread while fn runs: every piece that ran without a break, in ms on the slow phone. */
@@ -303,7 +303,7 @@ const miss = (name, why) => {
         ],
       });
       await fn();
-      await wait(150);
+      await nap(150);
       const t = JSON.parse((await b.stopTracing()).toString()).traceEvents,
         main = t.find(e => e.name === 'TracingStartedInBrowser' || e.name === 'TracingStartedInPage'),
         pid =
@@ -422,7 +422,7 @@ const miss = (name, why) => {
           null,
           { timeout: 12000 },
         )
-        .then(() => wait(700))
+        .then(() => nap(700))
         .then(
           () => true,
           () => false,
@@ -453,7 +453,7 @@ const miss = (name, why) => {
             behavior: 'instant',
           });
         }, k)
-        .then(() => wait(500));
+        .then(() => nap(500));
 
     if (ONLY.includes('play')) {
       console.log(`\nMoving around (${CPU}x slower processor, best of ${RUNS})`);
@@ -463,7 +463,7 @@ const miss = (name, why) => {
       p.on('pageerror', e => errs.push(e.message));
       await p.goto(url);
       if (!(await usable(p))) throw new Error('the home screen never came');
-      await wait(5000); // the other modules are fetched when idle
+      await nap(5000); // the other modules are fetched when idle
       const d = await slow(c, p, null),
         f = finger(d),
         sideways = await p.evaluate(() => {
@@ -479,7 +479,7 @@ const miss = (name, why) => {
             await (sideways
               ? drag(f, back ? [60, 400] : [330, 400], back ? [330, 400] : [60, 400])
               : drag(f, back ? [195, 250] : [195, 620], back ? [195, 620] : [195, 250]));
-            await wait(450);
+            await nap(450);
           }
         },
         { tap: false, before: () => homeAt(p, 0) },
@@ -489,7 +489,7 @@ const miss = (name, why) => {
         p,
         async i => {
           await press(p, f, `#index button:nth-child(${i % 2 ? 2 : 4})`);
-          await wait(500);
+          await nap(500);
         },
         { frame: 32 },
       );
@@ -506,28 +506,28 @@ const miss = (name, why) => {
         row('its size', `${g.n}x${g.n}`, '');
         await best('crossing off, one tap', p, async i => {
           await tapAt(f, ...spot(g, g.n * (g.n - 1) + i));
-          await wait(450);
+          await nap(450);
         });
         await best('crossing off, a line', p, async i => {
           await drag(f, spot(g, i * g.n), spot(g, i * g.n + g.n - 1), 24);
-          await wait(300);
+          await nap(300);
         });
         if (await center(p, '#undo'))
           await best('undo', p, async () => {
             await press(p, f, '#undo');
-            await wait(350);
+            await nap(350);
           });
         if (lv && (await press(p, f, '#mode [data-m="pepper"]'))) {
-          await wait(500);
+          await nap(500);
           await best('placing Pepper', p, async i => {
             await tapAt(f, ...spot(g, i * g.n + +lv.s[i]));
-            await wait(700);
+            await nap(700);
           });
         } else miss('placing Pepper', lv ? 'no Pepper button' : `can't tell which level “${g.name}” is`);
         if (await center(p, '#hint')) {
           const h = await watch(p, async () => {
             await press(p, f, '#hint');
-            await wait(900);
+            await nap(900);
           });
           row('a hint, most work at once', h.worst, 'ms', BUDGET.longTask, h.why);
         }
@@ -557,14 +557,14 @@ const miss = (name, why) => {
       });
       await p.goto(url);
       await usable(p);
-      await wait(3000);
+      await nap(3000);
       const d = await c.newCDPSession(p),
         f = finger(d);
       await d.send('Performance.enable');
       await d.send('HeapProfiler.enable');
       const size = async () => {
         await d.send('HeapProfiler.collectGarbage');
-        await wait(200);
+        await nap(200);
         await d.send('HeapProfiler.collectGarbage');
         const m = Object.fromEntries((await d.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
         return { heap: m.JSHeapUsedSize / 1024, nodes: m.Nodes, listeners: m.JSEventListeners, frames: m.Frames };
@@ -596,7 +596,7 @@ const miss = (name, why) => {
             return !!b;
           });
           if (!done) break;
-          await wait(420);
+          await nap(420);
         }
         await homeAt(p, 0);
       };
@@ -620,10 +620,10 @@ const miss = (name, why) => {
         if (lv && lv.n === g.n) {
           await press(p, f, '#undo');
           await press(p, f, '#mode [data-m="pepper"]');
-          await wait(350);
+          await nap(350);
           for (let y = 0; y < g.n; y++) {
             await tapAt(f, ...spot(g, y * g.n + +lv.s[y]));
-            await wait(130);
+            await nap(130);
           }
           await p
             .waitForFunction(
@@ -639,7 +639,7 @@ const miss = (name, why) => {
               () => {},
             );
         }
-        await wait(500);
+        await nap(500);
         if (r % 2 && !noPack) {
           await goHome();
           await homeAt(p, 3);
@@ -656,16 +656,16 @@ const miss = (name, why) => {
             .catch(() => {
               noPack = 'the shop did not open';
             });
-          await wait(400);
+          await nap(400);
           if (!noPack) {
             await p.evaluate(() => document.querySelector('.pick [data-p]')?.click());
-            await wait(400);
+            await nap(400);
             await p.evaluate(() =>
               [...document.querySelectorAll('#packs .acts button')]
                 .find(x => !x.hasAttribute('aria-disabled'))
                 ?.click(),
             );
-            await wait(1500);
+            await nap(1500);
             const h = p.frames().find(x => x !== p.mainFrame());
             if (!h) noPack = 'no pack to open';
             else {
@@ -674,19 +674,19 @@ const miss = (name, why) => {
                   parent.postMessage({ pack: 'opened' }, location.origin);
                 })
                 .catch(() => {});
-              await wait(900);
+              await nap(900);
               packs++;
             }
           }
         }
         if (r === Math.floor(ROUNDS / 4)) {
           await goHome();
-          await wait(1500);
+          await nap(1500);
           base = { r, ...(await size()) };
         }
       }
       await goHome();
-      await wait(1500);
+      await nap(1500);
       const end = await size(),
         n = ROUNDS - 1 - (base?.r ?? 0);
       row('boards solved', boards, '');

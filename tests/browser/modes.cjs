@@ -1,50 +1,41 @@
-// The Modes page and how Pepper brings each mode up after a win. node modes.cjs. Browser: Chrome.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright'),
-  { serve, save, boot } = require('../lib/serve.cjs');
-let fails = 0;
-const ok = (n, c, more = '') => {
-    if (!c) fails++;
-    console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(more));
-  },
-  wait = ms => new Promise(r => setTimeout(r, ms));
+// The Modes page and how Pepper brings each mode up after a win.
+// node tests/browser/modes.cjs
+const { launch } = require('../lib/browser.cjs'),
+  { openPhone } = require('../lib/phone.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { save } = require('../lib/saves.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end: finish } = report('modes');
+/** Runs in the page: 1v1 is in the build, as on the site. */
+const withDuels = page =>
+  page.addInitScript(() =>
+    new MutationObserver((_, x) => {
+      if (document.head) {
+        x.disconnect();
+        const m = document.createElement('meta');
+        m.name = 'pd-duel';
+        m.content = '1';
+        document.head.append(m);
+      }
+    }).observe(document, { childList: true, subtree: true }),
+  );
 (async () => {
-  const web = serve(+process.env.PORT || 8163),
-    b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+  const web = await serve(),
+    b = await launch();
   /** duel: with 1v1 in the build, as on the site. */
   const phone = async (o, duel = true) => {
-      const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
-        p = await c.newPage();
-      p.errs = [];
-      p.on('pageerror', e => p.errs.push(e.message));
-      await p.addInitScript(s => {
-        localStorage.pepperdoku1 ||= s;
-      }, save(o));
-      if (duel)
-        await p.addInitScript(() =>
-          new MutationObserver((_, x) => {
-            if (document.head) {
-              x.disconnect();
-              const m = document.createElement('meta');
-              m.name = 'pd-duel';
-              m.content = '1';
-              document.head.append(m);
-            }
-          }).observe(document, { childList: true, subtree: true }),
-        );
-      await p.goto(web.url);
-      await wait(400);
-      await p.evaluate(boot);
-      await wait(700);
+      const p = await openPhone(b, web.url, { save: save(o), settle: [400, 700], before: duel && withDuels });
       p.cur = () => p.evaluate(() => (E.G && !document.querySelector('#play').hidden ? `play ${E.G.mode}` : ui.cur.id));
       p.band = async id => {
         await p.evaluate(() => ui.home(2));
-        await wait(900);
+        await nap(900);
         await p.tap('.bd.' + id);
-        await wait(1100);
+        await nap(1100);
       };
       p.win = async i => {
         await p.evaluate(i => E.play(i), i);
-        await wait(900);
+        await nap(900);
         await p.evaluate(async () => {
           const g = E.G;
           for (let r = 0; r < g.n; r++) {
@@ -53,7 +44,7 @@ const ok = (n, c, more = '') => {
           }
         });
         await p.waitForFunction(() => ui.cur.id === 'end', null, { timeout: 9000 });
-        await wait(500);
+        await nap(500);
         return p.evaluate(() => [...document.querySelectorAll('.extras button')].map(e => e.textContent));
       };
       p.met = () => p.evaluate(() => ({ ...E.S.met }));
@@ -75,7 +66,7 @@ const ok = (n, c, more = '') => {
     /* ---------- the page ---------- */
     let p = await phone({ lvl: 40, join: { lvl: true, rare: 9, day: '' } });
     await p.evaluate(() => ui.home(2));
-    await wait(800);
+    await nap(800);
     ok(
       'four bands, and nothing else to press',
       (await p.evaluate(() =>
@@ -103,7 +94,7 @@ const ok = (n, c, more = '') => {
       await p.cur(),
     );
     await p.getByRole('button', { name: 'Not now' }).tap();
-    await wait(900);
+    await nap(900);
     ok(
       'Not now leads back to Modes, nothing was started',
       (await p.cur()) === 'home' &&
@@ -111,7 +102,7 @@ const ok = (n, c, more = '') => {
     );
     await p.band('rush');
     await p.getByRole('button', { name: 'Start', exact: true }).tap();
-    await wait(1200);
+    await nap(1200);
     ok('Start starts it', (await p.cur()) === 'play x', await p.cur());
     await p.evaluate(() => {
       E.quit();
@@ -125,7 +116,7 @@ const ok = (n, c, more = '') => {
     ok('Endless opens', (await p.cur()) === 'endless', await p.cur());
     ok('and is known from then on', (await p.met()).endless === 9);
     await p.goBack().catch(() => {});
-    await wait(900);
+    await nap(900);
     ok(
       'back leads to Modes',
       (await p.cur()) === 'home' &&
@@ -134,7 +125,7 @@ const ok = (n, c, more = '') => {
     );
     await p.evaluate(() => E.playEndless());
     await p.waitForFunction(() => E.G && E.G.mode === 'e');
-    await wait(900);
+    await nap(900);
     await p.evaluate(() => {
       const g = E.G;
       for (let i = 0; i < g.n * g.n; i++)
@@ -144,9 +135,9 @@ const ok = (n, c, more = '') => {
         }
     });
     await p.evaluate(() => ui.home(0));
-    await wait(700);
+    await nap(700);
     await p.evaluate(() => ui.home(2));
-    await wait(700);
+    await nap(700);
     ok(
       'a board that waits is on its band',
       /waiting/.test(await p.innerText('.bd.endless')),
@@ -215,7 +206,7 @@ const ok = (n, c, more = '') => {
     });
     l = await p.win(15);
     await p.locator('.scr:not([hidden]):not([inert]) .extras button', { hasText: 'Rush' }).last().tap();
-    await wait(900);
+    await nap(900);
     ok(
       'the button leads to the first Rush',
       (await p.cur()) === 'end' && (await p.getByRole('button', { name: 'Start', exact: true }).isVisible()),
@@ -256,7 +247,7 @@ const ok = (n, c, more = '') => {
     l = await p.win(60);
     ok('three perfect boards in a row: Hardcore', says(l, 'hard'), l);
     await p.locator('.scr:not([hidden]):not([inert]) .extras button', { hasText: 'Hardcore' }).last().tap();
-    await wait(900);
+    await nap(900);
     ok('its button leads there', (await p.cur()) === 'hardcore', await p.cur());
     ok('and it is known, too', (await p.met()).hard === 9);
     await end(p, 'hardcore');
@@ -269,11 +260,9 @@ const ok = (n, c, more = '') => {
     ok('and not before level 35', none(l), l);
     await end(p, 'early');
   } catch (e) {
-    fails++;
-    console.log('FAIL', e.stack);
+    stopped('modes', e);
   }
   await b.close();
   web.close();
-  console.log(fails ? `${fails} failed` : 'all good');
-  process.exit(fails ? 1 : 0);
+  finish();
 })();

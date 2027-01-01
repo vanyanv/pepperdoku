@@ -390,7 +390,7 @@ if (require.main === module)
       notes = [],
       cells = {};
     let states = 0;
-    const { VERSION: version } = await import('../../game/config.js'),
+    const { VERSION: version } = await import(paths.file('config')),
       direct = !PROTO;
     const levels = direct ? JSON.parse(fs.readFileSync(path.join(__dirname, '../../game/levels.json'))).journey : [],
       journey = levels.map(l => l.s);

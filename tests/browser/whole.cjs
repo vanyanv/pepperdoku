@@ -467,8 +467,8 @@ async function lesson(p) {
 
 /* ---------- somebody who has played the live version for months ---------- */
 async function veteran(email, name) {
-  const { bookOf } = await import('../../game/rules/old-chests.js'),
-    { solve } = await import('../../game/rules/board-logic.js');
+  const { bookOf } = await import(paths.file('oldChests')),
+    { solve } = await import(paths.file('logic'));
   void solve;
   let seed;
   for (let k = 1; ; k++) {
@@ -571,7 +571,7 @@ async function veteran(email, name) {
       sent: {},
     },
   };
-  const { earned } = await import('../../game/rules/old-chests.js');
+  const { earned } = await import(paths.file('oldChests'));
   return {
     P,
     state,
@@ -723,7 +723,7 @@ const GO = {
     await p.tab(1);
     await p.tap('.p-daily');
     await p.until('play');
-    const { solve } = await import('../../game/rules/board-logic.js'),
+    const { solve } = await import(paths.file('logic')),
       k = day(),
       d = (await p.sv()).dealt[k];
     await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1250);
@@ -884,13 +884,13 @@ const GO = {
     await p.js(`history.back()`);
     await p.until(`cur()!=='haul'`);
     if ((await p.cur()) === 'guard') ok('no ask for somebody with an account', false);
-    const suit = (await import('../../game/data/pieces.js')).LIST.find(x => x.kind === 10),
-      { starStep, makingStep } = await import('../../game/rules/packs.js');
+    const suit = (await import(paths.file('data'))).LIST.find(x => x.kind === 10),
+      { starStep, makingStep } = await import(paths.file('packs'));
     void makingStep; // an outfit to wear: ten packs give ten stars, so the scene is set by the server's own rules: a book with more packs
     await p.home();
     s = await p.sv();
-    const { LIST } = await import('../../game/data/pieces.js'),
-      { collection } = await import('../../game/rules/packs.js');
+    const { LIST } = await import(paths.file('data')),
+      { collection } = await import(paths.file('packs'));
     let log = s.packs.log;
     const C = {
       list: LIST,
@@ -1606,7 +1606,7 @@ const GO = {
     await nap(900);
     await p.look('daily-offline');
     if ((await p.cur()) === 'play') {
-      const { solve } = await import('../../game/rules/board-logic.js');
+      const { solve } = await import(paths.file('logic'));
       const d = (await p.sv()).dealt?.[day()];
       if (d) await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1100);
     } else
@@ -1899,7 +1899,7 @@ const GO = {
     const h = await has(),
       x = (await p.sv()).packs.log,
       y = (await o.sv()).packs.log,
-      { item } = await import('../../game/data/pieces.js'),
+      { item } = await import(paths.file('data')),
       suits = (await sql(`select item, n from owned where pid = ${q(P.pid)}`))
         .filter(r => item(r.item).outfit)
         .reduce((all, r) => all + r.n, 0);
@@ -2027,7 +2027,7 @@ const GO = {
 
 /* ---------- all of it ---------- */
 (async () => {
-  K = await import('../../game/rules/packs.js');
+  K = await import(paths.file('packs'));
   let dir = process.argv[2];
   if (!dir) {
     dir = path.join(T, 'v');

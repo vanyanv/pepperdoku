@@ -846,7 +846,7 @@ const PARTS = {
   },
   async naps() {
     // the pages of a race with somebody who is asleep, on all sizes. The server is played here
-    const { generate, colOf } = await import('../../game/rules/board-logic.js'),
+    const { generate, colOf } = await import(paths.file('logic')),
       q = generate({ n: 10, tier: 2, seed: 'naps', tries: 300 }),
       S = [...Array(10).keys()].map(y => y * 10 + colOf(String(q.s), y)),
       DAY = 864e5,

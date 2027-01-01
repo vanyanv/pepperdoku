@@ -1,10 +1,9 @@
 // The screens of game/screens.css: the board's number and strip, the menu's tiles, Treats, Levels and the three rows on Friends.
-// PORT for the page server, 8212 if not given. Browser: Chrome.
-const { serve, boot, sized } = require('../lib/serve.cjs'),
-  S = serve(+process.env.PORT || 8212);
-process.env.U = S.url;
-const { ok, run } = require('../lib/guest.cjs'),
-  nap = ms => new Promise(r => setTimeout(r, ms)),
+// node tests/browser/screens.cjs
+const { guest } = require('../lib/guest.cjs'),
+  { boot, sized } = require('../lib/in-the-page.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, run } = guest('screens'),
   SAVE = { lvl: 9000, naps: 300, stars: { 0: 3 }, join: { lvl: true, rare: 9, day: '' } };
 const HINT = 'She’s napping here, so her row, column, color and the squares around her are out. This reminder is free.';
 const say = (p, t) =>
@@ -18,7 +17,7 @@ const say = (p, t) =>
       const r = document.querySelector(s).getBoundingClientRect();
       return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
     }, s);
-run('screens', async open => {
+run(async (open, url) => {
   for (const [width, height] of [
     [390, 844],
     [320, 568],
@@ -104,7 +103,7 @@ run('screens', async open => {
     await p.evaluate(boot);
     await p.evaluate(() => ui.go('treats'));
     await nap(700);
-    const n = await p.evaluate(async () => (await import('/state/collection/collection.js')).cards.treats);
+    const n = await p.evaluate(async () => (await import(MODULES.collection)).cards.treats);
     ok('Treats: the poster is the player’s own number', (await p.textContent('#treats .fit')) === String(n));
     ok(
       'five rows of one shape',
@@ -151,7 +150,7 @@ run('screens', async open => {
       { reducedMotion: 'reduce' },
     );
     await p.route(
-      u => u.href.split(/[?#]/)[0] === S.url,
+      u => u.href.split(/[?#]/)[0] === url,
       async r => {
         const a = await r.fetch();
         return r.fulfill({
@@ -183,10 +182,10 @@ run('screens', async open => {
     const again = () =>
         p
           .evaluate(async () => {
-            const { E } = await import('/state/game.js'),
-              ui = await import('/ui/screens.js');
+            const { E } = await import(MODULES.engine),
+              ui = await import(MODULES.ui);
             E.S.acct.pals = 3;
-            await (await import('/screens/home/home.js')).standing(true);
+            await (await import(MODULES.home)).standing(true);
             ui.home(5);
           })
           .then(() => nap(500)),

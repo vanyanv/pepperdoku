@@ -422,10 +422,10 @@ const SCREENS = {
   gone: { ...go('gone') },
   guard: { ...go('guard') },
   guardcard: {
-    do: `const {LIST}=await import('/data/pieces.js'); await ui.go('guard', LIST.find(c=>!c.outfit&&c.r===2)); await nap(400)`,
+    do: `const {LIST}=await import(MODULES.data); await ui.go('guard', LIST.find(c=>!c.outfit&&c.r===2)); await nap(400)`,
   },
   guardsuit: {
-    do: `const {LIST}=await import('/data/pieces.js'); await ui.go('guard', LIST.find(c=>c.outfit)); await nap(300)`,
+    do: `const {LIST}=await import(MODULES.data); await ui.go('guard', LIST.find(c=>c.outfit)); await nap(300)`,
   },
   friends: { on: 1, ...go('table') },
   everyone: { on: 1, do: `E.S.acct.side='all'; await ui.go('table')` },
@@ -445,7 +445,7 @@ const SCREENS = {
   winlevel: {
     on: 1,
     crew: 1,
-    do: `const {colOf}=await import('/rules/board-logic.js'); await people.standings('best',true); await E.play(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
+    do: `const {colOf}=await import(MODULES.logic); await people.standings('best',true); await E.play(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
     wait: '#end:not([hidden])',
   },
   over: { on: 1, crew: 1, do: `await ui.go('table'); await nap(1100); q('[data-last]').click(); await nap(300)` },
@@ -500,7 +500,7 @@ const SCREENS = {
   month: { ...go('month') },
   dayend: {
     on: 1,
-    do: `const {colOf}=await import('/rules/board-logic.js'); const d=E.dayKey(); delete E.S.daily[d]; await E.playDaily(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
+    do: `const {colOf}=await import(MODULES.logic); const d=E.dayKey(); delete E.S.daily[d]; await E.playDaily(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
     wait: '#end:not([hidden])',
   },
   put: {
@@ -512,7 +512,7 @@ const SCREENS = {
   tour4: { do: `(await ui.lazy('tour')).tour(); for (let i=0;i<4;i++) { q('#tour .go').click(); await nap(450); }` },
   tour6: { do: `(await ui.lazy('tour')).tour(); for (let i=0;i<5;i++) { q('#tour .go').click(); await nap(450); }` },
 };
-const PRE = `const nap=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s); const ui=await import('/ui/screens.js'),{E}=await import('/state/game.js'),{people}=await import('/state/account/account.js');`;
+const PRE = `const nap=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s); const ui=await import(MODULES.ui),{E}=await import(MODULES.engine),{people}=await import(MODULES.account);`;
 /** Whatever is cut off, too small, outside the screen or under something else. Runs in the page. */
 const LOOK = `const out=[], tx0=parseFloat(getComputedStyle(document.documentElement).fontSize)/16; if(tx0>1.5&&!document.querySelector('#app').classList.contains('huge'))out.push('text did not grow'); const W=innerWidth, H=innerHeight, sheet=document.querySelector('#sheet:not([hidden])'), S=sheet||ui.cur, V=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'&&!e.closest('[hidden],.vh')}, keys=arguments0;
   const name=e=>(e.id||e.className||e.tagName)+' "'+(e.textContent||e.ariaLabel||'').trim().slice(0,24)+'"', scroller=e=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p);if(/auto|scroll/.test(o.overflowY)&&p.scrollHeight>p.clientHeight+1)return p}return null};
@@ -908,7 +908,7 @@ async function flows(open) {
   await until(p, 'home');
   const had = () =>
     p.js(
-      `const { cards } = await import('/state/collection/collection.js'); return [cards.outfits.have, cards.outfits.all, cards.wear, cards.stars, cards.treats].join()`,
+      `const { cards } = await import(MODULES.collection); return [cards.outfits.have, cards.outfits.all, cards.wear, cards.stars, cards.treats].join()`,
     );
   for (let i = 0; i < 40 && +(await had()).split(',')[0] < 30; i++) await p.waitForTimeout(100);
   const all = (await had()).split(',');
@@ -1215,7 +1215,7 @@ async function flows(open) {
   ok(
     'every card says its name, the family too',
     await p.js(
-      `const { item } = await import('./data/pieces.js'), l = [...document.querySelectorAll('#theirs [data-id]')]; return l.length > 0 && l.every(e => e.getAttribute('aria-label').startsWith(item(e.dataset.id).name))`,
+      `const { item } = await import(MODULES.data), l = [...document.querySelectorAll('#theirs [data-id]')]; return l.length > 0 && l.every(e => e.getAttribute('aria-label').startsWith(item(e.dataset.id).name))`,
     ),
   );
   await p.locator('#theirs [role=tab]', { hasText: 'New to you' }).click();
@@ -1223,7 +1223,7 @@ async function flows(open) {
   ok(
     'new to you: only what is not yours',
     await p.js(
-      `const { cards } = await import('./state/collection/collection.js'); return [...document.querySelectorAll('#theirs [data-id]')].every(e => !cards.own(e.dataset.id))`,
+      `const { cards } = await import(MODULES.collection); return [...document.querySelectorAll('#theirs [data-id]')].every(e => !cards.own(e.dataset.id))`,
     ),
   );
   await p.click('#theirs .corner');
@@ -1690,7 +1690,7 @@ async function flows(open) {
     fresh > 40 &&
       marked === fresh &&
       !/soon/i.test(words) &&
-      (await sv(p)).seen === (await p.evaluate(async () => (await import('/state/game.js')).E.VERSION)),
+      (await sv(p)).seen === (await p.evaluate(async () => (await import(MODULES.engine)).E.VERSION)),
   );
   await p.locator('#news .line', { hasText: 'The whole game' }).click();
   await until(p, 'home');
@@ -1703,9 +1703,7 @@ async function flows(open) {
   await p.click('#tour .go');
   await until(
     p,
-    (await p.js(`const { cards } = await import('/state/collection/collection.js'); return cards.free`))
-      ? 'gift'
-      : 'home',
+    (await p.js(`const { cards } = await import(MODULES.collection); return cards.free`)) ? 'gift' : 'home',
   );
   ok('tour: gone', !(await p.locator('#home.touring').count()));
   ok('no errors', !p.errs.length, p.errs[0]);
@@ -1724,7 +1722,7 @@ async function flows(open) {
   );
   ok(
     'letter: read after that',
-    (await sv(p)).seen === (await p.evaluate(async () => (await import('/state/game.js')).E.VERSION)),
+    (await sv(p)).seen === (await p.evaluate(async () => (await import(MODULES.engine)).E.VERSION)),
   );
   await p.reload();
   await p.waitForTimeout(1500);

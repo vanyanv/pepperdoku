@@ -2,23 +2,19 @@
 // node tests/browser/night.cjs     PAGE=album   only screens with that in their name     VIEW=phone,small,desk     SHOTS=folder   keeps a picture of every screen     DAY=1   the same by day
 // How words are judged: a picture of the screen without its words, and one with. What lies behind a word is the most common color in its box.
 // Large words (24 px, or 18.7 px and bold) need 3 to 1, all others 4.5 to 1. Words with an outline are left out: the outline carries them.
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
-  fs = require('fs'),
-  { PARTS, full, server, nap, SAVE } = require('../speed/fps.cjs');
+const { launch } = require('../lib/browser.cjs'),
+  { SHOTS } = require('../lib/pictures.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { PARTS, full, server, SAVE } = require('../speed/fps.cjs'),
+  { ok, stopped, end } = report('night');
 const PAGE = process.env.PAGE && new RegExp(process.env.PAGE),
-  SHOTS = process.env.SHOTS,
   DAY = !!process.env.DAY,
   SIZES = { phone: [390, 844], small: [360, 640], desk: [1440, 900] };
-let bad = 0;
-const ok = (t, c) => {
-  if (!c) bad++;
-  console.log(c ? 'ok  ' : 'FAIL', t);
-};
-if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const EXTRA = {
   pause: [`E.play(150).then(()=>nap(900)).then(()=>document.querySelector('#pause').click())`, 'play', 2200],
   'board, some found': [
-    `(async()=>{await E.play(150);await nap(500);const l=(await fetch('/levels.json').then(r=>r.json())).journey[150],s=String(l.s),n=s.length;for(let y=0;y<3;y++){E.guess(y*n+ +s[y]);await nap(200)}for(let i=0;i<n*n;i++){const r=i/n|0,c=i%n;if(r<3&&+s[r]!==c||r>2&&[0,1,2].some(y=>+s[y]===c))E.cross(i)}})()`,
+    `(async()=>{await E.play(150);await nap(500);const l=(await fetch(MODULES.levels).then(r=>r.json())).journey[150],s=String(l.s),n=s.length;for(let y=0;y<3;y++){E.guess(y*n+ +s[y]);await nap(200)}for(let i=0;i<n*n;i++){const r=i/n|0,c=i%n;if(r<3&&+s[r]!==c||r>2&&[0,1,2].some(y=>+s[y]===c))E.cross(i)}})()`,
     'play',
     2200,
   ],
@@ -26,7 +22,7 @@ const EXTRA = {
   'table everyone': [`ui.go('table','best','all')`, 'table'],
   'how it counts': [`ui.go('how')`, 'how'],
   'last week': [
-    `(async()=>{const t=await import('/screens/leaderboard/leaderboard.js'),j=await fetch('/api/board?by=last&of=friends').then(r=>r.json());j.rows[1].me=true;ui.go('over',{...j,me:{...j.rows[1],before:9}})})()`,
+    `(async()=>{const t=await import(MODULES.table),j=await fetch('/api/board?by=last&of=friends').then(r=>r.json());j.rows[1].me=true;ui.go('over',{...j,me:{...j.rows[1],before:9}})})()`,
     'over',
     1800,
   ],
@@ -151,7 +147,7 @@ const judge = async ({ png, list }) => {
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }),
+  const b = await launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }),
     URL = `http://localhost:${server.address().port}/`;
   const open = async (view, scheme) => {
     const [width, height] = SIZES[view],
@@ -272,9 +268,8 @@ const judge = async ({ png, list }) => {
   );
   await b.close();
   server.close();
-  console.log(bad ? `night FAILS ${bad}` : 'night: all passed');
-  process.exit(bad ? 1 : 0);
+  end();
 })().catch(e => {
-  console.log(e);
-  process.exit(1);
+  stopped('night', e);
+  end();
 });

@@ -1,7 +1,7 @@
 // Does the board stay at 120 pictures a second while somebody plays on it? Every kind of move, on 5x5, 8x8 and 11x11, with a real finger (a mouse on desk). The meter is the one of fps.cjs: its header says how it counts.
 // HZ=120 node tests/speed/moves-fps.cjs      SIZE=5,8,11   MOVE='slide|slip'   VIEW=phone,desk   RUNS=3   WHY=1   GAME=folder   LOCK=folder   DUMP=1 prints which animations the page has to run itself
 // About four minutes for everything. ONE=1 measures each run once and prints all of them, to compare two copies.
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
+const { launch } = require('../lib/browser.cjs'),
   { measure, lock, unlock, server, nap, VIEWS, BUDGET, SAVE, RUNS, HZ } = require('./fps.cjs');
 const SIZES = (process.env.SIZE || '5,8,11').split(',').map(Number),
   MOVE = process.env.MOVE && new RegExp(process.env.MOVE),
@@ -124,10 +124,7 @@ const MOVES = {
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({
-      args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
-      ...(process.env.CHROME && { executablePath: process.env.CHROME }),
-    }),
+  const b = await launch({ bundled: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }),
     bad = [];
   for (const view of (process.env.VIEW || 'phone,desk').split(',')) {
     const V = VIEWS[view],
@@ -148,7 +145,7 @@ const MOVES = {
     await p.goto(`http://localhost:${server.address().port}/`);
     await nap(1000);
     await p.evaluate(async () => {
-      const [ui, { E }] = await Promise.all([import('/ui/screens.js'), import('/state/game.js')]);
+      const [ui, { E }] = await Promise.all([import(MODULES.ui), import(MODULES.engine)]);
       for (const m of ['menus', 'play']) await ui.lazy(m);
       await E.ready();
       Object.assign(window, { ui, E });

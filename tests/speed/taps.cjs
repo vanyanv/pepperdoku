@@ -2,7 +2,7 @@
 // node tests/speed/taps.cjs      SCR='packs|home 3'   screens whose name has that in it      MOST=48   VIEW=phone,desk      GAME=folder      ALL=1 prints every button
 // From the finger going down, up or the click of it until the page's thread is through with the picture after it. The drawing itself isn't in it: there is no graphics chip here. A button over MOST gets another try, the better one counts.
 // Two or three seconds a button, so ask for a few screens at a time. On a computer that does nothing else.
-const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'),
+const { launch } = require('../lib/browser.cjs'),
   { full, server, nap, VIEWS, SAVE } = require('./fps.cjs');
 const SCR = process.env.SCR && new RegExp(process.env.SCR),
   MOST = +process.env.MOST || 48,
@@ -34,10 +34,7 @@ const SCREENS = {
 const NOT = /share|copy|save|delete|sign out|log out|reload|start over/i;
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({
-      args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
-      ...(process.env.CHROME && { executablePath: process.env.CHROME }),
-    }),
+  const b = await launch({ bundled: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }),
     rows = [];
   for (const view of (process.env.VIEW || 'phone').split(',')) {
     const V = VIEWS[view],

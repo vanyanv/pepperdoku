@@ -1,10 +1,11 @@
 // The kit in press.css: lime is one button on a screen or none, closing is never lime, picked is white, Hardcore is violet, and every state of a button looks its own.
-// Needs the page server on 8123, or U=address. Browser: Chrome.
-const { ok, run } = require('../lib/guest.cjs'),
+// node tests/browser/kit.cjs
+const { guest } = require('../lib/guest.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, run } = guest('kit'),
   SAVE = { lvl: 24, naps: 300, stars: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, 3])) },
   LIME = 'rgb(220, 236, 58)',
   VIOLET = { light: 'rgb(165, 120, 255)', dark: 'rgb(154, 121, 224)' };
-const nap = ms => new Promise(r => setTimeout(r, ms));
 /** What is lime on the screen, or in the sheet over it. */
 const limes = p =>
   p.evaluate(LIME => {
@@ -29,11 +30,10 @@ const limes = p =>
   }, LIME);
 const css = (p, s, k, pseudo) =>
   p.evaluate(([s, k, q]) => getComputedStyle(document.querySelector(s), q)[k], [s, k, pseudo]);
-run('kit', async open => {
+run(async open => {
   for (const colorScheme of ['light', 'dark']) {
     const p = await open(SAVE, { colorScheme }),
-      js = s =>
-        p.evaluate(`(async()=>{const ui=await import('./ui/screens.js'),{E}=await import('./state/game.js');${s}})()`),
+      js = s => p.evaluate(`(async()=>{const ui=await import(MODULES.ui),{E}=await import(MODULES.engine);${s}})()`),
       at = async (name, s, want) => {
         await js(s);
         await nap(900);
@@ -71,7 +71,7 @@ run('kit', async open => {
           { ...SAVE, jar: { on: true, was, days: {} }, packs: { seed: 'abcdef0123456789', keys: '', free, log: '' } },
           { colorScheme },
         ),
-        js = s => q.evaluate(`(async()=>{const ui=await import('./ui/screens.js');${s}})()`);
+        js = s => q.evaluate(`(async()=>{const ui=await import(MODULES.ui);${s}})()`);
       await js('ui.home(3)');
       await nap(900);
       const a = await limes(q);
@@ -97,7 +97,7 @@ run('kit', async open => {
       (await css(p, '#hardcore .acchead', 'backgroundColor')) === VIOLET[colorScheme],
     );
     await js(`E.S.hard.run={};document.querySelector('#hardcore .acts .go').click()`);
-    await p.waitForFunction(async () => (await import('./state/game.js')).E.G?.mode === 'h');
+    await p.waitForFunction(async () => (await import(MODULES.engine)).E.G?.mode === 'h');
     await nap(900);
     ok(
       `${colorScheme}: so is its board`,
@@ -122,7 +122,7 @@ run('kit', async open => {
     // a mouse and a keyboard, and the states of a button
     const p = await open(SAVE, { hasTouch: false }),
       bg = s => css(p, s, 'backgroundColor');
-    await p.evaluate(async () => (await import('./ui/screens.js')).go('month'));
+    await p.evaluate(async () => (await import(MODULES.ui)).go('month'));
     await nap(900);
     await p.mouse.move(2, 2);
     const rest = await bg('#month .acts .go');
@@ -166,7 +166,7 @@ run('kit', async open => {
     const p = await open(SAVE, { viewport: { width, height } });
     for (const main of ['Race Tuna Tornado', 'Play level 12,341']) {
       await p.evaluate(async main => {
-        const ui = await import('./ui/screens.js');
+        const ui = await import(MODULES.ui);
         ui.end({
           ink: 'leaf',
           art: '',
@@ -206,7 +206,7 @@ run('kit', async open => {
   ]) {
     // no word is wider than its button
     const p = await open({ ...SAVE, treats: 60 }, { viewport: { width, height } });
-    await p.evaluate(async () => (await import('./ui/screens.js')).go('packs', 0));
+    await p.evaluate(async () => (await import(MODULES.ui)).go('packs', 0));
     await nap(900);
     ok(
       `${width}x${height}: “Open for 15” fits its button`,

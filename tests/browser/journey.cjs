@@ -1,46 +1,33 @@
-// The way from one board to the next: the treat row, the one piece of news, Pause, the way back after a pack, and Play while it waits. node journey.cjs. Browser: Chrome.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright'),
-  { serve, save, boot } = require('../lib/serve.cjs');
-let fails = 0;
-const ok = (n, c, more = '') => {
-    if (!c) fails++;
-    console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(more));
-  },
-  wait = ms => new Promise(r => setTimeout(r, ms));
+// The way from one board to the next: the treat row, the one piece of news, Pause, the way back after a pack, and Play while it waits.
+// node tests/browser/journey.cjs
+const paths = require('../paths.cjs'),
+  { launch } = require('../lib/browser.cjs'),
+  { openPhone } = require('../lib/phone.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { save, threeStars } = require('../lib/saves.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { ok, stopped, end } = report('journey');
 (async () => {
-  const web = serve(+process.env.PORT || 8211),
-    b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
-  const stars = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [i, 3]));
+  const web = await serve(),
+    b = await launch();
   const phone = async (lvl, treats, o = {}) => {
-    const c = await b.newContext({
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        isMobile: true,
-        reducedMotion: 'reduce',
-      }),
-      p = await c.newPage();
-    p.errs = [];
-    p.on('pageerror', e => p.errs.push(e.message));
-    await p.addInitScript(
-      s => {
-        localStorage.pepperdoku1 ||= s;
-      },
-      save({
+    const p = await openPhone(b, web.url, {
+      save: save({
         lvl,
-        stars: stars(lvl),
+        stars: threeStars(lvl),
         join: { lvl: true, rare: 9, day: '' },
         met: { day: '', rush: 9, endless: 9, duel: 9, hard: 9 },
         jar: { on: true, was: treats, days: {} },
         packs: { seed: 'abcdef0123456789', keys: '', free: 0, log: '', more: '' },
         ...o,
       }),
-    );
-    await p.goto(web.url);
-    await wait(400);
-    await p.evaluate(boot);
-    await wait(700);
+      settle: [400, 0],
+      context: { reducedMotion: 'reduce' },
+    });
+    await nap(700);
     p.solve = async () => {
-      await wait(700);
+      await nap(700);
       await p.evaluate(async () => {
         const g = E.G;
         for (let r = 0; r < g.n; r++) {
@@ -49,7 +36,7 @@ const ok = (n, c, more = '') => {
         }
       });
       await p.waitForFunction(() => ui.cur.id === 'end', null, { timeout: 9000 });
-      await wait(900);
+      await nap(900);
     };
     p.win = async i => {
       await p.evaluate(i => E.play(i), i);
@@ -78,7 +65,7 @@ const ok = (n, c, more = '') => {
     p.labels = () => p.locator('#end .extras').allInnerTexts();
     p.done = async n => {
       ok(`${n}: no errors on the page`, !p.errs.length, p.errs);
-      await c.close();
+      await p.context().close();
     };
     return p;
   };
@@ -100,16 +87,16 @@ const ok = (n, c, more = '') => {
     ok('three buttons: play on, Share, Home', (await p.acts()).join() === 'Play level 18,Share,Home', await p.acts());
     ok('one label at most', (await p.labels()).length <= 1, await p.labels());
     await p.getByRole('button', { name: 'Home', exact: true }).tap();
-    await wait(900);
+    await nap(900);
     r = await p.row('#home');
     ok('home has the row from ten treats on', r && r.on === 10 && !r.ready, r);
     await p.tap('#home .treats');
-    await wait(900);
+    await nap(900);
     ok('a tap on it shows the packs', (await p.evaluate(() => ui.cur.id)) === 'packs');
     await p.done('win');
     p = await phone(16, 7);
     await p.evaluate(() => ui.home(0));
-    await wait(500);
+    await nap(500);
     ok('under ten home has no row', (await p.row('#home')) === null);
     await p.done('few');
     /* ---------- a pack, and on ---------- */
@@ -123,7 +110,7 @@ const ok = (n, c, more = '') => {
       await p.labels(),
     );
     await p.tap('#end [data-open]');
-    await wait(1200);
+    await nap(1200);
     const close = () => p.evaluate(() => [ui.cur.id, ui.cur.innerText.replace(/\s+/g, ' ')]);
     let k = await close();
     ok(
@@ -132,14 +119,14 @@ const ok = (n, c, more = '') => {
       k,
     );
     await p.tap('#packs .acts .go');
-    await wait(1500);
+    await nap(1500);
     ok('its button opens it', (await p.evaluate(() => ui.cur.id)) === 'open', await close());
     await p.goBack();
-    await wait(1800);
+    await nap(1800);
     const a = await p.acts();
     ok('after the pack the big button plays on', a[0] === 'Play level 18', a);
     await p.getByRole('button', { name: 'Play level 18' }).tap();
-    await wait(1200);
+    await nap(1200);
     ok(
       'and it does',
       await p.evaluate(() => E.G && E.G.id === 17 && !document.querySelector('#play').hidden),
@@ -159,9 +146,9 @@ const ok = (n, c, more = '') => {
     p = await phone(16, 14);
     await p.win(16);
     await p.tap('#end [data-open]');
-    await wait(1200);
+    await nap(1200);
     await p.evaluate(() => ui.goBack());
-    await wait(900);
+    await nap(900);
     r = await p.row('#end');
     ok(
       'the X of the close-up leads back to the win, with every treat',
@@ -169,16 +156,16 @@ const ok = (n, c, more = '') => {
       r,
     );
     await p.tap('#end [data-open]');
-    await wait(1200);
+    await nap(1200);
     await p.tap('#packs .acts .go');
-    await wait(1500);
+    await nap(1500);
     await p.goBack();
-    await wait(1800);
+    await nap(1800);
     await p
       .getByRole('button', { name: /close|back/i })
       .last()
       .tap();
-    await wait(900);
+    await nap(900);
     r = await p.row('#end');
     ok(
       'the X leads back to the win, and the row is up to date',
@@ -189,9 +176,9 @@ const ok = (n, c, more = '') => {
     /* ---------- Pause ---------- */
     p = await phone(40, 0, { rush: { best: 6, runs: 3 }, endless: { n: 6, tier: 0, won: 2 } });
     const pause = async () => {
-      await wait(1000);
+      await nap(1000);
       await p.tap('#pause');
-      await wait(600);
+      await nap(600);
       return p.innerText('#sheet');
     };
     for (const [n, go, word, tab] of [
@@ -206,7 +193,7 @@ const ok = (n, c, more = '') => {
       ok(`${n}: the way out says "${word}"`, t.includes(word) && (word === 'Home' || !/\bHome\b/.test(t)), t);
       ok(`${n}: Sound is a switch`, (await p.locator('#sheet [role=switch][data-a=sound]').count()) === 1);
       await p.tap('#sheet [data-a=home]');
-      await wait(1300);
+      await nap(1300);
       ok(
         `${n}: and leads there`,
         await p.evaluate(
@@ -222,7 +209,7 @@ const ok = (n, c, more = '') => {
     await pause();
     const before = await p.getAttribute('[data-a=sound]', 'aria-checked');
     await p.tap('[data-a=sound]');
-    await wait(200);
+    await nap(200);
     ok(
       'the switch turns sound off',
       before === 'true' &&
@@ -230,10 +217,10 @@ const ok = (n, c, more = '') => {
         (await p.evaluate(() => !E.S.set.sound)),
     );
     await p.tap('[data-a=sound]');
-    await wait(200);
+    await nap(200);
     ok('and on again', await p.evaluate(() => !!E.S.set.sound));
     await p.tap('[data-a=go]');
-    await wait(500);
+    await nap(500);
     await p.evaluate(() => {
       const g = E.G;
       for (let i = 0; i < g.n; i++)
@@ -244,16 +231,16 @@ const ok = (n, c, more = '') => {
     });
     await pause();
     await p.tap('[data-a=restart]');
-    await wait(500);
+    await nap(500);
     ok('Restart asks first', /Start this board again\?/.test(await p.innerText('#sheet')));
     const marks = () => p.evaluate(() => JSON.stringify([...(E.G.v || E.G.m || [])]).replace(/[^1-9]/g, '').length);
     await p.tap('[data-a=go]');
-    await wait(500);
+    await nap(500);
     await pause();
     await p.tap('[data-a=restart]');
-    await wait(500);
+    await nap(500);
     await p.tap('[data-a=yes]');
-    await wait(700);
+    await nap(700);
     ok(
       'and then the board is empty',
       (await marks()) === 0 && (await p.evaluate(() => ui.cur.id)) === 'play',
@@ -263,7 +250,7 @@ const ok = (n, c, more = '') => {
     /* ---------- Play waits ---------- */
     p = await phone(40, 0);
     await p.evaluate(() => ui.home(0));
-    await wait(500);
+    await nap(500);
     const seen = await p.evaluate(async () => {
       const b = document.querySelector('.p-level .slab .go, .p-level .go, .p-level .press'),
         l = [];
@@ -284,14 +271,14 @@ const ok = (n, c, more = '') => {
       [
         'late',
         async r => {
-          await wait(2500);
+          await nap(2500);
           await r.continue();
         },
       ],
       [
         'never',
         async r => {
-          await wait(2600);
+          await nap(2600);
           await r.abort();
         },
       ],
@@ -305,40 +292,38 @@ const ok = (n, c, more = '') => {
         q = await c.newPage();
       let shut = true;
       await q.route(
-        u => /\/play\.js/.test(u.pathname),
+        u => u.pathname === paths.url('board'),
         r => (shut ? act(r) : r.continue()),
       );
       await q.addInitScript(
         s => {
           localStorage.pepperdoku1 ||= s;
         },
-        save({ lvl: 40, stars: stars(40) }),
+        save({ lvl: 40, stars: threeStars(40) }),
       );
       await q.goto(web.url);
-      await wait(900);
+      await nap(900);
       const go = q.locator('.p-level .hit'),
         word = () => go.innerText();
       await go.tap();
-      await wait(500);
+      await nap(500);
       ok(`${n}: Play says that it is getting it`, /Getting it/.test(await word()), await word());
-      await wait(n === 'late' ? 3000 : 3200);
+      await nap(n === 'late' ? 3000 : 3200);
       if (n === 'late') ok('late: and then the board is there', await q.isVisible('#play'));
       else {
         ok('never: it says Try again', /Try again/.test(await word()), await word());
         shut = false;
-        await wait(2800);
+        await nap(2800);
         await go.tap();
-        await wait(1800);
+        await nap(1800);
         ok('never: and trying again works', await q.isVisible('#play'));
       }
       await c.close();
     }
   } catch (e) {
-    fails++;
-    console.log('FAIL', 'stopped', e.message.split('\n').slice(0, 3).join(' '));
+    stopped('journey', e);
   }
   await b.close();
   web.close();
-  console.log(fails ? `${fails} FAILED` : 'all good');
-  process.exit(fails ? 1 : 0);
+  end();
 })();

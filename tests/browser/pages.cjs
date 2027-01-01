@@ -1,14 +1,12 @@
 /* Tabs and pages instead of long scrolling: every page is reached by arrow, swipe and keyboard, nothing is lost between
    two pages, what was open stays until home, and no screen is taller than the phone.
-   Run: game served on port 8123, node tests/browser/pages.cjs */
-const { chromium } = require('playwright'),
-  base = process.env.URL || 'http://localhost:8123/',
-  nap = t => new Promise(r => setTimeout(r, t));
-let bad = 0;
-const ok = (n, c, m = '') => {
-  console.log(c ? '  ok ' : 'FAIL ', n, c ? '' : m);
-  if (!c) bad++;
-};
+   node tests/browser/pages.cjs */
+const { launch } = require('../lib/browser.cjs'),
+  { report } = require('../lib/report.cjs'),
+  { serve } = require('../lib/serve.cjs'),
+  { nap } = require('../lib/wait.cjs'),
+  { full } = require('../speed/fps.cjs'),
+  { ok, end } = report('pages');
 const save = {
   lvl: 640,
   tut: true,
@@ -20,7 +18,8 @@ const save = {
   packs: { free: 0, seed: '00000000000000aa', keys: 'g'.repeat(18), log: '' },
 };
 (async () => {
-  const br = await chromium.launch();
+  const web = await serve(),
+    br = await launch({ bundled: true }); // in full Chrome a swipe from the edge may also go back a page
   const open = async (w, h, more = {}) => {
     const x = await br.newContext({
         viewport: { width: w, height: h },
@@ -34,15 +33,15 @@ const save = {
     await p.addInitScript(s => {
       if (!localStorage.pepperdoku1) localStorage.pepperdoku1 = JSON.stringify(s);
     }, save);
-    await p.goto(base);
+    await p.goto(web.url);
     await p.waitForFunction(() => document.querySelector('#home:not([hidden]) #pager'));
     await nap(500);
     p.js = c =>
       p.evaluate(async c => {
-        const ui = await import('./ui/screens.js'),
-          { E } = await import('./state/game.js'),
-          { LIST, ALBUM, item, kin } = await import('./data/pieces.js'),
-          { cards } = await import('./state/collection/collection.js'),
+        const ui = await import(MODULES.ui),
+          { E } = await import(MODULES.engine),
+          { LIST, ALBUM, item, kin } = await import(MODULES.data),
+          { cards } = await import(MODULES.collection),
           nap = t => new Promise(r => setTimeout(r, t)),
           q = s => document.querySelector(s),
           qa = s => [...document.querySelectorAll(s)],
@@ -183,7 +182,7 @@ const save = {
   {
     const p = await open(390, 844),
       c = await p.context().newCDPSession(p);
-    await require('../speed/fps.cjs').full(p);
+    await full(p);
     await nap(300);
     for (const k of [0, 1]) {
       const r = await p.js(
@@ -284,6 +283,6 @@ const save = {
     await p.context().close();
   }
   await br.close();
-  console.log(bad ? `${bad} failed` : 'all fine');
-  process.exit(bad ? 1 : 0);
+  web.close();
+  end();
 })();
