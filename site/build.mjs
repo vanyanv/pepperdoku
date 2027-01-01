@@ -186,6 +186,7 @@ const head = [
   `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,
   `<link rel="apple-touch-icon" href="${icons['apple-touch-180.png']}">`,
   '<meta name="apple-mobile-web-app-title" content="PepperDoku">',
+  '<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">', // from the Home Screen of an iPhone the game reaches up under the clock, so a film fills the screen
   html.includes('name="description"') ? '' : `<meta name="description" content="${about}">`,
   '<meta property="og:type" content="website">', '<meta property="og:site_name" content="PepperDoku">',
   `<meta property="og:title" content="${title}">`, `<meta property="og:description" content="${about}">`,

@@ -105,7 +105,7 @@
 .halves button:is(:active,.down){background:var(--press);color:var(--paper)}
 .sorts button{min-height:48px;font-size:min(calc(17px*var(--tx)),22px)}
 /* What is under the tabs. ui.area() knows how much room it has, so these heights and those in album.js belong together */
-.pg-box{position:absolute;inset:0 0 var(--slab);display:flex;flex-direction:column;overflow:hidden;background:var(--ink)}.halves+.pg-box{top:calc(var(--st) + 40px + 16px*var(--tx))}.pg-box>.seg{flex:none}
+.pg-box{position:absolute;left:0;right:0;bottom:var(--slab);display:flex;flex-direction:column;overflow:hidden;background:var(--ink)}.pg-box{top:var(--nt)}.pg-box:has(>.lv-top){top:0}.halves+.pg-box{top:calc(var(--st) + 40px + 16px*var(--tx))}.pg-box>.seg{flex:none}
 .pg{position:relative;flex:1;min-height:0;background:var(--c);touch-action:pan-y pinch-zoom}
 .pg-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,var(--h)));align-content:space-evenly;gap:8px;padding:10px;--nb:44px}
 .pg-strip{position:absolute;inset:0;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x pinch-zoom}.pg-strip::-webkit-scrollbar{display:none}.pg-leaf{position:relative;flex:0 0 calc(100% - 26px);scroll-snap-align:start;scroll-snap-stop:always;contain:layout}
@@ -201,3 +201,8 @@
 @media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){#wardrobe .suits{--mb:var(--mc)!important}#wardrobe .suits .no{grid-column:span 20}}
 /* an opening on a wide screen: what is beside it goes dark */
 @media (min-width:640px) and (min-height:541px){body:has(#open:not([hidden]))::before{content:"";position:fixed;inset:0;background:rgba(10,8,14,.86)}}
+/* A card of hers up close: nothing but the card, large, in a dark room with a little of its color. --room: the height that is free for it */
+.show{--room:calc(100cqh - var(--slab) - var(--st));--in:#241d22;background:radial-gradient(90% 62% at 50% 38%,var(--in),#0f0d0e 100%) #0f0d0e}.show>.inkin{background:inherit}
+.show:is(.t1){--in:#1d2c5c}.show:is(.t2){--in:#5c2417}.show:is(.t3){--in:#174a2d}.show:is(.t4,.t5,.t9){--in:#5a4410}.show.t6{--in:#5c2f45}.show.t8{--in:#3d2b63}
+.show .deal{--cw:min(88cqw,560px,calc((var(--room) - 60px)/1.4));top:calc(var(--st) + max(10px,(var(--room) - var(--cw)*1.4)/2 - 8px))}.show .filmb{bottom:-39px}.show .rays{opacity:.32}.show .aura{container-type:normal}.show .aura i{background:radial-gradient(closest-side,var(--g) 30%,transparent);opacity:calc(var(--o)*.55)}.show .aura b{opacity:.16}
+@container (min-aspect-ratio:1/1){.show{--room:calc(100cqh - var(--st));background-position:-20cqw 0}}

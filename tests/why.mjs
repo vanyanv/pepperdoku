@@ -2,7 +2,7 @@
 // node tests/why.mjs   (STEP=20 only every 20th level)
 import fs from 'node:fs';
 import { clash, why } from '../game/why.js';
-import { afterSlip, RULES, tagOf } from '../game/rules.js';
+import { afterSlip, RULES, stuckAfter, stuckFor, tagOf } from '../game/rules.js';
 let fails = 0; const ok = (n, c, more = '') => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : more); }, at = f => new URL('../game/' + f, import.meta.url), read = f => JSON.parse(fs.readFileSync(at(f)));
 const board = (rows, found) => { const r = rows.replace(/ /g, ''), n = Math.sqrt(r.length), st = new Uint8Array(n * n); found.forEach(i => { st[i] = 2; }); return { n, r, st }; };
 
@@ -14,7 +14,8 @@ ok('nothing gives an empty board away', why(none, 48).rule === 'none' && why(non
 for (const [i, rule, text] of [[0, 'row', 'This row already has its Pepper.'], [25, 'col', 'This column already has its Pepper.'], [19, 'patch', 'This color already has its Pepper.'], [16, 'touch', 'Too close.']]) { const x = why(plan, i); ok(`a broken rule: ${rule}`, x.rule === rule && x.text.startsWith(text) && plan.st[x.at] === 2 && x.cells.includes(x.at) && x.cells.includes(i), JSON.stringify(x)); }
 
 // What it costs, in every mode
-for (const m in RULES) { const l = RULES[m].lives; ok(`the tag in ${m}: ${tagOf(m, l - 1)}`, tagOf(m, l - 1) === (l === 3 ? 'Mistake. 2 lives left' : l ? 'Mistake. The run is over' : 'Mistake. 5 seconds')); }
+for (const m in RULES) { const l = RULES[m].lives; ok(`the tag in ${m}: ${tagOf(m, l - 1)}`, tagOf(m, l - 1, 10000) === (l === 3 ? 'Mistake. 2 lives left' : l ? 'Mistake. The run is over' : 'Mistake. 10 seconds')); }
+ok('1v1: every wrong guess costs more, and more on a harder board', [2, 3, 4].map(t => [1, 2, 3, 40].map(k => stuckFor(k, t) / 1000)).join() === '5,10,15,15,10,20,30,30,20,40,60,60'); ok('a found Pepper doesn’t bring it down', stuckAfter([false, true, true, false], 3) === 20000 && stuckAfter([false, true], 3) === 0 && stuckAfter([], 3) === 0); ok('and the price is said', RULES.v.cost(false, 0) === '10 seconds' && RULES.v.cost(false, 1) === '20 seconds' && RULES.v.cost(false, 9, 4) === '1 minute');
 ok('one life, and none', tagOf('j', 1) === 'Mistake. 1 life left' && tagOf('d', 0) === 'Mistake. No lives left');
 const said = (m, o) => afterSlip(m, { why: '', lost: false, hints: 3, added: 0, ...o });
 ok('a hint is only named where there is one', /A hint shows/.test(said('j')) && !/hint/i.test(said('j', { hints: 0 })) && !/hint/i.test(said('v')) && !/hint/i.test(said('h', { lost: true }))); ok('a reason comes first', said('d', { why: w.text, added: 120000 }) === `${w.text} 2 minutes added.`);

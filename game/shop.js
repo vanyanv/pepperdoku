@@ -9,7 +9,7 @@ import { audio } from './audio.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
-import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH, packSteps } from './packs.js';
+import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH, SURE, packOf, packSteps } from './packs.js';
 import { alive, face, kindOf, lend, look, opens, parcel, tight, whole as set_ } from './album.js';
 import { night } from './night.js';
 import { early } from './steps.js';
@@ -24,14 +24,15 @@ const line = (t, small, b = '') => `<div class="line two2"><span>${t}<small>${sm
 let shopping = ''; ui.onShow((id, was) => { if (id === 'treats' || id === 'stars') { if (was !== 'treats' && was !== 'stars') shopping = was; } }); // Back from here leads to the packs or the cards, if that is where the player was
 const leaveCoins = () => /^(packs|album)$/.test(shopping) ? go(shopping) : home(3);
 VIEW.treats = () => {
-  const { treats: today, most, boards, toGo } = cards.day, done = !!E.S.daily[E.dayKey()], t = cards.treats, packs = t / PACK | 0, pay = (n, t, small, more = '') => `<div class="pay"><b>${n}</b><span>${t}<small>${small}</small>${more}</span></div>`;
+  const { treats: today, most, toGo } = cards.day, done = !!E.S.daily[E.dayKey()], t = cards.treats, packs = t / PACK | 0, pay = (n, t, small, more = '') => `<div class="pay"><b>${n}</b><span>${t}<small>${small}</small>${more}</span></div>`;
   return {
-    ink: 'marigold', cls: 'sign', title: 'Treats', note: `${packs ? `Enough for ${packs > 1 ? `${packs.toLocaleString('en-US')} card packs` : 'one card pack'}.` : `${some(PACK - t, 'more treat', 'more treats')} buy a card pack.`} Puzzles other than the daily pay up to ${most} a day.`, back: leaveCoins,
+    ink: 'marigold', cls: 'sign', title: 'Treats', note: `${packs ? `Enough for ${packs > 1 ? `${packs.toLocaleString('en-US')} card packs` : 'one card pack'}.` : `${some(PACK - t, 'more treat', 'more treats')} buy a card pack.`} Levels pay however many you play.`, back: leaveCoins,
     body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>${t.toLocaleString('en-US')}</span></span>${topper('party', 92, -44)}</div>
       ${pay(DAILY, 'Daily puzzle', done ? 'Done for today' : 'Today’s is waiting')}
       ${pay(SEVENTH, 'Every 7th daily', `${7 - toGo} of 7. It’s fine to miss a day`)}
-      ${pay(1, 'Any other puzzle', today >= most ? 'That’s all for today. Levels still count' : boards >= FULL ? 'Less for the rest of today' : '2 without a mistake or a hint', `<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`)}
+      ${pay(1, 'Any level', `2 for ${FULL} perfect ones a day`)}
       ${pay(HARD, 'Hard level', `Big levels pay ${BIG}`)}
+      ${pay('1 to 5', 'Endless, Rush and more', today >= most ? 'That’s all for today' : `Up to ${most} a day`, `<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`)}
       ${pay('1 to 60', 'A card you already have', 'It turns into treats')}
       ${cards.free ? pay(cards.free, cards.free > 1 ? 'Free packs' : 'Free pack', 'For any pack that costs 15') : ''}</div>`,
     acts: [packs || cards.free ? ['Open a pack', () => go('packs'), 'go'] : [`Play level ${(E.S.lvl + 1).toLocaleString('en-US')}`, () => E.play(), 'go'], ['What stars do', () => go('stars')]], wire: tight,
@@ -159,7 +160,7 @@ const often = c => { if (c > .995) return 'Every pack'; const n = 1 / c; if (n >
 const LINE = ['paper', 'cobalt', 'tomato', 'leaf', 'marigold', 'gold', 'pink', '', 'violet', 'pearl', 'paper', 'cobalt', 'tomato', 'marigold', 'violet', 'pearl'], nth = n => n + (n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : n % 10 === 1 && n !== 11 ? 'st' : 'th');
 function odds(p) {
   const o = cards.odds(p), low = PACKS[p].low, table = l => `<table class="odds">${l.map(k => `<tr><th scope="row"><i style="background:${INK(LINE[k.kind])}"></i>${k.kind === 6 ? 'Secret Baby' : k.name}</th><td>${k.kind === low ? `About ${Math.max(1, Math.round(k.each))} a pack` : often(k.chance)}</td></tr>`).join('')}</table>`;
-  sheet(`<h2>In ${LOOKS[p].name}</h2><p>How often each kind comes. Treats come from playing. They are never sold.</p>${table(o.kinds)}${o.any ? `<h3 class="wish">Outfits<small>${often(o.any).replace(/^(1 in .*) packs$/, '$1 packs has one')}</small></h3>${table(o.outfits)}` : '<h3 class="wish">Outfits<small>None hide in this pack</small></h3>'}<p class="after">${o.by ? `A legendary is certain by your ${nth(o.by)} pack of this kind. ` : ''}${low ? 'No card' : 'A rare or better never'} comes twice until you have them all${low ? ' of its kind' : ''}.</p>${row('ok', 'Got it', '', 'quiet')}`, { ok: closeSheet });
+  sheet(`<h2>In ${LOOKS[p].name}</h2><p>How often each kind comes. Treats come from playing. They are never sold.</p>${table(o.kinds)}${o.any ? `<h3 class="wish">Outfits<small>${often(o.any).replace(/^(1 in .*) packs$/, '$1 packs has one')}.${o.sure ? cards.bare >= SURE - 1 ? ' Your next pack of this kind has a new one for sure.' : ` No outfit in ${SURE - 1} packs? The next one here has a new one for sure. You’re at ${cards.bare}.` : ''}</small></h3>${table(o.outfits)}` : '<h3 class="wish">Outfits<small>None hide in this pack</small></h3>'}<p class="after">${o.by ? `A legendary is certain by your ${nth(o.by)} pack of this kind. ` : ''}${low ? 'No card' : 'A rare or better never'} comes twice until you have them all${low ? ' of its kind' : ''}.</p>${row('ok', 'Got it', '', 'quiet')}`, { ok: closeSheet });
 }
 
 /* ---------- the frame a pack is opened in ---------- */
@@ -199,7 +200,7 @@ const DEEP = { sky: '#35c3d8', violet: '#a06bff' }; // these two are deeper in t
 /** The present after the third level: the frame is made ready while it is on the screen, and one tap opens the pack, without the shelf in between. */
 export const wrap = () => { if (state === 'off') boot(); }, present = () => (way = null, cards.can(0)) ? tear(0) : press(0);
 /** From a row that says a pack is ready: that pack up close, with its price and the way to all the others. It is the kind that was opened last, or else the first on the shelf that can be. to: { main: [words, fn], back }: how it goes on after the five cards, and where the X leads. */
-export const pickNow = to => { const from = Object.assign(() => to.back(), { main: to.main, row: true }), last = packSteps(E.S.packs.log.slice(-600)).filter(t => t.length === 1).map(t => t.toLowerCase().charCodeAt(0) - 97).reverse(), l = [...last, ...shelf()], p = l.find(p => cards.can(p)) ?? l.find(p => cards.why(p) === 'wait') ?? shelf()[0]; go('packs', p, from); };
+export const pickNow = to => { const from = Object.assign(() => to.back(), { main: to.main, row: true }), last = packSteps(E.S.packs.log.slice(-600)).filter(t => t.length === 1).map(packOf).reverse(), l = [...last, ...shelf()], p = l.find(p => cards.can(p)) ?? l.find(p => cards.why(p) === 'wait') ?? shelf()[0]; go('packs', p, from); };
 let way = null; // how it goes on after this pack, for whoever sent the player here
 let tearing = false; // the pack screen doesn't count again while it is being left
 let deck = null; // the last pack: { p, got, stars, back }

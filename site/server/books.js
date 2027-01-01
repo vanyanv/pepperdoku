@@ -4,7 +4,7 @@
 // To give somebody something, for a purchase or as a present, add a row to gifts (its id is the order's, so it can't count twice):
 //   insert into gifts (id, pid, item, why) values ('order-123', '<players.pid>', 'galaxy', 'bought');
 // The next time that player's game asks for anything, the thing is theirs, on every device.
-import { PACKS, collection, earnedIn, empty, freePacks, giftStep, inSeason, joinJars, packSteps, step, tidyJar } from '../../game/packs.js';
+import { PACKS, believed, collection, empty, freePacks, giftStep, inSeason, joinJars, packOf, packSteps, step, tidyJar } from '../../game/packs.js';
 import { room, packSeed } from './chests.js';
 import { DAY, Refuse } from './shared.js';
 
@@ -13,7 +13,7 @@ const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, text 
 export const JARS = '2026-12-01';
 /** So many older saved games stay, one a day. */
 const COPIES = 7;
-const snowy = s => s.length === 1 && !!PACKS[s.toLowerCase().charCodeAt(0) - 97]?.season;
+const snowy = s => s.length === 1 && !!PACKS[packOf(s)]?.season;
 
 /** Two saved games of one player, the best of both: nothing that was reached is ever taken back. */
 export function better(was, now) {
@@ -105,8 +105,8 @@ export function books({ sql, now, list, box }) {
         if (p.last?.id === id) return tell({ ok: true, rev: p.rev, near: false, got: p.last.got }); // the answer was lost, not the pack
         if (n !== at) { if (s.changed && await write(p, { log: s.log, own: things(f), gifts: s.gifts, snow: snowIn(s.log), part: { packs: { ...obj(p.save.packs), log: s.log } } }) === null) return null; return tell({ ok: false, why: 'moved' }); }
         const to = stamp(now() + 2 * DAY).slice(0, 10), days = joinJars(tidyJar(p.save.jar, { from: JARS, to }), tidyJar(jar, { from: JARS, to })), { old, C } = terms(p);
-        if (what.length === 1) { const P = PACKS[what.toLowerCase().charCodeAt(0) - 97]; if (!P || ![-1, 0, 1].some(d => inSeason(P, stamp(now() + d * DAY).slice(0, 10)))) return tell({ ok: false, why: 'closed' }); if (b.packs >= room({ at: p.since, levels: p.levels }, now())) return tell({ ok: false, why: 'wait' }); }
-        const was = new Set(Object.keys(b.own)), r = step(b, { ...C, most: earnedIn({ ...days, was: p.jar.was }) - old.spent + old.back, free: freePacks(p.at) }, what); if (!r) return tell({ ok: false, why: 'short' });
+        if (what.length === 1) { const P = PACKS[packOf(what)]; if (!P || ![-1, 0, 1].some(d => inSeason(P, stamp(now() + d * DAY).slice(0, 10)))) return tell({ ok: false, why: 'closed' }); if (b.packs >= room({ at: p.since, levels: p.levels }, now())) return tell({ ok: false, why: 'wait' }); }
+        const was = new Set(Object.keys(b.own)), r = step(b, { ...C, most: believed({ ...days, was: p.jar.was }, p.levels) - old.spent + old.back, free: freePacks(p.at) }, what); if (!r) return tell({ ok: false, why: 'short' });
         const items = r.got ? r.got.map(g => [g.item.id, g.fresh, g.back]) : [[r.made.id, true, 0]], log = s.log + what, new_ = new Set(items.map(g => g[0])); for (const g of new_) if (!was.has(g)) f.how.set(g, r.got ? 'pack' : what[0] === '+' ? 'made' : 'stars');
         const next = await write(p, { log, own: s.changed ? things(f) : things(f, new_), gifts: s.gifts || [], last: { id, got: items }, snow: snowIn(log), part: { packs: { ...obj(p.save.packs), log, of: packSeed(p, 0) }, jar: { ...days, was: p.save.jar?.was ?? days.was } } }); if (next === null) return null;
         return { ok: true, log, got: items, rev: next, near: rev === p.rev }; // near: this phone had the newest saved game, so it still has

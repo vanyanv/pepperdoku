@@ -110,7 +110,7 @@
 
 /* A player's page: Pepper on top, then sections, each in one ink. Its pieces begin with pf-. A stranger's page is one screen, a long one scrolls */
 .page{position:absolute;inset:0 0 var(--slab);display:flex;flex-direction:column;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--paper)}
-.page::-webkit-scrollbar{display:none}.page>*{flex:none}
+.page::-webkit-scrollbar{display:none}.page>*{flex:none}.page:not(:has(>.hero:first-child)){padding-top:var(--nt)}
 .hero{position:relative;container-type:size;overflow:hidden;background:var(--ink)}
 .page>.hero{flex:1 0 170px}
 .hero .fit{left:12px;right:12px;top:calc(var(--st) + 6px);height:22cqh}
