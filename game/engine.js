@@ -1,6 +1,7 @@
 // The game without its looks: rules, saves, levels, the daily, endless, Rush, help and the clock.
 // Nothing in here touches the page. Screens call E, and hear about everything through E.on.
 import './native.js'; // the iPhone app may put a newer save back, and that has to happen before load() below
+import { VERSION } from './config.js';
 import { answerText, colOf, generate, nextStep, solve } from './logic.js';
 import { cellOf, nextTurn, turned } from './turn.js';
 import { DAILY as DAY_WORTH, dayPoints, levelPoints, penalty, worth } from './points.js';
@@ -12,7 +13,6 @@ import { clash, why } from './why.js';
 import { running } from './ranks.js';
 import { plan } from './rhythm.js';
 
-const VERSION = '2.33.0'; // shown in Settings; CHANGELOG.md says what each one brought
 const now = () => performance.now();
 
 /* ---------- events ---------- */

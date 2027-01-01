@@ -69,9 +69,7 @@ const all = d => readdirSync(d, { recursive: true }).map(String),
       'utf8',
     ),
   ).journey;
-const release = /VERSION\s*=\s*["'](\d+\.\d+\.\d+)["']/.exec(
-  readFileSync(join(process.env.GAME || join(ROOT, '../game'), 'engine.js'), 'utf8'),
-)?.[1];
+const { VERSION: release } = await import(pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'config.js')));
 const gripes = [],
   phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 async function tab(ctx, name, save = { lvl: 3 }) {
@@ -244,7 +242,7 @@ async function links(browser, s) {
   const { LIST, PRIZES, WINNABLE, kin } = await import(
       pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'data.js'))
     ),
-    { FIXED } = await import('./og.mjs'),
+    { FIXED } = await import('./share/texts.js'),
     hidden = [...LIST.filter(kin), ...(WINNABLE ? [] : PRIZES)],
     want = [...[...LIST, ...(WINNABLE ? PRIZES : [])].filter(c => !kin(c)).map(c => c.id), ...Object.keys(FIXED)];
   const base = /rel="canonical" href="([^"]+)"/.exec(readFileSync(join(DIST, 'index.html'), 'utf8'))?.[1] || '/',
