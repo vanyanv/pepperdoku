@@ -1,17 +1,11 @@
-/* Night mode. One rule around everything: it asks the phone, and night.js puts the player's own pick in the place of that question.
+/* Night mode. One question around everything: it asks the phone, and ui/night-mode.js puts the player's own pick in the place of that question.
+   This file and night-screens.css stay the last two: they repaint what all others drew, and most of it is not heavier than that.
    Every ink field goes dark (--sh lies over it). The ink itself is only left as a round moon behind Pepper: her fur has next to no contrast with a dark
    ground (1.2), and enough with the moon (3.6 and more). White pages turn into --page with --txt on them. --paper is what buttons are made of.
    A new screen: a ground of ink takes background-image: var(--sh) and light words, a white one var(--page), and a small Pepper a moon of her own.
    Lists are written out, without :is() at the end of a selector: the browser would try those on every square, and a board opened 6 ms later. :root and body in front only add weight. */
 
 @media (prefers-color-scheme: dark) {
-  @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-    #pager .poster:not(.p-modes) {
-      --mx: calc(50% - var(--side)/2);
-      --my: calc(46cqh - var(--slab));
-      --mr: min(40cqh, 34cqw);
-    }
-  }
   :root {
     color-scheme: dark;
     --k: #0d0b10;
@@ -74,6 +68,13 @@
   }
   #pager .p-outfits {
     --my: min(66cqw, calc((100cqh - var(--slab)) * 0.48));
+  }
+  @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+    #pager .poster:not(.p-modes) {
+      --mx: calc(50% - var(--side)/2);
+      --my: calc(46cqh - var(--slab));
+      --mr: min(40cqh, 34cqw);
+    }
   }
   .top {
     background-color: var(--ink);

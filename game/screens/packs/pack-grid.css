@@ -70,8 +70,8 @@
   text-align: right;
 }
 
-/* the line under it says so, too */
 @container (max-width:300px) {
+  /* the line under it says so, too */
   .pick .purse small {
     display: none;
   }

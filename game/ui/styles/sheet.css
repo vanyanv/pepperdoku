@@ -177,6 +177,7 @@
   color: #767173;
   opacity: 1;
 }
+/* On a computer the window around the game has the color of the screen (around() in ui/screens.js), and a sheet dims all of it */
 @media (min-width: 640px) and (min-height: 541px) {
   body.sheeted::before {
     content: '';

@@ -1,4 +1,4 @@
-// the board's number and strip, the menu's tiles, Treats, Levels and the three rows on Friends.
+// The board's number and strip, the menu's tiles, Treats, Levels and the three rows on Friends.
 // PORT for the page server, 8212 if not given. Browser: Chrome.
 const { serve, boot, sized } = require('./play-serve.cjs'),
   S = serve(+process.env.PORT || 8212);

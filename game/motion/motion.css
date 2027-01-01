@@ -25,6 +25,7 @@
   overflow: visible;
 }
 .coming .bar,
+.coming #mode,
 .coming .under {
   z-index: 2;
   position: relative;
