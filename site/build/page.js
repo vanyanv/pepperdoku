@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import * as esbuild from 'esbuild';
-import { DEALT, WATCHED } from '../server/shared.js';
+import { META } from '../../game/config.js';
+import { LEVELS_WATCHED_FROM, SERVER_DEALS_FROM } from '../../game/rules/calendar.js';
 import { point, styles } from './game.js';
 import { add, addHashed, fail, withoutComments } from './output.js';
 import { built, minified, minifiedStyle } from './scripts.js';
@@ -108,10 +109,10 @@ function websiteHead(page, { icons, botCheck }) {
     described = /<meta name="description" content="([^"]*)"/.exec(page)?.[1],
     about = described || ABOUT;
   return [
-    meta('pd-human', botCheck),
-    SUPPORT_EMAIL.includes('@') && meta('pd-pages', 1), // the privacy and support pages are there
-    meta('pd-api', 'api/board'), // switches the leaderboard on
-    HAS_DUELS && meta('pd-duel', 1), // 1v1. DUEL=0 leaves it out, here and on the server
+    meta(META.botCheck, botCheck),
+    SUPPORT_EMAIL.includes('@') && meta(META.infoPages, 1), // the privacy and support pages are there
+    meta(META.server, 'api/board'), // switches the leaderboard on
+    HAS_DUELS && meta(META.duels, 1), // 1v1. DUEL=0 leaves it out, here and on the server
     '<link rel="manifest" href="manifest.webmanifest">',
     `<link rel="icon" type="image/png" sizes="48x48" href="${icons['favicon-48.png']}">`,
     `<link rel="apple-touch-icon" href="${icons['apple-touch-180.png']}">`,
@@ -135,9 +136,11 @@ export const headOf = (page, { letters, first, icons, botCheck }) =>
   [
     `<link rel="preload" href="${letters}" as="font" type="font/woff2" crossorigin>`,
     ...[...first].map(file => `<link rel="modulepreload" href="${file}">`),
-    meta('pd-dealt', DEALT),
-    meta('pd-watched', WATCHED),
-    ...(IS_APP ? [meta('pd-api', API_HOST + '/api/board'), meta('pd-app', 1)] : websiteHead(page, { icons, botCheck })),
+    meta(META.serverDeals, SERVER_DEALS_FROM),
+    meta(META.levelsWatched, LEVELS_WATCHED_FROM),
+    ...(IS_APP
+      ? [meta(META.server, API_HOST + '/api/board'), meta(META.app, 1)]
+      : websiteHead(page, { icons, botCheck })),
   ]
     .filter(Boolean)
     .join('\n');

@@ -3,8 +3,8 @@ import { isApp } from '../lib/http.js';
 import { hash } from '../lib/hash.js';
 
 /** pd: the session. pg: the pass that came with a code, see code-pass.js. The names stay, or everybody would be signed out. */
-const SESSION = 'pd',
-  PASS = 'pg';
+const SESSION = 'pd';
+export const PASS = 'pg';
 export const cookie = (value, seconds, name = SESSION) =>
   `${name}=${value}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}`;
 /** How a session is written down: whoever reads the database can't sign in with it. */

@@ -15,7 +15,9 @@
 // "+" and two characters makes a card from treats, "*" and two characters takes something for stars, "=" and two characters is
 // something that was given. Only the server writes that one. "j" and a character opens a pack by today's rules, "J" does it with a
 // free one, and "k" and two characters takes anything for stars at today's prices. Those are the only ones that still can be done.
+import { isDay } from '../lib/dates.js';
 import { FIRST, dice, seedFor } from './old-chests.js';
+import { FREE_PACKS_END } from './calendar.js';
 import { isBig, isHard } from '../data/hard-levels.js';
 
 export const KIND = [
@@ -56,10 +58,6 @@ export const DAILY = 15,
   RACE = 5; // SEVENTH comes on top, for every 7th daily. FULL: levels a day that pay 2 without a slip. MOST: what everything but the daily and levels pays in a day. HARD and BIG: for a hard level and a Big quilt, all day long and however it went
 const whole = (v, most) => (Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), most) : 0),
   obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-const real = k => {
-  const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN;
-  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k;
-};
 /** A player's jar. was: the treats earned before these rules, which stay. days: for each day, how many levels, the treats from everything but the daily, 1 if the daily was finished, and if there are any, the treats that count towards MOST. */
 export const newJar = (was = FIRST) => ({ was, days: {} });
 /** Pays for something finished on a day ("2027-02-01") and tells how many treats that was. what: 'daily', 'level', 'hard' (a hard level), 'big' (a Big quilt), 'endless', 'hardcore' or 'rush'. left: the treats left at the end of a level, 3 only without a slip or a hint. An ordinary level pays 1, or 2 without a slip for the first ten of a day. Levels pay however many there are, the rest up to MOST a day. Only a first finish is worth a call, a level played again pays nothing. */
@@ -107,7 +105,7 @@ export function tidyJar(jar, { was = Infinity, from = '', to = '9999' } = {}) {
   const j = obj(jar),
     days = {};
   for (const [k, d] of Object.entries(obj(j.days)))
-    if (real(k) && k >= from && k <= to && Array.isArray(d)) {
+    if (isDay(k) && k >= from && k <= to && Array.isArray(d)) {
       const n = whole(d[0], 5000),
         t = whole(d[1], MOST + BIG * n),
         one = d[2] === 1 ? 1 : 0,
@@ -206,7 +204,7 @@ export const inSeason = ({ season }, day) => {
 };
 export const FREE = 10;
 /** Everyone with an account by the end of January 1, 2027 in California gets ten free packs, each for any pack of 15 treats. */
-export const freePacks = at => (Number.isFinite(at) && at < Date.UTC(2027, 0, 2, 8) ? FREE : 0);
+export const freePacks = at => (Number.isFinite(at) && at < FREE_PACKS_END ? FREE : 0);
 
 const sorted = new WeakMap(),
   worked = new WeakMap();

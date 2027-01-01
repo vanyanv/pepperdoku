@@ -1,4 +1,5 @@
 // What a board is worth, and what a wrong guess, a hint or the 8-ball costs. The game and the server both count with this file.
+import { HELP_COSTS_MORE_FROM } from './calendar.js';
 import { isBig, isHard } from '../data/hard-levels.js';
 
 /**
@@ -20,7 +21,7 @@ export const levelPoints = (i, r) => left(worth(i), r),
   dayPoints = r => left(DAILY, r);
 
 /** What the daily adds to the time, in milliseconds. Help and guesses cost more from DEAR on, so everybody on one day's board pays the same. */
-export const DEAR = '2026-12-26',
+export const DEAR = HELP_COSTS_MORE_FROM,
   SLIP = 20000,
   HINT = 120000,
   FIND = 240000;
