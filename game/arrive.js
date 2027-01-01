@@ -65,14 +65,16 @@ function carry(b, a) {
 }
 let lastNum = ''; /** The number on the level poster now, to see later whether it changed. */
 export const home = () => { lastNum = $('.p-level .fit span').textContent; };
+/** When the spring of a turning card has gone a quarter and three quarters of its way, 0 to 1: there it stands on edge, and its sides change. As plain moments, because the browser runs an opacity by itself only without a spring in it. */
+const EDGE = [.25, .75].map(v => { const p = SOFT.startsWith('linear(') ? SOFT.slice(7, -1).split(',').map(Number) : [0, .6, 1], i = p.findIndex(x => x >= v); return (i - (p[i] - v) / (p[i] - p[i - 1])) / (p.length - 1); });
 let tile = null; /** The tapped card leaves its place, turns over once in the air and lies down large: what was tapped is what lands. One that nobody has yet lies face down, and stays so. */
 function turn(b, from) { tile = from; pressed = null; air = () => over(b, from); return rise(b, 180); }
 function over(b, from) {
   const r = box(from), w = from.offsetWidth, h = from.offsetHeight, m = new DOMMatrix(getComputedStyle(from).transform), z = Math.atan2(m.b, m.a) * 57.3; go(from, [{ opacity: 0 }, { opacity: 0 }], 240, 'linear');
     const k = b.querySelector('.deal .kard'); if (!k) return; k.classList.add('came'); const q = box(k), no = k.matches('.no'), at = (x, y, s, t, o, u) => `translate(${x}px,${y}px) rotate(${o}deg) scale(${s},${t}) rotateY(${u}deg)`;
     const s = no ? 0 : Math.min(w / k.offsetWidth, h / k.offsetHeight); /* a card keeps its shape in a place of another one */ go(k, [{ transform: at(r.cx - q.cx, r.cy - q.cy, s || w / k.offsetWidth, s || h / k.offsetHeight, z, no ? 0 : -360) }, { transform: at(0, 0, 1, 1, 0, 0) }], 520, SOFT); if (no) return;
-    const e = document.createElement('i'), half = (v, o) => [{ opacity: v }, { opacity: v, offset: .25 }, { opacity: o, offset: .25 }, { opacity: o, offset: .75 }, { opacity: v, offset: .75 }, { opacity: v }]; e.className = 'over'; e.innerHTML = '<img src="t/back.webp" alt="">'; k.append(e); // the same easing on all three, so the sides change when it stands on edge
-    const an = go(e, half(0, 1), 520, SOFT); an.onfinish = an.oncancel = () => e.remove(); go(k.querySelector('.face'), half(1, 0), 520, SOFT); shine(b, k.of, 200);
+    const e = document.createElement('i'), half = (v, o) => [{ opacity: v }, { opacity: v, offset: EDGE[0] }, { opacity: o, offset: EDGE[0] }, { opacity: o, offset: EDGE[1] }, { opacity: v, offset: EDGE[1] }, { opacity: v }]; e.className = 'over'; e.innerHTML = '<img src="t/back.webp" alt="">'; k.append(e);
+    const an = go(e, half(0, 1), 520, 'linear'); an.onfinish = an.oncancel = () => e.remove(); go(k.querySelector('.face'), half(1, 0), 520, 'linear'); shine(b, k.of, 200);
 }
 /** The album stays drawn under a card that was opened from it (.kept, which ui.js then leaves alone), so that coming back has nothing to build: it was 60 ms on a slow phone. Once somebody goes elsewhere it is moved aside at once, and put away when that page has arrived. */
 let shelf = 0; const aside = b => { const l = $('#album.kept'); if (!l) return; clearTimeout(shelf); if (b === l) l.ariaHidden = null; l.style.transform = /^(one|album)$/.test(b.id) ? '' : 'translateX(-102%)'; if (b.id !== 'one') shelf = later(() => { l.classList.remove('kept'); if (ui.cur !== l) l.hidden = true; l.style.transform = ''; l.ariaHidden = null; }, 700); };

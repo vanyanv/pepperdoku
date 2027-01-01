@@ -20,10 +20,13 @@ vec2 dir(vec2 v){float x=textureLod(c,vec2((clamp(v.x,.004,.996)+2.)*.25,v.y),0.
 void main(){vec2 v=vec2(fract(u.x*2.),u.y);if(u.x<.5){vec2 q=v*s;float r=vn(q/1.35)-.5,n=1.;vec2 d0=dir(v);for(float g=-1.;g<2.;g+=2.){vec2 x=q,d=d0*g;for(float i=0.;i<15.;i++){x+=d*1.05;vec2 e=dir(x/s);d=dot(e,d)<0.?-e:e;float w=1.-i/17.;r+=(vn(x/1.35)-.5)*w;n+=w*w;}}
   float det=lum(textureLod(a,v,.5).rgb)-lum(textureLod(a,v,3.).rgb);o=vec4(clamp(.5+.78*r/sqrt(n)+1.1*det,0.,1.));}
  else{vec3 m=textureLod(a,v,.6).rgb;float w=0.,t=0.;for(float i=0.;i<25.;i++){vec2 j=(vec2(mod(i,5.),floor(i/5.))-2.)*vec2(.0030,.00215);vec3 e=textureLod(a,v+j,.8).rgb-m;float k=exp(-dot(e,e)*70.)+.002;w+=k;t+=k*textureLod(b,v+j,0.).b;}o=vec4(smoothstep(.22,.78,t/w));}}`;
-const progs = new WeakMap();
+const progs = new WeakMap(), tools = new WeakMap(), linking = new WeakMap();
+/** The three programs, without holding up the page: asking a program that isn't built yet waits for the chip. */
+const ready = g => { let r = tools.get(g); if (!r) tools.set(g, r = (async () => { const l = [RAW, GEO, TEX].map(f => link(g, f)); linking.set(g, l); for (let i = 0; i < 200 && !g.lost; i++) { if (g.par ? l.every(m => g.gl.getProgramParameter(m.q, g.par.COMPLETION_STATUS_KHR)) : i > 8) break; await new Promise(r => setTimeout(r, 25)); } gpu(g); await breath(); })()); return r; };
+const link = ({ gl }, f) => { const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, q = gl.createProgram(), y = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(q, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(q, y); gl.linkProgram(q); return { q, y }; };
 function gpu(g) {
-  let p = progs.get(g); if (p) return p; const { gl } = g, sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, mk = f => { const q = gl.createProgram(); gl.attachShader(q, sh(gl.VERTEX_SHADER, VS)); const y = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(q, y); gl.linkProgram(q); if (!gl.getProgramParameter(q, gl.LINK_STATUS)) throw Error('card: ' + gl.getShaderInfoLog(y)); const u = n => gl.getUniformLocation(q, n); return { q, a: u('a'), b: u('b'), c: u('c'), s: u('s') }; };
-  p = { raw: mk(RAW), geo: mk(GEO), tex: mk(TEX), fb: gl.createFramebuffer() }; progs.set(g, p); return p;
+  let p = progs.get(g); if (p) return p; const { gl } = g, [raw, geo, tex] = linking.get(g), mk = ({ q, y }) => { if (!gl.getProgramParameter(q, gl.LINK_STATUS)) throw Error('card: ' + gl.getShaderInfoLog(y)); const u = n => gl.getUniformLocation(q, n); return { q, a: u('a'), b: u('b'), c: u('c'), s: u('s') }; };
+  p = { raw: mk(raw), geo: mk(geo), tex: mk(tex), fb: gl.createFramebuffer() }; progs.set(g, p); return p;
 }
 const wrap = (gl, mips) => { const T = gl.TEXTURE_2D; if (mips) gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); };
 /** draws one step into a texture */
@@ -39,7 +42,7 @@ function parts(c, { pics, depth, dots, pause }) {
   let laid, inked; const own = x => pause().then(() => x) /* every picture goes to the chip in a moment of its own */, L = () => laid ||= lay(c, pics, depth, pause), P = () => inked ||= plates(c, dots, c.font, pause), key = `own:${c.id}:${dots}:${c.line}:`, back = `own:back:${c.shape}:`; let bk; const B = () => bk ||= plates({ print: 'back', shape: c.shape }, .8, c.font, pause);
   return g => {
     const { gl } = g, T = gl.TEXTURE_2D, up = (id, im, mips) => { gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(T, id); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(T, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); wrap(gl, mips); }; let sheets, geo;
-    const gone = t => !t.n || g.lost, made = async () => { const l = await L(), a = g.tex.get(key + 'art'); await a?.done; await pause(); if (!a || gone(a)) return null; sheets ||= (() => { const s = gl.createTexture(); up(s, l.low, false); return s; })(); return { l, a: a.id, sheets }; };
+    const gone = t => !t.n || g.lost, made = async () => { const [l] = await Promise.all([L(), ready(g)]), a = g.tex.get(key + 'art'); await a?.done; await pause(); if (!a || gone(a)) return null; sheets ||= (() => { const s = gl.createTexture(); up(s, l.low, false); return s; })(); return { l, a: a.id, sheets }; };
     return {
       tArt: [key + 'art', 'c', () => L().then(own).then(l => l.art)], tBg: [key + 'bg', 'c', () => L().then(own).then(l => l.bg)],
       tGeo: [key + 'geo', 'g', (g, t) => geo = made().then(m => { if (!m || gone(t)) return; const p = gpu(g), r = gl.createTexture(); pass(g, p.raw, r, 256, 358, true, [m.a], [1 / 420, 1 / 588]); pass(g, p.geo, t.id, 1600, 560, false, [null, m.sheets, r], [1, 1]); gl.deleteTexture(r); return null; })],

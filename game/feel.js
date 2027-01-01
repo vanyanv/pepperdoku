@@ -4,7 +4,7 @@ import { E } from './engine.js';
 import * as ui from './ui.js';
 import { item } from './data.js';
 import { S, tone, quiet, wake } from './hear.js';
-import { $, $$, BOUNCY, SOFT, STAR, box, burst, go, later, rnd } from './moves.js';
+import { $, $$, BOUNCY, SOFT, STAR, app, box, burst, go, later, rnd, thrower } from './moves.js';
 /** How rare it is, 0 to 9 like the cards, also for an outfit, and the light that goes with it. The same light as in an opening. */
 export const rank = t => t.outfit ? [0, 1, 2, 4, 8, 9][t.kind - 10] : t.kind;
 export const GLOW = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#ffb21a', '#ff86c8', '#ffffff', '#a878ff', '#ffe9a8'];
@@ -14,20 +14,20 @@ const here = s => ui.cur === s && ui.moves.on;
 
 /* ---------- the album ---------- */
 /** Light runs over the rare ones, and over one of them now and then as long as somebody looks. */
-function glint(e, wait = 0) { if (!e.isConnected) return; const g = bit(e, 'glint', `-webkit-mask:url(t/${e.dataset.id}.webp) center/contain no-repeat;mask:url(t/${e.dataset.id}.webp) center/contain no-repeat`, '<i></i>'), a = go(g.firstChild, [{ transform: 'translateX(-130%) skewX(-18deg)' }, { transform: 'translateX(330%) skewX(-18deg)' }], 620, 'cubic-bezier(.4,0,.5,1)', wait, { fill: 'both' }); a.onfinish = a.oncancel = () => g.remove(); }
+function glint(e, wait = 0, all = 620) { if (!e.isConnected) return; const g = bit(e, 'glint', `-webkit-mask:url(t/${e.dataset.id}.webp) center/contain no-repeat;mask:url(t/${e.dataset.id}.webp) center/contain no-repeat`, '<i></i>'), a = go(g.firstChild, [{ transform: 'translateX(-130%) skewX(-18deg)' }, { transform: 'translateX(-130%) skewX(-18deg)', offset: wait / all, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: 'translateX(330%) skewX(-18deg)', offset: (wait + 620) / all }, { transform: 'translateX(330%) skewX(-18deg)' }], all, 'linear'); a.onfinish = a.oncancel = () => g.remove(); }
 let idle = 0; function shimmer(s) { clearTimeout(idle); idle = later(() => { if (!here(s) || document.hidden) return; const l = $$('.pg-grid .kard', s).filter(e => !e.closest('[inert]') && e.dataset.id && rank(item(e.dataset.id)) > 1); if (l.length) glint(l[Math.random() * l.length | 0]); shimmer(s); }, rnd(2200, 4200)); }
 const met = new Set; /* the new ones that have already come in */
 /** The cards lie on one pile and fan out to their places. What a pack has just brought comes last, one at a time, from above, and lands with its own light. l: [element, its box], measured before. */
 export function deal(s, l) {
   const g = s.querySelector('.pg-leaf:not([inert]) .pg-grid, .pg>.pg-grid'); if (!g || !l.length) return; const G = g.getBoundingClientRect(), mx = G.left + G.width / 2, my = G.top + G.height * .62;
   const fresh = l.filter(([e]) => e.matches('.kard') && e.querySelector('strong') && !met.has(e.dataset.id)).slice(0, 6), old = l.filter(x => !fresh.includes(x)); fresh.forEach(([e]) => met.add(e.dataset.id));
-  old.forEach(([e, r], i) => go(e, [{ translate: `${mx - r.left - r.width / 2}px ${my - r.top - r.height / 2}px`, rotate: `${rnd(-13, 13)}deg`, scale: '.82' }, { translate: '0 0', rotate: '0deg', scale: '1' }], 520, SOFT, 30 + i * 17)); if (old.length > 1) heard(() => S.slide());
-  old.filter(([e]) => e.matches('.kard') && rank(item(e.dataset.id)) > 1).slice(0, 8).forEach(([e], i) => later(() => here(s) && glint(e), 560 + i * 70));
-  fresh.forEach(([e, r], i) => { const at = 460 + i * 230, t = item(e.dataset.id), k = rank(t);
-    go(e, [{ transform: `translate(${(mx - r.left - r.width / 2) * .25}px,-46px) scale(2) rotate(${i % 2 ? 11 : -11}deg)`, opacity: 0, zIndex: 9 }, { opacity: 1, offset: .35, zIndex: 9 }, { transform: 'scale(1)', opacity: 1, zIndex: 9 }], 270, 'cubic-bezier(.5,0,.85,.4)', at, { fill: 'backwards' });
+  old.forEach(([e, r], i) => go(e, [{ translate: `${mx - r.left - r.width / 2}px ${my - r.top - r.height / 2}px`, rotate: `${rnd(-13, 13)}deg`, scale: '.82' }, { translate: '0 0', rotate: '0deg', scale: '1' }], 520, SOFT, 30 + i * 17, { end: Math.ceil((550 + old.length * 17) / 100) * 100 })); if (old.length > 1) heard(() => S.slide());
+  const rare = old.filter(([e]) => e.matches('.kard') && rank(item(e.dataset.id)) > 1).slice(0, 8); later(() => here(s) && rare.forEach(([e], i) => glint(e, i * 70, 620 + (rare.length - 1) * 70)), 560); // one start and one end for all of them
+  const T = 730 + (fresh.length - 1) * 230, DROP = 'cubic-bezier(.5,0,.85,.4)'; fresh.forEach(([e, r], i) => { const at = 460 + i * 230, t = item(e.dataset.id), k = rank(t), up = `translate(${(mx - r.left - r.width / 2) * .25}px,-46px) scale(2) rotate(${i % 2 ? 11 : -11}deg)`; e.style.zIndex = 9; later(() => { e.style.zIndex = ''; }, T + 60);
+    go(e, [{ transform: up, opacity: 0 }, { transform: up, opacity: 0, offset: at / T, easing: DROP }, { opacity: 1, offset: (at + 188) / T, easing: DROP }, { transform: 'scale(1)', opacity: 1, offset: (at + 270) / T }, { transform: 'scale(1)', opacity: 1 }], T, 'linear'); /* the wait is in the frames, and nothing but transform and opacity: else the page draws every picture of it */
     later(() => { if (!here(s) || !e.isConnected) return; const w = bit(g, 'thud', `left:${r.left - G.left}px;top:${r.top - G.top}px;width:${r.width}px;height:${r.height}px;--g:${GLOW[k]}`), a = go(w, [{ opacity: 1, scale: '.9' }, { opacity: 0, scale: String(1.3 + k * .05) }], 460 + k * 40, 'cubic-bezier(.1,.7,.3,1)', 0, { fill: 'both' }); a.onfinish = a.oncancel = () => w.remove();
       go(e, [{ scale: '1.06 .9' }, { scale: '1' }], 380, BOUNCY); for (const [o, q] of l) if (o !== e) { const dx = q.left - r.left, dy = q.top - r.top, d = Math.hypot(dx, dy); if (d < r.width * 1.7) go(o, [{ translate: `${dx / d * 5}px ${dy / d * 5}px` }, { translate: '0 0' }], 340, BOUNCY); } /* the ones beside it feel it */
-      ui.feel('light'); heard(() => { S.land(i); if (k) S.rare(Math.min(k, 6)); }); if (k > 1) glint(e, 60); }, at + 270); });
+      ui.feel('light'); heard(() => { S.land(i); if (k) S.rare(Math.min(k, 6)); }); if (k > 1) glint(e, 60, 680); }, at + 270); });
   shimmer(s); hand(g);
 }
 /** The card under the finger, or under the mouse, leans towards it. */
@@ -39,10 +39,13 @@ function hand(g) {
 
 /* ---------- one card ---------- */
 /** The light behind a card that is up close. How much of it there is says how rare it is. */
+const stars = thrower(() => app); ui.onShow(() => { if (!/^(one|shared)$/.test(ui.cur.id)) stars.stop(); });
 export function shine(s, id, wait = 0) {
-  const d = s.querySelector('.deal'), t = item(id); if (!d || !t) return; const k = rank(t); s.querySelector('.aura')?.remove(); const a = document.createElement('div'); a.className = `aura${k > 3 ? ' top' : ''}`; a.inert = true; a.style.cssText = `--g:${GLOW[k]};--o:${[.18, .4, .55, .65, .8, .85, .85, .5, .95, 1][k]}`; a.innerHTML = '<i></i><b></b>'; d.prepend(a);
+  const d = s.querySelector('.deal'), t = item(id); if (!d || !t) return; const k = rank(t); stars.stop(); s.querySelector('.aura')?.remove(); const a = document.createElement('div'); a.className = `aura${k > 3 ? ' top' : ''}`; a.inert = true; a.style.cssText = `--g:${GLOW[k]};--o:${[.18, .4, .55, .65, .8, .85, .85, .5, .95, 1][k]}`; a.innerHTML = '<i></i><b></b>'; d.prepend(a);
   go(a, [{ opacity: 0, scale: '.3' }, { opacity: 1, scale: '1' }], 620, SOFT, wait, { fill: 'backwards' });
-  later(() => { if (!here(s) || !a.isConnected) return; heard(() => { S.land(0); if (k) S.rare(Math.min(k, 6)); }); if (k < 2) return; const r = box(d.querySelector('.kard') || d); burst(r.cx, r.cy, { n: 8 + k * 2, d: STAR, colors: ['#fff', GLOW[k]], size: 15 + k, far: r.w * .72, ms: 620 + k * 30 }); }, wait + 330);
+  /* the stars are made while it flies, a third at a time, and only set off when it lands. The card itself is on its way then, its place isn't */
+  let set = 0; const ms = 620 + k * 30, n = 8 + k * 2; if (k > 1) for (const j of [0, 1, 2]) later(() => { if (!here(s) || !a.isConnected) return; const r = box(d); stars.add(r.cx, r.cy, ms * 1.15, { n: Math.ceil((n - j) / 3), turn: j / 3, colors: j % 2 ? [GLOW[k], '#fff'] : ['#fff', GLOW[k]], d: STAR, size: 15 + k, far: r.w * .72, ms }); set++; }, wait + 90 + j * 60);
+  later(() => { if (!here(s) || !a.isConnected) return; heard(() => { S.land(0); if (k) S.rare(Math.min(k, 6)); }); if (set) stars.play(); }, wait + 330);
 }
 /** The card is thrown off to one side, and the next one comes from the other. swap() puts it there. */
 let busy = 0; export function toss(k, dir, swap) {
