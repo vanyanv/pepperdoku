@@ -68,7 +68,7 @@ const STUB = how => {
 
 (async () => {
   const K = await import('../game/packs.js'),
-    { LIST, item, secret } = await import('../game/data.js');
+    { LIST, item, kin, SHELF, ALBUM } = await import('../game/data.js');
   /** A save that owns everything, or whatever the first packs of a kind brought. */
   const all = (() => {
     const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 },
@@ -264,7 +264,7 @@ const STUB = how => {
     console.log('  card   ', s.text);
     ok(
       'card: words, picture and link',
-      /“First snow”.*Regular card, from the Christmas pack\./.test(s.text) &&
+      /“First snow”.*Regular card, from the Snowed In pack\./.test(s.text) &&
         link(s) === 'snow' &&
         s.pic?.w === 1080 &&
         s.pic.h === 1350,
@@ -279,11 +279,11 @@ const STUB = how => {
     for (const id of ['babymoon', 'lizzy']) {
       await p.go('one', id);
       await p.until('one');
-      s = await p.share('secret-' + id);
-      if (id === 'lizzy') console.log('  secret ', s.text);
+      s = await p.share('family-' + id);
+      if (id === 'lizzy') console.log('  family ', s.text);
       ok(
-        `secret ${id}: no name, nowhere`,
-        s.text.startsWith('I found a secret card in PepperDoku') &&
+        `family ${id}: no name, nowhere`,
+        s.text.startsWith('I found one of Pepper’s family in PepperDoku') &&
           link(s) === 'secret' &&
           !new RegExp(`${id}|${item(id).name}`, 'i').test(s.text) &&
           s.pic,
@@ -316,36 +316,33 @@ const STUB = how => {
     await p.go('wardrobe', 'none');
     await p.until('wardrobe');
     ok('wardrobe: nothing to share without an outfit', !(await p.acts()).includes('Share'), await p.acts());
-    for (const n of [0, 1]) {
+    for (const n of ALBUM) {
       await p.go('album', n);
       await p.until('album');
       await p.shot(`set-${n}-390`);
       s = await p.share('set-' + n);
-      if (n) console.log('  pack   ', s.text);
-      const to = item(link(s));
+      console.log('  pack   ', s.text);
+      const to = item(link(s)),
+        family = !SHELF.includes(n); // no pack of its own, and the link doesn’t say who they are
       ok(
         `album: the whole pack ${n}`,
-        /^All \d+ cards of the .* pack are mine/.test(s.text) && to?.pack === n && !secret(to) && s.pic,
+        (family
+          ? /^All \d+ cards of Pepper’s family are mine/.test(s.text) && link(s) === 'secret'
+          : /^All \d+ cards of the .* pack are mine/.test(s.text) && to?.pack === n && !kin(to)) && s.pic,
         s.text,
       );
     }
     await p.end();
     // the pack result
     const T = [
-      ['regular', 3, l => l.every(t => t.kind === 0 || t.kind === 1)],
-      ['secret', 3, l => l.some(secret) && !l.some(t => t.kind > 6 && !secret(t))],
-      ['outfit', 3, l => l.at(-1).outfit && !l.some(t => secret(t) || t.kind === 8)],
-      ['legendary', 3, l => l.some(t => t.kind === 4) && !l.some(t => t.outfit || secret(t))],
+      ['regular', l => l.every(t => t.rung < 2)],
+      ['family', l => l.some(kin) && !l.some(t => t.outfit)],
+      ['outfit', l => l.at(-1).outfit && !l.some(t => kin(t) || t.rung === 6)],
+      ['legendary', l => l.some(t => t.rung === 4) && !l.some(t => t.outfit || kin(t))],
     ];
-    for (const [n, k, test] of T) {
-      let x;
-      try {
-        x = seedFor(k, test);
-      } catch {
-        x = seedFor(4, test);
-      }
-      const { got, ...save } = x,
-        pk = got.every(t => t.pack === 3 || t.outfit) ? k : 4;
+    for (const [n, test] of T) {
+      const pk = 3,
+        { got, ...save } = seedFor(pk, test);
       p = await open({ ...READ, ...save });
       await p.go('packs', pk);
       await p.until('packs');
@@ -363,10 +360,10 @@ const STUB = how => {
       );
       s = await p.share('haul-' + n);
       console.log('  haul   ', s.text);
-      const best = got.reduce((b, t) => (t.r >= b.r ? t : b));
+      const best = got.reduce((b, t) => (t.rung >= b.rung ? t : b));
       ok(
         `haul ${n}: the best new one`,
-        secret(best)
+        kin(best)
           ? link(s) === 'secret' && !s.text.includes(best.name)
           : link(s) === best.id && s.text.includes(best.name),
         [s.text, got.map(t => t.id)],
@@ -405,8 +402,8 @@ const STUB = how => {
     for (const [to, says] of [
       ['snow', /First snow.*Pepper hides on every board/],
       ['frostqueen', /Frost queen.*Pepper hides/],
-      ['secret', /It’s a secret/],
-      ['babymoon', /It’s a secret/],
+      ['secret', /one of Pepper’s family.*Pepper hides/],
+      ['babymoon', /one of Pepper’s family.*Pepper hides/],
       [`daily.${T}.102`, /found her in 1:42 on today’s board/],
       ['level.342.68', /solved level 342 in 1:08/],
       ['rush.12', /12 boards in one Rush/],
@@ -511,8 +508,8 @@ const STUB = how => {
     await plays('snow', /You have her too/, 'See it in my cards', 'one', all);
     await plays('frostqueen', /don’t have it yet/, 'Try it on', 'wardrobe');
     await plays('frostqueen', /You have it too/, 'My card', 'one', all);
-    await plays('secret', /Nobody sees it/, 'Open a pack', 'packs');
-    await plays('lizzy', /It’s a secret(?!.*Lizzy)/, 'Open a pack', 'packs', all);
+    await plays('secret', /They hide in every pack/, 'Open a pack', 'packs');
+    await plays('lizzy', /one of Pepper’s family(?!.*Lizzy)/, 'Open a pack', 'packs', all);
     await plays(
       `daily.${T}.102`,
       /found her in 1:42 on today’s board. Can you beat it/,
@@ -733,7 +730,7 @@ const STUB = how => {
       [`s/daily#${T}.102`, /1:42/],
       ['s/level#342.68', /1:08/],
       ['s/rush#12', /12 boards/],
-      ['s/secret', /secret/],
+      ['s/secret', /one of Pepper’s family/],
     ]) {
       p = await open(READ);
       await p.goto(URL_ + a);
@@ -821,13 +818,13 @@ const STUB = how => {
       await p.go('wardrobe', 'pirate');
       await p.until('wardrobe');
       await see('b-wearing');
-      for (const k of [0, 1]) {
+      for (const k of [0, ALBUM.at(-1)]) {
         await p.go('album', k);
         await p.until('album');
         await see('b-set' + k);
       }
       await p.end();
-      const { got, ...rich } = seedFor(3, l => l.some(t => t.kind === 1));
+      const { got, ...rich } = seedFor(3, l => l.some(t => t.rung === 1));
       rich.packs.free = 12;
       const q = await open({ ...READ, ...rich }, '', { w, h, tx });
       await q.go('packs', 3);

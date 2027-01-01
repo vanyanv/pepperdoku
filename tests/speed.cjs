@@ -84,12 +84,7 @@ const miss = (name, why) => {
   });
   const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
   const levels = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/levels.json'))).journey,
-    version = /VERSION\s*=\s*'([\d.]+)'/.exec(
-      fs.readFileSync(
-        path.join(ROOT, 'game', fs.existsSync(path.join(ROOT, 'game/engine.js')) ? 'engine.js' : 'game.js'),
-        'utf8',
-      ),
-    )?.[1];
+    { VERSION: version } = await import('../game/config.js');
   const context = async (lvl = 0) => {
     const c = await b.newContext(phone);
     await c.addInitScript(

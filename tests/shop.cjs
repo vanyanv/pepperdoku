@@ -449,7 +449,7 @@ const flows = (open, chromium, GL) => ({
           await nap(220);
         }
         const got = await p.js(
-          `return qa('#haul .kard').at(-1)?.getAttribute('aria-label')===undefined?'':q('#haul .haul')&&item(${JSON.stringify(want)}).name===qa('#haul .kard').at(-1).getAttribute('aria-label').split(',')[0]`,
+          `return qa('#haul .kard').at(-1)?.getAttribute('aria-label')===undefined?'':q('#haul .haul')&&qa('#haul .kard').at(-1).getAttribute('aria-label').startsWith(item(${JSON.stringify(want)}).name+', ')`,
         );
         ok(
           `pack ${k}, best ${r}, by ${['touch', 'mouse', 'keyboard'][how]}`,
@@ -1071,12 +1071,12 @@ async function webkit(at) {
       for (const [k, r] of [
         [0, 4],
         [0, 14],
-        [4, 15],
-        [4, 13],
+        [3, 15],
+        [3, 13],
         [6, 8],
       ]) {
         await load(402, 874);
-        await inner(`pack(${k},g=>g.at(-1).rung===${r});ui.go('packs',${k})`);
+        await inner(`pack(${k},g=>g.at(-1).kind===${r});ui.go('packs',${k})`);
         await nap(3500);
         await inner(`q('#packs .acts button').click()`);
         let seen = 0;
@@ -1090,12 +1090,11 @@ async function webkit(at) {
         }
         ok(`wk pack ${k}, best ${r}, plays`, seen > 4 && (await inner(five)).n > 4, seen + ' steps');
         if (r > 11) {
+          const alive = () => inner(`return !!q('#haul .alive canvas,#haul .kard canvas,#haul canvas')`);
           await nap(2500);
+          for (let i = 0; i < 30 && !(await alive()); i++) await nap(300); // drawn without a graphics card, it takes longer
           await shot(`haul${k}-${r}`);
-          ok(
-            `wk pack ${k}: the outfit is alive`,
-            await inner(`return !!q('#haul .alive canvas,#haul .kard canvas,#haul canvas')`),
-          );
+          ok(`wk pack ${k}: the outfit is alive`, await alive());
         }
       }
   } finally {

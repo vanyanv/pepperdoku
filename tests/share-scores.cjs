@@ -46,6 +46,7 @@ const DAY = 864e5,
   today = key(Date.now()),
   before = k => key(Date.parse(today) - k * DAY),
   said = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }),
+  dated = k => said(k) + (k.slice(0, 4) === today.slice(0, 4) ? '' : `, ${k.slice(0, 4)}`), // a day of another year says which
   clean = (ms = 65000) => ({ ms, stars: 3, hints: 0, finds: 0, misses: 0, added: 0 });
 const base = {
     seen: '99.0.0',
@@ -84,6 +85,20 @@ async function phone(state, { P, none, w = 390, h = 844, ...o } = {}) {
       HTMLCanvasElement.prototype.toBlob = function (...a) {
         DRAWN++;
         return f.apply(this, a);
+      };
+      // the picture is drawn in a worker where there is one (postcard.js), and by the page only where there isn't. NO_PICTURE: nobody can draw it
+      const Hands = window.Worker;
+      window.Worker = class extends Hands {
+        constructor(url, how) {
+          super(url, how);
+          this.draws = /drawing/.test(url);
+        }
+        postMessage(job, ...more) {
+          if (!this.draws) return super.postMessage(job, ...more);
+          DRAWN++;
+          if (!window.NO_PICTURE) return super.postMessage(job, ...more);
+          setTimeout(() => this.onmessage({ data: { id: job.id } }));
+        }
       };
       const def = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true });
       def('clipboard', {
@@ -294,14 +309,14 @@ const PARTS = {
     is(
       'a past day says which one',
       await p.shared('late'),
-      new RegExp(`daily, ${said(before(4))}: 0:0\\d with 1 hint\\. Can.*daily#${before(4)}\\.\\d$`),
+      new RegExp(`daily, ${dated(before(4))}: 0:0\\d with 1 hint\\. Can.*daily#${before(4)}\\.\\d$`),
     );
     await p.evaluate(k => pd.E.playLate(k), before(1));
     await p.win();
     is(
       'a day that was played shares its first try',
       await p.shared('late-again'),
-      new RegExp(`daily, ${said(before(1))}: 1:05, perfect paws`),
+      new RegExp(`daily, ${dated(before(1))}: 1:05, perfect paws`),
     );
     await p.go('records');
     is(
@@ -711,6 +726,7 @@ const PARTS = {
       /^I’m .* in PepperDoku: 41 levels done, \d+ of my boards perfect\. https:\/\/pepperdoku\.vercel\.app\/$/,
     );
     await p.evaluate(() => {
+      window.NO_PICTURE = true;
       HTMLCanvasElement.prototype.toBlob = f => f(null);
       document.querySelector('#poster .pf-switch').click();
     });

@@ -627,6 +627,11 @@ const signed = async (P, lvl, more, o) => {
 const one = async (...l) => (await sql(...l))[0],
   calls = (p, f) => p.calls.filter(c => typeof c === 'string' && f.test(c));
 
+/** game/packs.js, loaded before the first journey. */
+let K;
+/** What the log says after so many packs of Snowed In, which is the one that open1() opens. */
+const opened = (n, free = true) => K.openStep(K.PACKS[0].id, free).repeat(n);
+
 /* ---------- the journeys ---------- */
 const GO = {
   async new() {
@@ -706,8 +711,8 @@ const GO = {
     let s = await p.sv();
     ok(
       'the next pack is a free one, five cards',
-      s.packs.log.length === 2 &&
-        s.packs.log[1] < 'a' &&
+      K.packSteps(s.packs.log).length === 2 &&
+        K.packSteps(s.packs.log)[1] === opened(1) &&
         (await p.js(`return document.querySelectorAll('#haul .kard').length`)) === 5,
       s.packs,
     );
@@ -813,11 +818,16 @@ const GO = {
       s.jar.was - v.book.spent + v.book.back === v.treats,
       [s.jar, v.treats],
     );
-    const srv = (
-      await sql(
+    const account = async () =>
+      await one(
         `select p.points, p.levels, p.jar, a.save->'lvl' as lvl from players p join accounts a on a.pid = p.pid where a.email = 'vet@example.com'`,
-      )
-    )[0];
+      );
+    let srv = await account();
+    /* the treats are written down a moment after the wins */
+    for (let i = 0; i < 40 && !srv.jar; i++) {
+      await nap(250);
+      srv = await account();
+    }
     ok('the server has the unsent wins', srv.levels === 302 && !Object.keys(s.wins).length, [srv, Object.keys(s.wins)]);
     ok('and the same treats', srv.jar.was === s.jar.was, srv.jar);
     if (!WEB) {
@@ -866,7 +876,7 @@ const GO = {
     }
     t = await p.look();
     s = await p.sv();
-    ok('exactly ten free packs', /^[A-Z]{10}$/.test(s.packs.log) && !/Next free/.test(t), [s.packs.log, t]);
+    ok('exactly ten free packs', s.packs.log === opened(10) && !/Next free/.test(t), [s.packs.log, t]);
     ok(
       'the treats are untouched, but for repeats',
       (await p.js(`return 1`)) && s.jar.was - v.book.spent + v.book.back === v.treats,
@@ -892,8 +902,8 @@ const GO = {
       most: 1e9,
     };
     let b = collection({ ...C, log });
-    while (b.stars < 30 && b.packs < 29) {
-      log += b.stars < 26 ? 'e' : 'a';
+    while (b.stars < K.starsFor(suit) && b.packs < 60) {
+      log += K.openStep(K.PACKS[3].id);
       b = collection({ ...C, log });
     }
     let wear = LIST.find(x => x.outfit && b.own[x.id]);
@@ -933,7 +943,11 @@ const GO = {
       me = rows.find(r => r.name === 'Old Friend');
     ok('a friend’s table has the outfit and the card', me?.wear === wear.id && me.fav === v.shiny, me);
     const book = await pal.get('book=Old%20Friend');
-    ok('and so does the page', book.wear === wear.id && book.card === v.shiny && book.found[v.shiny] === 1, book);
+    ok(
+      'and so does the page',
+      book.wear === wear.id && book.card === v.shiny && book.found[v.shiny] === b.own[v.shiny],
+      book,
+    );
     await p.tab(5);
     await p.tap('.p-friends');
     await p.until('table');
@@ -1070,7 +1084,7 @@ const GO = {
     ok('both have both levels', x.lvl === 22 && y.lvl === 22, [x.lvl, y.lvl]);
     ok(
       'both have the pack that one opened',
-      x.packs.log === 'Z' && y.packs.log === 'Z' && x.packs.keys.slice(0, 16) === y.packs.keys.slice(0, 16),
+      x.packs.log === opened(1) && y.packs.log === opened(1) && x.packs.keys.slice(0, 16) === y.packs.keys.slice(0, 16),
       [x.packs, y.packs],
     );
     ok('the hint that was used is used on both', x.hints === y.hints, [s.hints, x.hints, y.hints]);
@@ -1097,13 +1111,14 @@ const GO = {
     await nap(2500);
     const u = await a.sv(),
       v = await b.sv();
-    ok('packs opened in two places all stay, the same on both', u.packs.log === v.packs.log && u.packs.log === 'ZZZZ', [
-      u.packs.log,
-      v.packs.log,
-    ]);
+    ok(
+      'packs opened in two places all stay, the same on both',
+      u.packs.log === v.packs.log && u.packs.log === opened(4),
+      [u.packs.log, v.packs.log],
+    );
     ok(
       'with the free packs left that it says',
-      (await a.js(`return $('#home .p-cards').innerText`)).includes(String(10 - u.packs.log.length)),
+      (await a.js(`return $('#home .p-cards').innerText`)).includes(String(10 - K.packsIn(u.packs.log))),
       await a.js(`return $('#home .p-cards').innerText`),
     );
     a.clean();
@@ -1158,11 +1173,7 @@ const GO = {
       await p.look(`packs-${name}`);
       await p.open1();
       s.log = (await p.sv()).packs.log;
-      ok(
-        `${name}: the first pack is ${n ? 'free' : 'paid for'}`,
-        n ? /^[A-Z]$/.test(s.log) : /^[a-z]$/.test(s.log),
-        s.log,
-      );
+      ok(`${name}: the first pack is ${n ? 'free' : 'paid for'}`, s.log === opened(1, !!n), s.log);
       p.clean();
       await p.close();
     }
@@ -1220,7 +1231,7 @@ const GO = {
     await p.tap('.p-cards');
     await p.until('packs');
     await p.open1();
-    ok('packs open without an account', (await p.sv()).packs.log.length === 1);
+    ok('packs open without an account', (await p.sv()).packs.log === opened(1, false), (await p.sv()).packs);
     await p.home();
     ok(
       'nothing about them went out',
@@ -1640,7 +1651,7 @@ const GO = {
     await a.home();
     ok(
       'a pack opened in one tab is opened in the other',
-      (await a.sv()).packs.log === 'Z' && (await b.sv()).packs.log === 'Z',
+      (await a.sv()).packs.log === opened(1) && (await b.sv()).packs.log === opened(1),
       [(await a.sv()).packs.log, (await b.sv()).packs.log],
     );
     await a.until(`/9 free packs/.test($('#home .p-cards').innerText)`);
@@ -1675,7 +1686,7 @@ const GO = {
     await p.press('Open', true);
     await p.until(`['open','haul'].includes(cur())`);
     await p.skip();
-    ok('two taps open one pack', (await p.sv()).packs.log === 'Z', (await p.sv()).packs.log);
+    ok('two taps open one pack', (await p.sv()).packs.log === opened(1), (await p.sv()).packs.log);
     await p.home();
     await p.tab(0);
     await p.tap('.p-level', true);
@@ -1811,7 +1822,7 @@ const GO = {
       png: 'image/png',
       svg: 'image/svg+xml',
     };
-    const P = await player('before@example.com', 'Still Open', {
+    const P = await player('stillopen@example.com', 'Still Open', {
         lvl: 12,
         stars: saved(12).stars,
         best: saved(12).best,
@@ -1835,34 +1846,49 @@ const GO = {
     const o = await phone({ c, state: inside(P, 12) });
     await o.until('home');
     await o.until(`sv().packs.keys&&!sv().acct.dirty`);
-    await o.tab(3);
-    await o.tap('.p-cards');
-    await o.until('packs');
-    await o.open1();
+    const has = async () =>
+        await one(
+          `select coalesce((select log from books where pid = ${q(P.pid)}), '') as log, (select coalesce(sum(n), 0)::int from owned where pid = ${q(P.pid)}) as n`,
+        ),
+      packs = async f => {
+        await f.tab(3);
+        await f.tap('.p-cards');
+        await f.until('packs');
+      };
+    await packs(o);
+    await o.near();
+    await o.press('Open');
+    await o.until(`['open','haul'].includes(cur())||/isn’t sold today/.test($('#toast').innerText)`);
+    /* when the packs changed in between, the server opens none of the old ones, and the page says so */
+    const sold = (await o.cur()) !== 'packs';
+    if (sold) await o.skip();
     await o.home();
     await nap(2200);
-    const has = async () =>
-      await one(
-        `select coalesce((select log from books where pid = ${q(P.pid)}), '') as log, (select coalesce(sum(n), 0)::int from owned where pid = ${q(P.pid)}) as n`,
-      );
-    let h = await has();
-    ok('a pack opened on the old page is written down', h.log === 'Z' && h.n === 5, h);
+    const first = await has(),
+      n = sold ? 1 : 0;
+    ok(
+      sold ? 'a pack opened on the old page is written down' : 'a pack that is no longer sold costs nothing',
+      K.packsIn(first.log) === n && (sold ? first.n > 4 : first.n === 0),
+      first,
+    );
     const p = await signed(P, 12);
-    await p.until(`sv().packs.log === 'Z'`, 9000);
-    await p.tab(3);
-    await p.tap('.p-cards');
-    await p.until('packs');
+    await p.until(`sv().packs.keys&&sv().packs.log === '${first.log}'`, 9000);
+    await packs(p);
     await p.open1();
     await p.home();
-    ok('the new page has it, and opens the next one', (await p.sv()).packs.log === 'ZZ', (await p.sv()).packs);
-    await o.tab(3);
-    await o.tap('.p-cards');
-    await o.until('packs');
-    await o.open1();
-    await o.press('Next free one');
-    await o.until(`['open','haul'].includes(cur())`);
-    await o.skip();
-    await o.home();
+    ok(
+      'the new page has it, and opens the next one',
+      (await p.sv()).packs.log === first.log + opened(1),
+      (await p.sv()).packs,
+    );
+    if (sold) {
+      await packs(o);
+      await o.open1();
+      await o.press('Next free one');
+      await o.until(`['open','haul'].includes(cur())`);
+      await o.skip();
+      await o.home();
+    }
     await nap(2500);
     await p.reload();
     await p.until('home');
@@ -1870,12 +1896,20 @@ const GO = {
     await o.reload();
     await o.until('home');
     await nap(2500);
-    h = await has();
-    const x = (await p.sv()).packs.log,
-      y = (await o.sv()).packs.log;
+    const h = await has(),
+      x = (await p.sv()).packs.log,
+      y = (await o.sv()).packs.log,
+      { item } = await import('../game/data.js'),
+      suits = (await sql(`select item, n from owned where pid = ${q(P.pid)}`))
+        .filter(r => item(r.item).outfit)
+        .reduce((all, r) => all + r.n, 0);
     ok(
       'packs from both sides: what the server wrote down stays, and both show the same',
-      h.log.startsWith('AA') && x === h.log && y === h.log && h.n === 5 * h.log.length,
+      h.log.startsWith(first.log + opened(1)) &&
+        K.packsIn(h.log) === (sold ? 4 : 1) &&
+        x === h.log &&
+        y === h.log &&
+        h.n === 5 * K.packsIn(h.log) + suits, // five cards each, and now and then an outfit as a sixth thing
       [h, x, y],
     );
     o.clean();
@@ -1979,20 +2013,21 @@ const GO = {
     );
     ok(
       'it leaves the new things on the account alone',
-      JSON.stringify(after.jar) === JSON.stringify(jar) && after.save.packs?.log === 'Z',
+      JSON.stringify(after.jar) === JSON.stringify(jar) && after.save.packs?.log === opened(1),
       [after.jar, after.save.packs],
     );
     await p.reload();
     await p.until('home');
     await nap(2000);
     s = await p.sv();
-    ok('and the new game still has them', s.packs.log === 'Z' && s.packs.free === 10 && s.lvl === 303, s.packs);
+    ok('and the new game still has them', s.packs.log === opened(1) && s.packs.free === 10 && s.lvl === 303, s.packs);
     p.clean();
   },
 };
 
 /* ---------- all of it ---------- */
 (async () => {
+  K = await import('../game/packs.js');
   let dir = process.argv[2];
   if (!dir) {
     dir = path.join(T, 'v');

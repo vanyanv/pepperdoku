@@ -390,14 +390,7 @@ if (require.main === module)
       notes = [],
       cells = {};
     let states = 0;
-    const src = await fetch(new URL('engine.js', URL_)).then(
-        r => (r.ok ? r.text() : ''),
-        () => '',
-      ),
-      version =
-        /VERSION\s*=\s*'([\d.]+)'/.exec(
-          src || fs.readFileSync(path.join(__dirname, '../game/engine.js'), 'utf8'),
-        )?.[1] || '99.0.0',
+    const { VERSION: version } = await import('../game/config.js'),
       direct = !PROTO;
     const levels = direct ? JSON.parse(fs.readFileSync(path.join(__dirname, '../game/levels.json'))).journey : [],
       journey = levels.map(l => l.s);

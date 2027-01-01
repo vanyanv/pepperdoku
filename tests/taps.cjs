@@ -14,7 +14,7 @@ const SCREENS = {
   pause: `E.play(150).then(()=>nap(900)).then(()=>document.querySelector('#pause').click())`,
   end: `(async()=>{await E.play(0);await nap(800);const s=LV[0];for(let y=0;y<s.length;y++)E.guess(y*s.length+ +s[y]);await nap(3000)})()`,
   packs: `ui.go('packs')`,
-  'one pack': `ui.go('packs',2)`,
+  'one pack': `ui.go('packs',3)`,
   treats: `ui.go('treats')`,
   stars: `ui.go('stars')`,
   album: `ui.go('album')`,

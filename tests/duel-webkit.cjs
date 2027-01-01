@@ -292,7 +292,8 @@ fs.cpSync(process.argv[2], BARE, { recursive: true }); // without its headers: t
     ok('and waits for them', left?.n === 8, left);
     await Z.board({ do: 'runtake', race: left.race });
     await Z.board({ do: 'raceleave', race: left.race });
-    await js(`pd.ui.go('rivals'); 0`);
+    /* the page opens on the tab it was left on, and the news of a run is on the first */
+    await js(`pd.ui.go('rivals'); document.querySelector('#rivals [role=tab]')?.click(); 0`);
     await until(`/won\\. \\+5 treats/.test(document.querySelector('#rivals').textContent)`, 15000).then(
       () => ok('WebKit: the win is told and paid', true),
       () => ok('WebKit: the win is told and paid', false),

@@ -1,4 +1,4 @@
-// Runs the leaderboard against a real Postgres in memory. Usage: node server/board.test.mjs
+// Runs the leaderboard against a real Postgres in memory. Usage: node site/server/server.test.mjs
 import { worth } from '../../game/points.js';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -46,6 +46,8 @@ const sql = async (s, ...v) =>
 const wide = '13579a02468',
   list = ['41302', '152403', '1302'];
 let T = Date.parse('2026-12-23T10:00:00Z');
+// The database writes its own time into new rows, and it asks this process for it. It gets the test's clock too, so the real date never matters.
+Date.now = () => T;
 const m = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 let ip = '1.1.1.1',
   down = false;

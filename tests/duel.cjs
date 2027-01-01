@@ -120,6 +120,23 @@ const SIZES = [
   ],
   fitting = (p, at) => async (id, q) => {
     await nap(500);
+    /* and until the screen has arrived, which takes longer on a busy machine. What never ends doesn't count. */
+    await p
+      .waitForFunction(
+        () =>
+          !document.getAnimations().some(a => {
+            const e = a.effect?.target;
+            return (
+              a.playState === 'running' &&
+              a.effect.getComputedTiming().endTime < 5000 &&
+              e &&
+              (e.contains(pd.ui.cur) || e.parentElement === pd.ui.cur)
+            );
+          }),
+        null,
+        { timeout: 6000 },
+      )
+      .catch(() => {});
     await p.look(`${at}-${id}`);
     const bad = await p.evaluate(q => {
       const out = [],

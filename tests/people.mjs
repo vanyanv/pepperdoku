@@ -1,10 +1,26 @@
 // Accounts, leaderboards, friends, reports, the review page and Game Center: the game's real modules in Node, each device in a thread of its own,
-// against the real server code on an in-memory Postgres. Run: node tests/people.mjs. PORT picks another port than 8133. The sign-in code is always 123456; nothing leaves this machine and no email is sent.
+// against the real server code on an in-memory Postgres. Run: node tests/people.mjs. PORT picks the port. The sign-in code is always 123456; nothing leaves this machine and no email is sent.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { existsSync, readFileSync } from 'node:fs';
 const S = new URL('../site/', import.meta.url),
   G = new URL('../game/', import.meta.url),
-  PORT = +process.env.PORT || 8133;
+  PORT = +process.env.PORT || 0; // 0: any that is free
+// Every clock in here starts at the same moment, on whatever day this runs: the devices', the servers' and the database's (it asks this process for the time).
+// At that moment an account still gets its ten free packs, see freePacks in packs.js, and midnight is far away.
+const START = Date.parse('2026-12-16T12:00:00Z'),
+  clockShift = isMainThread ? START - Date.now() : workerData.clockShift;
+{
+  const RealDate = Date;
+  globalThis.Date = class Date extends RealDate {
+    constructor(...a) {
+      if (a.length) super(...a);
+      else super(RealDate.now() + clockShift);
+    }
+    static now() {
+      return RealDate.now() + clockShift;
+    }
+  };
+}
 
 /* ================= a device ================= */
 if (!isMainThread) {
@@ -104,6 +120,7 @@ if (!isMainThread) {
   let net = { mode: 'ok' };
   const real = fetch,
     sent = [];
+  let underway = 0; // requests without an answer yet
   w.net = (mode, only, ms) => {
     net = { mode, only: only && new RegExp(only), ms };
   };
@@ -117,11 +134,12 @@ if (!isMainThread) {
     if (mode === 'hang') return new Promise((_, no) => o.signal.addEventListener('abort', () => no(o.signal.reason)));
     if (mode === 'html') return new Response('<html>Welcome to the hotel</html>', { status: 200 });
     if (mode === '503') return new Response('{"error":"Pepper’s server is napping. Try again soon."}', { status: 503 });
+    underway++;
     const r = await real(`http://localhost:${workerData.port}/${path.replace(/^https?:\/\/[^/]+\//, '')}`, {
         ...o,
         credentials: undefined,
         headers: { ...o.headers, ...(app ? { origin: 'capacitor://localhost' } : jar && { cookie: jar }) },
-      }),
+      }).finally(() => underway--),
       c = r.headers.get('set-cookie');
     if (c && !app) jar = c.split(';')[0];
     if (mode === 'late') await new Promise(f => wait(f, net.ms || 150));
@@ -143,7 +161,10 @@ if (!isMainThread) {
   const heard = [];
   for (const n of ['people', 'lapsed', 'toast', 'invite', 'center', 'tools']) E.on(n, d => heard.push([n, d]));
   const { people } = await import(new URL('account.js', G)),
-    { center } = await import(new URL('center.js', G));
+    { center } = await import(new URL('center.js', G)),
+    { purse } = await import(new URL('purse.js', G)),
+    { LIST } = await import(new URL('data.js', G));
+  const loaded = performance.now();
   E.link?.({ people, cards: null });
   Object.assign(w, {
     E,
@@ -155,11 +176,17 @@ if (!isMainThread) {
     keys,
     store,
     pause: ms => new Promise(r => wait(r, ms)),
+    /** Waits until the game has asked for news by itself, which it does a second and a half after it started, and is quiet. */
+    settled: async () => {
+      while (performance.now() - loaded < 2000) await new Promise(r => wait(r, 50));
+      for (let quiet = 0; quiet < 6; quiet = underway ? 0 : quiet + 1) await new Promise(r => wait(r, 50));
+    },
     skip: ms => {
       skew += ms;
     },
     fire: (n, on = win) => on.fire(n),
     docFire: n => doc.fire(n),
+    treats: () => purse(E.S, LIST).treats,
     cookie: v => {
       if (v !== undefined) jar = v;
       return jar;
@@ -258,6 +285,7 @@ if (!isMainThread) {
     r.end(await o.text());
   });
   await new Promise((r, no) => server.on('error', no).listen(PORT, '127.0.0.1', r));
+  const { port } = server.address();
 
   /* ================= devices ================= */
   // Only while there is no engine.js yet: the least of it that the other modules ask for.
@@ -285,7 +313,8 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
   async function device(o = {}) {
     const w = new Worker(new URL(import.meta.url), {
         workerData: {
-          port: PORT,
+          port,
+          clockShift,
           stand: STAND,
           ...o,
           metas: {
@@ -1009,91 +1038,104 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
             people.packs();
             await pause(300);
           });
+      const { PACKS } = await import(new URL('packs.js', G)),
+        price = PACKS.find(p => p.open).price;
+      let has = 0; // how many things came out of Oda's packs so far. A pack holds five, and some a sixth
+      /** Is this what a pack holds? Then it counts. */
+      const full = got => {
+        has += got?.length || 0;
+        return (got?.length === 5 || got?.length === 6) && got.every(g => typeof g[0] === 'string');
+      };
       const d = await adult('Oda');
       await warm(d);
-      const got = await d.run(() => people.step('A'));
-      ok(
-        'an account opens a pack',
-        got?.length === 5 &&
-          got.every(g => typeof g[0] === 'string') &&
-          (await steps(d)) === 'A' &&
-          (await owned('oda')) === 5,
-        got,
-      );
+      const got = await d.run(() => people.step('J0'));
+      ok('an account opens a pack', full(got) && (await steps(d)) === 'J0' && (await owned('oda')) === has, got);
       ok('and there is nothing left to send', await d.run(() => !E.S.acct.dirty));
+      await d.run(() => settled()); // or it hears of the next pack before it is asked
       const e = await adult('Oda');
       await e.run(() => pause(500));
-      ok('it is there on a new phone', (await steps(e)) === 'A');
-      await e.run(() => people.step('A'));
+      ok('it is there on a new phone', (await steps(e)) === 'J0');
+      ok('and opens one, too', full(await e.run(() => people.step('J0'))));
       ok(
         'a phone that is behind hears of it first',
-        (await d.run(() => people.step('A'))) === null && (await steps(d)) === 'AA',
+        (await d.run(() => people.step('J0'))) === null && (await steps(d)) === 'J0J0',
       );
       ok(
         'then opens the next one',
-        (await d.run(() => people.step('D')))?.length === 5 &&
-          (await steps(d)) === 'AAD' &&
-          (await owned('oda')) === 15,
+        full(await d.run(() => people.step('J1'))) && (await steps(d)) === 'J0J0J1' && (await owned('oda')) === has,
       );
       await d.run(() => {
         net('lost', '"do":"open"');
         setTimeout(() => net('ok'), 150);
       });
-      const again = await d.run(() => people.step('A'));
+      const again = await d.run(() => people.step('J0'));
       ok(
         'a lost answer: asked again, and one pack',
-        again?.length === 5 && (await steps(d)) === 'AADA' && (await owned('oda')) === 20,
+        full(again) && (await steps(d)) === 'J0J0J1J0' && (await owned('oda')) === has,
         again,
       );
       await d.run(() => net('off'));
-      const no = await d.run(() => fails(() => people.step('A')));
+      const no = await d.run(() => fails(() => people.step('J0')));
       ok(
         'without a connection nothing is opened',
-        ONLINE.test(no.message) && (await steps(d)) === 'AADA' && (await owned('oda')) === 20,
+        ONLINE.test(no.message) && (await steps(d)) === 'J0J0J1J0' && (await owned('oda')) === has,
         no,
       );
       await d.run(() => net('ok'));
-      const two = await d.run(() => Promise.all([people.step('A'), people.step('A')]));
-      ok('two taps, one pack', JSON.stringify(two[0]) === JSON.stringify(two[1]) && (await steps(d)) === 'AADAA');
+      const two = await d.run(() => Promise.all([people.step('J0'), people.step('J0')]));
+      ok(
+        'two taps, one pack',
+        full(two[0]) && JSON.stringify(two[0]) === JSON.stringify(two[1]) && (await steps(d)) === 'J0J0J1J0J0',
+      );
       await d.run(async () => {
-        E.S.packs.log = 'A';
+        E.S.packs.log = 'J0';
         E.S.lvl = 0;
         E.S.stars = {};
         people.changed(0);
         await pause(600);
       });
-      ok('a phone that lost some of it gets it back', (await steps(d)) === 'AADAA' && (await owned('oda')) === 25);
+      ok(
+        'a phone that lost some of it gets it back',
+        (await steps(d)) === 'J0J0J1J0J0' && (await owned('oda')) === has,
+      );
       await d.run(async () => {
         E.S.packs.log = 'aaaaaaaaaaa';
         people.changed(0);
         await pause(600);
       });
-      ok('and can’t swap it', (await steps(d)) === 'AADAA');
-      await d.run(async () => {
+      ok('and can’t swap it', (await steps(d)) === 'J0J0J1J0J0');
+      const earned = await d.run(async () => {
         E.S.jar.days[E.dayKey()] = [30, 60, 1];
-        const r = await people.step('b');
-        return r;
+        return people.step('j0');
       });
-      ok('treats earned a moment ago count', (await steps(d)) === 'AADAAb');
-      const poor = await d.run(() => fails(() => people.step('e'))),
-        poor2 = await d.run(() => fails(() => people.step('e')));
-      ok('nothing on credit: ' + (poor2 || poor)?.message, /weren|aren’t enough/.test((poor2 || poor)?.message || ''), [
-        poor,
-        poor2,
-      ]);
+      ok('treats earned a moment ago count', full(earned) && (await steps(d)) === 'J0J0J1J0J0j0');
+      // spends what is left, and then one pack more
+      let bought = 0;
+      for (; bought < 40 && (await d.run(() => treats())) >= price; bought++)
+        if (!full(await d.run(() => people.step('j1')))) break;
+      const left = await d.run(() => treats()),
+        poor = await d.run(() => fails(() => people.step('j1')));
+      ok(
+        'nothing on credit: ' + poor?.message,
+        bought > 0 &&
+          left < price &&
+          /aren’t enough/.test(poor?.message || '') &&
+          (await steps(d)) === 'J0J0J1J0J0j0' + 'j1'.repeat(bought) &&
+          (await owned('oda')) === has,
+        { bought, left, poor },
+      );
       await sql`insert into gifts (id, pid, item, why) values ('order-9', ${await pid('oda')}, ${LIST.find(t => t.outfit).id}, 'bought')`;
-      const before = await owned('oda'),
-        heardOf = await d.run(async () => {
-          heard.length = 0;
-          const l = [];
-          E.on('given', g => l.push(...g));
-          people.changed(0);
-          await pause(600);
-          return l;
-        });
+      const heardOf = await d.run(async () => {
+        heard.length = 0;
+        const l = [];
+        E.on('given', g => l.push(...g));
+        people.changed(0);
+        await pause(600);
+        return l;
+      });
       ok(
         'what was bought arrives with the next save, and the game says so',
-        LIST[heardOf[0]]?.outfit && heardOf.length === 1 && (await owned('oda')) === before + 1,
+        LIST[heardOf[0]]?.outfit && heardOf.length === 1 && (await owned('oda')) === has + 1,
         heardOf,
       );
       // what was picked goes along

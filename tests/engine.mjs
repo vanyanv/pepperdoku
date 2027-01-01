@@ -2,7 +2,7 @@
 // Finished boards are handed to the real server code (site/server/board.js) on a Postgres in memory. Usage: node tests/engine.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { colOf, generate, solve } from '../game/logic.js';
+import { colOf, generate, rng, solve } from '../game/logic.js';
 import { cellOf } from '../game/turn.js';
 import { levelPoints, worth } from '../game/points.js';
 
@@ -20,6 +20,8 @@ const GAME = new URL('../game/', import.meta.url),
 /* ---------- the server, before the clock is swapped ---------- */
 let server = null,
   sql = null;
+// The same "random" turns of a board in every run. Now and then one of them made this player's even pace look like a script's.
+Math.random = rng('engine');
 try {
   const { PGlite } = await import('../site/node_modules/@electric-sql/pglite/dist/index.js'),
     db = new PGlite();

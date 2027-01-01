@@ -42,7 +42,7 @@ const save = {
       p.evaluate(async c => {
         const ui = await import('./ui.js'),
           { E } = await import('./engine.js'),
-          { LIST, secret } = await import('./data.js'),
+          { LIST, ALBUM, item, kin } = await import('./data.js'),
           { cards } = await import('./collection.js'),
           nap = t => new Promise(r => setTimeout(r, t)),
           q = s => document.querySelector(s),
@@ -55,14 +55,16 @@ const save = {
           'ui',
           'E',
           'LIST',
-          'secret',
+          'ALBUM',
+          'item',
+          'kin',
           'cards',
           'nap',
           'q',
           'qa',
           'leaf',
           c,
-        )(ui, E, LIST, secret, cards, nap, q, qa, leaf);
+        )(ui, E, LIST, ALBUM, item, kin, cards, nap, q, qa, leaf);
       }, c);
     return p;
   };
@@ -79,11 +81,11 @@ const save = {
     const p = await open(w, h);
     // the whole of Missing, page by page: each card once, none twice, none left out, and never a scroll
     const r = await p.js(
-      `const seen=[]; let tall=0,pages=0; for(let k=0;k<7;k++){ ui.go('album',k,true); await nap(k?60:400); for(let i=0;i<99;i++){ pages++; seen.push(...[...leaf().querySelectorAll('.pg-grid [data-id], .pg-grid .kard')].map(e=>e.dataset.id||'secret '+k+' '+i+' '+Math.random())); for(const e of qa('#album, #album .page, #album .pg-box')) if(e.scrollHeight>e.clientHeight+2&&/auto|scroll/.test(getComputedStyle(e).overflowY)) tall=e.scrollHeight-e.clientHeight; const b=q('#album .acts .ar:last-child'); if(!b||b.getAttribute('aria-disabled')==='true') break; b.click(); await nap(5); } } return {n:seen.length,once:new Set(seen).size,pages,tall}`,
+      `const seen=[]; let tall=0,pages=0; for(const k of ALBUM){ ui.go('album',k,true); await nap(k?60:400); for(let i=0;i<99;i++){ pages++; seen.push(...[...leaf().querySelectorAll('.pg-grid [data-id], .pg-grid .kard')].map(e=>e.dataset.id||'secret '+k+' '+i+' '+Math.random())); for(const e of qa('#album, #album .page, #album .pg-box')) if(e.scrollHeight>e.clientHeight+2&&/auto|scroll/.test(getComputedStyle(e).overflowY)) tall=e.scrollHeight-e.clientHeight; const b=q('#album .acts .ar:last-child'); if(!b||b.getAttribute('aria-disabled')==='true') break; b.click(); await nap(5); } } return {n:seen.length,once:new Set(seen).size,all:LIST.filter(t=>!t.outfit).length,pages,tall}`,
     );
     ok(
       `${w}x${h}: ${r.pages} pages of missing cards, each card once`,
-      r.n > 0 && r.n === r.once && !r.tall,
+      r.n === r.all && r.n === r.once && !r.tall,
       JSON.stringify(r),
     );
     const l = await p.js(
@@ -186,7 +188,7 @@ const save = {
     await nap(300);
     for (const k of [0, 1]) {
       const r = await p.js(
-        `const { item } = await import('/data.js'); ui.go('album', -2); await nap(400); qa('#album [data-k]')[${k}].click(); await nap(500); const seen = []; for (let i = 0; i < 99; i++) { seen.push(...[...leaf().querySelectorAll('.pg-grid [data-id]')].map(e => e.dataset.id)); const b = q('#album .acts .ar:last-child'); if (!b || b.getAttribute('aria-disabled') === 'true') break; b.click(); await nap(5); } return { n: seen.length, once: new Set(seen).size, mine: cards.newest.map(item).filter(t => t && !t.outfit).length }`,
+        `ui.go('album', -2); await nap(400); qa('#album [data-k]')[${k}].click(); await nap(500); const seen = []; for (let i = 0; i < 99; i++) { seen.push(...[...leaf().querySelectorAll('.pg-grid [data-id]')].map(e => e.dataset.id)); const b = q('#album .acts .ar:last-child'); if (!b || b.getAttribute('aria-disabled') === 'true') break; b.click(); await nap(5); } return { n: seen.length, once: new Set(seen).size, mine: cards.newest.map(item).filter(t => t && !t.outfit).length }`,
       );
       ok(
         `${['All', 'Rarest'][k]}: every card that is mine, once`,
@@ -231,7 +233,7 @@ const save = {
   {
     const p = await open(390, 844);
     const r = await p.js(
-      `Object.assign(E.S.packs, { seed: '00000000000000aa', keys: '', free: 12, log: 'II' }); E.saveNow(); ui.go('inside', 8); await nap(500); const n = q('#inside .pg-strip').children.length; for (let i = 1; i < n; i++) { ui.cur.move(1); await nap(500); } const l = LIST.filter(t => t.pack === 8 && !t.outfit && !secret(t)), miss = l.filter(t => !cards.own(t.id)); const g = q('#inside .gray'); g?.click(); await nap(300); return { mine: l.length - miss.length, ticks: qa('#inside .kard u').length, gray: qa('#inside .gray').map(e => e.dataset.id).sort().join(), miss: miss.map(t => t.id).sort().join(), stays: ui.cur.id, says: q('#inside').innerText.includes('You have ' + (l.length - miss.length) + ' of ' + l.length) }`,
+      `Object.assign(E.S.packs, { seed: '00000000000000aa', keys: '', free: 12, log: 'J4J4' }); E.saveNow(); ui.go('inside', 8); await nap(500); const n = q('#inside .pg-strip').children.length; for (let i = 1; i < n; i++) { ui.cur.move(1); await nap(500); } const own = LIST.filter(t => t.pack === 8 && !t.outfit), family = LIST.filter(kin), l = [...own, ...family], miss = l.filter(t => !cards.own(t.id)), have = l => l.filter(t => cards.own(t.id)).length; const g = q('#inside .gray'); g?.click(); await nap(300); return { mine: l.length - miss.length, ticks: qa('#inside .kard u').length, gray: qa('#inside .gray').map(e => e.dataset.id).sort().join(), miss: miss.map(t => t.id).sort().join(), stays: ui.cur.id, says: q('#inside').innerText.includes('You have ' + have(own) + ' of ' + own.length + ', and ' + have(family) + ' of the ' + family.length + ' family cards') }`,
     ); // some of a pack is found
     ok(
       'a pack with some found: every missing card is gray, and a tap on it opens nothing',
@@ -247,7 +249,7 @@ const save = {
     await p.touchscreen.tap(195, 400);
     await nap(700); // inside a pack
     const r = await p.js(
-      `const g = q('#inside .pg-strip'), n = g.children.length, seen = [], K = Object.fromEntries(LIST.map(t => [t.id, t.kind])); for (let i = 0; i < n; i++) { seen.push(...[...g.children[i].querySelectorAll('.kard')].map(e => e.dataset.id ? K[e.dataset.id] : 'shut')); if (i < n - 1) { ui.cur.move(1); await nap(500); } } const e = Math.max(...[...g.children[n - 1].querySelectorAll('.kard')].map(e => e.getBoundingClientRect().right)); return { seen, all: LIST.filter(t => t.pack === 7 && !t.outfit && !secret(t)).length, right: e, text: g.innerHTML.includes('l9_storm') }`,
+      `const g = q('#inside .pg-strip'), n = g.children.length, seen = [], K = Object.fromEntries(LIST.map(t => [t.id, t.rung])); for (let i = 0; i < n; i++) { seen.push(...[...g.children[i].querySelectorAll('.kard')].map(e => e.dataset.id ? K[e.dataset.id] : 'shut')); if (i < n - 1) { ui.cur.move(1); await nap(500); } } const e = Math.max(...[...g.children[n - 1].querySelectorAll('.kard')].map(e => e.getBoundingClientRect().right)); return { seen, all: LIST.filter(t => (t.pack === 7 || kin(t)) && !t.outfit).length, right: e, text: g.innerHTML.includes('l9_storm') }`,
     );
     ok('a tap on a pack looks inside: every card, once', r.seen.length === r.all, JSON.stringify(r));
     ok(
@@ -259,9 +261,14 @@ const save = {
     await p.click('#inside .corner');
     await nap(500);
     ok('and back is the pack', (await p.js(`return ui.cur.id`)) === 'packs');
-    await p.js(`ui.go('album',7,true)`);
-    await nap(500);
-    ok('Missing says every name, only secret cards have none', !/Special/.test(await p.textContent('#album')));
+    const names = await p.js(
+      `const l = []; for (const k of [7, ALBUM.at(-1)]) { ui.go('album', k, true); await nap(500); l.push(...qa('#album .place').map(e => [item(e.dataset.id).name, e.innerText])); } return l`,
+    );
+    ok(
+      'Missing says every name, also the family’s',
+      names.length > 6 && names.every(([name, says]) => says.includes(name)),
+      JSON.stringify(names),
+    );
     ok('no errors', !p.errs.length, p.errs.join(' | '));
     await p.context().close();
   }

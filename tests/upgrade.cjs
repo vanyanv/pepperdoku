@@ -121,7 +121,9 @@ function live() {
       ['three', three],
     ])
       V[k] = /data-v="?(\w+)/.exec(fs.readFileSync(path.join(d, 'index.html'), 'utf8'))[1];
-    const pack = all(one).find(n => /^a\/levels-\w+\/3\.json$/.test(n));
+    const levels = dir => all(dir).find(n => /^a\/levels-\w+\/3\.json$/.test(n)),
+      pack = levels(one),
+      later = levels(two); // another file when levels have changed since the live version, and then the old one is of no use
 
     console.log('One tab, a good line');
     let c = await fresh(),
@@ -176,6 +178,13 @@ function live() {
       await p.evaluate(() => document.querySelectorAll('script[data-v]').length === 1 && window.stayed === undefined),
       'one page, loaded once',
     );
+    if (later !== pack) await p.evaluate(u => fetch(u).then(r => r.text()), later);
+    /* some pictures come a little later, in the quiet: offline only once no more of them arrive */
+    const stored = async () => (await caches_(p))['pepperdoku-pics'].length;
+    for (let was = -1, now = await stored(), same = 0; same < 4; was = now, now = await stored()) {
+      same = now === was ? same + 1 : 0;
+      await wait(1000);
+    }
     await s.stop();
     const cd = await c.newCDPSession(p);
     await cd.send('Network.enable');
@@ -192,7 +201,7 @@ function live() {
             r => r.ok,
             () => false,
           ),
-        pack,
+        later,
       ),
       'with its later levels',
     );

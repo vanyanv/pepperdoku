@@ -1209,9 +1209,9 @@ async function flows(open) {
   await p.waitForTimeout(400);
   ok('a friend’s cards: a tab for what is new to you', /New to you/.test(await p.textContent('#theirs .halves')));
   ok(
-    'a secret one stays a secret',
+    'every card says its name, the family too',
     await p.js(
-      `const { secret, item } = await import('./data.js'), { cards } = await import('./collection.js'); return [...document.querySelectorAll('#theirs [data-id]')].every(e => !secret(item(e.dataset.id)) || cards.own(e.dataset.id))`,
+      `const { item } = await import('./data.js'), l = [...document.querySelectorAll('#theirs [data-id]')]; return l.length > 0 && l.every(e => e.getAttribute('aria-label').startsWith(item(e.dataset.id).name))`,
     ),
   );
   await p.locator('#theirs [role=tab]', { hasText: 'New to you' }).click();
@@ -1657,7 +1657,10 @@ async function flows(open) {
       /Sin Pack/.test(await p.textContent('#update')) &&
       !/undefined|NaN/.test(await p.textContent('#update')),
   );
-  const free = await p.js(`const { cards } = await import('/collection.js'); return cards.free`);
+  /* everything this player can read from 2.0 on, and all of it is newer than the letter they saw */
+  const fresh = await p.js(
+    `const m = await ui.lazy('news'); return m.NEWS.slice(0, m.NEWS.findIndex(n => n.v === '2.0.0') + 1).flatMap(m.items).length`,
+  );
   await p.click('#update .acts button:nth-child(2)');
   await until(p, 'home');
   ok('letter: Later leaves the dot', (await sv(p)).seen === '1.21.0');
@@ -1677,7 +1680,8 @@ async function flows(open) {
   }
   ok(
     'news: new ones marked, no "soon"',
-    marked === (free ? 47 : 46) &&
+    fresh > 40 &&
+      marked === fresh &&
       !/soon/i.test(words) &&
       (await sv(p)).seen === (await p.evaluate(async () => (await import('/engine.js')).E.VERSION)),
   );
@@ -1690,7 +1694,7 @@ async function flows(open) {
   }
   ok('tour: six stops', (await p.locator('#tour .pips2 .on').count()) === 6);
   await p.click('#tour .go');
-  await until(p, free ? 'gift' : 'home');
+  await until(p, (await p.js(`const { cards } = await import('/collection.js'); return cards.free`)) ? 'gift' : 'home');
   ok('tour: gone', !(await p.locator('#home.touring').count()));
   ok('no errors', !p.errs.length, p.errs[0]);
   await p.context().close();

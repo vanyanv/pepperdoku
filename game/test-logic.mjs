@@ -1,4 +1,4 @@
-// Checks every level and fuzzes the hint engine. Usage: node test-logic.mjs
+// Checks every level and fuzzes the hint engine. Usage: node game/test-logic.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TECHNIQUES, applyStep, colOf, countSolutions, generate, grade, nextStep, rng } from './logic.js';
@@ -179,4 +179,4 @@ for (const l of levels) {
     }
   }
 }
-console.log('turned boards: all passed');
+console.log('ok  turned boards are the same puzzle');

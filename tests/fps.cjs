@@ -285,8 +285,8 @@ const PARTS = {
   packs: {
     'all packs': go('packs'),
     'one pack': go('packs', 0),
-    'pack, zoom in': [`document.querySelector('[data-p="2"]').click()`, 'packs', 1700, `ui.go('packs')`],
-    'pack, zoom out': [`document.querySelector('#packs [data-all]').click()`, 'packs', 1700, `ui.go('packs',2)`],
+    'pack, zoom in': [`document.querySelector('[data-p="3"]').click()`, 'packs', 1700, `ui.go('packs')`],
+    'pack, zoom out': [`document.querySelector('#packs [data-all]').click()`, 'packs', 1700, `ui.go('packs',3)`],
     opening: [
       `document.querySelector('#packs .acts button').click()`,
       'open',

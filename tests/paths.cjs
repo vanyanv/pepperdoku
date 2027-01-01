@@ -1,0 +1,55 @@
+// Where the game's modules are. Tests ask for a module by what it is, so a file can move without every test being changed:
+// add its new place to the front of its line here. The first place that exists in the game folder (or on the address) is used.
+//   const paths = require('./paths.cjs');
+//   await import(paths.file('packs'))                       a module in Node, from ../game
+//   paths.file('packs', '/tmp/baseline/game')               the same from another copy of the game
+//   page.evaluate(p => import(p.packs), paths.urls(dir))    in the page: { engine: '/engine.js', ... }
+//   await paths.urlsAt('http://localhost:8123/')            the same when only the address is known
+// For E, ui, cards and people prefer window.pd (main.js gives it on localhost): that needs no path at all.
+const fs = require('fs'),
+  path = require('path');
+const GAME = path.join(__dirname, '../game');
+/** Newest place first, old ones behind it: /tmp/baseline and other old copies have to go on working. */
+const PLACES = {
+  engine: ['/engine.js'],
+  ui: ['/ui.js'],
+  collection: ['/collection.js'],
+  account: ['/account.js'],
+  data: ['/data.js'],
+  packs: ['/packs.js'],
+  logic: ['/logic.js'],
+  points: ['/points.js'],
+  modes: ['/modes.js'],
+  table: ['/table.js'],
+  levels: ['/levels.json'],
+};
+/** The address of one module below the game folder, '/engine.js'. Says so when none of its places exists. */
+const url = (name, game = GAME) => {
+  const l = PLACES[name];
+  if (!l) throw Error(`tests/paths.cjs has no module called ${name}`);
+  const found = l.find(p => fs.existsSync(path.join(game, p)));
+  if (!found) throw Error(`${name} is not at ${l.join(' or ')} in ${game}: add its new place to tests/paths.cjs`);
+  return found;
+};
+/** The same as a whole path on this computer. */
+const file = (name, game = GAME) => path.join(game, url(name, game));
+/** Every module that is there: { engine: '/engine.js', ... }. */
+const urls = (game = GAME) =>
+  Object.fromEntries(
+    Object.keys(PLACES)
+      .filter(n => PLACES[n].some(p => fs.existsSync(path.join(game, p))))
+      .map(n => [n, url(n, game)]),
+  );
+/** Every module that a running game at this address has. */
+const urlsAt = async address => {
+  const out = {};
+  for (const [name, l] of Object.entries(PLACES))
+    for (const p of l) {
+      const r = await fetch(new URL('.' + p, address)).catch(() => null);
+      if (!r?.ok) continue;
+      out[name] = p;
+      break;
+    }
+  return out;
+};
+module.exports = { GAME, PLACES, url, file, urls, urlsAt };
