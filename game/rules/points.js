@@ -1,4 +1,7 @@
 // What a board is worth, and what a wrong guess, a hint or the 8-ball costs. The game and the server both count with this file.
+import { formatClock } from '../lib/dates.js';
+import { plural } from '../lib/numbers.js';
+import { joinWords } from '../lib/text.js';
 import { isBig, isHard } from '../data/hard-levels.js';
 
 /**
@@ -31,13 +34,7 @@ export const dayTime = (day, d) =>
   d.ms + (d.added ?? penalty(day, { misses: 0, hints: d.hints || 0, finds: d.finds || 0 }));
 
 /** The clock of the whole game: 1:42, and 1:04:03 from an hour on. */
-export const clock = ms => {
-  const s = Math.floor(ms / 1000),
-    m = (s / 60) | 0;
-  return m > 59
-    ? `${(m / 60) | 0}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-    : `${m}:${String(s % 60).padStart(2, '0')}`;
-};
+export const clock = formatClock;
 /** How many wrong guesses a finished daily had. Kept since 2.24; before that its time or its stars tell, as far as they can. */
 export const daySlips = (day, { misses, added, stars = 3, hints = 0, finds = 0 }) =>
   misses ??
@@ -61,10 +58,6 @@ export const went = ({ perfect, misses, hints, finds }) => {
     [finds, 'find'],
   ]
     .filter(([n]) => n > 0)
-    .map(([n, t]) => `${n} ${t}${n === 1 ? '' : 's'}`);
-  return perfect
-    ? ', perfect paws'
-    : l.length
-      ? ` with ${l.length > 1 ? `${l.slice(0, -1).join(', ')} and ` : ''}${l.at(-1)}`
-      : '';
+    .map(([n, t]) => `${n} ${plural(n, t)}`);
+  return perfect ? ', perfect paws' : l.length ? ` with ${joinWords(l)}` : '';
 };

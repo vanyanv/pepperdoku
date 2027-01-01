@@ -7,6 +7,9 @@
 // On the website the seeds come from the server, one for every ten chests: chest number `from` is the first one with a seed
 // from `keys`. The chests before it, and every chest of a game without a server, use the book's own seed.
 // Treats aren't stored either: they follow from the levels, dailies, quilts and rushes already in the save.
+import { asCount } from '../lib/checked-values.js';
+import { dayNumber, isDay } from '../lib/dates.js';
+import { randomHex, seededRandom } from '../lib/random.js';
 export const EDITIONS = [
   { id: 'x', name: 'Christmas', from: '2026-12-01', to: '2027-01-06' },
   { id: 'c', name: 'Classic' },
@@ -90,16 +93,10 @@ export function dice(text) {
   }
   let a = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
   a = (Math.imul(a ^ (a >>> 13), 3266489909) ^ 0) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return seededRandom(a);
 }
 export const SEED = /^[0-9a-f]{16}$/;
-export const newSeed = () =>
-  [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+export const newSeed = () => randomHex(8);
 
 const empty = () => ({ own: {}, shiny: {}, spent: 0, back: 0, chests: 0, dry: 0, plain: 0 });
 /** What chest number b.chests holds: three cards, the most special last. An edition's chest has one card of its own and two Classics. */
@@ -176,20 +173,15 @@ export const makeStep = c => 'm' + c.i.toString(36).padStart(2, '0');
 /** Opens or makes on top of a book, in place. C: the stored book, or just its seed. */
 export const take = (b, C, step) => act(b, typeof C === 'string' ? { seed: C } : C, step);
 
-const values = o => (o && typeof o === 'object' ? Object.values(o) : []),
-  whole = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
-const three = v => Math.min(3, whole(v));
+const values = o => (o && typeof o === 'object' ? Object.values(o) : []);
+const three = v => asCount(v, 3);
 export const DAILY = 10,
   WEEK = 15;
-const real = k => {
-  const t = /^\d{4}-\d\d-\d\d$/.test(k) ? Date.parse(k) : NaN;
-  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === k;
-}; // a day that exists, written the one way the game writes it
 /** Treats earned: what was left of the three at the end of each level, more for dailies and full weeks, two per endless quilt and one per rush board. */
 export function earned({ stars, daily, late, won, rushed }) {
   const days = Object.keys(daily && typeof daily === 'object' ? daily : {})
-    .filter(real)
-    .map(k => Date.parse(k) / 864e5)
+    .filter(isDay)
+    .map(dayNumber)
     .sort((a, b) => a - b);
   let run = 0,
     weeks = 0;
@@ -203,8 +195,8 @@ export function earned({ stars, daily, late, won, rushed }) {
     days.length * DAILY +
     weeks * WEEK +
     values(late).reduce((s, v) => s + three(v?.stars), 0) +
-    whole(won) * 2 +
-    whole(rushed)
+    asCount(won) * 2 +
+    asCount(rushed)
   );
 }
 /** The favourite, as stored: a card's id, with "*" for its shiny one. */

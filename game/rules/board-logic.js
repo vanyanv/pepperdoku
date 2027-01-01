@@ -1,10 +1,11 @@
-// PepperDoku puzzle engine. Dependency-free ES module: browser, worker, node.
+// PepperDoku puzzle engine. Works in the browser, in a worker and in node.
 //
 // Board: n x n squares, numbered row-major. r[i] is the patch id ('a', 'b', ...) of square i.
 // Rules: one Pepper per row, column and patch; no two Peppers touch, even diagonally.
 //
 // "Units" are numbered 0..n-1 patches, n..2n-1 rows, 2n..3n-1 columns.
 // A "candidate" is an unmarked square that no placed Pepper rules out.
+import { seededRandom } from '../lib/random.js';
 
 export const EMPTY = 0,
   CROSS = 1,
@@ -44,12 +45,7 @@ export function rng(seed) {
   let h = 2166136261;
   for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   h ^= h >>> 15;
-  return () => {
-    h = (h + 0x6d2b79f5) | 0;
-    let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return seededRandom(h);
 }
 
 function shuffled(count, rand) {
