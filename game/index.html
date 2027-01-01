@@ -8,12 +8,13 @@
 <meta name="theme-color" content="#0f0d0e">
 <link rel="preload" as="font" type="font/woff2" href="anybody.woff2" crossorigin>
 <link rel="preload" as="image" href="art/outfits/none.webp">
-<!-- The styles. The build joins them in this order into one <style>, so more files cost nothing and only the order counts:
+<!-- The styles. The build joins them in this order into one style element, so more files cost nothing and only the order counts:
      of two rules that are as specific, the later one wins.
      1 tokens          names for colors, lines, sizes. Draw nothing
      2 ui/styles       what every screen is made of
      3 parts, board    what several screens share, and the board
-     4 screens         one folder each. They don't count on each other's order
+     4 screens         one folder each. They don't count on each other's order, with one exception: hardcore comes before
+                       profile, because both have a class "was" and the profile's pictures in it are the smaller ones
      5 motion          wins over the screens
      6 night           last: it repaints everything above. ui/night-mode.js looks for its @media rules once, when the game starts
      A new screen gets a file next to its script, and its line in 4. No @import and no @layer: night would not find what is in them. -->
@@ -58,13 +59,13 @@
 <link rel="stylesheet" href="screens/leaderboard/leaderboard.css">
 <link rel="stylesheet" href="screens/leaderboard/how-it-counts.css">
 <link rel="stylesheet" href="screens/leaderboard/last-week.css">
+<link rel="stylesheet" href="screens/hardcore/hardcore.css">
 <link rel="stylesheet" href="screens/profile/profile.css">
 <link rel="stylesheet" href="screens/profile/profile-lists.css">
 <link rel="stylesheet" href="screens/profile/profile-small.css">
 <link rel="stylesheet" href="screens/friends/friends.css">
 <link rel="stylesheet" href="screens/duel/lanes.css">
 <link rel="stylesheet" href="screens/duel/duel.css">
-<link rel="stylesheet" href="screens/hardcore/hardcore.css">
 <link rel="stylesheet" href="motion/motion.css">
 <link rel="stylesheet" href="motion/effects.css">
 <link rel="stylesheet" href="ui/styles/night.css">

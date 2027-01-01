@@ -27,6 +27,7 @@
   --violet: #a578ff;
   --sky: #8fc7ff;
   --char: #2b2728;
+  --ash: #aaa2a4; /* not yours yet. Scripts name it: 'ash' as an ink */
   --hardcore: var(--violet);
   --gold: linear-gradient(110deg, #d99a12, #ffe9a0 45%, #e0a01c 70%, #ffd35a);
   --pearl: linear-gradient(110deg, #fff, #ffe7a8 40%, #ffd1ee 70%, #cfe4ff);
