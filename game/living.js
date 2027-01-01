@@ -36,13 +36,33 @@ const FX = {
   39: `float ho=clamp((b.r-b.b)*1.5-.35,0.,1.);b*=1.+ho*.7*(vn(s*9.+vec2(t*1.3,t*.9))-.4);o=vec3(1.,.75,.35)*mots(s,9.,.03,.05,.08);`,
   40: `o=vec3(1.,.85,.6)*mots(s,8.,.03,.04,.06)*.8;b*=1.+.12*sin(t*.9+u.x*5.);`,
 };
-const HELP = { rain: 'float rain(vec2 p,float s){p.x+=p.y*.12;p.y-=t*2.1;vec2 g=vec2(floor(p.x*s),0.);p.y+=h1(g)*9.;g.y=floor(p.y*2.6);float h=h1(g+3.);return smoothstep(.09,.0,abs(fract(p.x*s)-.5))*smoothstep(0.,.3,fract(p.y*2.6))*smoothstep(.55,.3,fract(p.y*2.6))*step(.62,h);}', pixp: 'float pixp(){float x=mod(t,6.5);return x<1.6?pow(sin(x/1.6*3.1416),.7):0.;}' };
+const HELP = {
+  rain: 'float rain(vec2 p,float s){p.x+=p.y*.12;p.y-=t*2.1;vec2 g=vec2(floor(p.x*s),0.);p.y+=h1(g)*9.;g.y=floor(p.y*2.6);float h=h1(g+3.);return smoothstep(.09,.0,abs(fract(p.x*s)-.5))*smoothstep(0.,.3,fract(p.y*2.6))*smoothstep(.55,.3,fract(p.y*2.6))*step(.62,h);}',
+  pixp: 'float pixp(){float x=mod(t,6.5);return x<1.6?pow(sin(x/1.6*3.1416),.7):0.;}',
+};
 /** the names that foil.js has, too */
-const own = s => s.replace(/\b(h2|vn|ring)\b/g, 'lv_$1').replace(/\blv\b/g, '0.').replace(/\bnear\b/g, 'lv_near');
+const own = s =>
+  s
+    .replace(/\b(h2|vn|ring)\b/g, 'lv_$1')
+    .replace(/\blv\b/g, '0.')
+    .replace(/\bnear\b/g, 'lv_near');
 /** The program text for one card or outfit, '' when nothing in it moves. */
 export function living(t) {
   const start = `#define LIVE\nvec2 k;float t,mk;\n`;
-  if (t.outfit) return t.world ? own(`${start}#define SWAY\n${SHAPES}${outfit(t)}`) + '\nvec3 lv_far(vec2 u,vec3 b){return place(u,b);}' : '';
-  const f = FX[t.fx]; if (!f) return '';
-  return own(`${start}${SHAPES}${Object.entries(HELP).map(([n, h]) => f.includes(n + '(') ? h : '').join('')}`) + own(`\nvec3 lv_far(vec2 u,vec3 b){vec2 s=u*vec2(.75,1.);float L=dot(b,vec3(.33)),bk=1.-.88*mk;vec3 o=vec3(0.);{${f}}return b+o*bk;}`);
+  if (t.outfit)
+    return t.world
+      ? own(`${start}#define SWAY\n${SHAPES}${outfit(t)}`) + '\nvec3 lv_far(vec2 u,vec3 b){return place(u,b);}'
+      : '';
+  const f = FX[t.fx];
+  if (!f) return '';
+  return (
+    own(
+      `${start}${SHAPES}${Object.entries(HELP)
+        .map(([n, h]) => (f.includes(n + '(') ? h : ''))
+        .join('')}`,
+    ) +
+    own(
+      `\nvec3 lv_far(vec2 u,vec3 b){vec2 s=u*vec2(.75,1.);float L=dot(b,vec3(.33)),bk=1.-.88*mk;vec3 o=vec3(0.);{${f}}return b+o*bk;}`,
+    )
+  );
 }

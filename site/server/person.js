@@ -4,7 +4,18 @@ import { checkBotId } from 'botid/server';
 export async function person() {
   let t;
   try {
-    const r = await Promise.race([checkBotId({ developmentOptions: { isDevelopment: false } }), new Promise((_, no) => { t = setTimeout(no, 4000, new Error('slow')); })]);
-    if (!r.isHuman) console.log('bot check: not a person'); return r.isHuman === true;
-  } catch (e) { console.error('bot check', e.message); return false; } finally { clearTimeout(t); }
+    const r = await Promise.race([
+      checkBotId({ developmentOptions: { isDevelopment: false } }),
+      new Promise((_, no) => {
+        t = setTimeout(no, 4000, new Error('slow'));
+      }),
+    ]);
+    if (!r.isHuman) console.log('bot check: not a person');
+    return r.isHuman === true;
+  } catch (e) {
+    console.error('bot check', e.message);
+    return false;
+  } finally {
+    clearTimeout(t);
+  }
 }

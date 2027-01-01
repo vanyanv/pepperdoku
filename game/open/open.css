@@ -1,68 +1,509 @@
 /* Opening a pack, see open.js. From the back to the front: the room, Pepper in the dark, the cards, what flies, the words and buttons.
    --ink and --deep are the pack's colors, --c the color of the card that matters now, --w the width of a card, --cx --cy its middle. */
-@font-face{font-family:Anybody;src:url(../anybody.woff2) format("woff2");font-weight:400 900;font-stretch:50% 150%;font-display:block}
-:root{color-scheme:dark;--k:#0f0d0e;--tomato:#ff5a36;--cobalt:#4f7dff;--marigold:#ffbe14;--pink:#ff8cbe;--leaf:#2fbf6b;--violet:#a06bff;--sky:#35c3d8;--lime:#dcec3a;--sat:0px;--sab:0px;--tx:1;--w:300px;--cx:50vw;--cy:50vh;--c:#fff}
-*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{color:#fff;font:600 17px/1.3 Anybody,"Arial Black",system-ui,sans-serif;font-stretch:92%;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-button{font:inherit;font-stretch:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
-:focus{outline:none}:focus-visible{outline:3px solid #fff;outline-offset:3px}html:not(.keys) :focus-visible{outline:none}
-[hidden]{display:none!important}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#st{position:fixed;inset:0;overflow:hidden;touch-action:none;background:var(--ink,transparent)}
-#st>*{position:absolute}
-#bg,#night,#nine,#fx,#flash{inset:0;pointer-events:none;overflow:hidden}
-#bg>*{position:absolute}
-/* the room: the pack's own color at first. The lights go down as the pack opens */
-#bg{background:radial-gradient(120% 78% at 50% 40%,color-mix(in srgb,var(--ink,#4f7dff),#fff 16%),var(--ink,#4f7dff) 42%,color-mix(in srgb,var(--ink,#4f7dff),var(--deep,#111) 58%))}
-#dim{inset:0;background:radial-gradient(110% 70% at 50% 44%,color-mix(in srgb,var(--deep,#0a0a12),var(--ink,#4f7dff) 26%),var(--deep,#0a0a12) 66%,#050408);opacity:.35}
-#lamp{left:var(--cx);top:var(--cy);width:calc(var(--w)*3.4);height:calc(var(--w)*3.4);margin:calc(var(--w)*-1.7);background:radial-gradient(closest-side,var(--c),color-mix(in srgb,var(--c),transparent 62%) 34%,transparent);opacity:0;will-change:opacity,transform}
-#rays{left:var(--cx);top:var(--cy);width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(from 3deg,var(--c) 0 5deg,transparent 9deg 15deg,color-mix(in srgb,var(--c),transparent 45%) 18deg 20deg,transparent 24deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.42) 34%,transparent 76%);mask:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.42) 34%,transparent 76%);opacity:0;animation:turn 90s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
-/* the picture of the best card fills the room for a moment, then steps back */
-#far{left:50%;top:50%;width:max(100vw,75vh);height:max(100vh,133.4vw);transform:translate(-50%,-50%);object-fit:cover;opacity:0}
-#far.go{animation:into 3.2s cubic-bezier(.16,.8,.3,1) forwards}
-@keyframes into{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}16%{opacity:1}52%{opacity:1}100%{opacity:.34;transform:translate(-50%,-50%) scale(1.06)}}
-/* Pepper in the dark: only her eyes are bright, in the color of what she found */
-#night{opacity:0;visibility:hidden}#soot{position:absolute;inset:0;background:#060409;will-change:opacity}
-#face{--s:min(118vw,64vh,720px);position:absolute;left:var(--cx);top:0;width:var(--s);height:var(--s);margin-left:calc(var(--s)*-.489);will-change:transform}
-#face i{position:absolute}
-.fur,.happy{inset:0;background:url(a/night.webp) 0 0/100% 100%;-webkit-mask:radial-gradient(closest-side,#000 40%,transparent 96%);mask:radial-gradient(closest-side,#000 40%,transparent 96%);opacity:0}
-.happy{background-image:url(a/night-shut.webp)}
-.eye{--u:.3477;--v:.418;--r:.083;left:calc((var(--u) - var(--r))*100%);top:calc((var(--v) - var(--r))*100%);width:calc(var(--r)*200%);height:calc(var(--r)*200%);background:url(a/night.webp);background-size:calc(100%/(var(--r)*2));background-position:calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%);-webkit-mask:radial-gradient(closest-side,#000 72%,transparent 99%);mask:radial-gradient(closest-side,#000 72%,transparent 99%);transform:scaleY(0)}
-.eye.two{--u:.6309;--v:.4134}
-.eye b{position:absolute;inset:0;background:linear-gradient(var(--iris,#ccff2e),var(--iris,#ccff2e)),url(a/night-iris.webp);background-size:auto,calc(100%/(var(--r)*2));background-position:0 0,calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%);background-blend-mode:multiply;-webkit-mask:url(a/night-iris.webp);mask:url(a/night-iris.webp);-webkit-mask-size:calc(100%/(var(--r)*2));mask-size:calc(100%/(var(--r)*2));-webkit-mask-position:calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%);mask-position:calc((var(--u) - var(--r))/(1 - var(--r)*2)*100%) calc((var(--v) - var(--r))/(1 - var(--r)*2)*100%)}
-/* The Sin Pack: a sly look, and two small horns that light up when the color is known */
-.horns{display:none;position:absolute;left:35.4%;top:17.6%;width:27%;fill:var(--iris,#ccff2e);stroke:#0008;stroke-width:.6;filter:drop-shadow(0 0 6px var(--iris,#ccff2e));opacity:0;transform:translateY(22%) scale(.86);transition:opacity .3s,transform .5s cubic-bezier(.2,1.7,.4,1)}.sin .horns{display:block}.sin.lit .horns{opacity:1;transform:none}.sin .eye{rotate:11deg}.sin .eye.two{rotate:-11deg}
-/* Nine Lives: eight more pairs of her eyes, behind the pack and in the dark. With hers in the middle they are nine. Each blinks in its own time */
-#nine:empty{display:none}#nine div{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)*-.416) 0 0 calc(var(--s)*-.489);transform:translate(calc(var(--lx,0)*var(--far)*1px),calc(var(--ly,0)*var(--far)*1px)) rotate(var(--a));transition:transform .5s cubic-bezier(.2,.7,.3,1)}
-#nine .eye{position:absolute;transition:transform .16s ease-in;transition-delay:var(--out)}#nine.on .eye{transform:scale(1.1,var(--open));transition:transform .32s cubic-bezier(.2,1.5,.4,1);transition-delay:var(--in)}#nine.on span{animation:lid var(--every) var(--in) infinite}
-#nine span{position:absolute;inset:0;transform-origin:50% 41.6%}@keyframes lid{0%,94%,100%{transform:none}97%{transform:scaleY(0)}}.calm #nine span{animation:none}.calm #nine div,.calm #nine .eye{transition:none}
-#deck{left:var(--cx);top:var(--cy);width:0;height:0}
-.card{position:absolute;width:calc(var(--w)*1.25);height:calc(var(--w)*1.75);left:calc(var(--w)*-.625);top:calc(var(--w)*-.875);will-change:transform;cursor:grab}
-.card canvas{width:100%;height:100%;display:block}
-.card::before{content:"";position:absolute;inset:8%;border-radius:12%;background:radial-gradient(closest-side,var(--g,transparent) 72%,transparent);opacity:var(--rim,0);z-index:-1;transform:scale(1.22)}
-#fx{width:100%;height:100%}
-#flash{background:radial-gradient(circle at var(--cx) var(--cy),#fff,color-mix(in srgb,var(--c),#fff 55%) 30%,color-mix(in srgb,var(--c),transparent 30%));opacity:0}
-#t{left:60px;right:60px;top:calc(10px + var(--sat));text-align:center;pointer-events:none;min-height:48px;text-shadow:0 1px 10px rgba(0,0,0,.45)}
-#t h1{font-weight:900;font-size:min(calc(22px*var(--tx)),34px);line-height:1.05;font-stretch:84%;text-wrap:balance}
-#t p{font-size:min(calc(16px*var(--tx)),25px);font-weight:650;line-height:1.2;margin-top:3px;opacity:.86;text-wrap:balance}
-
-#x,#snd{top:calc(6px + var(--sat));width:48px;height:48px;right:8px;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center;z-index:6}
-#snd{right:auto;left:8px}
-#x svg,#snd svg{width:26px}
-#snd[aria-pressed=false] .w,#snd[aria-pressed=true] .m{display:none}
-#x:active,#snd:active{background:#fff;color:var(--k)}
-#bar{left:0;right:0;bottom:calc(14px + var(--sab));display:flex;gap:10px;justify-content:center;padding:0 14px;pointer-events:none}
-#bar button{pointer-events:auto;min-height:50px;padding:8px 20px;border-radius:26px;font-weight:800;font-size:min(calc(17px*var(--tx)),26px);line-height:1.05;font-stretch:86%;background:rgba(0,0,0,.34);color:#fff;transition:transform .1s}
-#bar button.go{background:var(--lime);color:var(--k);padding:8px 28px}
-#bar button:active{transform:scale(.94)}
-/* a phone on its side: words left of the card, buttons right of it */
-@media(max-height:539px) and (orientation:landscape){
-#t{left:calc(14px + env(safe-area-inset-left,0px));right:auto;width:calc(50vw - var(--w)*.62 - 24px);top:calc(62px + var(--sat));text-align:left}
-#snd{left:calc(8px + env(safe-area-inset-left,0px))}#x{right:calc(8px + env(safe-area-inset-right,0px))}
-#bar{left:auto;right:calc(14px + env(safe-area-inset-right,0px));padding:0;flex-direction:column;width:calc(50vw - var(--w)*.62 - 28px);max-width:240px}
-#bar button{padding:8px 12px}
+@font-face {
+  font-family: Anybody;
+  src: url(../anybody.woff2) format('woff2');
+  font-weight: 400 900;
+  font-stretch: 50% 150%;
+  font-display: block;
 }
-.calm *{animation:none!important;transition:none!important}.calm #far.go{opacity:.34}
-#kin{left:0;right:0;text-align:center;font-weight:800;font-size:min(calc(17px*var(--tx)),26px);line-height:1.1;text-shadow:0 1px 8px #000;pointer-events:none}
+:root {
+  color-scheme: dark;
+  --k: #0f0d0e;
+  --tomato: #ff5a36;
+  --cobalt: #4f7dff;
+  --marigold: #ffbe14;
+  --pink: #ff8cbe;
+  --leaf: #2fbf6b;
+  --violet: #a06bff;
+  --sky: #35c3d8;
+  --lime: #dcec3a;
+  --sat: 0px;
+  --sab: 0px;
+  --tx: 1;
+  --w: 300px;
+  --cx: 50vw;
+  --cy: 50vh;
+  --c: #fff;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  color: #fff;
+  font:
+    600 17px/1.3 Anybody,
+    'Arial Black',
+    system-ui,
+    sans-serif;
+  font-stretch: 92%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button {
+  font: inherit;
+  font-stretch: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+html:not(.keys) :focus-visible {
+  outline: none;
+}
+[hidden] {
+  display: none !important;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#st {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--ink, transparent);
+}
+#st > * {
+  position: absolute;
+}
+#bg,
+#night,
+#nine,
+#fx,
+#flash {
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#bg > * {
+  position: absolute;
+}
+/* the room: the pack's own color at first. The lights go down as the pack opens */
+#bg {
+  background: radial-gradient(
+    120% 78% at 50% 40%,
+    color-mix(in srgb, var(--ink, #4f7dff), #fff 16%),
+    var(--ink, #4f7dff) 42%,
+    color-mix(in srgb, var(--ink, #4f7dff), var(--deep, #111) 58%)
+  );
+}
+#dim {
+  inset: 0;
+  background: radial-gradient(
+    110% 70% at 50% 44%,
+    color-mix(in srgb, var(--deep, #0a0a12), var(--ink, #4f7dff) 26%),
+    var(--deep, #0a0a12) 66%,
+    #050408
+  );
+  opacity: 0.35;
+}
+#lamp {
+  left: var(--cx);
+  top: var(--cy);
+  width: calc(var(--w) * 3.4);
+  height: calc(var(--w) * 3.4);
+  margin: calc(var(--w) * -1.7);
+  background: radial-gradient(closest-side, var(--c), color-mix(in srgb, var(--c), transparent 62%) 34%, transparent);
+  opacity: 0;
+  will-change: opacity, transform;
+}
+#rays {
+  left: var(--cx);
+  top: var(--cy);
+  width: 200vmax;
+  height: 200vmax;
+  margin: -100vmax;
+  background: repeating-conic-gradient(
+    from 3deg,
+    var(--c) 0 5deg,
+    transparent 9deg 15deg,
+    color-mix(in srgb, var(--c), transparent 45%) 18deg 20deg,
+    transparent 24deg 30deg
+  );
+  -webkit-mask: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, 0.42) 34%, transparent 76%);
+  mask: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, 0.42) 34%, transparent 76%);
+  opacity: 0;
+  animation: turn 90s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* the picture of the best card fills the room for a moment, then steps back */
+#far {
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 75vh);
+  height: max(100vh, 133.4vw);
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  opacity: 0;
+}
+#far.go {
+  animation: into 3.2s cubic-bezier(0.16, 0.8, 0.3, 1) forwards;
+}
+@keyframes into {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
+  }
+  16% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.34;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+/* Pepper in the dark: only her eyes are bright, in the color of what she found */
+#night {
+  opacity: 0;
+  visibility: hidden;
+}
+#soot {
+  position: absolute;
+  inset: 0;
+  background: #060409;
+  will-change: opacity;
+}
+#face {
+  --s: min(118vw, 64vh, 720px);
+  position: absolute;
+  left: var(--cx);
+  top: 0;
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) * -0.489);
+  will-change: transform;
+}
+#face i {
+  position: absolute;
+}
+.fur,
+.happy {
+  inset: 0;
+  background: url(a/night.webp) 0 0/100% 100%;
+  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent 96%);
+  mask: radial-gradient(closest-side, #000 40%, transparent 96%);
+  opacity: 0;
+}
+.happy {
+  background-image: url(a/night-shut.webp);
+}
+.eye {
+  --u: 0.3477;
+  --v: 0.418;
+  --r: 0.083;
+  left: calc((var(--u) - var(--r)) * 100%);
+  top: calc((var(--v) - var(--r)) * 100%);
+  width: calc(var(--r) * 200%);
+  height: calc(var(--r) * 200%);
+  background: url(a/night.webp);
+  background-size: calc(100% / (var(--r) * 2));
+  background-position: calc((var(--u) - var(--r)) / (1 - var(--r) * 2) * 100%)
+    calc((var(--v) - var(--r)) / (1 - var(--r) * 2) * 100%);
+  -webkit-mask: radial-gradient(closest-side, #000 72%, transparent 99%);
+  mask: radial-gradient(closest-side, #000 72%, transparent 99%);
+  transform: scaleY(0);
+}
+.eye.two {
+  --u: 0.6309;
+  --v: 0.4134;
+}
+.eye b {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--iris, #ccff2e), var(--iris, #ccff2e)), url(a/night-iris.webp);
+  background-size: auto, calc(100% / (var(--r) * 2));
+  background-position:
+    0 0,
+    calc((var(--u) - var(--r)) / (1 - var(--r) * 2) * 100%) calc((var(--v) - var(--r)) / (1 - var(--r) * 2) * 100%);
+  background-blend-mode: multiply;
+  -webkit-mask: url(a/night-iris.webp);
+  mask: url(a/night-iris.webp);
+  -webkit-mask-size: calc(100% / (var(--r) * 2));
+  mask-size: calc(100% / (var(--r) * 2));
+  -webkit-mask-position: calc((var(--u) - var(--r)) / (1 - var(--r) * 2) * 100%)
+    calc((var(--v) - var(--r)) / (1 - var(--r) * 2) * 100%);
+  mask-position: calc((var(--u) - var(--r)) / (1 - var(--r) * 2) * 100%)
+    calc((var(--v) - var(--r)) / (1 - var(--r) * 2) * 100%);
+}
+/* The Sin Pack: a sly look, and two small horns that light up when the color is known */
+.horns {
+  display: none;
+  position: absolute;
+  left: 35.4%;
+  top: 17.6%;
+  width: 27%;
+  fill: var(--iris, #ccff2e);
+  stroke: #0008;
+  stroke-width: 0.6;
+  filter: drop-shadow(0 0 6px var(--iris, #ccff2e));
+  opacity: 0;
+  transform: translateY(22%) scale(0.86);
+  transition:
+    opacity 0.3s,
+    transform 0.5s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+.sin .horns {
+  display: block;
+}
+.sin.lit .horns {
+  opacity: 1;
+  transform: none;
+}
+.sin .eye {
+  rotate: 11deg;
+}
+.sin .eye.two {
+  rotate: -11deg;
+}
+/* Nine Lives: eight more pairs of her eyes, behind the pack and in the dark. With hers in the middle they are nine. Each blinks in its own time */
+#nine:empty {
+  display: none;
+}
+#nine div {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) * -0.416) 0 0 calc(var(--s) * -0.489);
+  transform: translate(calc(var(--lx, 0) * var(--far) * 1px), calc(var(--ly, 0) * var(--far) * 1px)) rotate(var(--a));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+#nine .eye {
+  position: absolute;
+  transition: transform 0.16s ease-in;
+  transition-delay: var(--out);
+}
+#nine.on .eye {
+  transform: scale(1.1, var(--open));
+  transition: transform 0.32s cubic-bezier(0.2, 1.5, 0.4, 1);
+  transition-delay: var(--in);
+}
+#nine.on span {
+  animation: lid var(--every) var(--in) infinite;
+}
+#nine span {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 41.6%;
+}
+@keyframes lid {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0);
+  }
+}
+.calm #nine span {
+  animation: none;
+}
+.calm #nine div,
+.calm #nine .eye {
+  transition: none;
+}
+#deck {
+  left: var(--cx);
+  top: var(--cy);
+  width: 0;
+  height: 0;
+}
+.card {
+  position: absolute;
+  width: calc(var(--w) * 1.25);
+  height: calc(var(--w) * 1.75);
+  left: calc(var(--w) * -0.625);
+  top: calc(var(--w) * -0.875);
+  will-change: transform;
+  cursor: grab;
+}
+.card canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 12%;
+  background: radial-gradient(closest-side, var(--g, transparent) 72%, transparent);
+  opacity: var(--rim, 0);
+  z-index: -1;
+  transform: scale(1.22);
+}
+#fx {
+  width: 100%;
+  height: 100%;
+}
+#flash {
+  background: radial-gradient(
+    circle at var(--cx) var(--cy),
+    #fff,
+    color-mix(in srgb, var(--c), #fff 55%) 30%,
+    color-mix(in srgb, var(--c), transparent 30%)
+  );
+  opacity: 0;
+}
+#t {
+  left: 60px;
+  right: 60px;
+  top: calc(10px + var(--sat));
+  text-align: center;
+  pointer-events: none;
+  min-height: 48px;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+#t h1 {
+  font-weight: 900;
+  font-size: min(calc(22px * var(--tx)), 34px);
+  line-height: 1.05;
+  font-stretch: 84%;
+  text-wrap: balance;
+}
+#t p {
+  font-size: min(calc(16px * var(--tx)), 25px);
+  font-weight: 650;
+  line-height: 1.2;
+  margin-top: 3px;
+  opacity: 0.86;
+  text-wrap: balance;
+}
+
+#x,
+#snd {
+  top: calc(6px + var(--sat));
+  width: 48px;
+  height: 48px;
+  right: 8px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  display: grid;
+  place-items: center;
+  z-index: 6;
+}
+#snd {
+  right: auto;
+  left: 8px;
+}
+#x svg,
+#snd svg {
+  width: 26px;
+}
+#snd[aria-pressed='false'] .w,
+#snd[aria-pressed='true'] .m {
+  display: none;
+}
+#x:active,
+#snd:active {
+  background: #fff;
+  color: var(--k);
+}
+#bar {
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--sab));
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 0 14px;
+  pointer-events: none;
+}
+#bar button {
+  pointer-events: auto;
+  min-height: 50px;
+  padding: 8px 20px;
+  border-radius: 26px;
+  font-weight: 800;
+  font-size: min(calc(17px * var(--tx)), 26px);
+  line-height: 1.05;
+  font-stretch: 86%;
+  background: rgba(0, 0, 0, 0.34);
+  color: #fff;
+  transition: transform 0.1s;
+}
+#bar button.go {
+  background: var(--lime);
+  color: var(--k);
+  padding: 8px 28px;
+}
+#bar button:active {
+  transform: scale(0.94);
+}
+/* a phone on its side: words left of the card, buttons right of it */
+@media (max-height: 539px) and (orientation: landscape) {
+  #t {
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: auto;
+    width: calc(50vw - var(--w) * 0.62 - 24px);
+    top: calc(62px + var(--sat));
+    text-align: left;
+  }
+  #snd {
+    left: calc(8px + env(safe-area-inset-left, 0px));
+  }
+  #x {
+    right: calc(8px + env(safe-area-inset-right, 0px));
+  }
+  #bar {
+    left: auto;
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    padding: 0;
+    flex-direction: column;
+    width: calc(50vw - var(--w) * 0.62 - 28px);
+    max-width: 240px;
+  }
+  #bar button {
+    padding: 8px 12px;
+  }
+}
+.calm * {
+  animation: none !important;
+  transition: none !important;
+}
+.calm #far.go {
+  opacity: 0.34;
+}
+#kin {
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: min(calc(17px * var(--tx)), 26px);
+  line-height: 1.1;
+  text-shadow: 0 1px 8px #000;
+  pointer-events: none;
+}

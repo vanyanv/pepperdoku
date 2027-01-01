@@ -16,23 +16,60 @@ export const nextTitle = perfect => TITLES.find(t => perfect < t.at) || null;
  * today and the answer's gap are day numbers. mend: how long the streak gets when the missed day `gap` is found, or 0 when that isn't possible.
  */
 export function running(today, daily, late) {
-  const key = d => new Date(d * 864e5).toISOString().slice(0, 10), walk = as => { let d = daily[key(today)] ? today : today - 1, days = 0, last = Infinity; for (; ; d--, days++) { if (daily[key(d)]) continue; if ((late[key(d)] || d === as) && last - d > 6) { last = d; continue; } return { days, gap: d, free: last - d > 6 }; } };
-  const { days, gap, free } = walk(), more = free && !late[key(gap)] && today - gap < 8 ? walk(gap).days : 0; return { days, gap: key(gap), mend: more > days + 1 && more > 2 ? more : 0 };
+  const key = d => new Date(d * 864e5).toISOString().slice(0, 10),
+    walk = as => {
+      let d = daily[key(today)] ? today : today - 1,
+        days = 0,
+        last = Infinity;
+      for (; ; d--, days++) {
+        if (daily[key(d)]) continue;
+        if ((late[key(d)] || d === as) && last - d > 6) {
+          last = d;
+          continue;
+        }
+        return { days, gap: d, free: last - d > 6 };
+      }
+    };
+  const { days, gap, free } = walk(),
+    more = free && !late[key(gap)] && today - gap < 8 ? walk(gap).days : 0;
+  return { days, gap: key(gap), mend: more > days + 1 && more > 2 ? more : 0 };
 }
 
 /** 1st, 2nd, 3rd: a place in words. */
-export const nth = n => `${n.toLocaleString('en-US')}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+export const nth = n =>
+  `${n.toLocaleString('en-US')}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
 
 /** The order of the lists for a week and for all time. Who has the same shares the place. */
 export const byPoints = (a, b) => b.points - a.points;
 /** Where somebody stands among these others: { at, up, down, even }. up is the one to catch, down the first one behind, even somebody on the same place. */
 export function chase(me, others) {
-  const l = others.filter(r => r.points).sort(byPoints), up = l.filter(r => byPoints(r, me) < 0); return { at: up.length + 1, up: up.at(-1) || null, even: l.find(r => !byPoints(r, me)) || null, down: l.find(r => byPoints(r, me) > 0) || null };
+  const l = others.filter(r => r.points).sort(byPoints),
+    up = l.filter(r => byPoints(r, me) < 0);
+  return {
+    at: up.length + 1,
+    up: up.at(-1) || null,
+    even: l.find(r => !byPoints(r, me)) || null,
+    down: l.find(r => byPoints(r, me) > 0) || null,
+  };
 }
 /** How far two are apart. */
-export const apart = (a, b) => { const n = Math.abs(a.points - b.points); return `${n.toLocaleString('en-US')} point${n === 1 ? '' : 's'}`; };
+export const apart = (a, b) => {
+  const n = Math.abs(a.points - b.points);
+  return `${n.toLocaleString('en-US')} point${n === 1 ? '' : 's'}`;
+};
 
 /** The most days in a row, from days written as 2026-12-24. */
 export function longest(days) {
-  let run = 0, best = 0, last = NaN; for (const d of days.map(k => Date.parse(k) / 864e5).filter(Number.isFinite).sort((a, b) => a - b)) { run = d === last + 1 ? run + 1 : 1; last = d; best = Math.max(best, run); } return best;
+  let run = 0,
+    best = 0,
+    last = NaN;
+  for (const d of days
+    .map(k => Date.parse(k) / 864e5)
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b)) {
+    run = d === last + 1 ? run + 1 : 1;
+    last = d;
+    best = Math.max(best, run);
+  }
+  return best;
 }

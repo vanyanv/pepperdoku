@@ -16,12 +16,39 @@ import { $$, fx } from './moves.js';
 import { toss } from './feel.js';
 const { calm, moves } = ui;
 
-Object.assign(moves, { enter, land, hop, win: MAKE, opening, ended, dress, sheet, set, toss, rest: rig.stop, wake: () => rig.mount(mine()) });
+Object.assign(moves, {
+  enter,
+  land,
+  hop,
+  win: MAKE,
+  opening,
+  ended,
+  dress,
+  sheet,
+  set,
+  toss,
+  rest: rig.stop,
+  wake: () => rig.mount(mine()),
+});
 /** On, or off with nothing left behind. */
 function set(on = !calm.matches) {
-  moves.on = on; document.documentElement.classList.toggle('mx', on);
-  if (on) { home(); rig.mount(mine()); awake(); } else { settle(); rig.stop(); fx.clear(); $$('#pager .fit,#pager .slab>*').forEach(e => { e.style.translate = ''; }); }
+  moves.on = on;
+  document.documentElement.classList.toggle('mx', on);
+  if (on) {
+    home();
+    rig.mount(mine());
+    awake();
+  } else {
+    settle();
+    rig.stop();
+    fx.clear();
+    $$('#pager .fit,#pager .slab>*').forEach(e => {
+      e.style.translate = '';
+    });
+  }
 }
-E.on('start', () => { if (moves.on && ui.cur.id === 'play') queueMicrotask(() => rig.mount(mine())); });
+E.on('start', () => {
+  if (moves.on && ui.cur.id === 'play') queueMicrotask(() => rig.mount(mine()));
+});
 calm.addEventListener?.('change', () => set());
 set();

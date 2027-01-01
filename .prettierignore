@@ -1,0 +1,23 @@
+# Pictures, builds and other people's code
+node_modules
+dist
+fn
+app/ios
+app/www
+site/vercel.json
+# Written by a script in tools/ or game/, never by hand
+game/data.js
+game/eyes.js
+game/hard.js
+game/nine.js
+game/sin.js
+game/levels.json
+game/levels
+site/server/before.json
+site/src/og
+tools/*.json
+package-lock.json
+# The player's words and the log of versions keep their own line breaks
+*.md
+*.html
+game/lines.json

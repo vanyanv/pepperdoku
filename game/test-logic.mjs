@@ -16,10 +16,14 @@ function checkBoard({ n, r, s }) {
   let singles = 0;
   for (const [p, list] of Object.entries(cells)) {
     if (list.length === 1) singles++;
-    const queue = [list[0]], seen = new Set(queue);
+    const queue = [list[0]],
+      seen = new Set(queue);
     for (const i of queue) {
       for (const j of [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1]) {
-        if (r[j] === p && !seen.has(j)) { seen.add(j); queue.push(j); }
+        if (r[j] === p && !seen.has(j)) {
+          seen.add(j);
+          queue.push(j);
+        }
       }
     }
     assert.equal(seen.size, list.length, `patch ${p} is in pieces`);
@@ -60,7 +64,7 @@ function autoSolve(level, state) {
     assert(cells.length && new Set(cells).size === cells.length);
     assert(text.length < 110 && !/undefined/.test(text), text);
     assert.notEqual(tech, 'reveal');
-    assert(why.every((i) => i >= 0 && i < n * n));
+    assert(why.every(i => i >= 0 && i < n * n));
     if (kind !== 'fix') assert(why.length, `${tech} gives no reason`);
     for (const i of cells) {
       const home = colOf(s, Math.floor(i / n)) === i % n;
@@ -88,14 +92,22 @@ for (const [name, list] of Object.entries({ journey, daily })) {
       checkBoard(level);
       assert.equal(autoSolve(level, new Uint8Array(level.n ** 2)), level.t);
       assert.deepEqual(grade(level.n, level.r), { t: level.t, d: level.d });
-    } catch (e) { e.message = `${name} ${i + 1}: ${e.message}`; throw e; }
+    } catch (e) {
+      e.message = `${name} ${i + 1}: ${e.message}`;
+      throw e;
+    }
   });
 }
 assert.equal(journey.length, 200);
 assert.equal(daily.length, 420);
-assert.equal(new Set(levels.map((l) => l.r)).size, levels.length, 'duplicate boards');
-assert.deepEqual([50, 100, 105, 150, 200].map((L) => journey[L - 1].n), [9, 10, 10, 10, 11]);
-journey.forEach(({ n }, i) => { if (i < 30) assert.equal(n, i < 3 ? 5 : i < 10 ? 6 : 7); });
+assert.equal(new Set(levels.map(l => l.r)).size, levels.length, 'duplicate boards');
+assert.deepEqual(
+  [50, 100, 105, 150, 200].map(L => journey[L - 1].n),
+  [9, 10, 10, 10, 11],
+);
+journey.forEach(({ n }, i) => {
+  if (i < 30) assert.equal(n, i < 3 ? 5 : i < 10 ? 6 : 7);
+});
 console.log(`ok  ${levels.length} levels: connected, unique, correct, solvable by hints, no duplicates`);
 
 // 2. Random part-played boards: right and wrong crosses, right and wrong Peppers.
@@ -103,9 +115,12 @@ const rand = rng('fuzz');
 let fuzzed = 0;
 for (const level of levels) {
   for (let k = 0; k < 12; k++) {
-    const { n, s } = level, state = new Uint8Array(n * n);
-    const pCross = rand(), pPepper = rand() * 0.7;
-    const pWrongCross = k % 3 === 1 ? 0.3 : 0, pWrongPepper = k % 6 === 2 ? 0.05 : 0;
+    const { n, s } = level,
+      state = new Uint8Array(n * n);
+    const pCross = rand(),
+      pPepper = rand() * 0.7;
+    const pWrongCross = k % 3 === 1 ? 0.3 : 0,
+      pWrongPepper = k % 6 === 2 ? 0.05 : 0;
     for (let i = 0; i < n * n; i++) {
       const home = colOf(s, Math.floor(i / n)) === i % n;
       if (home) state[i] = rand() < pPepper ? 2 : rand() < pWrongCross ? 1 : 0;
@@ -149,5 +164,19 @@ console.log('hint techniques seen:', JSON.stringify(usedTechs));
 
 // A turned board is the same puzzle: one answer, and every square maps back to its own place.
 const { cellOf, nextTurn, turned } = await import('./turn.js');
-for (const l of levels) { let turn = 0; for (let k = 0; k < 4; k++) { const last = turn; turn = nextTurn(turn, l.n); assert.notEqual(turn % 8, last % 8); const v = turned(l, turn); checkBoard(v); assert.equal(new Set([...Array(l.n ** 2).keys()].map(i => cellOf(turn, l.n, i))).size, l.n ** 2); for (let y = 0; y < l.n; y++) { const c = cellOf(turn, l.n, y * l.n + colOf(v.s, y)); assert.equal(colOf(l.s, c / l.n | 0), c % l.n); } } }
+for (const l of levels) {
+  let turn = 0;
+  for (let k = 0; k < 4; k++) {
+    const last = turn;
+    turn = nextTurn(turn, l.n);
+    assert.notEqual(turn % 8, last % 8);
+    const v = turned(l, turn);
+    checkBoard(v);
+    assert.equal(new Set([...Array(l.n ** 2).keys()].map(i => cellOf(turn, l.n, i))).size, l.n ** 2);
+    for (let y = 0; y < l.n; y++) {
+      const c = cellOf(turn, l.n, y * l.n + colOf(v.s, y));
+      assert.equal(colOf(l.s, (c / l.n) | 0), c % l.n);
+    }
+  }
+}
 console.log('turned boards: all passed');

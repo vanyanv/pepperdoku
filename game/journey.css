@@ -1,46 +1,289 @@
 /* From one board to the next: the row of treats, the news after a win, the pause sheet. See journey.js.
    The row is a part of the slab, right above the title. Gold is a treat you have, --quiet a free place. Nothing in here needs a night value: the slab is black by day, too. */
-#app{--tr:calc(40px + 18px*var(--tx))}
-.treats{position:absolute;left:0;right:0;bottom:var(--slab);z-index:3;width:100%;height:var(--tr);display:flex;align-items:center;gap:10px;padding:0 14px 0 18px;background:var(--k);color:var(--paper);border-bottom:2px solid var(--seam)}
-.treats .what{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
-.treats .fish{width:28px;height:21px}
-.treats b{flex:none;font-weight:900;font-size:21px;line-height:1;font-stretch:88%}
-.treats .cells{flex:1;min-width:0;display:flex;gap:3px}
-.treats .cell{position:static;display:block;flex:1;min-width:0;height:22px;padding:0;background:var(--quiet)}.treats .cell.on{background:var(--marigold)}
-.treats small{flex:none;font-size:min(calc(15px*var(--tx)),20px);line-height:1.08;font-weight:850;font-stretch:78%;white-space:nowrap}
-.treats .btn{--lip:4px;min-width:76px;min-height:44px;margin-bottom:4px;font-size:min(calc(18px*var(--tx)),22px)}
-button.treats:is(:active,.down){background:var(--press)}
-.large .treats{gap:8px;padding:0 12px}.large .treats .what{gap:8px}.large .treats small{font-stretch:62%}.large .treats .cells{gap:2px}
-@container (max-width:385px){.treats,.treats .what{gap:8px}.treats{padding:0 12px}.treats .cells{gap:2px}.treats small{font-stretch:70%}.treats .btn{min-width:64px;padding:0 8px}}
-@container (max-width:330px){.treats.ready .what{gap:6px}.treats .cells{gap:1px}.treats b{font-size:18px}.treats.ready small{white-space:normal;max-width:52px}.treats .fish{width:24px;height:18px}}
+#app {
+  --tr: calc(40px + 18px * var(--tx));
+}
+.treats {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--slab);
+  z-index: 3;
+  width: 100%;
+  height: var(--tr);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 18px;
+  background: var(--k);
+  color: var(--paper);
+  border-bottom: 2px solid var(--seam);
+}
+.treats .what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.treats .fish {
+  width: 28px;
+  height: 21px;
+}
+.treats b {
+  flex: none;
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1;
+  font-stretch: 88%;
+}
+.treats .cells {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+}
+.treats .cell {
+  position: static;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0;
+  background: var(--quiet);
+}
+.treats .cell.on {
+  background: var(--marigold);
+}
+.treats small {
+  flex: none;
+  font-size: min(calc(15px * var(--tx)), 20px);
+  line-height: 1.08;
+  font-weight: 850;
+  font-stretch: 78%;
+  white-space: nowrap;
+}
+.treats .btn {
+  --lip: 4px;
+  min-width: 76px;
+  min-height: 44px;
+  margin-bottom: 4px;
+  font-size: min(calc(18px * var(--tx)), 22px);
+}
+button.treats:is(:active, .down) {
+  background: var(--press);
+}
+.large .treats {
+  gap: 8px;
+  padding: 0 12px;
+}
+.large .treats .what {
+  gap: 8px;
+}
+.large .treats small {
+  font-stretch: 62%;
+}
+.large .treats .cells {
+  gap: 2px;
+}
+@container (max-width:385px) {
+  .treats,
+  .treats .what {
+    gap: 8px;
+  }
+  .treats {
+    padding: 0 12px;
+  }
+  .treats .cells {
+    gap: 2px;
+  }
+  .treats small {
+    font-stretch: 70%;
+  }
+  .treats .btn {
+    min-width: 64px;
+    padding: 0 8px;
+  }
+}
+@container (max-width:330px) {
+  .treats.ready .what {
+    gap: 6px;
+  }
+  .treats .cells {
+    gap: 1px;
+  }
+  .treats b {
+    font-size: 18px;
+  }
+  .treats.ready small {
+    white-space: normal;
+    max-width: 52px;
+  }
+  .treats .fish {
+    width: 24px;
+    height: 18px;
+  }
+}
 
 /* One label at most, on the picture. Black, because white is where you are; an arrow when it opens something */
-.extras{position:absolute;left:0;bottom:calc(var(--slab) + var(--tr) + 12px);z-index:3;display:flex;max-width:100%}
-.extras>*{display:flex;align-items:center;gap:12px;min-height:48px;max-width:92cqw;padding:7px 14px;background:var(--k);color:var(--paper);font-weight:850;font-size:min(calc(17px*var(--tx)),24px);line-height:1.15;font-stretch:84%}
-.extras svg{flex:none;width:11px;height:18px}.extras button:is(:active,.down){background:var(--press)}
-.in:not(:has(>.treats))>.extras{bottom:calc(var(--slab) + 12px)}
+.extras {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--slab) + var(--tr) + 12px);
+  z-index: 3;
+  display: flex;
+  max-width: 100%;
+}
+.extras > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  max-width: 92cqw;
+  padding: 7px 14px;
+  background: var(--k);
+  color: var(--paper);
+  font-weight: 850;
+  font-size: min(calc(17px * var(--tx)), 24px);
+  line-height: 1.15;
+  font-stretch: 84%;
+}
+.extras svg {
+  flex: none;
+  width: 11px;
+  height: 18px;
+}
+.extras button:is(:active, .down) {
+  background: var(--press);
+}
+.in:not(:has(> .treats)) > .extras {
+  bottom: calc(var(--slab) + 12px);
+}
 
 /* Home: the row stands on the slab, and the picture above it */
-.p-level .hit{text-align:left}
-.p-level.fed{--free:(100cqh - var(--low) - var(--tr));--lift:var(--tr)}
-.p-level.fed .in{--slab:calc(var(--low) + var(--tr));--free:(100cqh - var(--low) - var(--tr))}
-.p-level .treats{bottom:var(--low)}
-.poster:has(.hit.down) .twin>.go,.hit:active .twin>.go{background:var(--face);transform:translateY(var(--lip));box-shadow:none}
+.p-level .hit {
+  text-align: left;
+}
+.p-level.fed {
+  --free: (100cqh - var(--low) - var(--tr));
+  --lift: var(--tr);
+}
+.p-level.fed .in {
+  --slab: calc(var(--low) + var(--tr));
+  --free: (100cqh - var(--low) - var(--tr));
+}
+.p-level .treats {
+  bottom: var(--low);
+}
+.poster:has(.hit.down) .twin > .go,
+.hit:active .twin > .go {
+  background: var(--face);
+  transform: translateY(var(--lip));
+  box-shadow: none;
+}
 
 /* Pause: four lines, then what leaves the board, then the way back to it */
-.pausing .row:not(.go){min-height:50px;font-size:min(calc(25px*var(--tx)),32px)}
-.pausing .btns{flex-wrap:wrap;gap:16px 10px;padding-top:14px;border-top:2px solid #5b5657}
-.pausing .btn{flex-direction:column;gap:2px}.pausing .btn.go{flex:1 0 100%}.pausing .btn small{font-size:min(calc(15px*var(--tx)),20px);font-weight:750;font-stretch:78%}
-.large .pausing .btn{font-stretch:70%}.huge .pausing .btn{white-space:normal}
+.pausing .row:not(.go) {
+  min-height: 50px;
+  font-size: min(calc(25px * var(--tx)), 32px);
+}
+.pausing .btns {
+  flex-wrap: wrap;
+  gap: 16px 10px;
+  padding-top: 14px;
+  border-top: 2px solid #5b5657;
+}
+.pausing .btn {
+  flex-direction: column;
+  gap: 2px;
+}
+.pausing .btn.go {
+  flex: 1 0 100%;
+}
+.pausing .btn small {
+  font-size: min(calc(15px * var(--tx)), 20px);
+  font-weight: 750;
+  font-stretch: 78%;
+}
+.large .pausing .btn {
+  font-stretch: 70%;
+}
+.huge .pausing .btn {
+  white-space: normal;
+}
 
-@media (max-height:540px) and (min-aspect-ratio:1/1){
-.in .treats{border-bottom:0;padding-left:calc(16px + var(--sl))}.in .extras>*{padding-left:calc(14px + var(--sl))}
-.p-level.fed .in{--slab:var(--tr);--free:(100cqh - var(--tr))}.p-level .treats{bottom:0;right:var(--side);width:auto;border-bottom:0;padding-left:calc(16px + var(--sl))}
-.pausing .btns{flex-wrap:nowrap}.pausing .btn.go{flex:1.6 1 0}}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .in .treats {
+    border-bottom: 0;
+    padding-left: calc(16px + var(--sl));
+  }
+  .in .extras > * {
+    padding-left: calc(14px + var(--sl));
+  }
+  .p-level.fed .in {
+    --slab: var(--tr);
+    --free: (100cqh - var(--tr));
+  }
+  .p-level .treats {
+    bottom: 0;
+    right: var(--side);
+    width: auto;
+    border-bottom: 0;
+    padding-left: calc(16px + var(--sl));
+  }
+  .pausing .btns {
+    flex-wrap: nowrap;
+  }
+  .pausing .btn.go {
+    flex: 1.6 1 0;
+  }
+}
 
 /* The pack up close, in large text: its buttons stay on one line */
-.large #packs .acts button{white-space:nowrap;font-stretch:58%}.huge #packs .acts button{white-space:normal}
+.large #packs .acts button {
+  white-space: nowrap;
+  font-stretch: 58%;
+}
+.huge #packs .acts button {
+  white-space: normal;
+}
 
 /* Beside the picture on a narrow page, and no room at all for a second row */
-@media (max-height:540px) and (min-aspect-ratio:1/1) and (max-width:760px){.in .treats,.in .treats .what{gap:6px}.in .treats{padding-right:8px}.in .treats .cells{gap:1px}.in .treats b{font-size:18px}.in .treats .fish{width:24px;height:18px}.in .treats small{font-stretch:62%}.in .treats.ready small{white-space:normal;max-width:52px}.in .treats .btn{min-width:56px;padding:0 6px}}
-@media (max-height:520px) and (max-aspect-ratio:1/1){.huge .p-level.fed{--tr:0px}.huge .p-level .treats{display:none}}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  .in .treats,
+  .in .treats .what {
+    gap: 6px;
+  }
+  .in .treats {
+    padding-right: 8px;
+  }
+  .in .treats .cells {
+    gap: 1px;
+  }
+  .in .treats b {
+    font-size: 18px;
+  }
+  .in .treats .fish {
+    width: 24px;
+    height: 18px;
+  }
+  .in .treats small {
+    font-stretch: 62%;
+  }
+  .in .treats.ready small {
+    white-space: normal;
+    max-width: 52px;
+  }
+  .in .treats .btn {
+    min-width: 56px;
+    padding: 0 6px;
+  }
+}
+@media (max-height: 520px) and (max-aspect-ratio: 1/1) {
+  .huge .p-level.fed {
+    --tr: 0px;
+  }
+  .huge .p-level .treats {
+    display: none;
+  }
+}

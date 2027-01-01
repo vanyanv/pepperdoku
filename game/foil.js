@@ -179,112 +179,669 @@ void main(){
  float edge=smoothstep(-.010,-.001,d);res+=edge*.16*sat(dot(normalize(p+1e-4),normalize(L1.xy+1e-4)))*alpha;
  vec4 s=vec4(sat(res),1.)*alpha;o=mix(col,s,cov);
 }`;
-const FOIL = { none: 0, etch: 1, ice: 2, leaf: 3, stars: 4, oil: 5, varnish: 6, lathe: 7, steel: 9, gold: 10 }, KIND = { paper: 0, etched: 1, life: 2, outfit: 3, box: 4, own: 5 };
+const FOIL = { none: 0, etch: 1, ice: 2, leaf: 3, stars: 4, oil: 5, varnish: 6, lathe: 7, steel: 9, gold: 10 },
+  KIND = { paper: 0, etched: 1, life: 2, outfit: 3, box: 4, own: 5 };
 // what the kinds are made of: thickness, depth of the picture, how far the window is sunk, foil of the print, paper grain, where the window is (x, y, width, height)
-const BODY = { paper: [.010, .05, .022, 'lathe', 1, [.072, .042, .856, .645]], etched: [.013, .075, 0, 'etch', 0, [.034, .0243, .932, .9286]], life: [.019, .115, 0, 'etch', 0], outfit: [.012, .08, 0, 'etch', 0], box: [.085, .16, .17, 'etch', 0, [.08, .049, .84, .678]], back: [.013, 0, 0, 'lathe', 0] };
-const SHAPE = { tag: 1, pillow: 2, ears: 3, plaque: 4, crown: 5 }, ZOOM = { etched: .975, box: .97, own: 1 };
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mix = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-let G = null, B = null, dead = false; // the chip, and the chip while it still builds its first program
+const BODY = {
+  paper: [0.01, 0.05, 0.022, 'lathe', 1, [0.072, 0.042, 0.856, 0.645]],
+  etched: [0.013, 0.075, 0, 'etch', 0, [0.034, 0.0243, 0.932, 0.9286]],
+  life: [0.019, 0.115, 0, 'etch', 0],
+  outfit: [0.012, 0.08, 0, 'etch', 0],
+  box: [0.085, 0.16, 0.17, 'etch', 0, [0.08, 0.049, 0.84, 0.678]],
+  back: [0.013, 0, 0, 'lathe', 0],
+};
+const SHAPE = { tag: 1, pillow: 2, ears: 3, plaque: 4, crown: 5 },
+  ZOOM = { etched: 0.975, box: 0.97, own: 1 };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255),
+  mix = (a, b, t) => a + (b - a) * t,
+  clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+let G = null,
+  B = null,
+  dead = false; // the chip, and the chip while it still builds its first program
 /** a program, and later the places of its numbers: asking for them waits until the chip has built it */
 function link(gl, text) {
-  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram(), f = sh(gl.FRAGMENT_SHADER, text); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, f); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return { p, f, u: null, at: performance.now() };
+  const sh = (t, s) => {
+      const x = gl.createShader(t);
+      gl.shaderSource(x, s);
+      gl.compileShader(x);
+      return x;
+    },
+    p = gl.createProgram(),
+    f = sh(gl.FRAGMENT_SHADER, text);
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(p, f);
+  gl.bindAttribLocation(p, 0, 'p');
+  gl.linkProgram(p);
+  return { p, f, u: null, at: performance.now() };
 }
 function known(gl, m) {
-  if (!gl.getProgramParameter(m.p, gl.LINK_STATUS)) { console.warn('card: ', gl.getShaderInfoLog(m.f) || gl.getProgramInfoLog(m.p)); m.bad = true; return false; }
-  gl.useProgram(m.p); const u = m.u = {}; for (let i = gl.getProgramParameter(m.p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(m.p, i).name; u[n] = gl.getUniformLocation(m.p, n); } ['tArt', 'tBg', 'tGeo', 'tTex', 'tNum', 'tInk', 'tMask', 'tFilm'].forEach((n, i) => gl.uniform1i(u[n], i)); return true;
+  if (!gl.getProgramParameter(m.p, gl.LINK_STATUS)) {
+    console.warn('card: ', gl.getShaderInfoLog(m.f) || gl.getProgramInfoLog(m.p));
+    m.bad = true;
+    return false;
+  }
+  gl.useProgram(m.p);
+  const u = (m.u = {});
+  for (let i = gl.getProgramParameter(m.p, gl.ACTIVE_UNIFORMS); i--;) {
+    const n = gl.getActiveUniform(m.p, i).name;
+    u[n] = gl.getUniformLocation(m.p, n);
+  }
+  ['tArt', 'tBg', 'tGeo', 'tTex', 'tNum', 'tInk', 'tMask', 'tFilm'].forEach((n, i) => gl.uniform1i(u[n], i));
+  return true;
 }
 /** the program with what lives in this card, once it is there. Until then the one without. It is built beside the page */
 function best(g, card) {
-  const c = card.living; if (!c || calmQ?.matches) return g.base; let m = g.more.get(c); if (!m) { g.more.set(c, m = link(g.gl, FS.replace('/*LIVING*/', () => c))); if (g.more.size > 6) { const [k, old] = g.more.entries().next().value; g.more.delete(k); g.gl.deleteProgram(old.p); } return g.base; }
-  if (m.u) return m; if (m.bad || (g.par ? !g.gl.getProgramParameter(m.p, g.par.COMPLETION_STATUS_KHR) : performance.now() - m.at < 500)) return g.base; return known(g.gl, m) ? m : g.base;
+  const c = card.living;
+  if (!c || calmQ?.matches) return g.base;
+  let m = g.more.get(c);
+  if (!m) {
+    g.more.set(
+      c,
+      (m = link(
+        g.gl,
+        FS.replace('/*LIVING*/', () => c),
+      )),
+    );
+    if (g.more.size > 6) {
+      const [k, old] = g.more.entries().next().value;
+      g.more.delete(k);
+      g.gl.deleteProgram(old.p);
+    }
+    return g.base;
+  }
+  if (m.u) return m;
+  if (m.bad || (g.par ? !g.gl.getProgramParameter(m.p, g.par.COMPLETION_STATUS_KHR) : performance.now() - m.at < 500))
+    return g.base;
+  return known(g.gl, m) ? m : g.base;
 }
 function start() {
-  if (G || B || dead) return; const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) { dead = true; return; } B = { cv, gl, base: null, par: gl.getExtension('KHR_parallel_shader_compile') };
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  if (G || B || dead) return;
+  const cv = document.createElement('canvas'),
+    gl = cv.getContext('webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+    });
+  if (!gl) {
+    dead = true;
+    return;
+  }
+  B = { cv, gl, base: null, par: gl.getExtension('KHR_parallel_shader_compile') };
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   B.base = link(gl, FS);
 }
 function boot() {
-  if (G || dead) return G; start(); if (!B) return null; const { cv, gl, base, par } = B; B = null; if (!known(gl, base)) { dead = true; return null; } gl.useProgram(base.p);
-  const blank = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, blank); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  const an = gl.getExtension('EXT_texture_filter_anisotropic'), g = { cv, gl, p: base.p, base, more: new Map(), par, blank, an, tex: new Map(), lost: false };
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); g.lost = true; if (G === g) G = null; }); return G = g;
+  if (G || dead) return G;
+  start();
+  if (!B) return null;
+  const { cv, gl, base, par } = B;
+  B = null;
+  if (!known(gl, base)) {
+    dead = true;
+    return null;
+  }
+  gl.useProgram(base.p);
+  const blank = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, blank);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'),
+    g = { cv, gl, p: base.p, base, more: new Map(), par, blank, an, tex: new Map(), lost: false };
+  cv.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    g.lost = true;
+    if (G === g) G = null;
+  });
+  return (G = g);
 }
 /** the same without holding up the page: waits until the chip says that it is done */
-async function wake() { start(); for (let i = 0; i < 400 && B; i++) { if (B.par ? B.gl.getProgramParameter(B.base.p, B.par.COMPLETION_STATUS_KHR) : i > 15) break; await new Promise(r => setTimeout(r, 25)); } return !!boot(); }
+async function wake() {
+  start();
+  for (let i = 0; i < 400 && B; i++) {
+    if (B.par ? B.gl.getProgramParameter(B.base.p, B.par.COMPLETION_STATUS_KHR) : i > 15) break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  return !!boot();
+}
 async function bitmap(url) {
-  const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await r.blob(); if (window.createImageBitmap) try { return await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); } catch { }
-  const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); URL.revokeObjectURL(i.src); return i;
+  const r = await fetch(url);
+  if (!r.ok) throw Error(url + ' ' + r.status);
+  const b = await r.blob();
+  if (window.createImageBitmap)
+    try {
+      return await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+    } catch {}
+  const i = new Image();
+  i.src = URL.createObjectURL(b);
+  await i.decode();
+  URL.revokeObjectURL(i.src);
+  return i;
 }
 /** Work for the chip, a little at a time: a big picture sent in one go makes the phone miss a few */
-let queue = [], busy = false; const beat = () => new Promise(r => setTimeout(r, 8)); /* not with a picture of the page: asking for one makes the page draw it */
-async function work() { if (busy) return; busy = true; while (queue.length) { await beat(); const t = performance.now(); do queue.shift()(); while (queue.length && performance.now() - t < 1.5); } busy = false; }
-const soon = f => new Promise((y, n) => { queue.push(() => { try { y(f()); } catch (e) { n(e); } }); work(); });
+let queue = [],
+  busy = false;
+const beat = () =>
+  new Promise(r => setTimeout(r, 8)); /* not with a picture of the page: asking for one makes the page draw it */
+async function work() {
+  if (busy) return;
+  busy = true;
+  while (queue.length) {
+    await beat();
+    const t = performance.now();
+    do queue.shift()();
+    while (queue.length && performance.now() - t < 1.5);
+  }
+  busy = false;
+}
+const soon = f =>
+  new Promise((y, n) => {
+    queue.push(() => {
+      try {
+        y(f());
+      } catch (e) {
+        n(e);
+      }
+    });
+    work();
+  });
 const ROWS = 128;
 /** kind: 'c' color, 'a' color with see-through, 'g' gray. Shared between cards, dropped with the last one */
 function texture(g, url, kind, make) {
-  let t = g.tex.get(url); if (t) { t.n++; return t; } g.tex.set(url, t = { n: 1, id: g.gl.createTexture(), url });
-  t.done = soon(() => !t.n || g.lost ? null : make ? make(g, t) : bitmap(url)) /* eight at once are 20 ms on a slow phone */.then(async b => { if (!t.n || g.lost || !b) return; if (make && window.HTMLCanvasElement && b instanceof HTMLCanvasElement && window.createImageBitmap) try { b = await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }); } catch { } const gl = g.gl, T = gl.TEXTURE_2D, whole = b.height, strips = window.ImageBitmap && b instanceof ImageBitmap; const set = () => { gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(T, t.id); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, kind === 'a' && !(window.ImageBitmap && b instanceof ImageBitmap)); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); }, F = kind === 'g' ? gl.RED : gl.RGBA, I = kind === 'g' ? gl.R8 : gl.RGBA8; /* color goes as it is, with its unused fourth part: taking that out costs the page more than it saves */
-    if (strips) { await soon(() => { if (!t.n || g.lost) return; set(); gl.texStorage2D(T, 1 + Math.floor(Math.log2(Math.max(b.width, whole))), I, b.width, whole); }); for (let y = 0; y < whole; y += ROWS) await soon(() => { if (!t.n || g.lost) return; set(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(T, 0, 0, y, b.width, Math.min(ROWS, whole - y), F, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }); if (!t.n || g.lost) return; set(); } else { set(); gl.texImage2D(T, 0, I, F, gl.UNSIGNED_BYTE, b); }
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); if (g.an) gl.texParameterf(T, g.an.TEXTURE_MAX_ANISOTROPY_EXT, 4); if (!make) b.close?.(); }); return t;
+  let t = g.tex.get(url);
+  if (t) {
+    t.n++;
+    return t;
+  }
+  g.tex.set(url, (t = { n: 1, id: g.gl.createTexture(), url }));
+  t.done = soon(() =>
+    !t.n || g.lost ? null : make ? make(g, t) : bitmap(url),
+  ) /* eight at once are 20 ms on a slow phone */
+    .then(async b => {
+      if (!t.n || g.lost || !b) return;
+      if (make && window.HTMLCanvasElement && b instanceof HTMLCanvasElement && window.createImageBitmap)
+        try {
+          b = await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+        } catch {}
+      const gl = g.gl,
+        T = gl.TEXTURE_2D,
+        whole = b.height,
+        strips = window.ImageBitmap && b instanceof ImageBitmap;
+      const set = () => {
+          gl.activeTexture(gl.TEXTURE0 + 9);
+          gl.bindTexture(T, t.id);
+          gl.pixelStorei(
+            gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,
+            kind === 'a' && !(window.ImageBitmap && b instanceof ImageBitmap),
+          );
+          gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+          gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        },
+        F = kind === 'g' ? gl.RED : gl.RGBA,
+        I =
+          kind === 'g'
+            ? gl.R8
+            : gl.RGBA8; /* color goes as it is, with its unused fourth part: taking that out costs the page more than it saves */
+      if (strips) {
+        await soon(() => {
+          if (!t.n || g.lost) return;
+          set();
+          gl.texStorage2D(T, 1 + Math.floor(Math.log2(Math.max(b.width, whole))), I, b.width, whole);
+        });
+        for (let y = 0; y < whole; y += ROWS)
+          await soon(() => {
+            if (!t.n || g.lost) return;
+            set();
+            gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+            gl.texSubImage2D(T, 0, 0, y, b.width, Math.min(ROWS, whole - y), F, gl.UNSIGNED_BYTE, b);
+            gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+          });
+        if (!t.n || g.lost) return;
+        set();
+      } else {
+        set();
+        gl.texImage2D(T, 0, I, F, gl.UNSIGNED_BYTE, b);
+      }
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.generateMipmap(T);
+      gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+      gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+      if (g.an) gl.texParameterf(T, g.an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      if (!make) b.close?.();
+    });
+  return t;
 }
 /** which picture of a film is there: it has 24 a second, the screen up to 120 */
-const shows = new WeakMap(), fresh = v => { if (!v.requestVideoFrameCallback) return v.currentTime ?? 0; let s = shows.get(v); if (!s) { shows.set(v, s = { n: 1 }); const next = () => { s.n++; v.requestVideoFrameCallback(next); }; v.requestVideoFrameCallback(next); } return v.paused ? -v.currentTime - 1 : s.n; };
-const drop = (g, t) => { if (--t.n) return; g.gl.deleteTexture(t.id); g.tex.delete(t.url); };
-const less = window.matchMedia?.('(prefers-reduced-motion: reduce)'), calmQ = { get matches() { return !!less?.matches || document.documentElement.classList.contains('calm'); } }; // the class is set by calmer() in ui.js
-const NEED = (c, dir) => { const a = {}, p = dir + c.id; if (c.art !== false) Object.assign(a, { tArt: [p + '-art.webp', 'c'], tBg: [p + '-bg.webp', 'c'], tGeo: [p + '-geo.webp', 'g'], tTex: [p + '-tex.webp', 'g'] }); if (c.num || c.kind === 'life' && !c.set) a.tNum = [p + '-num.webp', 'g']; return Object.assign(a, { tInk: [p + '-ink.webp', 'a'], tMask: [p + '-mask.webp', 'c'], bInk: [dir + 'back-ink.webp', 'a'], bMask: [dir + 'back-mask.webp', 'c'] }); };
+const shows = new WeakMap(),
+  fresh = v => {
+    if (!v.requestVideoFrameCallback) return v.currentTime ?? 0;
+    let s = shows.get(v);
+    if (!s) {
+      shows.set(v, (s = { n: 1 }));
+      const next = () => {
+        s.n++;
+        v.requestVideoFrameCallback(next);
+      };
+      v.requestVideoFrameCallback(next);
+    }
+    return v.paused ? -v.currentTime - 1 : s.n;
+  };
+const drop = (g, t) => {
+  if (--t.n) return;
+  g.gl.deleteTexture(t.id);
+  g.tex.delete(t.url);
+};
+const less = window.matchMedia?.('(prefers-reduced-motion: reduce)'),
+  calmQ = {
+    get matches() {
+      return !!less?.matches || document.documentElement.classList.contains('calm');
+    },
+  }; // the class is set by calmer() in ui.js
+const NEED = (c, dir) => {
+  const a = {},
+    p = dir + c.id;
+  if (c.art !== false)
+    Object.assign(a, {
+      tArt: [p + '-art.webp', 'c'],
+      tBg: [p + '-bg.webp', 'c'],
+      tGeo: [p + '-geo.webp', 'g'],
+      tTex: [p + '-tex.webp', 'g'],
+    });
+  if (c.num || (c.kind === 'life' && !c.set)) a.tNum = [p + '-num.webp', 'g'];
+  return Object.assign(a, {
+    tInk: [p + '-ink.webp', 'a'],
+    tMask: [p + '-mask.webp', 'c'],
+    bInk: [dir + 'back-ink.webp', 'a'],
+    bMask: [dir + 'back-mask.webp', 'c'],
+  });
+};
 
-export function mountCard(canvas, card, { assets = './a/', still = false, sway = true, room = .86, source, plain: flatOf } = {}) {
-  const ctx = canvas.getContext('2d'), calm = () => still || calmQ?.matches; let g = boot(), tex = null, up = false, gone = false, flat = null, flatBack = null, film = null, fAmt = 0, fTex = null, fSeen = -1, cut = false, W = 340, H = 480, D = 1, last = 0, q = 1, slow = 0, fast = 0, avg = 16, trial = 0, capped = false, held = false, idle = 1, lamp = 0, lampTo = 0, kx = -.24, ky = .42, kz = .95, tx = 0, ty = 0, kX = -.24, kY = .42;
-  const s = { x: 0, y: 0, vx: 0, vy: 0, f: 0, vf: 0, to: 0 }, B = card.body || BODY[card.kind], hexes = { ink: hex(card.ink || '#dcec3a'), num: hex(card.nink || card.ink || '#dcec3a') };
-  const load = () => { up = false; const mine = g; tex = {}; for (const [k, [url, kind, make]] of Object.entries(source ? source(g) : NEED(card, assets))) tex[k] = texture(g, url, kind, make); return Promise.all(Object.values(tex).map(t => t.done)).then(() => { if (mine === g) up = true; return true; }); };
-  const plain = () => flatOf ? flatOf().then(([a, b]) => { flat = a; flatBack = b; return false; }).catch(() => false) : bitmap(`${assets}${card.id}-flat.webp`).then(b => { flat = b; return bitmap(assets + 'back-flat.webp').then(b => { flatBack = b; }); }).catch(() => { }).then(() => false);
-  const ready = g ? load().catch(e => { console.warn(e); return plain(); }) : plain();
-  const size = (w, h, dpr = Math.min(window.devicePixelRatio || 1, 3)) => { W = w; H = h; D = dpr; canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); };
+export function mountCard(
+  canvas,
+  card,
+  { assets = './a/', still = false, sway = true, room = 0.86, source, plain: flatOf } = {},
+) {
+  const ctx = canvas.getContext('2d'),
+    calm = () => still || calmQ?.matches;
+  let g = boot(),
+    tex = null,
+    up = false,
+    gone = false,
+    flat = null,
+    flatBack = null,
+    film = null,
+    fAmt = 0,
+    fTex = null,
+    fSeen = -1,
+    cut = false,
+    W = 340,
+    H = 480,
+    D = 1,
+    last = 0,
+    q = 1,
+    slow = 0,
+    fast = 0,
+    avg = 16,
+    trial = 0,
+    capped = false,
+    held = false,
+    idle = 1,
+    lamp = 0,
+    lampTo = 0,
+    kx = -0.24,
+    ky = 0.42,
+    kz = 0.95,
+    tx = 0,
+    ty = 0,
+    kX = -0.24,
+    kY = 0.42;
+  const s = { x: 0, y: 0, vx: 0, vy: 0, f: 0, vf: 0, to: 0 },
+    B = card.body || BODY[card.kind],
+    hexes = { ink: hex(card.ink || '#dcec3a'), num: hex(card.nink || card.ink || '#dcec3a') };
+  const load = () => {
+    up = false;
+    const mine = g;
+    tex = {};
+    for (const [k, [url, kind, make]] of Object.entries(source ? source(g) : NEED(card, assets)))
+      tex[k] = texture(g, url, kind, make);
+    return Promise.all(Object.values(tex).map(t => t.done)).then(() => {
+      if (mine === g) up = true;
+      return true;
+    });
+  };
+  const plain = () =>
+    flatOf
+      ? flatOf()
+          .then(([a, b]) => {
+            flat = a;
+            flatBack = b;
+            return false;
+          })
+          .catch(() => false)
+      : bitmap(`${assets}${card.id}-flat.webp`)
+          .then(b => {
+            flat = b;
+            return bitmap(assets + 'back-flat.webp').then(b => {
+              flatBack = b;
+            });
+          })
+          .catch(() => {})
+          .then(() => false);
+  const ready = g
+    ? load().catch(e => {
+        console.warn(e);
+        return plain();
+      })
+    : plain();
+  const size = (w, h, dpr = Math.min(window.devicePixelRatio || 1, 3)) => {
+    W = w;
+    H = h;
+    D = dpr;
+    canvas.width = Math.round(W * D);
+    canvas.height = Math.round(H * D);
+  };
   /** one step of a spring, at a fixed pace so that it feels the same on every phone */
   function move(dt) {
-    const c = calm(), free = !held && !c && sway; idle = mix(idle, free ? 1 : 0, 1 - Math.exp(-dt * (free ? 1.2 : 9))); const t = last / 1000, sx = Math.sin(t * .62) * .26 + Math.sin(t * .37 + 1) * .12, sy = Math.sin(t * .49 + .6) * .2;
-    const X = tx + sx * idle, Y = ty + sy * idle, st = c ? 60 : 150, da = c ? 16 : held ? 19 : 13; for (let n = Math.ceil(dt / .008), i = 0, h = dt / n; i < n; i++) { s.vx += ((X - s.x) * st - s.vx * da) * h; s.x += s.vx * h; s.vy += ((Y - s.y) * st - s.vy * da) * h; s.y += s.vy * h; s.vf += ((s.to - s.f) * 78 - s.vf * (c ? 18 : 13.5)) * h; s.f += s.vf * h; }
-    const k = 1 - Math.exp(-dt * 12); lamp = mix(lamp, lampTo, k); kx = mix(kx, kX, k); ky = mix(ky, kY, k); kz = mix(kz, lampTo ? .42 : .95, k);
+    const c = calm(),
+      free = !held && !c && sway;
+    idle = mix(idle, free ? 1 : 0, 1 - Math.exp(-dt * (free ? 1.2 : 9)));
+    const t = last / 1000,
+      sx = Math.sin(t * 0.62) * 0.26 + Math.sin(t * 0.37 + 1) * 0.12,
+      sy = Math.sin(t * 0.49 + 0.6) * 0.2;
+    const X = tx + sx * idle,
+      Y = ty + sy * idle,
+      st = c ? 60 : 150,
+      da = c ? 16 : held ? 19 : 13;
+    for (let n = Math.ceil(dt / 0.008), i = 0, h = dt / n; i < n; i++) {
+      s.vx += ((X - s.x) * st - s.vx * da) * h;
+      s.x += s.vx * h;
+      s.vy += ((Y - s.y) * st - s.vy * da) * h;
+      s.y += s.vy * h;
+      s.vf += ((s.to - s.f) * 78 - s.vf * (c ? 18 : 13.5)) * h;
+      s.f += s.vf * h;
+    }
+    const k = 1 - Math.exp(-dt * 12);
+    lamp = mix(lamp, lampTo, k);
+    kx = mix(kx, kX, k);
+    ky = mix(ky, kY, k);
+    kz = mix(kz, lampTo ? 0.42 : 0.95, k);
   }
   const pose = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], cam: 3.4, unit: 0 };
   function render(t = performance.now()) {
-    if (gone) return; const dt = last ? clamp((t - last) / 1000, 0, .05) : .016, gap = t - last; last = t;
-    if (!g || g.lost) { if (dead) { if (flat) paint(Math.round(s.to / Math.PI) & 1 && flatBack || flat); return; } g = boot(); if (!g) return; fTex = null; load(); return; } if (!up) { move(dt); return; }
+    if (gone) return;
+    const dt = last ? clamp((t - last) / 1000, 0, 0.05) : 0.016,
+      gap = t - last;
+    last = t;
+    if (!g || g.lost) {
+      if (dead) {
+        if (flat) paint((Math.round(s.to / Math.PI) & 1 && flatBack) || flat);
+        return;
+      }
+      g = boot();
+      if (!g) return;
+      fTex = null;
+      load();
+      return;
+    }
+    if (!up) {
+      move(dt);
+      return;
+    }
     // if frames come late, draw fewer dots; if there is time, more. A phone that saves power gives 30 frames whatever we draw: then fewer dots don't help, and we go back
-    if (gap > 4 && gap < 200) { avg = mix(avg, gap, .06); if (gap > 21) { fast = 0; if (++slow > 14 && q > .55 && !capped) { if (!trial) trial = avg; q = Math.max(.55, q - .12); slow = 0; if (q < .7) { if (avg > trial * .88) { q = 1; capped = true; } trial = 0; } } } else { slow = Math.max(0, slow - .5); if (++fast > 240 && q < 1) { q = Math.min(1, q + .08); fast = 0; } } }
-    move(dt); draw(q);
+    if (gap > 4 && gap < 200) {
+      avg = mix(avg, gap, 0.06);
+      if (gap > 21) {
+        fast = 0;
+        if (++slow > 14 && q > 0.55 && !capped) {
+          if (!trial) trial = avg;
+          q = Math.max(0.55, q - 0.12);
+          slow = 0;
+          if (q < 0.7) {
+            if (avg > trial * 0.88) {
+              q = 1;
+              capped = true;
+            }
+            trial = 0;
+          }
+        }
+      } else {
+        slow = Math.max(0, slow - 0.5);
+        if (++fast > 240 && q < 1) {
+          q = Math.min(1, q + 0.08);
+          fast = 0;
+        }
+      }
+    }
+    move(dt);
+    draw(q);
   }
   function draw(q) {
-    const { gl, cv } = g, M = best(g, card), u = M.u, w = Math.max(2, Math.round(W * D * q)), h = Math.max(2, Math.round(H * D * q)); if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
-    const ay = s.x * .42 + s.f, ax = -s.y * .36, cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax), rz = s.x * s.y * -.03, m = pose.m; // rotY * rotX, column by column
-    const a = [cy, 0, -sy, sy * sx, cx, cy * sx, sy * cx, -sx, cy * cx], cz = Math.cos(rz), sz = Math.sin(rz); for (let i = 0; i < 9; i += 3) { m[i] = cz * a[i] - sz * a[i + 1]; m[i + 1] = sz * a[i] + cz * a[i + 1]; m[i + 2] = a[i + 2]; }
-    const view = Math.max(1 / room, 1.4 / room * W / H), back = m[8] < 0, L = tex; pose.unit = W / view; // card widths to css pixels
-    gl.useProgram(M.p); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); const bind = (i, x) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x || g.blank); }; const hasArt = L.tArt && !cut;
-    bind(0, L.tArt?.id); bind(1, L.tBg?.id); bind(2, L.tGeo?.id); bind(3, L.tTex?.id); bind(4, L.tNum?.id); bind(5, back ? L.bInk.id : L.tInk.id); bind(6, back ? L.bMask.id : L.tMask.id);
-    let vid = 0, vx = 1, vy = 1; if (film && fAmt > 0) { if (film.readyState >= 2 || film.width) { if (!fTex) { fTex = gl.createTexture(); bind(7, fTex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); fSeen = -1; } else bind(7, fTex); const at = fresh(film); if (at !== fSeen) { try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film); fSeen = at; } catch { } } vid = fSeen >= 0 ? 1 : 0; const r = (film.videoWidth || film.width) / (film.videoHeight || film.height) / (5 / 7); r > 1 ? vx = 1 / r : vy = r; } else bind(7, null); } else bind(7, null);
-    const F = back ? BODY.back : B, P = back ? F[3] : card.pfoil || F[3], num = !!L.tNum && !back, at = card.at || [.5, .4], tu = card.tune || [1, .3, 1, 1];
-    gl.uniform2f(u.uRes, w, h); gl.uniform3f(u.uView, view / w, pose.cam, 0); gl.uniformMatrix3fv(u.uM, false, m); const mir = back ? -1 : 1; gl.uniform3f(u.uKey, back ? .24 : kx - s.x * .5 * mir * (1 - lamp), ky + s.y * .5 * (1 - lamp), kz);
-    gl.uniform4f(u.uTune, ...tu); back ? gl.uniform4f(u.uAt, .1, .28, 0, 0) : gl.uniform4f(u.uAt, at[0] - .5, .7 - at[1] * 1.4, 0, 0); gl.uniform4f(u.uFilm, back || card.pic ? 0 : fAmt, 0, vx, vy); gl.uniform1f(u.uLoop, card.pic && vid ? fAmt : 0); gl.uniform4f(u.uPic, ...(card.pic || [0, 0, 1, 1])); gl.uniform4f(u.uHer, ...(card.her || card.pic || [0, 0, 1, 1])); gl.uniform3f(u.uInk, ...(back ? [.86, .925, .227] : hexes.ink)); gl.uniform3f(u.uNum, ...hexes.num); gl.uniform3f(u.uCore, ...(card.core || [.97, .95, .9]));
-    const wy = card.cy ?? .5, k = F[5]; k && !back ? gl.uniform4f(u.uWin, k[0], k[1] - wy * (k[2] - k[3]) - (card.lift || 0) * k[2], 1 / k[2], 1 / k[2]) : gl.uniform4f(u.uWin, 0, 0, 1, 1);
-    gl.uniform1f(u.uT, calm() ? 0 : last / 1000 % 3600); gl.uniform1f(u.uDeep, F[1] * (card.deep || 1)); gl.uniform1f(u.uSink, F[2]); gl.uniform1f(u.uThick, B[0]); gl.uniform1f(u.uBack, +back); gl.uniform1f(u.uLamp, lamp); gl.uniform1f(u.uSee, card.see || 0); gl.uniform1f(u.uNz, card.nz ?? .5); gl.uniform1f(u.uHasNum, +num); gl.uniform1f(u.uHasArt, +!!hasArt); gl.uniform1f(u.uHole, +(card.kind === 'outfit' || !!card.hole)); gl.uniform1f(u.uHoleY, card.hole ?? .622); gl.uniform1i(u.uShape, SHAPE[card.shape] || 0); gl.uniform1f(u.uZoom, ZOOM[card.kind] ?? .955); gl.uniform4f(u.uEyes, ...(card.eyes && !back ? card.eyes : [0, 0, 0, 0])); gl.uniform1f(u.uGrain, F[4]); gl.uniform1f(u.uVid, vid);
-    gl.uniform1i(u.uKind, KIND[card.kind] ?? 5); gl.uniform1i(u.uFoil, FOIL[card.foil] || 0); gl.uniform1i(u.uNFoil, FOIL[card.nfoil] ?? 1); gl.uniform1i(u.uPFoil, FOIL[P]);
-    gl.drawArrays(gl.TRIANGLES, 0, 3); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(cv, 0, cv.height - h, w, h, 0, 0, canvas.width, canvas.height);
+    const { gl, cv } = g,
+      M = best(g, card),
+      u = M.u,
+      w = Math.max(2, Math.round(W * D * q)),
+      h = Math.max(2, Math.round(H * D * q));
+    if (cv.width < w || cv.height < h) {
+      cv.width = Math.max(cv.width, w);
+      cv.height = Math.max(cv.height, h);
+    }
+    const ay = s.x * 0.42 + s.f,
+      ax = -s.y * 0.36,
+      cy = Math.cos(ay),
+      sy = Math.sin(ay),
+      cx = Math.cos(ax),
+      sx = Math.sin(ax),
+      rz = s.x * s.y * -0.03,
+      m = pose.m; // rotY * rotX, column by column
+    const a = [cy, 0, -sy, sy * sx, cx, cy * sx, sy * cx, -sx, cy * cx],
+      cz = Math.cos(rz),
+      sz = Math.sin(rz);
+    for (let i = 0; i < 9; i += 3) {
+      m[i] = cz * a[i] - sz * a[i + 1];
+      m[i + 1] = sz * a[i] + cz * a[i + 1];
+      m[i + 2] = a[i + 2];
+    }
+    const view = Math.max(1 / room, ((1.4 / room) * W) / H),
+      back = m[8] < 0,
+      L = tex;
+    pose.unit = W / view; // card widths to css pixels
+    gl.useProgram(M.p);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.viewport(0, 0, w, h);
+    gl.disable(gl.BLEND);
+    const bind = (i, x) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, x || g.blank);
+    };
+    const hasArt = L.tArt && !cut;
+    bind(0, L.tArt?.id);
+    bind(1, L.tBg?.id);
+    bind(2, L.tGeo?.id);
+    bind(3, L.tTex?.id);
+    bind(4, L.tNum?.id);
+    bind(5, back ? L.bInk.id : L.tInk.id);
+    bind(6, back ? L.bMask.id : L.tMask.id);
+    let vid = 0,
+      vx = 1,
+      vy = 1;
+    if (film && fAmt > 0) {
+      if (film.readyState >= 2 || film.width) {
+        if (!fTex) {
+          fTex = gl.createTexture();
+          bind(7, fTex);
+          for (const [k, v] of [
+            [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+            [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+            [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+            [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+          ])
+            gl.texParameteri(gl.TEXTURE_2D, k, v);
+          fSeen = -1;
+        } else bind(7, fTex);
+        const at = fresh(film);
+        if (at !== fSeen) {
+          try {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film);
+            fSeen = at;
+          } catch {}
+        }
+        vid = fSeen >= 0 ? 1 : 0;
+        const r = (film.videoWidth || film.width) / (film.videoHeight || film.height) / (5 / 7);
+        r > 1 ? (vx = 1 / r) : (vy = r);
+      } else bind(7, null);
+    } else bind(7, null);
+    const F = back ? BODY.back : B,
+      P = back ? F[3] : card.pfoil || F[3],
+      num = !!L.tNum && !back,
+      at = card.at || [0.5, 0.4],
+      tu = card.tune || [1, 0.3, 1, 1];
+    gl.uniform2f(u.uRes, w, h);
+    gl.uniform3f(u.uView, view / w, pose.cam, 0);
+    gl.uniformMatrix3fv(u.uM, false, m);
+    const mir = back ? -1 : 1;
+    gl.uniform3f(u.uKey, back ? 0.24 : kx - s.x * 0.5 * mir * (1 - lamp), ky + s.y * 0.5 * (1 - lamp), kz);
+    gl.uniform4f(u.uTune, ...tu);
+    back ? gl.uniform4f(u.uAt, 0.1, 0.28, 0, 0) : gl.uniform4f(u.uAt, at[0] - 0.5, 0.7 - at[1] * 1.4, 0, 0);
+    gl.uniform4f(u.uFilm, back || card.pic ? 0 : fAmt, 0, vx, vy);
+    gl.uniform1f(u.uLoop, card.pic && vid ? fAmt : 0);
+    gl.uniform4f(u.uPic, ...(card.pic || [0, 0, 1, 1]));
+    gl.uniform4f(u.uHer, ...(card.her || card.pic || [0, 0, 1, 1]));
+    gl.uniform3f(u.uInk, ...(back ? [0.86, 0.925, 0.227] : hexes.ink));
+    gl.uniform3f(u.uNum, ...hexes.num);
+    gl.uniform3f(u.uCore, ...(card.core || [0.97, 0.95, 0.9]));
+    const wy = card.cy ?? 0.5,
+      k = F[5];
+    k && !back
+      ? gl.uniform4f(u.uWin, k[0], k[1] - wy * (k[2] - k[3]) - (card.lift || 0) * k[2], 1 / k[2], 1 / k[2])
+      : gl.uniform4f(u.uWin, 0, 0, 1, 1);
+    gl.uniform1f(u.uT, calm() ? 0 : (last / 1000) % 3600);
+    gl.uniform1f(u.uDeep, F[1] * (card.deep || 1));
+    gl.uniform1f(u.uSink, F[2]);
+    gl.uniform1f(u.uThick, B[0]);
+    gl.uniform1f(u.uBack, +back);
+    gl.uniform1f(u.uLamp, lamp);
+    gl.uniform1f(u.uSee, card.see || 0);
+    gl.uniform1f(u.uNz, card.nz ?? 0.5);
+    gl.uniform1f(u.uHasNum, +num);
+    gl.uniform1f(u.uHasArt, +!!hasArt);
+    gl.uniform1f(u.uHole, +(card.kind === 'outfit' || !!card.hole));
+    gl.uniform1f(u.uHoleY, card.hole ?? 0.622);
+    gl.uniform1i(u.uShape, SHAPE[card.shape] || 0);
+    gl.uniform1f(u.uZoom, ZOOM[card.kind] ?? 0.955);
+    gl.uniform4f(u.uEyes, ...(card.eyes && !back ? card.eyes : [0, 0, 0, 0]));
+    gl.uniform1f(u.uGrain, F[4]);
+    gl.uniform1f(u.uVid, vid);
+    gl.uniform1i(u.uKind, KIND[card.kind] ?? 5);
+    gl.uniform1i(u.uFoil, FOIL[card.foil] || 0);
+    gl.uniform1i(u.uNFoil, FOIL[card.nfoil] ?? 1);
+    gl.uniform1i(u.uPFoil, FOIL[P]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cv, 0, cv.height - h, w, h, 0, 0, canvas.width, canvas.height);
   }
-  function paint(b) { const w = canvas.width, h = canvas.height, k = Math.min(w * room, h * room * 5 / 7) / b.width, x = (w - b.width * k) / 2, y = (h - b.height * k) / 2; ctx.clearRect(0, 0, w, h); ctx.drawImage(b, x, y, b.width * k, b.height * k); }
+  function paint(b) {
+    const w = canvas.width,
+      h = canvas.height,
+      k = Math.min(w * room, (h * room * 5) / 7) / b.width,
+      x = (w - b.width * k) / 2,
+      y = (h - b.height * k) / 2;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(b, x, y, b.width * k, b.height * k);
+  }
   size(canvas.clientWidth || W, canvas.clientHeight || H);
   return {
-    card, ready, size, render, pose,
-    tilt(x, y) { if (x == null) { held = false; tx = ty = 0; return; } held = true; const k = calm() ? .35 : 1; tx = clamp(x, -1, 1) * k; ty = clamp(-y, -1, 1) * k; },
-    press(x, y, down) { lampTo = down ? 1 : 0; const v = Math.max(1 / room, 1.4 / room * W / H); if (down) { kX = clamp((x - .5) * v, -.6, .6); kY = clamp((.5 - y) * v * H / W, -.8, .8); } else { kX = -.24; kY = .42; } },
-    flip(to) { const now = Math.round(s.to / Math.PI) & 1; if (to === undefined || !!to !== !!now) s.to += Math.PI; if (calm()) { s.f = s.to; s.vf = 0; } },
+    card,
+    ready,
+    size,
+    render,
+    pose,
+    tilt(x, y) {
+      if (x == null) {
+        held = false;
+        tx = ty = 0;
+        return;
+      }
+      held = true;
+      const k = calm() ? 0.35 : 1;
+      tx = clamp(x, -1, 1) * k;
+      ty = clamp(-y, -1, 1) * k;
+    },
+    press(x, y, down) {
+      lampTo = down ? 1 : 0;
+      const v = Math.max(1 / room, ((1.4 / room) * W) / H);
+      if (down) {
+        kX = clamp((x - 0.5) * v, -0.6, 0.6);
+        kY = clamp(((0.5 - y) * v * H) / W, -0.8, 0.8);
+      } else {
+        kX = -0.24;
+        kY = 0.42;
+      }
+    },
+    flip(to) {
+      const now = Math.round(s.to / Math.PI) & 1;
+      if (to === undefined || !!to !== !!now) s.to += Math.PI;
+      if (calm()) {
+        s.f = s.to;
+        s.vf = 0;
+      }
+    },
     /** by hand: the card turns after the finger, to this many radians. where: how far it really is */
-    turn(a) { s.to = a; if (calm()) { s.f = a; s.vf = 0; } }, get where() { return s.f; },
-    film(v, amt = 0) { film = v; fAmt = clamp(amt, 0, 1); }, window(on) { cut = !!on; },
+    turn(a) {
+      s.to = a;
+      if (calm()) {
+        s.f = a;
+        s.vf = 0;
+      }
+    },
+    get where() {
+      return s.f;
+    },
+    film(v, amt = 0) {
+      film = v;
+      fAmt = clamp(amt, 0, 1);
+    },
+    window(on) {
+      cut = !!on;
+    },
     /** moves the lamp that is always on, in card widths from the middle: for photographs */
-    light(x, y) { kx = kX = x; ky = kY = y; },
+    light(x, y) {
+      kx = kX = x;
+      ky = kY = y;
+    },
     /** straight to a pose, without the spring: for pictures and tests */
-    set(x, y, back = 0) { s.x = tx = x; s.y = ty = -y; s.vx = s.vy = 0; s.f = s.to = back ? Math.PI : 0; held = true; idle = 0; }, get quality() { return q; }, draw: () => { if (up) draw(1); else if (flat) paint(flat); },
-    dispose() { if (gone) return; gone = true; if (g && !g.lost && tex) { for (const t of Object.values(tex)) drop(g, t); if (fTex) g.gl.deleteTexture(fTex); } tex = null; flat?.close?.(); flatBack?.close?.(); }
+    set(x, y, back = 0) {
+      s.x = tx = x;
+      s.y = ty = -y;
+      s.vx = s.vy = 0;
+      s.f = s.to = back ? Math.PI : 0;
+      held = true;
+      idle = 0;
+    },
+    get quality() {
+      return q;
+    },
+    draw: () => {
+      if (up) draw(1);
+      else if (flat) paint(flat);
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      if (g && !g.lost && tex) {
+        for (const t of Object.values(tex)) drop(g, t);
+        if (fTex) g.gl.deleteTexture(fTex);
+      }
+      tex = null;
+      flat?.close?.();
+      flatBack?.close?.();
+    },
   };
 }
 /** is there a graphics chip we can use? */

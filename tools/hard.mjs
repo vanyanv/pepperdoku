@@ -5,22 +5,57 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { effort, work as solve } from './effort.mjs';
 
-const FROM = 19, EVEN = 200, OVER = 1.15, AROUND = 5; // the first levels are for learning: nothing is called hard before level 20
+const FROM = 19,
+  EVEN = 200,
+  OVER = 1.15,
+  AROUND = 5; // the first levels are for learning: nothing is called hard before level 20
 const read = f => JSON.parse(readFileSync(new URL('../game/' + f, import.meta.url)));
-const all = [...read('levels.json').journey, ...Array.from({ length: 30 }, (_, k) => read(`levels/${k}.json`)).flat().map(v => { const n = Math.floor(Math.sqrt(v.length)); return { n, r: v.slice(0, n * n), s: v.slice(n * n) }; })];
-const work = all.map(solve), isBig = i => work[i].n > 11;
-for (let i = 0; i < all.length; i++) if (isBig(i) !== (i >= 499 && i % 50 === 49)) throw new Error(`level ${i + 1}: every fiftieth level from 500 on is a Big quilt, and no other`);
+const all = [
+  ...read('levels.json').journey,
+  ...Array.from({ length: 30 }, (_, k) => read(`levels/${k}.json`))
+    .flat()
+    .map(v => {
+      const n = Math.floor(Math.sqrt(v.length));
+      return { n, r: v.slice(0, n * n), s: v.slice(n * n) };
+    }),
+];
+const work = all.map(solve),
+  isBig = i => work[i].n > 11;
+for (let i = 0; i < all.length; i++)
+  if (isBig(i) !== (i >= 499 && i % 50 === 49))
+    throw new Error(`level ${i + 1}: every fiftieth level from 500 on is a Big quilt, and no other`);
 const hard = new Set();
-for (let i = FROM; i < EVEN; i++) { const near = work.slice(Math.max(0, i - AROUND), i + AROUND + 1); if (work[i].d >= OVER * near.reduce((a, w) => a + w.d, 0) / near.length) hard.add(i); }
-for (let a = EVEN; a < all.length; a += 10) [...work.slice(a, a + 10).keys()].map(k => a + k).filter(i => !isBig(i)).sort((x, y) => effort(work[y]) - effort(work[x])).slice(0, 2).forEach(i => hard.add(i));
+for (let i = FROM; i < EVEN; i++) {
+  const near = work.slice(Math.max(0, i - AROUND), i + AROUND + 1);
+  if (work[i].d >= (OVER * near.reduce((a, w) => a + w.d, 0)) / near.length) hard.add(i);
+}
+for (let a = EVEN; a < all.length; a += 10)
+  [...work.slice(a, a + 10).keys()]
+    .map(k => a + k)
+    .filter(i => !isBig(i))
+    .sort((x, y) => effort(work[y]) - effort(work[x]))
+    .slice(0, 2)
+    .forEach(i => hard.add(i));
 
-const bits = new Uint8Array(Math.ceil(all.length / 6)); for (const i of hard) bits[i / 6 | 0] |= 1 << i % 6;
-const text = [...bits].map(b => String.fromCharCode(48 + b)).join('').replaceAll('\\', '~');
-writeFileSync(new URL('../game/hard.js', import.meta.url), `// Which levels are hard. Made by tools/hard.mjs, which says how that is decided. Six levels to a character.
+const bits = new Uint8Array(Math.ceil(all.length / 6));
+for (const i of hard) bits[(i / 6) | 0] |= 1 << (i % 6);
+const text = [...bits]
+  .map(b => String.fromCharCode(48 + b))
+  .join('')
+  .replaceAll('\\', '~');
+writeFileSync(
+  new URL('../game/hard.js', import.meta.url),
+  `// Which levels are hard. Made by tools/hard.mjs, which says how that is decided. Six levels to a character.
 const HARD = '${text}';
 /** Is level i hard? Counted from 0, like everywhere in the code. */
 export const isHard = i => { const c = HARD[i / 6 | 0]; return !!c && ((c === '~' ? 44 : c.charCodeAt(0) - 48) >> i % 6 & 1) === 1; };
 /** Is it a Big quilt, 12 by 12? tools/hard.mjs checks that the boards are where this says. */
 export const isBig = i => i >= 499 && i < ${all.length} && i % 50 === 49;
-`);
-console.log(`${hard.size} of ${all.length} levels are hard. Up to 260: ${[...hard].filter(i => i < 260).map(i => i + 1).join(' ')}`);
+`,
+);
+console.log(
+  `${hard.size} of ${all.length} levels are hard. Up to 260: ${[...hard]
+    .filter(i => i < 260)
+    .map(i => i + 1)
+    .join(' ')}`,
+);

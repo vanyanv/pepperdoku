@@ -3,8 +3,18 @@
 onmessage = async e => {
   const { id, blob, w, h, strip } = e.data;
   try {
-    const i = await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', ...(w && { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }) }), strips = [], W = i.width, H = i.height;
-    for (let y = 0; y < H; y += strip) strips.push(await createImageBitmap(i, 0, y, W, Math.min(strip, H - y), { premultiplyAlpha: 'premultiply' }));
-    i.close(); postMessage({ id, W, H, strips }, strips);
-  } catch { postMessage({ id }); }
+    const i = await createImageBitmap(blob, {
+        premultiplyAlpha: 'premultiply',
+        ...(w && { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }),
+      }),
+      strips = [],
+      W = i.width,
+      H = i.height;
+    for (let y = 0; y < H; y += strip)
+      strips.push(await createImageBitmap(i, 0, y, W, Math.min(strip, H - y), { premultiplyAlpha: 'premultiply' }));
+    i.close();
+    postMessage({ id, W, H, strips }, strips);
+  } catch {
+    postMessage({ id });
+  }
 };
