@@ -33,7 +33,7 @@ export const patchNumbers = letters => Uint8Array.from(letters, letter => letter
 
 /* ---------- temporary: everything that used to be in this file, until all of its users import from the right one ---------- */
 export { answerColumn as colOf };
-export { seededRandom as rng } from './seeded-random.js';
+export { diceFor as rng } from './board-dice.js';
 export { countSolutions, solve } from './board-solver.js';
 export { TECHNIQUES, grade } from './board-rating.js';
 export { applyStep, nextStep } from './board-hints.js';

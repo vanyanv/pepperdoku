@@ -2,7 +2,7 @@
 import { answerText } from './board-logic.js';
 import { grade } from './board-rating.js';
 import { searchForRivals } from './board-solver.js';
-import { seededRandom, shuffled } from './seeded-random.js';
+import { diceFor, shuffled } from './board-dice.js';
 
 /** Random Pepper arrangement: one per row and column, none touching. */
 function randomSolution(n, rand) {
@@ -185,7 +185,7 @@ function patchLetters(patch) {
 import { answerText } from './board-logic.js';
 import { grade } from './board-rating.js';
 import { searchForRivals } from './board-solver.js';
-import { seededRandom, shuffled } from './seeded-random.js';
+import { diceFor, shuffled } from './board-dice.js';
  * tier (1..4, optional): the hardest technique it should need. Tier 1 is only possible for n <= 6,
  * because it needs a one-square patch to get started; larger boards treat it as 2.
  * Same arguments, same puzzle. If the exact tier does not turn up in `tries` attempts,
@@ -194,7 +194,7 @@ import { seededRandom, shuffled } from './seeded-random.js';
 export function generate({ n, seed = 1, tier, tries = 1500 }) {
   if (!(n >= 5 && n <= 12)) throw new RangeError('n must be 5..12');
   const want = tier && Math.max(tier, n >= 7 ? 2 : 1);
-  const rand = seededRandom(`${n}/${want || 0}/${seed}`);
+  const rand = diceFor(`${n}/${want || 0}/${seed}`);
   const nextTo = Array.from({ length: n * n }, (_, i) => neighbours(n, i));
   let best = null;
   for (let attempt = 0; attempt < tries || !best; attempt++) {

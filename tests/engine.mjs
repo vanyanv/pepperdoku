@@ -131,6 +131,7 @@ globalThis.Worker = class {
   constructor() {
     if (workers === 'none') throw new Error('no workers');
   }
+  terminate() {}
   postMessage({ id, opts }) {
     if (workers === 'broken') setTimeout(() => this.onerror?.(), 5);
     else if (workers === 'good') setTimeout(() => this.onmessage({ data: { id, lv: generate(opts) } }), 5);
