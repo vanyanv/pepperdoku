@@ -8,7 +8,9 @@ export const TITLES = [
   { at: 50, name: 'Quilt Captain', pose: 'berries', f: '#7ed6a5' },
   { at: 100, name: 'Chief Nap Inspector', pose: 'party', f: '#f7b32f' },
 ];
+/** The title somebody with this many perfect boards has. */
 export const titleOf = perfect => TITLES.filter(t => perfect >= t.at).at(-1);
+/** The one after it, or null for the last. */
 export const nextTitle = perfect => TITLES.find(t => perfect < t.at) || null;
 
 /**
@@ -39,17 +41,17 @@ export function running(today, daily, late) {
 export const nth = n =>
   `${n.toLocaleString('en-US')}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
 
-/** The order of the lists for a week and for all time. Who has the same shares the place. */
+/** Sorts the lists for a week and for all time. Who has the same shares the place. */
 export const byPoints = (a, b) => b.points - a.points;
 /** Where somebody stands among these others: { at, up, down, even }. up is the one to catch, down the first one behind, even somebody on the same place. */
 export function chase(me, others) {
-  const l = others.filter(r => r.points).sort(byPoints),
-    up = l.filter(r => byPoints(r, me) < 0);
+  const list = others.filter(r => r.points).sort(byPoints),
+    up = list.filter(r => byPoints(r, me) < 0);
   return {
     at: up.length + 1,
     up: up.at(-1) || null,
-    even: l.find(r => !byPoints(r, me)) || null,
-    down: l.find(r => byPoints(r, me) > 0) || null,
+    even: list.find(r => !byPoints(r, me)) || null,
+    down: list.find(r => byPoints(r, me) > 0) || null,
   };
 }
 /** How far two are apart. */

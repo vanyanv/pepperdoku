@@ -1,5 +1,6 @@
 // Hardcore: which board comes when. A run starts small and every step is a bit harder. No board needs a guess, nor a "what if".
 // The server deals by this (site/server/hardcore.js), and the game says from it what comes next.
+/** One row for each board of a run: [size, kind of clue]. From the last one on it stays. */
 const STEPS = [
   [7, 2],
   [7, 3],

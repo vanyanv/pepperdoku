@@ -2,14 +2,17 @@
 // The engine plays by this table and the screens read their words from it, so what a mode says is what it does. A new mode is one more entry in RULES.
 import { FIND, HINT } from './points.js';
 
-/** Rush: how long a run is, and what a cleared board adds, in milliseconds. */
-export const RUSH = 180000,
-  BONUS = 5000;
+/** Rush: how long a run is, in milliseconds. */
+export const RUSH = 180000;
+/** And what a cleared board adds. */
+export const BONUS = 5000;
 const count = (n, one) => `${n} ${n === 1 ? one : one + 's'}`;
 /** A price in time, in words: "2 minutes", or short, for a button: "2 min". */
 export const inWords = (ms, short) => {
-  const s = ms / 1000;
-  return s < 60 ? (short ? `${s} s` : count(s, 'second')) : short ? `${s / 60} min` : count(s / 60, 'minute');
+  const seconds = ms / 1000,
+    minutes = seconds / 60;
+  if (seconds < 60) return short ? `${seconds} s` : count(seconds, 'second');
+  return short ? `${minutes} min` : count(minutes, 'minute');
 };
 
 /** 1v1: how long the first wrong guess of a round leaves you stuck, in milliseconds, by how hard the board is: 2 easy, 3 medium, 4 hard. The second one costs twice that, and every one after it three times.
@@ -21,10 +24,17 @@ export const stuckFor = (k, tier) => (STUCK[tier] || STUCK[3]) * Math.min(k, 3);
 export const stuckAfter = (hits, tier) =>
   hits.length && !hits.at(-1) ? stuckFor(hits.filter(h => !h).length, tier) : 0;
 
-/* name: what the mode is called in "How … works"; without one it is just "How to play".
-   lives: 0 is a mode without lives. help: hints and Find Pepper. crosses: the squares around a found Pepper cross themselves off, for whoever has that on.
-   cost: what a wrong guess costs, after "A wrong one costs". timed: help and slips add to the time on this board. slips, tier: the wrong guesses so far and how hard the board is, for a price that grows. over: what is said when the last life is gone.
-   how: what is special about it, for "How to play". */
+/**
+ * Every mode has these:
+ *   name     what it is called in "How … works"; without one it is just "How to play"
+ *   lives    0 is a mode without lives
+ *   help     hints and Find Pepper
+ *   crosses  the squares around a found Pepper cross themselves off, for whoever has that on
+ *   cost     (timed, slips, tier) => what a wrong guess costs, after "A wrong one costs". timed: help and slips add to the time on this board.
+ *            slips, tier: the wrong guesses so far and how hard the board is, for a price that grows
+ *   over     what is said when the last life is gone
+ *   how      (timed) => what is special about it, for "How to play"
+ */
 const LIVES = {
   name: '',
   lives: 3,
@@ -36,6 +46,7 @@ const LIVES = {
 };
 /** How the price grows in a 1v1. */
 export const GROWS = `A wrong guess leaves you stuck: for ${inWords(STUCK[2])} on an easy board, ${STUCK[3] / 1000} on a medium one, ${STUCK[4] / 1000} on a hard one. The next one in that round lasts twice as long, and any after that three times.`;
+/** The rules by mode: the letter the engine keeps in a board's `mode`. */
 export const RULES = {
   j: LIVES, // a level
   l: LIVES, // a missed day
@@ -97,5 +108,9 @@ export function afterSlip(mode, { why, lost, hints, added }) {
   );
 }
 /** The tag beside a wrong square: what it cost. left: the lives that are left. stuck: in a 1v1, for how long. */
-export const tagOf = (mode, left, stuck = 0) =>
-  `Mistake. ${!RULES[mode].lives ? inWords(stuck) : left > 0 ? `${left} ${left === 1 ? 'life' : 'lives'} left` : RULES[mode].lives > 1 ? 'No lives left' : 'The run is over'}`;
+export function tagOf(mode, left, stuck = 0) {
+  const { lives } = RULES[mode];
+  if (!lives) return `Mistake. ${inWords(stuck)}`;
+  if (left > 0) return `Mistake. ${left} ${left === 1 ? 'life' : 'lives'} left`;
+  return `Mistake. ${lives > 1 ? 'No lives left' : 'The run is over'}`;
+}
