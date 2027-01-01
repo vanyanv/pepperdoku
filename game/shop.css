@@ -90,7 +90,7 @@
 #panel .odds{width:100%;border-collapse:collapse;font-size:min(calc(17px*var(--tx)),25px);font-weight:800}
 .odds :is(th,td){padding:12px 16px;border-top:2px solid #5b5657;font-weight:800;text-align:left;line-height:1.15}.odds td{text-align:right;font-size:min(calc(22px*var(--tx)),27px);font-weight:900;font-stretch:84%}
 .odds th{white-space:nowrap}.odds .paws,.wishrow .paws,.slab i .paws{background:var(--ri);padding:4px 7px;--pw:15px;vertical-align:-5px}.odds .paws{margin-right:10px}
-.wishrow{font-size:min(calc(25px*var(--tx)),34px);font-stretch:84%;border-color:var(--k)}.wishrow>span:not(.paws){flex:1;text-align:left}.wishrow>.paws{flex:none;width:86px;justify-content:center}.wishrow small{display:block;text-align:left;margin-top:2px}.wishrow b{display:flex;align-items:center;gap:6px;white-space:nowrap}.wishrow b svg{width:20px;height:20px}.wishrow b path{fill:var(--violet)}.wishrow.dim b{opacity:.6}
+.wishrow{font-size:min(calc(22px*var(--tx)),34px);font-stretch:84%;border-color:var(--k)}.wishrow>span:not(.paws){flex:1;text-align:left}.wishrow>.paws{flex:none;width:86px;justify-content:center}.wishrow small{display:block;text-align:left;margin-top:2px}.wishrow b{display:flex;align-items:center;gap:6px;white-space:nowrap}.wishrow b svg{width:20px;height:20px}.wishrow b path{fill:var(--violet)}.wishrow.dim b{opacity:.6}
 #panel .after{padding-top:12px;border-top:2px solid #5b5657}
 @container (max-width:389px){#panel .odds{font-size:min(calc(16px*var(--tx)),20px)}#panel .odds td{font-size:min(calc(19px*var(--tx)),21px);font-stretch:74%}.odds :is(th,td){padding-inline:10px}}
 
@@ -118,7 +118,7 @@
 .pg-shelf{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(calc(24px + 26px*var(--tx)),1fr);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;gap:4px;background:var(--k)}
 .pg-shelf button{position:relative;container-type:size;contain:strict;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:0 42% 10px 10px;background:var(--c);overflow:hidden}
 .pg-shelf:not(.even) button:first-child{grid-column:1/-1}
-.pg-shelf img{position:absolute;right:-8px;top:8px;height:calc(100% + 6px);width:auto;transform:rotate(4deg);transform-origin:50% 0}.pg-shelf:not(.even) button:first-child img{right:8%}
+.pg-shelf img{position:absolute;right:-8px;top:8px;height:calc(100% + 6px);width:auto;transform:rotate(4deg);transform-origin:50% 0}.pg-shelf:not(.even) button:first-child img{right:8%}.pg-shelf b{max-width:calc(100cqw - 8px - min(50cqw,58cqh))}.pg-shelf:not(.even) button:first-child b{max-width:none}
 .pg-shelf b{font-weight:900;font-size:min(calc(22px*var(--tx)),30px,max(15px,min(28cqh,23cqw)));line-height:1.02;font-stretch:76%}.pg-shelf:not(.even) button:first-child b{font-size:min(calc(36px*var(--tx)),32cqh,18cqw)}
 .pg-shelf small{font-size:min(calc(16px*var(--tx)),24px,max(15px,18cqh));font-weight:850;font-stretch:76%;line-height:1.05;white-space:nowrap}
 .pg-bar{display:block;height:13px;border:3px solid var(--k);background:var(--paper);flex:none}.pg-bar i{display:block;height:100%;background:var(--k)}
@@ -145,7 +145,7 @@
 .place.big{width:var(--cw);height:calc(var(--cw)*1.4);border-width:6px;gap:min(14px,calc(var(--cw)*.05));background:#1d1a1b}.place.big b{font-size:calc(var(--cw)*.42)}.place.big span:not(.paws){flex:none;font-size:min(calc(22px*var(--tx)),30px,calc(var(--cw)*.17));font-stretch:84%}.place .paws{background:var(--ri);padding:3px 5px;--pw:11px;margin-top:4px}.place.big .paws{padding:8px 12px;--pw:26px}.pg-grid.bare .place .paws{--pw:8px;padding:2px 4px}
 .nothing{position:relative;height:100%;background:var(--pink);overflow:hidden}.nothing .fit{left:12px;right:12px;top:16px;height:20cqh}
 @container (min-width:560px){.three{--n:5}}
-#stars .three{background:none}
+#stars .three{background:none}#stars .list{display:flex;flex-direction:column}#stars .list>*{flex:none}#stars .list>.acchead{flex:1 0 auto;height:auto;min-height:calc(var(--st) + min(40cqw,18cqh));container-type:size}#stars .acchead>*{--u:min(1cqw,1.02cqh)}#stars .acchead .fit{left:6%;right:6%;top:calc(var(--st) + 2px);height:calc((100% - var(--st))*.56);z-index:0}#stars .wishrow{min-height:52px}
 #stars .kard.dim .face{opacity:.5}
 
 /* One card */

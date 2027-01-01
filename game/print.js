@@ -72,7 +72,7 @@ export const SIGNS = [
   { d: 'M-46 -44L-44 -84L-16 -60H16L44 -84L46 -44V-18C46 12 26 28 10 34V52H34V72H-34V52H-10V34C-26 28 -46 12 -46 -18Z', cut: [], ring: 'M-46 -38H-76C-76 -6 -60 8 -40 8M46 -38H76C76 -6 60 8 40 8' } // Won by playing: a cup
 ];
 /** pack -1 (won by playing) has the last sign */
-export function sign(p, pack, x, y, s, ink, bg, foil = 0, h = .5, bfoil = 0) { const g = SIGNS.at(pack); p.move(x, y, 0, s / 100, () => { if (g.ring) p.line(g.ring, ink, 12, foil, h); p.shape(g.d, ink, foil, h); for (const [d, w] of g.cut) p.line(d, bg, w, bfoil, h * .4); }); }
+export function sign(p, pack, x, y, s, ink, bg, foil = 0, h = .5, bfoil = 0) { const g = SIGNS.at(Math.min(pack, 7)); /* Nine Lives and The Sin Pack print theirs differently */ p.move(x, y, 0, s / 100, () => { if (g.ring) p.line(g.ring, ink, 12, foil, h); p.shape(g.d, ink, foil, h); for (const [d, w] of g.cut) p.line(d, bg, w, bfoil, h * .4); }); }
 function seal(p, c, x, y, r, face, ink, foil = 0) { let d = ''; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, R = i % 2 ? r * .9 : r; d += (i ? 'L' : 'M') + (x + Math.sin(a) * R).toFixed(1) + ' ' + (y + Math.cos(a) * R).toFixed(1); } p.shape(d + 'Z', face, foil, .15, 9, .5); sign(p, c.pack, x, y + 3, r * .68, ink, face, 0, .5, foil); }
 const rays = (x, y, n, turn = 0) => { let d = ''; for (let i = 0; i < n; i++) { const a = (i + turn) / n * 6.2832, b = a + 3.1416 / n; d += `M${x} ${y}L${x + Math.sin(a) * 1700} ${y - Math.cos(a) * 1700}L${x + Math.sin(b) * 1700} ${y - Math.cos(b) * 1700}Z`; } return d; };
 const frame = d => box(-5, -5, 1010, 1410) + d; // everything but the window

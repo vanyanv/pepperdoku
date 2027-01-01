@@ -162,7 +162,7 @@ for (const n of NOW) PACKS[n.pack].open = true;
 export const FOURTH = [0, 0, .13, .055, .02, .011, .007, .0018], FIFTH = [0, 0, .24, .12, .05, .029, .018, .0049];
 /** One pack in so many is golden: five cards from full art up. One in so many has an outfit, as a sixth thing. */
 export const GOLDEN = 300, DRESSED = 90, GOLD = [0, 0, 0, .6, 0, .25, .12, .03];
-/** A legendary comes at the latest with so many packs, of whatever kind. For outfits that is SURE. */
+/** A legendary comes at the latest with so many packs, of whatever kind; a pack that has none yet leaves it to the next one that does. For outfits that is SURE. */
 export const BY = 30;
 const stocked = new WeakMap();
 /** What is in a pack of today: by rung, with the family and every outfit there is. */
@@ -182,12 +182,14 @@ export const packAt = s => /^j/i.test(s) && s.length === 2 ? NOW[parseInt(s[1], 
 export const stillDone = s => s[0] === 'k' && s.length === 3 || s.length === 2 && NOW[parseInt(s[1], 36)] !== undefined && newest(packAt(s)) === parseInt(s[1], 36);
 /** For the page with the odds: the chance of one or more of each rung in a pack, [{ rung, name, chance }], golden packs left out. */
 export function oddsNow(list, pack) {
-  const s = stock(list, newest(pack)), at = o => { const c = RUNGS.map(() => 0); for (let r = 2; r <= FAMILY; r++) c[filledRung(s, r)] += o[r]; c[filledRung(s, 1)] += 1 - o.reduce((a, b) => a + b, 0); return c; }, a = at(FOURTH), z = at(FIFTH);
-  return RUNGS.slice(0, SUIT).map((name, rung) => ({ rung, name, chance: rung ? 1 - (1 - a[rung]) * (1 - z[rung]) : 1 })).filter(x => x.chance > 1e-9);
+  const s = stock(list, newest(pack)), has = RUNGS.map(() => 0), all = o => [0, 1 - o.reduce((a, b) => a + b, 0), ...o.slice(2)]; has[0] = 1;
+  all(FOURTH).forEach((p, a) => all(FIFTH).forEach((q, b) => { // both cards together, because two of a rung with a single card in it can't be: the second one is from the next rung down
+    const x = filledRung(s, a); let y = filledRung(s, b); if (y === x && s[x].length < 2) y = filledRung(s, x - 1); for (const r of new Set([x, y])) if (r) has[r] += p * q; }));
+  return RUNGS.slice(0, SUIT).map((name, rung) => ({ rung, name, chance: has[rung] })).filter(x => x.chance > 1e-9);
 }
 /** What the next pack holds, by today's rules: five things and perhaps an outfit, the most special last. */
 function dealNow(list, b, seed, n) {
-  const s = stock(list, n), roll = dice(`${seed}:now:${b.packs}`), mine = new Set(), due = b.dull + 1 >= BY, golden = roll() < 1 / GOLDEN && !due, rolls = Array.from({ length: 5 }, () => [roll(), roll()]), suit = roll(), which = roll();
+  const s = stock(list, n), roll = dice(`${seed}:now:${b.packs}`), mine = new Set(), due = b.dull + 1 >= BY && s[LEGEND].length > 0, golden = roll() < 1 / GOLDEN && !due, rolls = Array.from({ length: 5 }, () => [roll(), roll()]), suit = roll(), which = roll();
   const rungs = rolls.map(([p], i) => golden ? pickRung(GOLD, p) : i < 3 ? 0 : pickRung(i < 4 ? FOURTH : FIFTH, p)); if (golden) rungs.forEach((r, i) => { if (r < 3) rungs[i] = 3; });
   if (due && !rungs.includes(LEGEND)) rungs[rungs[3] <= rungs[4] ? 3 : 4] = LEGEND;
   const got = rungs.map((r, i) => { let q = filledRung(s, r), other = s[q].filter(t => !mine.has(t.id)); while (!other.length && q > 0) other = s[--q].filter(t => !mine.has(t.id)); const fresh = r ? other.filter(t => !b.own[t.id]) : other, from = fresh.length ? fresh : other, t = from[Math.floor(rolls[i][1] * from.length)]; mine.add(t.id); return t; });
@@ -200,5 +202,5 @@ function openNow(b, C, s, blank, jar) {
   const n = parseInt(s[1], 36), free = s[0] === 'J'; if (!NOW[n] || (free ? b.free >= C.free : jar < PRICE) || filledRung(stock(C.list, n), 0) < 0) return null; const seed = seedFor(C, b.packs); if (!seed) return null;
   let left = PRICE; const { golden, due, got: l } = dealNow(C.list, b, seed, n);
   const got = l.map(t => { if (blank) return { item: t, fresh: false, back: 0 }; const fresh = !b.own[t.id], back = fresh ? 0 : Math.min(AGAIN[t.rung], left); left -= back; b.own[t.id] = (b.own[t.id] || 0) + 1; b.back += back; return { item: t, fresh, back }; });
-  if (free) b.free++; else b.spent += PRICE; b.stars += STAR; b.packs++; b.steps++; b.dull = due || l.some(t => t.rung === LEGEND) ? 0 : b.dull + 1; b.bare = l.some(t => t.rung === SUIT) ? 0 : b.bare + 1; return { got, golden };
+  if (free) b.free++; else b.spent += PRICE; b.stars += STAR; b.packs++; b.steps++; b.dull = l.some(t => t.rung === LEGEND) ? 0 : b.dull + 1; b.bare = l.some(t => t.rung === SUIT) ? 0 : b.bare + 1; return { got, golden };
 }
