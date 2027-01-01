@@ -1,4 +1,5 @@
-// The real server code on an in-memory Postgres, for browser tests. Port 8124, or PORT. SINCE=2026-01-05 PORT=8125 deals the dailies, for i.cjs. WATCHED=2026-01-05 PORT=8127 counts only levels it saw opened, for j.cjs. The sign-in code is always 123456.
+// The real server code on an in-memory Postgres, for browser tests. stand.mjs starts it beside the built game and hands the calls on. Port 8124, or PORT.
+// The sign-in code is always 123456. SINCE=2026-01-05 deals the dailies, WATCHED=2026-01-05 counts only levels it saw opened, DUEL=1 has 1v1.
 // OLD=folder of an earlier commit (site/ and game/, with site/node_modules) has that server's code on the same database: POST /api/server with "old" or "new" says which one answers. POST /api/clock with a number of milliseconds moves the servers' clock.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
