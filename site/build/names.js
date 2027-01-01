@@ -25,7 +25,7 @@ export const NOT_GAME = /^\.|\.(mjs|md|txt|py)$|^(node_modules|photos)$/;
 export const MEDIA_TYPES = 'webp|mp4|webm|avif|mp3|jpg|png|gif|svg';
 
 /** Modules of the game that the build itself uses, like the server: they have to work without a page. They are found by name, wherever they are. */
-export const SHARED_MODULES = ['packs.js', 'cards.js', 'data.js'];
+export const SHARED_MODULES = ['packs.js', 'pieces.js'];
 
 /** The first file with levels. The later ones are beside it, in levels/. */
 export const FIRST_LEVELS = 'levels.json';

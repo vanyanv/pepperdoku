@@ -6,11 +6,11 @@ app/ios
 app/www
 site/vercel.json
 # Written by a script in tools/ or game/, never by hand
-game/data.js
-game/eyes.js
-game/hard.js
-game/nine.js
-game/sin.js
+game/data/piece-list.js
+game/data/prints-nine-lives.js
+game/data/prints-sin-pack.js
+game/data/pepper-eyes.js
+game/data/hard-levels.js
 game/levels.json
 game/levels
 site/server/before.json

@@ -1,7 +1,8 @@
 # Puts the pack "Nine Lives" into the game: python3 tools/nine.py <folder of the pack> [outfits|cards|films ...]     Needs Pillow and ffmpeg.
-# A card of this pack was printed ahead (engine/a in the folder), because each has a frame of its own: game/art/cards/nine-lives/<id>-*.webp are its sheets, game/data/nine-lives-prints.js says how they shine.
+# A card of this pack was printed ahead (engine/a in the folder), because each has a frame of its own: game/art/cards/nine-lives/<id>-*.webp are its sheets, game/data/prints-nine-lives.js says how they shine.
 # Its outfits stand in places of their own (game/graphics/outfit-stage.js). Ids: l9_ a card, w9_ an outfit. Afterwards: node tools/print.cjs <ids>, python3 tools/eyes.py, node site/og.mjs.
 import json, os, re, subprocess, sys, importlib.util
+import piece_lists
 from multiprocessing import Pool
 from PIL import Image, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../game/'); SRC = os.path.join(sys.argv[1] if len(sys.argv) > 1 else '.', '')
@@ -63,9 +64,8 @@ def main():
         for c in sorted(all_, key=lambda c: c['no']):
             i = new(c); name = tidy(' '.join(c['name'])); lines[i] = tidy(c['line']); how.append({'id': i, **{k: v for k, v in c.items() if k in ('kind', 'no', 'ink', 'nink', 'foil', 'nfoil', 'see', 'tune', 'at', 'edge', 'lift', 'rare', 'cy', 'stamp', 'body')}})
             rows.append([i, name, 7, SUIT[c['outfit']], 0, INK[c['outfit']]] if c['kind'] == 'outfit' else [i, name, 7, 8 if c['id'] == 'ninth' else KIND[c['kind']], 0, 'v' if c['kind'] == 'life' else 'd'])
-        print('\n'.join('  ' + json.dumps(r, ensure_ascii=False, separators=(',', ':')) + ',' for r in rows)); d = lambda v: json.dumps(v, ensure_ascii=False)
-        open(GAME + 'data/nine-lives-prints.js', 'w').write('// Made by tools/nine.py. How the cards of "Nine Lives" shine: they were printed ahead, each with a frame of its own (nine/), see mountCard in foil.js.\nexport const NINE = new Map([\n' + ',\n'.join('  ' + d(h) for h in how) + '\n].map(c => [c.id, c]));\n')
-        L = json.load(open(GAME + 'lines.json')); L.update(lines); open(GAME + 'lines.json', 'w').write(json.dumps(L, ensure_ascii=False, indent=1) + '\n')
+        piece_lists.write('prints-nine-lives.js', piece_lists.NINE_HEAD, {'NINE_LIVES_PRINTS': how}, piece_lists.loose)
+        piece_lists.add_pieces(rows); piece_lists.add_lines(lines)
 
 
 if __name__ == '__main__': main()
