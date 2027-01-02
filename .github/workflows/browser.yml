@@ -58,7 +58,7 @@ jobs:
           echo "PLAYWRIGHT=$RUNNER_TEMP/browser/node_modules/playwright" >> $GITHUB_ENV
           # a Chrome of the version the tests were written with: older ones never ask again for a script that failed
           npx --yes @puppeteer/browsers install chrome@159.0.8154.112 --path . > chrome.txt
-          echo "CHROME=$(tail -1 chrome.txt | cut -d' ' -f2-)" >> $GITHUB_ENV
+          echo "CHROME=$PWD/$(tail -1 chrome.txt | cut -d' ' -f2-)" >> $GITHUB_ENV
       - name: Build the website
         run: |
           SITE_URL=https://pepperdoku.vercel.app/ SUPPORT_EMAIL=help@example.com OUT=$RUNNER_TEMP/v node site/build.mjs
