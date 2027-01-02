@@ -1,4 +1,4 @@
-// Makes a picture ready for the graphics chip, next to the page: decoded, made smaller (w, h) if asked, and cut into strips. outfit-world.js is the one who asks.
+// Makes a picture ready for the graphics chip, next to the page: decoded, made smaller (w, h) if asked, and cut into strips. poster-chip.js is the one who asks.
 // A picture made smaller on the page's own thread costs it 7 ms on a computer and 30 on a slow phone.
 onmessage = async e => {
   const { id, blob, w, h, strip } = e.data;
