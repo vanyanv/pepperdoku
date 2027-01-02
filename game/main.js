@@ -9,10 +9,12 @@ import { center } from './state/game-center.js';
 import * as install from './parts/install-sheet.js';
 import { setNight } from './ui/night-mode.js';
 import * as ui from './ui/screens.js';
+import { ROUTES } from './screens/routes.js';
+import { useRoutes } from './ui/screen-loader.js';
 import { first, settle, standing } from './screens/home/home.js';
 const { app, home, toast, need, lazy, onShow } = ui;
 
-ui.link({ E, people, cards, audio, native });
+useRoutes(ROUTES);
 E.link({ people, cards });
 const S = () => E.S,
   sound = () => {
