@@ -135,6 +135,8 @@ There are three different prices. Find out first which one you mean.
 2. Some sentences have the number written by hand: `game/screens/welcome/tour.js`, `game/screens/calendar/calendar-screen.js`, `game/screens/home/posters.js` and `game/screens/leaderboard/how-it-counts.js`. Look for more with `grep -rn "treats" game/screens`.
 3. Hints and finds as a reward are given by `giveHelp` and `giveForWeek` in `game/state/ending.js`.
 
+**Free packs for everybody:** add a line to `PRESENTS` in `game/rules/packs/prices.js`, with its last moment in `game/rules/calendar.js`. That moment has to be after the release. Every account made before it has them, on top of older presents. Nothing is handed out or stored, so there is no database step. Never take a line away, and never move a moment that is over. The letter says it with the features `freePacks` and `packsForJoining`, see `game/data/news-list.js`.
+
 **Check:** `npm run test:node -- packs purse server`.
 
 **Careful:** A finished daily is saved without its amount. `treatsIn` multiplies all dailies ever played by today's `DAILY_TREATS` and `SEVENTH_DAILY_TREATS`, so a new number changes the balance of every player back to their first day. For another amount from now on, you need a date and both amounts. Treats for levels and modes are saved as numbers and change only from now on, but `believedTreats` also has a ceiling made from these constants. Never change the amounts in `game/rules/old-chests.js`.

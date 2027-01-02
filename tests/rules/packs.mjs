@@ -6,6 +6,7 @@ import {
   PACKS,
   starsFor,
   freePacks,
+  presentForJoining,
 } from '../../game/rules/packs/prices.js';
 import {
   LEGENDARY_WITHIN as BY,
@@ -421,11 +422,34 @@ ok(
     inSeason(OLD[0], '2027-07-01'),
 );
 ok(
-  'ten free packs until the end of January 1 in California',
-  freePacks(Date.parse('2027-01-01T23:59:59-08:00')) === 10 &&
-    freePacks(Date.parse('2027-01-02T00:00:00-08:00')) === 0 &&
-    freePacks(NaN) === 0,
+  'twenty free packs for an account from before the end of January 1 in California, ten until the end of January 10, then none',
+  freePacks(Date.parse('2027-01-01T23:59:59-08:00')) === 20 &&
+    freePacks(Date.parse('2027-01-02T00:00:00-08:00')) === 10 &&
+    freePacks(Date.parse('2027-01-10T23:59:59-08:00')) === 10 &&
+    freePacks(Date.parse('2027-01-11T00:00:00-08:00')) === 0 &&
+    freePacks(NaN) === 0 &&
+    freePacks(null) === 0,
 );
+{
+  const now = presentForJoining(Date.parse('2027-01-10T23:59:59-08:00'));
+  ok(
+    'who joins hears how many and until when, and nothing once it is over',
+    now.packs === 10 &&
+      now.lastDay === '2027-01-10' &&
+      presentForJoining(Date.parse('2027-01-11T00:00:00-08:00')) === null,
+    now,
+  );
+}
+{
+  // ten opened by the old rules, then the new present: what they held stays, and exactly ten more open
+  const before = collection({ list, seed: S, log: 'A'.repeat(10), most: 0, free: 10 }),
+    after = collection({ list, seed: S, log: 'A'.repeat(10) + openStep('gods', true).repeat(12), most: 0, free: 20 });
+  ok(
+    'a second present comes on top: ten more packs, of the newest one too, and nothing that was found goes away',
+    after.packs === 20 && after.free === 20 && Object.entries(before.own).every(([id, n]) => after.own[id] >= n),
+    [before.packs, after.packs, after.free],
+  );
+}
 // today: five packs, one ladder, one table of odds
 ok(
   'what is in today’s packs never moves either',

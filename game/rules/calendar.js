@@ -41,5 +41,7 @@ export const HELP_COSTS_MORE_FROM = '2026-12-26';
 export const SERVER_DEALS_FROM = '2026-12-26';
 /** From this day on a level earns points only if the server saw it being opened. The build tells the game. */
 export const LEVELS_WATCHED_FROM = '2026-12-29';
-/** The end of January 1, 2027 in California: an account made before this moment has ten free packs, and keeps them. The offer to sign up for them ends with it, too. */
+/** The end of January 1, 2027 in California: an account made before this moment has ten free packs, and keeps them. */
 export const FREE_PACKS_END = Date.UTC(2027, 0, 2, 8);
+/** The end of January 10, 2027 in California: the same for ten more, which came with 2.34.0. It has to be after that release, so nobody who has an account then misses them. The offer to sign up for them ends with it, too. */
+export const MORE_FREE_PACKS_END = Date.UTC(2027, 0, 11, 8);

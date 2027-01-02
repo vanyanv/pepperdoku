@@ -1,4 +1,4 @@
-// Pepper's free packs: the first one of a new player, and those for being here early.
+// Pepper's free packs: the first one of a new player, and those that everybody with an account gets.
 import { outfitPicture } from '../../art.js';
 import { numberWord } from '../../lib/numbers.js';
 import { cards } from '../../state/collection/collection.js';
@@ -26,7 +26,7 @@ VIEW.gift = () => {
     note: isFirst
       ? 'Five cards of me, to keep. Play more and you find more.'
       : many
-        ? `${numberWord(packs)} free packs, for being here early. Open one now, keep the rest.`
+        ? `${numberWord(packs)} free packs, for any pack you like. Open one now, keep the rest.`
         : 'A free pack. Go on, open it.',
     back: () => {
       goHome(CARDS_POSTER);

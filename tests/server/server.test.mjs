@@ -1870,7 +1870,11 @@ ok(
   const one = await join('pack1@example.com');
   await made('pack1@example.com', '2027-01-02T07:59:00Z');
   let g = await ask({ do: 'packs', log: '' }, one);
-  ok('an account from before January 2 has ten free packs', g.ok && g.free === 10 && g.keys.length === 2, g);
+  ok(
+    'an account from before January 2 has the ten free packs of then and ten more',
+    g.ok && g.free === 20 && g.keys.length === 2,
+    g,
+  );
   ok('nothing is settled before the saved game is here', g.ready === false && !('was' in g));
   ok('the secret stays here', !/luck/.test(J(g)));
   await as({ do: 'sync', rev: 0, save: { stars } }, one);
@@ -1886,7 +1890,7 @@ ok(
   );
   ok('once and for all', (await ask({ do: 'packs', log: '' }, one)).was === 315);
   const late = await join('pack2@example.com');
-  await made('pack2@example.com', '2027-01-02T08:00:00Z');
+  await made('pack2@example.com', '2027-01-11T08:00:00Z');
   ok('a later account has none', (await ask({ do: 'packs', log: '' }, late)).free === 0);
   const keys = g.keys.join(' '),
     jar = newJar(315);
@@ -1924,7 +1928,7 @@ ok(
   );
   ok(
     'nor do made-up free packs work',
-    box.found({ ...a, save: { ...a.save, packs: { log: 'A'.repeat(99) } } }, none).packs === 10,
+    box.found({ ...a, save: { ...a.save, packs: { log: 'A'.repeat(99) } } }, none).packs === 20,
   );
   ok('what the server can believe is the limit', box.found(a, none, 60).spent - box.found(a, none, 60).back <= 60);
   ok('without an entry there is nothing', box.found({ ...a, jar: null }, none).packs === 0);
@@ -2003,7 +2007,7 @@ ok(
   const kept = await ask({ do: 'packs', log: '' }, three);
   ok(
     'they keep the ones already started at sign-up, and get the free ones',
-    kept.keys[0] === first.keys[0] && kept.keys[1] !== first.keys[1] && kept.free === 10,
+    kept.keys[0] === first.keys[0] && kept.keys[1] !== first.keys[1] && kept.free === 20,
     kept,
   );
   await as(
@@ -2031,8 +2035,10 @@ ok(
   {
     const T0 = T;
     for (const [i, [at, free]] of [
-      ['2027-01-02T07:59:59Z', 10],
-      ['2027-01-02T08:00:00Z', 0],
+      ['2027-01-02T07:59:59Z', 20],
+      ['2027-01-02T08:00:00Z', 10],
+      ['2027-01-11T07:59:59Z', 10],
+      ['2027-01-11T08:00:00Z', 0],
     ].entries()) {
       T = Date.parse(at);
       ok(
@@ -2086,6 +2092,7 @@ ok(
     saved = async j => (await call(A, { do: 'me', rev: -5 }, j)).save;
   const stars = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i, 3])),
     me = await join('own1@example.com');
+  await sql`update accounts set at = '2027-01-05' where email = 'own1@example.com'`; // it has the second present only
   ok('no pack before the saved game is here', (await open(me, 0, 'J0', 1)).why === 'save');
   let r = await call(
     A,
@@ -2202,10 +2209,42 @@ ok(
     [log, (await deal(me)).log, await owns(me), all, r],
   );
   log += 'a';
+  {
+    // somebody who had opened the first ten: ten more, for the newest pack too, and not one more from two phones at once
+    const early = await join('own20@example.com');
+    await call(
+      A,
+      { do: 'sync', rev: 0, save: { stars: { 1: 3 }, jar: { was: 0, days: {} }, packs: { log: 'A'.repeat(10) } } },
+      early,
+    );
+    await deal(early);
+    const now_ = await call(B, { do: 'packs', log: 'A'.repeat(10) }, early);
+    ok(
+      'ten opened ones and ten more: the phone hears of twenty',
+      now_.free === 20 && now_.log === 'A'.repeat(10),
+      now_,
+    );
+    for (let i = 0; i < 8; i++) await open(early, 10 + i, 'J5', 50 + i);
+    const before = await owns(early);
+    await Promise.all([open(early, 18, 'J5', 60), open(early, 18, 'J0', 61)]);
+    for (let i = 0; i < 3; i++)
+      await Promise.all([open(early, 19 + i, 'J5', 70 + i), open(early, 19 + i, 'J5', 80 + i)]);
+    const end = (await deal(early)).log,
+      last = await owns(early);
+    ok(
+      'twenty free packs in all, whatever two phones tap',
+      end.match(/[AJ]/g).length === 20 && !/[a-z]/.test(end),
+      end,
+    );
+    ok(
+      'and nothing that was found goes away',
+      Object.entries(before).every(([id, n]) => last[id] >= n),
+    );
+  }
   const poor = await join('own2@example.com');
   await call(A, { do: 'sync', rev: 0, save: { stars: { 1: 3 }, jar: { was: 0, days: {} } } }, poor);
   await deal(poor);
-  await sql`update accounts set at = '2027-01-03' where email = 'own2@example.com'`;
+  await sql`update accounts set at = '2027-01-12' where email = 'own2@example.com'`;
   ok('no treats, no pack', (await open(poor, 0, 'j0', 1)).why === 'short');
   ok('no free ones either', (await open(poor, 0, 'J0', 2)).why === 'short');
   r = await open(poor, 0, 'j0', 3, {

@@ -22,14 +22,26 @@ export const NEWS = [
   {
     v: '2.34.0',
     letter: {
-      title: 'Five packs, one way',
+      title: 'Six packs, one way',
       note: 'Every pack costs the same and has the same chances now. What you have stays yours.',
       open: ['packs'],
     },
     items: [
       {
-        name: 'Five packs',
-        text: 'Each is 15 treats. Deluxe, Christmas, The Day After and World Tour moved into them, with all their cards.',
+        feature: 'freePacks', // only for whoever really has them
+        name: '{your free packs} on me',
+        text: 'For everybody who plays with an account. Tap to open one. They work for any pack.',
+        open: ['gift'],
+      },
+      {
+        feature: 'packsForJoining',
+        name: '{packs for joining} on me',
+        text: 'Sign up for free by {the last day for them}, and they are yours.',
+        open: ['guard'],
+      },
+      {
+        name: 'Six packs',
+        text: 'Each is 15 treats. Cat Gods is new. Deluxe, Christmas, The Day After and World Tour moved into the others, with all their cards.',
         open: ['packs'],
       },
       {
@@ -38,8 +50,8 @@ export const NEWS = [
         open: ['album'],
       },
       {
-        name: '29 new cards',
-        text: 'Three of them are movies with sound. Look for me in a storm of flour, on the moon and up in the northern lights.',
+        name: '81 new cards',
+        text: 'Six of them are movies with sound. Look for me in a storm of flour, on the moon and up in the northern lights.',
         open: ['packs'],
       },
       { name: 'Pick what you want', text: 'Stars get you any card or outfit you are missing.', open: ['stars'] },
@@ -450,12 +462,6 @@ export const NEWS = [
     v: '2.0.0',
     letter: { title: 'I redecorated', word: 'New!' },
     items: [
-      {
-        feature: 'freePacks',
-        name: '{your free packs} on me',
-        text: 'A thank-you for being here early. Tap to open one.',
-        open: ['gift'],
-      }, // only for whoever really has them
       {
         name: 'The whole game looks new',
         text: 'Six posters, one swipe apart.',
