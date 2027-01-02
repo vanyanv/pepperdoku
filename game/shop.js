@@ -9,7 +9,7 @@ import { audio } from './audio.js';
 import { people } from './account.js';
 import { cards } from './collection.js';
 import { LIST, LOOKS, item, secret } from './data.js';
-import { BIG, DAILY, FULL, HARD, KIND, PACKS, SEVENTH, SURE, packOf, packSteps } from './packs.js';
+import { BIG, DAILY, FULL, HARD, KIND, PACKS, REPEAT, SEVENTH, SURE, packOf, packSteps } from './packs.js';
 import { alive, face, kindOf, lend, look, opens, parcel, tight, whole as set_ } from './album.js';
 import { night } from './night.js';
 import { early } from './steps.js';
@@ -204,9 +204,11 @@ export const pickNow = to => { const from = Object.assign(() => to.back(), { mai
 let way = null; // how it goes on after this pack, for whoever sent the player here
 let tearing = false; // the pack screen doesn't count again while it is being left
 let deck = null; // the last pack: { p, got, stars, back }
+/** The best card last. A super rare and a full art are worth the same as extras, so as dealt either can come last, and in Deluxe the better one then lost its big moment. */
+const bestLast = got => [...got].sort((a, b) => REPEAT[a.kind] - REPEAT[b.kind] || (a.outfit || b.outfit ? 0 : a.kind - b.kind));
 /** Opens a pack. It is paid and written down first. */
 function tear(p) {
-  if (opening) return; tearing = true; let r; try { r = cards.open(p); } finally { tearing = false; } if (r?.then) return ask(p, r); if (!r) return go('packs', p); last = p; deck = { p, ...r }; readyFor = ''; clearTimeout(due); feel('light', 1);
+  if (opening) return; tearing = true; let r; try { r = cards.open(p); } finally { tearing = false; } if (r?.then) return ask(p, r); if (!r) return go('packs', p); last = p; deck = { p, ...r, got: bestLast(r.got) }; readyFor = ''; clearTimeout(due); feel('light', 1);
   if (state === 'plain') return haul(); opening = deck; boot(); $('#open').style.setProperty('--ink', DEEP[LOOKS[p].ink] || INK(LOOKS[p].ink)); setBack('open', haul); show('open'); if (state === 'ready') begin(); else late = setTimeout(haul, 1200); // not there yet: the cards themselves don't wait
 }
 /** With an account the server opens the pack. The screen changes at once, and the cards come with the answer. */
@@ -214,7 +216,7 @@ async function ask(p, r) {
   last = p; readyFor = ''; clearTimeout(due); feel('light', 1); const mine = opening = { p, wait: true }, slow = setTimeout(() => toast('One moment…', 0), 1200);
   if (state !== 'plain') { boot(); $('#open').style.setProperty('--ink', DEEP[LOOKS[p].ink] || INK(LOOKS[p].ink)); setBack('open', haul); show('open'); }
   let no = ''; try { r = await r; } catch (e) { r = null; no = people.why(e); } clearTimeout(slow); if (ui.$('#toast')?.textContent === 'One moment…') toast(''); if (opening !== mine) return;
-  opening = null; if (!r) { go('packs', p); if (no) toast(no, 4000); return; } deck = { p, ...r }; if (state === 'plain' || mine.skip) return haul();
+  opening = null; if (!r) { go('packs', p); if (no) toast(no, 4000); return; } deck = { p, ...r, got: bestLast(r.got) }; if (state === 'plain' || mine.skip) return haul();
   opening = deck; if (state === 'ready') begin(); else late = setTimeout(haul, 1200);
 }
 /** The five cards. Also where every opening ends that couldn't be shown, or that somebody skipped. */
