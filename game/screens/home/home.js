@@ -17,6 +17,7 @@ import { afterPaint } from '../../ui/after-paint.js';
 import { registerHome } from '../../ui/home-slot.js';
 import { pepperChangedClothes } from '../../parts/pepper-pictures.js';
 import { menuButton, showUnread } from './menu-button.js';
+import { showMend } from './mend-row.js';
 import { updateBands } from './mode-bands.js';
 import { forgetFailures, playFrom, wordsOnButton } from './play-button.js';
 import { elementsOf, front, homeScreen, placeOf, posterElements, setText, tabBar, tabs } from './poster-elements.js';
@@ -64,14 +65,15 @@ function showTreats() {
   if (treatSlot.now === was) return false;
   const { poster } = elementsOf('level');
   poster.classList.toggle('fed', !!treatSlot.now);
-  setReachable(poster.querySelectorAll(ON_POSTER), front.at === placeOf('level') && currentScreen.id === 'home');
   return cameOrWent;
 }
 /** Of two buttons the green one is the next thing to do. Some are only there for some players. */
 function updatePairs() {
-  POSTERS.forEach((poster, i) =>
-    poster.duo?.forEach(([, , , isThere], k) => {
-      if (isThere) posterElements[i].duo[k].hidden = !isThere();
+  POSTERS.forEach(({ duo, press }, i) =>
+    duo?.forEach(([, , , isThere], k) => {
+      if (!isThere) return;
+      posterElements[i].duo[k].hidden = !isThere();
+      if (press) posterElements[i].poster.classList.toggle('pair', isThere()); // the large button makes room
     }),
   );
   const [myCards, openPack] = elementsOf('cards').duo,
@@ -86,12 +88,13 @@ function updatePairs() {
 }
 /** Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(isForced) {
-  const changes = [showArrived(), isForced === true, writeWords(), showTreats()];
+  const changes = [showArrived(), isForced === true, writeWords(), showTreats(), showMend()];
   updateDots();
   showOwnPieces();
   updateBands();
   changes.push(showFriendRows());
   updatePairs();
+  setReachable(posterElements[front.at].poster.querySelectorAll(ON_POSTER), currentScreen.id === 'home');
   if (changes.includes(true)) needsLayout = true;
   if (needsLayout && !homeScreen.hidden) layOut();
 }

@@ -5,9 +5,9 @@
 //   big, word, note      functions: the large word, the title, the line below. They are asked again whenever the saved game changes
 //   art                  HTML of its picture. What is in it depends on the player, see poster-pictures.js
 //   go(playFrom)         what a tap on the poster does. playFrom(start) starts a board and shows on the button that it waits, see play-button.js
-//   press                function: the words on its one large button. Or
-//   duo                  two buttons: [words, what it does, class, question whether it is there]
-//   hasTreats            the row of treats can stand on it
+//   press                function: the words on its one large button
+//   duo                  more buttons, two of them without `press`: [words, what it does, class, question whether it is there]
+//   hasRow               a row can stand on it: of treats, or about a missed day
 import { goSignUp } from '../../parts/go-sign-up.js';
 import { DAILY_TREATS } from '../../rules/packs/treats.js';
 import { PACK_PRICE } from '../../rules/packs/prices.js';
@@ -140,7 +140,7 @@ export const POSTERS = [
       return inkOfOutfit();
     },
     art: '<span data-worn></span>',
-    hasTreats: true,
+    hasRow: true,
     big: () => formatNumber(E.S.lvl + 1),
     word: () => `Level ${formatNumber(E.S.lvl + 1)}`,
     note: levelNote,
@@ -155,7 +155,9 @@ export const POSTERS = [
     big: () => E.streak() || 'New',
     word: () => 'Daily puzzle',
     note: dailyNote,
+    hasRow: true,
     press: () => (isDailyDone() ? 'Calendar' : hasBegunDaily() ? 'Keep playing' : 'Play'),
+    duo: [['Calendar', () => openScreen('month'), '', () => !isDailyDone()]],
     go: playFrom => (isDailyDone() ? openScreen('month') : playFrom(() => E.playDaily())),
   },
   {

@@ -7,6 +7,7 @@ import { TITLES } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { pepperInPose, pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { wirePaws } from './paw-calendar.js';
 import { onEach } from '../../ui/buttons.js';
 import { feel } from '../../ui/touch-feel.js';
 import { openScreen } from '../../ui/open-screen.js';
@@ -51,6 +52,7 @@ const waysOn = again => ({
 function wireButtons(page, again) {
   const ways = waysOn(again);
   wireTabPanels(page);
+  wirePaws(page);
   onEach(page, '[data-c]', button => openScreen('one', button.dataset.c, again));
   onEach(page, '[data-k]', button => {
     feel('light', 1);

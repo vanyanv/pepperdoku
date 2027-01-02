@@ -25,10 +25,8 @@ function posterHtml(poster) {
     start = `<div class="poster ${poster.duo || poster.press ? 'duos ' : ''}p-${poster.id}" style="--ink:${inkColor(poster.ink)}">`;
   if (poster.id === 'modes')
     return `${start}<div class="hit">${inside}</div><div class="bands">${WAYS.map(bandHtml).join('')}</div></div>`;
-  if (poster.duo)
-    return `${start}<button class="hit">${inside}</button><div class="twin">${poster.duo.map(([words, , cls = '']) => `<button class="${cls}">${words}</button>`).join('')}</div></div>`;
-  if (poster.hasTreats) return `${start}<button class="hit">${inside}</button><span class="slot"></span></div>`;
-  return `<button${start.slice('<div'.length)}${inside}</button>`;
+  const buttons = poster.duo?.map(([words, , cls = '']) => `<button class="${cls}">${words}</button>`).join('');
+  return `${start}<button class="hit">${inside}</button>${buttons ? `<div class="twin${poster.press ? ' beside' : ''}">${buttons}</div>` : ''}${poster.hasRow ? '<span class="slot"></span>' : ''}</div>`;
 }
 const tabHtml = poster =>
   `<button style="--c:${inkColor(poster.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICONS[poster.id]}</svg><span>${poster.tab}</span><i></i></button>`;
@@ -47,7 +45,7 @@ export const posterElements = [...pager.children].map(poster => ({
   note: poster.querySelector('.slab i'),
   press: poster.querySelector('.twin span'),
   slab: poster.querySelector('.slab'),
-  /** The two buttons of a poster that has two. */
+  /** The buttons of `duo`. */
   duo: [...poster.querySelectorAll('.twin button')],
 }));
 export const tabs = [...tabBar.children];
