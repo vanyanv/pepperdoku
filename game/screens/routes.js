@@ -1,6 +1,6 @@
 // Which module makes which screen. main.js gives this list to the loader (ui/screen-loader.js), and everybody else asks by name: openScreen('album'), loadModule('shop').
 //
-// A new screen: add its name to `screens` of the module that has its VIEW, or a new entry. tests/state/routes.mjs says when the list and the files don't agree.
+// A new screen: add its name to `screens` of the module that has its VIEW, or a new entry.
 //   load      imports it. Written out, because the website's build makes a file of its own of every import() it can read
 //   file      the name of that file without .js: guard.js, on the website, looks for a file that didn't come by this name
 //   together  other entries that are asked for at the same moment, because it needs them, now or at the next tap
