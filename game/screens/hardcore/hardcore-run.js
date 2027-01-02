@@ -44,10 +44,12 @@ function keepStanding(answer) {
   standingOf = E.S.acct.email;
   const hardcore = saved(),
     best = answer.ever?.boards || 0,
-    hasRun = !!answer.run;
-  if (hardcore.best !== best || hardcore.wait !== hasRun) {
+    hasRun = !!answer.run,
+    isBoardOpen = !!answer.run?.r; // then its clock runs
+  if (hardcore.best !== best || hardcore.wait !== hasRun || hardcore.open !== isBoardOpen) {
     hardcore.best = best;
     hardcore.wait = hasRun;
+    hardcore.open = isBoardOpen;
     save();
   }
   return answer;

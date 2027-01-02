@@ -88,7 +88,7 @@ function recite() {
       `Without a slip it pays ${counted(E.worth(view.game.id), 'point')}.`,
     );
   {
-    const t = RULES[view.game.mode].help && thanks();
+    const t = RULES[view.game.mode].help && thanks(!!view.laying);
     if (t) l.unshift(t);
   }
   const next = was => {
