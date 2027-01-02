@@ -153,6 +153,13 @@
   font-size: min(56px, 33cqh, calc((100cqw - var(--pw) - 30px) / 3.5));
 }
 
+/* four lines of it fit when there is less width */
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .pick .first .art em {
+    font-size: min(56px, 24cqh, calc((100cqw - var(--pw) - 30px) / 3.5));
+  }
+}
+
 /* The name is printed on the pack. Large text says it again below, and so does the button to a screen reader. */
 .pick b,
 .pick > button > small {

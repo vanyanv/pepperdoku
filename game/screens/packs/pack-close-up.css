@@ -206,6 +206,14 @@
     --slab: 0px;
     --low: 0px;
   }
+  /* beside the notch and above the home bar */
+  .in .pk-all > .pick {
+    left: var(--sl);
+    bottom: var(--eb);
+  }
+  .in .pk-all > .pick > * {
+    --sl: 0px;
+  }
   .in .arr.l {
     left: var(--sl);
   }

@@ -9,7 +9,7 @@ import { feel } from './touch-feel.js';
 import { onResize } from './window-size.js';
 
 /* ---------- how much fits ---------- */
-const edges = {}; // --sl, --st, --sb: what the phone's own edges take
+const edges = {}; // --sl, --st, --sb and --eb: what the phone's own edges take
 function edge(name) {
   if (edges[name] == null) {
     const probe = document.createElement('i');
@@ -41,7 +41,10 @@ export function roomOnScreen(top = 0, hasButtons = true) {
     width = app.clientWidth,
     height = app.clientHeight - edge('st');
   if (landscape.matches)
-    return [width - Math.max(SIDE_LEAST, Math.min(innerWidth * 0.4, SIDE_MOST)) - edge('sl'), height - top];
+    return [
+      width - Math.max(SIDE_LEAST, Math.min(innerWidth * 0.4, SIDE_MOST)) - edge('sl'),
+      height - edge('eb') - top,
+    ];
   const withButtons = size > 1.15 ? SLAB_AND_BUTTONS_LARGE : SLAB_AND_BUTTONS;
   return [width, height - edge('sb') - NOTE * size - (hasButtons ? withButtons : SLAB) - top];
 }

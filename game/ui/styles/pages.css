@@ -12,6 +12,11 @@
   background: var(--ink);
   top: var(--nt);
 }
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .in > .pg-box {
+    bottom: var(--eb);
+  }
+}
 .pg-box:has(> .lv-top) {
   top: 0;
 }

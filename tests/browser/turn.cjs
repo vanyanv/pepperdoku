@@ -36,7 +36,7 @@ const under = n => {
       )
         rolls = true;
     if (rolls) continue;
-    if (e.matches('button') && !e.matches('.corner,.kard')) {
+    if (e.matches('button') && !e.matches('.corner,.kard,.ar')) {
       const g = document.createRange();
       g.selectNodeContents(e);
       r = g.getBoundingClientRect();
