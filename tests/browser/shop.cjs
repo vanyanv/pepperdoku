@@ -1127,6 +1127,8 @@ async function webkit(at) {
         [3, 15],
         [3, 13],
         [6, 8],
+        [10, 4],
+        [10, 14],
       ]) {
         await load(402, 874);
         await inner(`pack(${k},g=>g.at(-1).kind===${r});ui.go('packs',${k})`);
