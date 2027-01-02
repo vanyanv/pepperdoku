@@ -25,7 +25,7 @@ const FILES = {
   night: { checks: 210 },
   hardcore: { checks: 121, built: true },
   'share-scores': { checks: 197, built: true },
-  duel: { checks: 276, built: true },
+  duel: { checks: 378, built: true },
   'share-cards': { checks: 526, built: true },
   whole: { checks: 176, built: true },
   social: { checks: 994 },

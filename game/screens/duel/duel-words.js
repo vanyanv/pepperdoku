@@ -1,5 +1,5 @@
 // Small words, times and colors of 1v1. Nothing here changes anything.
-import { HOUR_MS, formatClock } from '../../lib/dates.js';
+import { HOUR_MS, formatClock, localDay } from '../../lib/dates.js';
 import { counted } from '../../lib/numbers.js';
 import { outfitWorn } from '../../parts/pepper-pictures.js';
 
@@ -36,9 +36,16 @@ export const inkOf = friend => (outfitWorn() === outfitOf(friend) ? 'cobalt' : '
 /** How the races with a friend stand so far: " You lead 3 to 1." */
 export function recordInWords({ won, lost }) {
   if (!won && !lost) return ' Your first 1v1.';
-  if (won === lost) return ` ${won} all.`;
+  if (won === lost) return ` ${counted(won, 'win')} each.`;
   return won > lost ? ` You lead ${won} to ${lost}.` : ` They lead ${lost} to ${won}.`;
 }
 
-/** Can this friend be raced now, in one way or the other? Not while they are on a board for us, or while our last run still waits for them. */
-export const canRace = friend => friend.theirs || (!friend.racing && (friend.awake || !friend.mine));
+/** Awake, and not in a race: this friend can be asked. An older server never says `busy`. */
+export const isFree = friend => friend.awake && !friend.busy;
+
+/** Can this friend be raced now, in one way or the other? Not while they are in a race, or while our last run still waits for them. */
+export const canRace = friend => friend.theirs || (!friend.racing && !friend.busy && (friend.awake || !friend.mine));
+
+/** Did this friend ask for a race today, and nobody heard it? An older server never says `wanted`. */
+export const wantedToday = friend =>
+  friend.wanted != null && localDay(new Date(Date.now() - friend.wanted)) === localDay();

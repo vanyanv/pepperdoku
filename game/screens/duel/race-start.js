@@ -5,7 +5,7 @@ import { openScreen } from '../../ui/open-screen.js';
 import { toast } from '../../ui/toast.js';
 import { isOpen } from '../../parts/mode-pieces.js';
 import { chosenBoard } from './board-choice.js';
-import { duelState } from './duel-state.js';
+import { duelState, friendRow } from './duel-state.js';
 import { lookIn } from './look-schedule.js';
 import { practice } from './practice-race.js';
 import { beginRace } from './race.js';
@@ -35,6 +35,23 @@ export function showReady(friend, run = usualWay(friend)) {
   lookIn(1500);
 }
 
+/** Nobody answered: the friend can still have their turn later, unless a run waits for them already. */
+export function offerLaterRace(race) {
+  const friend = friendRow(race.them.id) || race.friend || race.them;
+  if (friend.mine) {
+    toast(`${friend.name} didn’t hear Pepper. Try again later.`, 4500);
+    openScreen('rivals');
+  } else showReady({ ...friend, awake: true, noAnswer: true }, 'run');
+}
+
+/** Asking a friend ends "Not today", and the server says nothing about it. */
+function noticeAwakeAgain(view) {
+  const list = duelState.friendList;
+  if (view.state !== 'asked' || view.practice || !list?.calm) return;
+  list.calm = false;
+  toast('You’re awake again. Your friends can ask you, too.', 4500);
+}
+
 /** The first question to the server, which opens the race. */
 function openRace(calls, friend, { n, tier }, run) {
   if (run === 'turn') return calls.runtake({ race: friend.theirs.race });
@@ -49,11 +66,13 @@ export async function challenge(friend, board = E.S.duel, run = '') {
   endedRuns.delete(friend.id);
   const calls = friend.bot ? practice : serverRace;
   try {
-    beginRace(calls, await openRace(calls, friend, board, run), friend);
+    const view = await openRace(calls, friend, board, run);
+    beginRace(calls, view, friend);
+    noticeAwakeAgain(view);
   } catch (error) {
-    toast(people.why(error), 4500);
     // the server's own words: "Mochi is asleep right now." See raceask in site/server/duel/races.js
     const hasFallenAsleep = !run && !friend.bot && /asleep/.test(error.message);
+    toast(hasFallenAsleep ? `${friend.name} just fell asleep.` : people.why(error), 4500);
     if (hasFallenAsleep) showReady({ ...friend, awake: false });
     else if (!isOpen('rivals')) openScreen('rivals');
   } finally {

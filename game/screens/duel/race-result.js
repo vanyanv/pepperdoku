@@ -13,7 +13,7 @@ import { refreshHome } from '../../ui/home-slot.js';
 import { earned, offer, signed } from '../../board/after-board.js';
 import { pictureOnDemand } from '../../parts/mode-pieces.js';
 import { wireTreats } from '../../parts/treat-row.js';
-import { duelState } from './duel-state.js';
+import { duelState, friendRow } from './duel-state.js';
 import { canRace, gapInWords, raceTime, recordInWords, roundGap } from './duel-words.js';
 import { challenge, showReady } from './race-start.js';
 import { updateRunPoster } from './run-news.js';
@@ -28,6 +28,13 @@ function shareOf({ big, title, text, ink = 'marigold', by = '1v1' }) {
   const picture = pictureOnDemand(() => ({ ink, big, title, by: signed(by) }));
   return { picture, button: ['Share', () => picture().send(`PepperDoku 1v1: ${text}`, 'duel')] };
 }
+
+/** The headline of a race that was lost. A longer name would not fit it on a small phone, and the note names them anyway. */
+const theyWin = name => (name.length > 12 ? 'They win' : `${escapeHtml(name)} wins`);
+
+/** How the two stand over all their races, as such a fact. friend: the row of the list, if there is one. */
+const recordFacts = friend =>
+  friend ? [`<span class="stands">${recordInWords(friend).trim().replace(/\.$/, '')}</span>`] : [];
 
 /** One or more facts in a row under the words. */
 const factsHtml = facts =>
@@ -142,7 +149,7 @@ function showTurnResult(view, friend, found) {
   }
   soundOfEnd(isWon);
   const share = shareOfTurn(isWon, raceTime(round.me), gap),
-    facts = factsHtml(friend ? [recordInWords(friend).trim().replace(/\.$/, '')] : []),
+    facts = factsHtml(recordFacts(friend)),
     tabs = [['Other players', toRivals], ...(share ? [share.button] : []), homeButton()],
     again = ['Race back', () => showReady({ ...(friend || {}), ...them, theirs: null })];
   if (isWon) {
@@ -161,12 +168,13 @@ function showTurnResult(view, friend, found) {
     );
     return;
   }
-  const how = gap ? `You were ${gapInWords(gap)} behind.` : `You had found ${numberWord(found || 0).toLowerCase()}.`;
+  let how = found ? `You had found ${numberWord(found).toLowerCase()}.` : 'You had not found one yet.';
+  if (gap) how = `You were ${gapInWords(gap)} behind.`;
   showPoster(
     {
       ...LOST(),
       big: raceTime(round.them || 0),
-      word: 'So close',
+      word: gap && gap < CLOSE_MS ? 'So close' : theyWin(them.name),
       note: `That was ${name}’s time. ${how}`,
       tabs,
       extra: facts,
@@ -216,7 +224,9 @@ function showLiveResult(race, view) {
     gap = roundGap(log.at(-1)),
     best = Math.min(...log.map(round => round.me || Infinity)),
     score = `${mine}–${theirs}`,
-    paid = isWon && isWhole && !isPractice ? E.prize() : 0;
+    paid = isWon && isWhole && !isPractice ? E.prize() : 0,
+    row = isPractice ? null : friendRow(them.id);
+  if (row) row[isWon ? 'won' : 'lost']++;
   soundOfEnd(isWon);
   const share = isPractice || !isWhole ? null : shareOfLive(isWon, score, best, gap),
     tabs = [[share ? 'Players' : 'Other players', toRivals], ...(share ? [share.button] : []), homeButton()],
@@ -227,11 +237,12 @@ function showLiveResult(race, view) {
       tabs,
     };
   if (!isWon) {
-    showPoster({ ...LOST(), ...common, word: `${name} wins` }, again, share);
+    showPoster({ ...LOST(), ...common, word: theyWin(them.name), extra: factsHtml(recordFacts(row)) }, again, share);
     return;
   }
-  const bestWords = best < Infinity ? [`Best round ${raceTime(best)}`] : [],
-    facts = isPractice ? ['Practice pays no treats'] : bestWords;
+  let facts = ['Practice pays no treats'];
+  if (!isWhole) facts = ['No treats for an unfinished race', ...recordFacts(row)];
+  else if (!isPractice) facts = [...(best < Infinity ? [`Best round ${raceTime(best)}`] : []), ...recordFacts(row)];
   showPoster(
     {
       ...WON(),
@@ -252,7 +263,7 @@ export function showRaceResult(race, view) {
     showLiveResult(race, view);
     return;
   }
-  const friend = duelState.friendList?.friends.find(friend => friend.id === view.them.id);
+  const friend = friendRow(view.them.id);
   if (race.run === 'run') showRunSaved(view, friend);
   else showTurnResult(view, friend, found);
 }

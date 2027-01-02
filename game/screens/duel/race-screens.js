@@ -12,7 +12,7 @@ import { isOpen } from '../../parts/mode-pieces.js';
 import { boardButton, hasChosenBoard, openBoardSheet, stopShuffle, surprise } from './board-choice.js';
 import { drawAllExamples, exampleBoard } from './board-pictures.js';
 import { duelState } from './duel-state.js';
-import { boardInWords, inkOf, outfitOf, raceTime, roundGap } from './duel-words.js';
+import { boardInWords, inkOf, isFree, outfitOf, raceTime, roundGap } from './duel-words.js';
 import { giveUpRace } from './race.js';
 import { challenge, showReady } from './race-start.js';
 import { leaveDuel } from './way-back.js';
@@ -26,7 +26,7 @@ const halfHtml = (side, ink, pepper, name, text) =>
 
 /** They on one side, I on the other. theirs, mine: a few words under each name. The element stays open: what stands between the two comes next. */
 function halvesHtml({ them, run }, theirs, mine) {
-  const sleeps = run === 'run',
+  const sleeps = run === 'run' && !them.noAnswer,
     pepper = sleeps ? `<img src="${poseAddress('curl')}" alt="">` : pepperInOutfit(outfitOf(them));
   return `<div class="split">${halfHtml(sleeps ? 'a nap' : 'a', inkOf(them), pepper, them.name, theirs)}${halfHtml('b', 'marigold', pepperInOutfit(outfitWorn()), 'You', mine)}`;
 }
@@ -64,14 +64,14 @@ function wordsOf(race) {
       back: toList,
       acts: [
         ['Race', () => challenge(them, view, 'turn'), 'go'],
-        them.awake ? ['Race live', () => showReady(them, '')] : ['Not now', toList],
+        isFree(them) ? ['Race live', () => showReady(them, '')] : ['Not now', toList],
       ],
     };
   if (stage === 'ready')
     return {
       title: 'Ready?',
       note: run
-        ? `${name} is asleep. Race now, their turn comes later.`
+        ? `${name} ${them.noAnswer ? 'didn’t answer' : 'is asleep'}. Race now, their turn comes later.`
         : 'Same board for both. Win two rounds to win.',
       back: toList,
       acts: [

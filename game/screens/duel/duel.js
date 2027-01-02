@@ -8,10 +8,11 @@
 //   race-result.js      how it ended                            duel-state.js      what these files share
 // A friend who is asleep is raced in two halves: 'run' is the first one, alone, and 'turn' is the friend's, against that run.
 import { duel } from '../../board/board-slots.js';
-import { callOut, onRaceEnd } from './race.js';
+import { callOut, onNoAnswer, onRaceEnd } from './race.js';
 import { updateWords } from './race-lanes.js';
 import { showRaceResult } from './race-result.js';
 import { askToLeave } from './race-screens.js';
+import { offerLaterRace } from './race-start.js';
 import './rivals-screen.js';
 
 export { watch } from './lookout.js';
@@ -21,3 +22,4 @@ duel.word = updateWords;
 duel.say = callOut;
 duel.leave = askToLeave;
 onRaceEnd(showRaceResult);
+onNoAnswer(offerLaterRace);

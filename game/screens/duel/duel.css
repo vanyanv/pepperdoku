@@ -422,3 +422,7 @@
     top: calc(48% - min(12cqw, 22cqh));
   }
 }
+/* On the poster after a race: how the two stand keeps to one line, and the words beside it make room. */
+.extras .stands {
+  white-space: nowrap;
+}

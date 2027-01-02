@@ -9,6 +9,7 @@ import { audio } from '../../sound/game-sounds.js';
 import { FISH } from '../../ui/icons.js';
 import { inkColor } from '../../ui/app-element.js';
 import { headAddress, outfitWorn } from '../../parts/pepper-pictures.js';
+import { now } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 import { inkOf, outfitOf } from './duel-words.js';
 
@@ -44,7 +45,7 @@ function makeLanes(race, size) {
       outfit: outfitOf(them),
       ink: inkOf(them),
       size,
-      says: run === 'run' ? 'Zzz' : '',
+      says: run === 'run' && !race.friend?.noAnswer ? 'Zzz' : '',
     }) + laneHtml({ side: 'me', name: 'You', outfit: outfitWorn(), ink: 'paper', size });
   $('#score').textContent = `${mine}–${theirs}`;
   $('#score').setAttribute('aria-label', `Rounds: you ${mine}, ${them.name} ${theirs}`);
@@ -79,7 +80,7 @@ export function updateLanes() {
   moveLane(box.querySelector('.they'), theirs, true);
   moveLane(box.querySelector('.me'), mine, false);
   const standing = `You have ${mine} of ${board.n}${
-    race.run === 'run' ? `. ${them.name} is asleep.` : `, ${them.name} has ${theirs}.`
+    race.run === 'run' ? `. ${them.name} races later.` : `, ${them.name} has ${theirs}.`
   }`;
   if (box.ariaLabel !== standing) box.ariaLabel = standing;
   box.classList.toggle('gone', view.away > GONE_MS);
@@ -87,8 +88,22 @@ export function updateLanes() {
 }
 
 /* ---------- the line of words ---------- */
+/** Is this page without a connection? A question can also hang for long, without failing. */
+export const isCutOff = race => race.fails > 1 || (isLive(race) && now() - race.reachedAt > GONE_MS);
+/** Only somebody who races live can be given up as gone. */
+const isLive = race => !race.run && !race.isPractice;
+/** How many seconds until somebody who was heard of so many ms ago has lost. Both sides count the same. */
+const secondsLeft = ms => Math.max(0, Math.ceil((LOST_MS - ms) / 1000));
+
+/** To the one who lost the connection. */
+function cutOffWords(race) {
+  if (!isLive(race)) return 'Your connection is gone. Trying again…';
+  const seconds = secondsLeft(now() - race.reachedAt);
+  return seconds ? `Your connection is gone. ${seconds} s to get back.` : 'Too long without a connection.';
+}
+
 function allFoundWords(race) {
-  if (race.fails > 1) return 'All found! Reaching for the connection…';
+  if (isCutOff(race)) return isLive(race) ? cutOffWords(race) : 'All found! Reaching for the connection…';
   return race.run === 'run' ? 'All found! Saving your run…' : 'All found! Checking who was first…';
 }
 
@@ -107,16 +122,13 @@ function standingWords(mine, theirs, size) {
 function raceWords(race, board) {
   const { view } = race;
   if (board.won) return allFoundWords(race);
-  if (race.fails > 1) return 'Your connection is gone. Trying again…';
+  if (isCutOff(race)) return cutOffWords(race);
   if (E.stuck()) return `Not there. Next time: ${inWords(stuckFor(E.slips() + 1, board.t))}.`;
   if (race.run === 'run') {
     const { found, n: size } = board;
     return found ? `${numberWord(found)} found. ${numberWord(size - found)} to go.` : START_WORDS;
   }
-  if (view.away > GONE_MS) {
-    const seconds = Math.max(0, Math.ceil((LOST_MS - view.away) / 1000));
-    return `They lost the connection. Waiting ${seconds} s.`;
-  }
+  if (view.away > GONE_MS) return `They lost the connection. Waiting ${secondsLeft(view.away)} s.`;
   if (view.stuck) return 'They guessed wrong and must wait. Go!';
   return standingWords(board.found, view.found || 0, board.n);
 }
