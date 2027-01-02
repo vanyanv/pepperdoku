@@ -24,7 +24,7 @@ const CHECKS = {
   'tests/server/query-batches.test.mjs': 12,
   'tests/golden-boards.mjs': 42,
   'tests/rules/cards.mjs': 31,
-  'tests/state/purse.mjs': 37,
+  'tests/state/purse.mjs': 43,
   'tests/rules/keep.mjs': 6,
   'tests/rules/pace.mjs': 10,
   'tests/lib.test.mjs': 80,

@@ -11,6 +11,7 @@ import { payTreats, tidyJar } from '../../rules/packs/treats.js';
 import { LIST, PRIZES, PRIZES_CAN_BE_WON, pieceById } from '../../rules/piece-catalog.js';
 import { createCollection } from './create-collection.js';
 import { doStep, emptyPurse } from './saved-purse.js';
+import { addUnseen, dropUnseen, isUnseen } from './unseen.js';
 
 const CANT_SAVE = 'Your phone couldn’t save that, so nothing was spent. Check that it has room left.';
 const TOAST_MS = 5000;
@@ -105,13 +106,15 @@ async function onServer(nextStep) {
   }
   return null;
 }
-/** Remembers what was not there before, so the album can point at it. */
-function markFresh(result, ids) {
-  if (result) cards.fresh = new Set(ids(result));
+/** Notes what was not there before, so it says "New" until the player has looked at it. */
+function markNew(result, ids) {
+  if (!result) return result;
+  addUnseen(E.S, ids(result), Date.now());
+  E.save();
   return result;
 }
-const markPack = opened => markFresh(opened, ({ got }) => got.filter(piece => piece.fresh).map(piece => piece.id)),
-  markPiece = piece => markFresh(piece, ({ id }) => [id]);
+const markPack = opened => markNew(opened, ({ got }) => got.filter(piece => piece.fresh).map(piece => piece.id)),
+  markPiece = piece => markNew(piece, ({ id }) => [id]);
 
 /** How many of a thing the player has. Everybody has Pepper without an outfit. */
 const own = id => (id === 'none' ? 1 : mine.own(id)),
@@ -155,8 +158,14 @@ export const cards = {
   get newest() {
     return [...new Set([...lent(), ...cards.won, ...mine.order])].reverse();
   },
-  /** What the last pack or wish brought that wasn't there before: a Set of ids. */
-  fresh: new Set(),
+  /** Was it found, and has the player not looked at it yet? */
+  isNew: id => isUnseen(E.S, id) && !!own(id),
+  /** The player looks at it, large. */
+  look(id) {
+    if (!dropUnseen(E.S, id, Date.now())) return;
+    E.save();
+    people.changed?.();
+  },
   /** Cards found. */
   get found() {
     return countOwn(CARDS);
@@ -261,6 +270,7 @@ E.on('given', places => {
       ? `${pieces.length} presents for you. They’re in your collection.`
       : `A present for you: ${first.name}. ${first.outfit ? 'It hangs in your wardrobe.' : 'She’s in your album.'}`;
   E.emit('toast', { text, ms: TOAST_MS });
+  markNew(pieces, all => all.map(piece => piece.id));
   announce(true);
 });
 

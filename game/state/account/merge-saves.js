@@ -7,6 +7,7 @@ import { asObject } from '../../lib/checked-values.js';
 import { SEED, hasServerSeeds } from '../../rules/dice.js';
 import { bookOf, favourite } from '../../rules/old-chests.js';
 import { forAccount as purseForAccount, mergeAccount as mergePurse } from '../collection/purse-sync.js';
+import { mergeUnseen } from '../collection/unseen.js';
 import { chosen, choose } from './synced-settings.js';
 
 /** Said when packs that were opened here are gone. */
@@ -33,6 +34,7 @@ export const forAccountSave = save => ({
   fast: save.fast,
   cards: save.cards,
   near: save.set.near,
+  unseen: save.unseen,
   ...chosen(save),
   ...purseForAccount(save),
 });
@@ -139,5 +141,6 @@ export function mergeAccountSave(answer) {
   );
   save.cards = mergeBooks(save.cards, asObject(theirs.cards));
   if (mergePurse(save, theirs)) E.emit('toast', { text: TWO_PLACES, ms: 6000 });
+  mergeUnseen(save, theirs.unseen);
   mergeHelp(save, theirs);
 }

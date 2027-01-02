@@ -56,7 +56,7 @@ export const cardFace = piece =>
 
 /** The tick on a card that the player has. label: what it says to who can't see it */
 export const ownedTick = label => `<u role="img" aria-label="${label}"></u>`;
-const newTag = piece => (cards.fresh.has(piece.id) ? '<strong>New</strong>' : '');
+const newTag = piece => (cards.isNew(piece.id) ? '<strong>New</strong>' : '');
 
 /**
  * A small card in a grid, as a button.
