@@ -2,6 +2,7 @@
 // a missed day is played from wherever it is named, and the first daily, How to play, Treats, News and the Menu lead on.
 // node tests/browser/ways.cjs     SHOTS=folder keeps pictures.
 const { guest } = require('../lib/guest.cjs'),
+  { withNappingServer } = require('../lib/phone.cjs'),
   { picture } = require('../lib/pictures.cjs'),
   { threeStars } = require('../lib/saves.cjs'),
   { ok, run } = guest('ways');
@@ -49,7 +50,7 @@ async function wayBack(page, pages, leave) {
   return seen.join(' ');
 }
 
-run(async open => {
+run(async (open, url) => {
   /* ---------- X and Back ---------- */
   const ROADS = {
     'settings and hidden players': [['settings'], ['hidden']],
@@ -86,7 +87,51 @@ run(async open => {
   await isAt(p, 'month');
   ok('back in the calendar at the month that was turned to', (await p.textContent('#month .slab b')) === title, title);
 
+  /* ---------- what was chosen on a page, and the forms and presents in between ---------- */
+  const openTab = () => p.evaluate(() => pd.ui.cur.querySelector('[role=tab][aria-selected=true]').textContent);
+  p = await open({ ...MISSED, seen: '99.0.0' }, { pre: page => withNappingServer(page, url) });
+  await go(p, 'settings', undefined, 1);
+  await p.click('#settings [role=tab]:nth-child(4)');
+  await p.waitForTimeout(400);
+  await p.click('#settings [data-k=privacy]');
+  await isAt(p, 'privacy');
+  await LEAVE.corner(p);
+  await isAt(p, 'settings');
+  ok(
+    'back in Settings at the tab that was left, not the one it opened with',
+    (await openTab()) === 'Help',
+    await openTab(),
+  );
+  await p.click('#settings [data-k=join]');
+  ok('Settings lead to signing up', await p.waitForFunction(() => /^(age|email)$/.test(pd.ui.cur.id)).then(Boolean));
+  await p.waitForTimeout(400);
+  await LEAVE.corner(p);
+  ok('and who changes their mind is back in Settings', await isAt(p, 'settings'), await cur(p));
+  await p.evaluate(() => pd.ui.home(0));
+  await go(p, 'news');
+  await go(p, 'guard');
+  await p.click('#guard .acts button:nth-child(2)');
+  ok('Not now goes back to the News', await isAt(p, 'news'), await cur(p));
+  await p.evaluate(() => {
+    Object.assign(pd.E.S.packs, { log: '', free: 2 });
+    pd.E.emit('adopt');
+  });
+  await go(p, 'news');
+  await go(p, 'gift');
+  await LEAVE.corner(p);
+  ok('and so does the X of the free packs', await isAt(p, 'news'), await cur(p));
+  await p.evaluate(() => pd.ui.home(0));
+  await go(p, 'table', 'day');
+  const span = () => p.getAttribute('#table [data-span][aria-pressed=true]', 'data-span');
+  await p.click('#table [data-span=best]');
+  await go(p, 'month');
+  await LEAVE.corner(p);
+  await isAt(p, 'table');
+  ok('back on the leaderboard at the list that was chosen', (await span()) === 'best', await span());
+  ok('nothing broke on the way', !p.errs.length, p.errs);
+
   /* ---------- a missed day ---------- */
+
   await p.evaluate(() => pd.ui.home(1));
   await p.waitForTimeout(700);
   let words = await p.textContent('.p-daily .mend');
