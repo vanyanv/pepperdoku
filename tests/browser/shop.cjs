@@ -917,13 +917,23 @@ const flows = open => ({
     await p.js(`ui.goBack()`);
     await nap(700);
     ok('the album hears of it', (await cur(p)) === 'album' && (await tags()) === left - 2);
-    await p.js(`ui.go('album',0,true)`);
+    await p.js(`for(let i=0;i<60;i++)cards.open(3);ui.go('album',0,true)`);
     await nap(900);
     const gaps = await p.js(`return qa('#album [data-id]').map(e=>item(e.dataset.id).name)`);
     await p.click('#album [data-id]');
     await nap(900);
     await next();
     ok('and the missing ones', (await title()) === gaps[1], [await title(), gaps[1]].join());
+    const bought = await p.js(
+      `const id=LIST.find(t=>t.name===q('#one .slab b').textContent).id;qa('#one .acts button').find(b=>/stars/.test(b.textContent)).click();await nap(400);q('#sheet [data-a=y]').click();return id`,
+    );
+    await nap(900);
+    await p.js(`ui.goBack()`);
+    await nap(700);
+    ok(
+      'one that was bought on the way is no longer missing',
+      await p.js(`return cards.own('${bought}')>0&&ui.cur.id==='album'&&!q('#album [data-id="${bought}"]')`),
+    );
     ok('no errors', !p.errs.length, p.errs.join());
     await p.context().close();
   },
