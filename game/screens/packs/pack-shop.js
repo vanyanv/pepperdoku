@@ -8,6 +8,7 @@
 // Here is only what listens to the whole page.
 import { E } from '../../state/game.js';
 import { $ } from '../../lib/dom.js';
+import { whenIdle } from '../../lib/waiting.js';
 import { VIEW } from '../../ui/open-screen.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { onResize } from '../../ui/window-size.js';
@@ -17,7 +18,7 @@ import './treats-and-stars.js';
 import { leaveFrame, prepareSoon } from './opening-ahead.js';
 import { frameInsets, holdFrame, tellFrame } from './opening-iframe.js';
 import { closeUpView } from './pack-close-up.js';
-import { gridView } from './pack-grid.js';
+import { gridView, loadGridFronts } from './pack-grid.js';
 import { NEAR_PACKS, shop } from './pack-shop-state.js';
 
 // What others ask this module for, once it has loaded: a pack from the row of treats, and the present of a new player.
@@ -25,6 +26,9 @@ export { openFromRow, openPresent } from './open-pack.js';
 
 /** Every pack at once: go('packs'). One of them up close: go('packs', 4). from: what the X does there, for whoever sent the player. */
 VIEW.packs = (pack, from) => (pack == null ? gridView(from) : closeUpView(pack, from));
+
+// Fetched while nothing else is going on, so the grid is whole in its first frame.
+whenIdle(loadGridFronts, 2500, 400);
 
 /* ---------- something changed while the packs are seen ---------- */
 
