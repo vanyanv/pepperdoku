@@ -143,7 +143,7 @@ async function wakeCard(element, piece, { byHand, onFlick }) {
     const made = await mountWhenStill(element, piece, liesStill);
     if (!made) return;
     const { card, canvas } = made,
-      film = hasFilm && new FilmOnCard({ element, card, piece, film: blob, byHand, onlyOnRequest });
+      film = hasFilm ? new FilmOnCard({ element, card, piece, film: blob, byHand, onlyOnRequest }) : null;
     fitCanvas(element, card);
     element.card = card; // tests look at it
     const { draw, stir } = keepDrawing(element, { card, canvas, film });
