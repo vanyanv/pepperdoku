@@ -302,7 +302,13 @@ const paths = require('../paths.cjs'),
       (await p.innerText('#settings [role=tab][aria-selected=true]')) === 'Board',
       await p.innerText('#settings'),
     );
-    await nap(1000);
+    await p.locator('#settings [role=tab]').last().tap();
+    await p.tap('#settings [data-k=news]');
+    await p.waitForFunction(() => ui.cur.id === 'news', null, { timeout: 9000 });
+    await nap(700);
+    await back();
+    t = await p.innerText('#settings [role=tab][aria-selected=true]');
+    ok('a page opened from another tab leads back to that tab', t === 'Help', t);
     ok('where the clock stands still', (await p.evaluate(() => E.elapsed())) === stood);
     await back();
     ok(
