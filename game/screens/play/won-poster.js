@@ -43,7 +43,7 @@ function nextStep(d, level) {
       'Calendar',
       () => {
         E.quit();
-        openScreen('month');
+        openScreen('month', d.id.slice(0, 7));
       },
     ],
     e: ['Another board', () => E.playEndless(true)],
