@@ -998,6 +998,20 @@ const PARTS = {
       await has('then no more', /Too long without a connection\./, '#word');
       gone = false;
       await p.evaluate(() => document.querySelector('#panel [data-a=y]').click());
+      await race({ state: 'on', left: 3900, have: 0, trail: [], found: 0, stuck: false, away: 0, says: null });
+      await p.waitForSelector('#versus.versus');
+      gone = true;
+      await nap(7000);
+      await fits('cut-off-early');
+      await has(
+        'time left before the board is there',
+        /Your connection is gone\. \d+ s to get back\./,
+        '#versus .slab',
+      );
+      answer = { won: 'them', why: 'away' };
+      gone = false;
+      await p.until('end');
+      await has('and then why it is over', /Your connection was gone too long\./, '#end');
       friends = [pim];
       await list();
       await fits('all-wait');
