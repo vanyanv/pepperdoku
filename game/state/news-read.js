@@ -53,12 +53,21 @@ const hasPlayed = () => {
 /** Somebody who was never here. main.js asks nearly the same before this file is there. */
 export const newcomer = () => !E.S.seen && !hasPlayed();
 /** News this player hasn't read, for the dot on the Menu button. A new player has none: old news is not news to them. */
-export const unread = () => (newcomer() ? [] : since(E.S.seen));
+export const unread = () =>
+  newcomer() ? [] : since(E.S.seen).filter(version => !E.S.news.includes(version.v) && items(version).length);
+/** These versions were opened. `seen` moves on with the last of them. */
+export function read(...versions) {
+  E.S.news = [...new Set([...E.S.news, ...versions.map(version => version.v)])];
+  if (!unread().length) return readAll();
+  E.saveNow();
+  E.emit('news');
+}
 /** From now on everything up to this version counts as read. */
-export const read = () => {
-  if (E.S.seen !== E.VERSION) {
+export function readAll() {
+  if (E.S.seen !== E.VERSION || E.S.news.length) {
     E.S.seen = E.VERSION;
+    E.S.news = [];
     E.saveNow();
   }
   E.emit('news');
-};
+}

@@ -3,51 +3,55 @@
 import { NEWS } from '../../data/news-list.js';
 import { pageHero } from '../../parts/page-head.js';
 import { openNews } from '../../parts/open-news.js';
-import { items, read, unread, wordsOf } from '../../state/news-read.js';
+import { items, read, readAll, unread, wordsOf } from '../../state/news-read.js';
 import { inkColor } from '../../ui/app-element.js';
-import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
 import { onEach } from '../../ui/buttons.js';
 import { pepperOnTop } from '../../parts/pepper-pictures.js';
 import { onShow } from '../../ui/show-screen.js';
 import { turnPage, swipePages } from '../../ui/pages.js';
 import { afterPaint } from '../../ui/after-paint.js';
 
-export { NEWS, items, read, unread };
+export { NEWS, items, readAll, unread };
 
-/* The update that was open stays open until home, and what was new stays marked. */
-let at = 0,
-  marked = new Set();
+/* The update that was open stays open until home, and what was new stays marked. -1: the newest one that wasn't read */
+let at = -1,
+  fresh = []; // the versions that were new when the page was opened
 onShow(id => {
   if (id !== 'home') return;
-  at = 0;
-  marked = new Set();
+  at = -1;
+  fresh = [];
 });
 
-const row = item => {
+const row = (item, isNew) => {
   const { name, text } = wordsOf(item);
-  return `<button class="line two2"><span>${name}<small>${text}</small></span>${marked.has(item) ? '<em>New</em>' : ''}</button>`;
+  return `<button class="line two2"><span>${name}<small>${text}</small></span>${isNew ? '<em>New</em>' : ''}</button>`;
 };
 
-VIEW.news = (back = () => goHome()) => {
-  unread()
-    .flatMap(items)
-    .forEach(item => marked.add(item));
+VIEW.news = () => {
   const all = NEWS.filter(version => items(version).length);
+  if (at < 0) {
+    fresh = unread();
+    at = Math.max(0, all.indexOf(fresh[0]));
+  }
   at = Math.min(at, all.length - 1);
   const version = all[at],
     lines = items(version),
-    isLast = at === all.length - 1;
+    isLast = at === all.length - 1,
+    newAt = fresh.indexOf(version) + 1;
   const show = i => {
     at = i;
-    openScreen('news', back);
+    openScreen('news');
   };
   return {
     ink: 'cobalt',
     cls: 'sign news snug',
     title: `New in ${version.v.replace(/\.0$/, '')}`,
-    note: `${at ? 'Update' : 'The newest update.'} ${at + 1} of ${all.length}.`,
-    back,
-    body: `<div class="page pg" style="--c:${inkColor('cobalt')}">${pageHero('News', pepperOnTop('mail', 112, -30, 58))}${lines.map(row).join('')}</div>`,
+    note:
+      newAt && fresh.length > 1
+        ? `${newAt} of ${fresh.length} new.`
+        : `${at ? 'Update' : 'The newest update.'} ${at + 1} of ${all.length}.`,
+    body: `<div class="page pg" style="--c:${inkColor('cobalt')}">${pageHero('News', pepperOnTop('mail', 112, -30, 58))}${lines.map(item => row(item, newAt > 0)).join('')}</div>`,
     acts: [
       ['Newer', () => at && turnPage(() => show(at - 1), -1), at ? '' : 'off'],
       ['Older', () => at < all.length - 1 && turnPage(() => show(at + 1), 1), isLast ? 'off' : ''],
@@ -55,7 +59,7 @@ VIEW.news = (back = () => goHome()) => {
     wire: screen => {
       onEach(screen, '.line', (_, i) => openNews(lines[i]));
       swipePages(screen, at, all.length, show);
-      afterPaint(read);
+      afterPaint(() => read(version));
     },
   };
 };

@@ -2,6 +2,7 @@
 import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
 import { $ } from '../../lib/dom.js';
+import { counted } from '../../lib/numbers.js';
 import { loadModule, loadForPlayer } from '../../ui/screen-loader.js';
 import { feel } from '../../ui/touch-feel.js';
 import { fetchOnTouch } from './preload.js';
@@ -15,7 +16,7 @@ export async function showUnread() {
   const news = await loadModule('news').catch(() => null);
   unread = news ? news.unread().length : 0;
   menuButton.classList.toggle('dot', !!unread && !early(NEWS_FROM));
-  menuButton.setAttribute('aria-label', unread ? 'Menu, one unread letter' : 'Menu');
+  menuButton.setAttribute('aria-label', unread ? `Menu, ${counted(unread, 'unread letter')}` : 'Menu');
 }
 fetchOnTouch(menuButton, 'menus');
 menuButton.onclick = async () => {
