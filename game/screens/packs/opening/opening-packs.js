@@ -1,13 +1,14 @@
 // How each pack opens: its weather and its dark. And what the opening has to know about a card.
-import { cardScene, outfitScene, sheetsOf, stageScene } from '../../../art.js';
+import { cardScene, isLayered, layeredSheet, outfitScene, sheetsOf, stageScene } from '../../../art.js';
 import { glColorOf } from '../../../lib/colors.js';
 
 /** From this page back to the game's own, from where the addresses in art.js count */
 export const HOME = '../../../';
 
 /**
- * In the order of PACKS in rules/packs/. file: the name of its picture, ink and deep: its colors, shapes and colors: what flies when something happens,
+ * In the order of PACKS in rules/packs/, which has a place for the family, too. file: the name of its picture, ink and deep: its colors, shapes and colors: what flies when something happens,
  * falling: what comes down all the time, or goes up where the speed is below 0. All shapes are in flying-shape-sheet.js. place: where it is in this list.
+ * opens: 'strike' for the one that lightning opens (struck-pack.js), all others are torn (pack-steps.js). world: where its Pepper sleeps, see woken-world.js
  */
 export const PACK_LOOKS = [
   {
@@ -91,6 +92,18 @@ export const PACK_LOOKS = [
     colors: ['#ffd14d', '#ff3b3b', '#ff9a6b'].map(glColorOf),
     falling: { shape: 'coin', perSecond: 4, speed: 84, size: 34, sway: 10 },
   },
+  { name: 'Family', file: 'family' }, // never opened
+  {
+    name: 'Cat Gods',
+    file: 'gods',
+    ink: '#4a3690',
+    deep: '#0d0820',
+    shapes: ['spark', 'star', 'dot'],
+    colors: ['#fff6c8', '#c8f04a', '#ffd98a'].map(glColorOf),
+    falling: { shape: 'spark', perSecond: 6, speed: -16, size: 15, sway: 12 },
+    opens: 'strike',
+    world: 'gods',
+  },
 ].map((look, place) => ({ ...look, place }));
 
 const GLOWS = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#a878ff', '#7df0ff', '#ff86c8', '#ffffff'];
@@ -116,8 +129,9 @@ export function roomOf(card) {
   if (card.r === OUTFIT) {
     const outfit = card.id.slice(2);
     if (card.world) return HOME + outfitScene(outfit);
-    return /^f_(w9|sin)_/.test(card.id) ? HOME + stageScene(outfit) : '';
+    return /^f_(w9|sin|cg)_/.test(card.id) ? HOME + stageScene(outfit) : '';
   }
+  if (isLayered(card.id)) return HOME + layeredSheet(card.id, 'sky');
   const sheet = sheetsOf(card.id);
   return HOME + (sheet ? sheet(card.id, 'bg') : cardScene(card.id));
 }

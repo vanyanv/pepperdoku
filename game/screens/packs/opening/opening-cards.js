@@ -14,7 +14,7 @@ export const CARD_PART = 0.8;
  * By key. Each is a promise for a card on the table:
  * card, canvas, foil         what pack-shop.js said about it, and what draws it (graphics/foil-card.js). isPicture: see pictureCard
  * element, x y r s, vx …     its place from the middle, turn and size, and how fast they change
- * isFaceDown, gone           gone: 0 it lies there, 1 it flies off, 2 it is off the screen
+ * isFaceDown, sleeps, gone   sleeps: nobody has seen it yet, see wakeCard. gone: 0 it lies there, 1 it flies off, 2 it is off the screen
  * video, film, sound, song   film: how much of it is seen on the card, 0 to 1, missing until it plays. sound turns into song once it is heard
  */
 const cards = new Map();
@@ -71,9 +71,16 @@ export function takePrint(item, { canvas, foil }) {
   item.canvas.replaceWith(canvas);
   Object.assign(item, { canvas, foil, isPicture: false, width: 0 });
   fitCard(item);
+  if (item.sleeps) foil.sleep?.();
   foil.set(0, 0, item.isFaceDown ? 1 : 0);
   foil.render(performance.now());
   foil.draw();
+}
+
+/** Now it is seen for the first time. A layered card makes an entrance (graphics/layered-entrance.js), all others lie there as before. */
+export function wakeCard(item) {
+  item.sleeps = false;
+  item.foil.wakeUp?.();
 }
 
 const AT_ONCE = 3; // prints made at the same time. All five together, and the first one is done as late as the last
@@ -159,6 +166,7 @@ export function wearPack(pack) {
     bagShape.ratio = await page.effects.dress(front, back, () => (page.isOpen ? 0 : rest()));
     front.close?.();
     back.close?.();
+    if (pack.opens === 'strike') page.effects.cut();
   })().catch(error => {
     wornPack = null;
     throw error;

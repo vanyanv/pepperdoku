@@ -12,7 +12,7 @@ import {
   waitUntilBuilt,
 } from './webgl-programs.js';
 
-/** The slots of a card's pictures, in this order. */
+/** The slots of a foil card's pictures, in this order. */
 const SLOTS = ['tArt', 'tBg', 'tGeo', 'tTex', 'tNum', 'tInk', 'tMask', 'tFilm'],
   KEPT = 6, // programs with something alive in them
   BLIND = 500; // how long a program is left alone where nobody can say when it is built
@@ -21,11 +21,13 @@ let chip = null,
   starting = null, // the chip while it still builds its first program
   broken = false;
 
-const start = (gl, living) => ({
-  ...startProgram(gl, CARD_VERTEX, cardFragment(living)),
-  uniforms: null,
-  startedAt: performance.now(),
-});
+const startBuild = (gl, fragmentText, slots) => ({
+    ...startProgram(gl, CARD_VERTEX, fragmentText),
+    slots,
+    uniforms: null,
+    startedAt: performance.now(),
+  }),
+  start = (gl, living) => startBuild(gl, cardFragment(living), SLOTS);
 
 /** Asks for the places of a program's inputs, which waits until the chip has built it. False when it can't be used. */
 function open(gl, build) {
@@ -37,7 +39,7 @@ function open(gl, build) {
   }
   gl.useProgram(build.program);
   build.uniforms = uniformsOf(gl, build.program);
-  assignSlots(gl, build.program, SLOTS);
+  assignSlots(gl, build.program, build.slots);
   return true;
 }
 
@@ -73,7 +75,7 @@ function emptyTexture(gl) {
 /**
  * The chip, or null when there is none. The first call may have to wait for it: see wakeCardChip.
  * canvas, gl; still: the program without anything alive; alive: the others, by their text; textures: see card-textures.js; empty: a texture with nothing on it;
- * lost: the phone took the chip away, and the next call gives a new one.
+ * others: the programs of other kinds of cards, by name: see prepareProgram; lost: the phone took the chip away, and the next call gives a new one.
  */
 export function cardChip() {
   if (chip || broken) return chip;
@@ -91,6 +93,7 @@ export function cardChip() {
     watcher,
     still,
     alive: new Map(),
+    others: new Map(),
     empty: emptyTexture(gl),
     anisotropy: gl.getExtension('EXT_texture_filter_anisotropic'),
     textures: new Map(),
@@ -128,4 +131,23 @@ export function programFor({ gl, watcher, still, alive }, living) {
   const waits = watcher ? !isBuilt(gl, build, watcher) : performance.now() - build.startedAt < BLIND;
   if (build.failed || waits) return still;
   return open(gl, build) ? build : still;
+}
+
+/**
+ * The program of another kind of card, built beside the page when the first such card comes. Every vertex text is the same.
+ * name: to share it by. slots: the names of its pictures, in the order of their slots. Fails when the chip can't build it.
+ * @returns {Promise<{ program: WebGLProgram, uniforms: Object }>}
+ */
+export function prepareProgram(mine, name, fragmentText, slots) {
+  const { gl, others } = mine;
+  let build = others.get(name);
+  if (!build) {
+    build = startBuild(gl, fragmentText, slots);
+    others.set(name, build);
+    build.done = waitUntilBuilt(gl, [build], { step: 25, blind: 400, isGone: () => mine.lost }).then(() => {
+      if (!mine.lost && !open(gl, build)) throw new Error('no program for ' + name);
+      return build;
+    });
+  }
+  return build.done;
 }

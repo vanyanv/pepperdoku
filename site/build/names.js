@@ -14,6 +14,7 @@ export const PUBLIC = {
   'art/cards/depth/': 'depth/',
   'art/cards/nine-lives/': 'nine/',
   'art/cards/sin-pack/': 'sin/',
+  'art/cards/layered/': 'layer/',
   'art/outfits/': 'fit/',
   'screens/packs/opening/': 'open/',
 };

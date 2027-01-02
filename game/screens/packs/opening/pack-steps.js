@@ -2,17 +2,13 @@
 import { clamp, mix } from '../../../lib/math.js';
 import { handSounds } from '../../../sound/opening-sounds.js';
 import { DIM_LAMP, showCard } from './deck-steps.js';
-import { startsFaceDown } from './great-card.js';
-import { fitCard, takePrint } from './opening-cards.js';
-import { leave } from './opening-end.js';
+import { layCards } from './cards-out.js';
 import { between, ease, part, spring } from './opening-movement.js';
 import { glowOf, rarityOf } from './opening-packs.js';
-import { buzz, elements, page } from './opening-page.js';
+import { buzz, page } from './opening-page.js';
 import { opening, view } from './opening-state.js';
 import { burst, flash, say, setButtons, shake, showHint, tintLights } from './opening-words.js';
 import { showNineEyes } from './nine-eyes.js';
-import { wait } from '../../../lib/waiting.js';
-import { inTime } from './quiet-work.js';
 
 const WHITE = [1, 1, 1],
   TEETH = 26, // so many little jerks from one end of the seam to the other
@@ -40,7 +36,7 @@ export const newBag = place => ({
 });
 
 /** It leans with the finger, and a flick sends it round. */
-function turnBag(bag, pointer, seconds) {
+export function turnBag(bag, pointer, seconds) {
   const { time } = opening;
   if (time < 0.02) bag.up = 1;
   spring(bag, 'up', 0, 95, 13.5, seconds);
@@ -93,7 +89,7 @@ function lightSeam(bag) {
 /** Between two colors of the graphics chip */
 const mixParts = (from, to, way) => from.map((value, i) => mix(value, to[i], way));
 
-export function packFrame(seconds) {
+function packFrame(seconds) {
   const { bag, pointer } = opening;
   if (opening.autoTear) {
     opening.autoTear += seconds;
@@ -117,49 +113,9 @@ export function packFrame(seconds) {
 
 /* ---------- the seam gave way: what is inside comes out ---------- */
 
-/** One printed card becomes one that lies on the table, under those before it. */
-function layOnTable(item, place, count) {
-  const card = opening.hand[place],
-    element = document.createElement('div'),
-    isFaceDown = place === count - 1 && startsFaceDown(card);
-  element.className = 'card';
-  element.append(item.canvas);
-  element.style.zIndex = 20 - place;
-  element.style.setProperty('--g', glowOf(card));
-  elements.deck.append(element);
-  fitCard(item);
-  Object.assign(item, { card, element, x: 0, y: 0, r: 0, s: 1, light: 1, gone: 0, vx: 0, vy: 0, vr: 0, isFaceDown });
-  item.foil.set(0, 0, isFaceDown ? 1 : 0);
-  item.foil.render(performance.now());
-  item.foil.draw();
-  return item;
-}
-
-const PRINT_WITHIN = 260, // ms after the tear: nobody sees the difference, because the light is still bright
-  GIVE_UP = 9000; // ms. Then the five cards are shown without all of this
-
-/** The print of a card if it is made in time, otherwise its picture, and the print when it comes. */
-async function cardInTime(picture, place) {
-  const print = opening.prints[place],
-    early = await Promise.race([print.catch(() => null), wait(PRINT_WITHIN)]);
-  if (early) return early;
-  const item = await Promise.any([picture, print]);
-  if (!item.isPicture) return item;
-  const { run } = page;
-  print.then(
-    made => run === page.run && !item.gone && takePrint(item, made),
-    error => {
-      console.warn('opening: ' + (error?.message || error));
-      if (run === page.run && item.isFaceDown) leave(); // it can't be turned over without
-    },
-  );
-  return item;
-}
-
 async function tearOff() {
   if (opening.phase !== 'pack') return;
-  const { run } = page,
-    { bag } = opening;
+  const { bag } = opening;
   Object.assign(opening, { phase: 'out', time: 0, pointer: null });
   showNineEyes(false);
   bag.front = bag.want = 1;
@@ -177,16 +133,7 @@ async function tearOff() {
     light = mixParts(opening.glow, WHITE, 0.4);
   burst(page.isCalm ? 0 : 46, 640, { dir: -1.57, spread: 2.2, box, g: 520, d: 1.1 }, bag.x, y);
   burst(page.isCalm ? 0 : 22, 420, { k: 'dot', dir: -1.57, spread: 2.6, add: 1, sz: 40, box, col: light }, bag.x, y);
-  let items;
-  try {
-    items = await inTime(Promise.all(opening.pictures.map(cardInTime)), GIVE_UP);
-  } catch (error) {
-    console.warn('opening: ' + (error?.message || error));
-    return run === page.run && leave();
-  }
-  if (run !== page.run) return;
-  opening.deck = items.map((item, place) => layOnTable(item, place, items.length));
-  opening.at = 0;
+  if (!(await layCards())) return;
   opening.cardsFrom = opening.time;
   if (page.isCalm) {
     opening.bag = null;
@@ -257,25 +204,40 @@ export function riseFrame(seconds) {
 
 const leanUp = (bag, y) => clamp(((y - bag.y) / bag.h) * 1.4, -1, 1);
 
-/** Near the seam it tears, everywhere else it turns the bag. */
-export function takeBag(pointer) {
-  const { bag } = opening,
-    { x, y } = pointer,
-    isAtSeam = y < bag.y - bag.h * 0.2 && Math.abs(x - bag.x) < bag.w * 0.95;
-  pointer.kind = isAtSeam ? 'tear' : 'spin';
+/** The finger holds the bag, and will turn it. */
+export function holdBag(pointer) {
+  const { bag } = opening;
+  pointer.kind = 'spin';
   pointer.turnBefore = bag.turn;
   bag.turnTo = bag.turn;
-  pointer.leanY = leanUp(bag, y);
-  pointer.openBefore = bag.front;
+  pointer.leanY = leanUp(bag, pointer.y);
 }
-
-export function pullBag(pointer, across) {
+export function spinBag(pointer, across) {
   const { bag } = opening;
   pointer.leanY = leanUp(bag, pointer.y);
-  if (pointer.kind === 'spin') {
-    bag.turnTo = pointer.turnBefore + across / (bag.w * 0.62);
-    return;
-  }
+  bag.turnTo = pointer.turnBefore + across / (bag.w * 0.62);
+}
+/** It turns on with the speed of the finger, and comes to rest with its front or its back. */
+export function letBagSpin(pointer) {
+  const { bag } = opening;
+  bag.face = Math.round((bag.turn + clamp(pointer.speedX / (bag.w * 0.62), -9, 9) * 0.16) / Math.PI);
+}
+
+/** Near the seam it tears, everywhere else it turns the bag. */
+function takeBag(pointer) {
+  const { bag } = opening,
+    { x, y } = pointer;
+  if (opening.autoTear) return false;
+  holdBag(pointer);
+  if (y < bag.y - bag.h * 0.2 && Math.abs(x - bag.x) < bag.w * 0.95) pointer.kind = 'tear';
+  pointer.openBefore = bag.front;
+  return true;
+}
+
+function pullBag(pointer, across) {
+  const { bag } = opening;
+  if (pointer.kind === 'spin') return spinBag(pointer, across);
+  pointer.leanY = leanUp(bag, pointer.y);
   if (!bag.front && !bag.want && Math.abs(across) > 8) bag.dir = Math.sign(across);
   pointer.leanX = clamp(across / bag.w, -1, 1);
   if (pointer.farthest <= 8) return;
@@ -285,12 +247,26 @@ export function pullBag(pointer, across) {
   bag.want = Math.max(bag.want, part(Math.max(here, gone)));
 }
 
-export function dropBag(pointer, isTap) {
+function dropBag(pointer, isTap) {
   const { bag } = opening;
   if (pointer.kind === 'tear') {
     opening.paper.set(0);
     if (bag.want > 0.74) bag.want = 1;
     else if (bag.front < 0.06) bag.want = bag.front = 0;
-  } else if (!isTap) bag.face = Math.round((bag.turn + clamp(pointer.speedX / (bag.w * 0.62), -9, 9) * 0.16) / Math.PI);
+  } else if (!isTap) letBagSpin(pointer);
   if (isTap && opening.time > 0.3) opening.autoTear ||= 0.7;
 }
+
+/** How most packs open, see ways in opening.js. */
+export const TEAR = {
+  hint: 'Pull along the top',
+  itself: 'Tear it for me',
+  darkness: 0.35,
+  frame: packFrame,
+  take: takeBag,
+  pull: pullBag,
+  drop: dropBag,
+  doItself() {
+    opening.autoTear ||= 1;
+  },
+};

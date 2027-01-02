@@ -4,7 +4,7 @@ import { getTune, playTune } from '../../../sound/recorded-sounds.js';
 import { glColorOf } from '../../../lib/colors.js';
 import { clamp, mix } from '../../../lib/math.js';
 import { handSounds } from '../../../sound/opening-sounds.js';
-import { startFilm } from './opening-cards.js';
+import { startFilm, wakeCard } from './opening-cards.js';
 import { burst, flash, say, setButtons, shake, showHint, tintEyes, tintLights } from './opening-words.js';
 import { leave } from './opening-end.js';
 import { between, ease, easeOut, part, random, spring } from './opening-movement.js';
@@ -170,6 +170,7 @@ function reveal() {
     { card } = item,
     isTop = rarityOf(card) > TOP_RARITY;
   opening.isTurned = true;
+  wakeCard(item);
   opening.sinceTurned = 0;
   opening.pointer = null;
   elements.night.classList.remove('lit');

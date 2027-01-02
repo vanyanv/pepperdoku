@@ -450,13 +450,13 @@ ok(
   const open = PACKS.filter(p => p.open),
     one = (o, r) => 1 - (1 - FOURTH[r]) * (1 - FIFTH[r]);
   ok(
-    'five packs, one price',
-    open.map(p => p.id).join() === 'snowed,classic,dream,nine,sin' && open.every(p => p.price === 15 && p.stars === 1),
+    'six packs, one price',
+    open.map(p => p.id).join() === 'snowed,classic,dream,nine,sin,gods' && open.every(p => p.price === 15 && p.stars === 1),
     open,
   );
   ok(
     'steps',
-    open.map(p => openStep(p.id)).join() === 'j0,j1,j2,j3,j4' &&
+    open.map(p => openStep(p.id)).join() === 'j0,j1,j2,j3,j4,j5' &&
       openStep('nine', true) === 'J3' &&
       openStep('deluxe') === '' &&
       packAt('j1') === 3 &&

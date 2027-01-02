@@ -1,4 +1,5 @@
 // How a card or an outfit is printed: what the graphics need to know to show it. The rows are in data/prints-*.js.
+import { CAT_GODS_PRINTS } from '../data/prints-cat-gods.js';
 import { NINE_LIVES_PRINTS } from '../data/prints-nine-lives.js';
 import { CARD_PRINTS, OUTFIT_PRINTS, PICTURE_FOILS, PICTURE_PLACES } from '../data/prints-painted.js';
 import { SIN_PACK_PRINTS } from '../data/prints-sin-pack.js';
@@ -19,6 +20,8 @@ const mapById = rows => new Map(rows.map(row => [row.id, row]));
 /** The cards that were printed ahead, by id. Their pictures are in art/cards/nine-lives/ and art/cards/sin-pack/. */
 export const NINE_LIVES = mapById(NINE_LIVES_PRINTS),
   SIN_PACK = mapById(SIN_PACK_PRINTS);
+/** The cards that are made of layers, by id. Their pictures are in art/cards/layered/. */
+export const LAYERED = mapById(CAT_GODS_PRINTS);
 
 /** Every id that can be printed. */
 export const PRINTED_IDS = [...LIST, ...PRIZES].map(piece => piece.id);
@@ -26,7 +29,9 @@ export const PRINTED_IDS = [...LIST, ...PRIZES].map(piece => piece.id);
 /** How many cards each pack has: the 30 in 4/30 */
 const cardsInPack = {};
 /** The cards that were printed ahead carry numbers that count their outfits. A card that joined such a pack later has none, or two would have the same. */
-const numberedAhead = new Set([...NINE_LIVES.keys(), ...SIN_PACK.keys()].map(id => pieceById(id).first));
+const numberedAhead = new Set(
+  [...NINE_LIVES.keys(), ...SIN_PACK.keys(), ...LAYERED.keys()].map(id => pieceById(id).first),
+);
 for (const { pack, n } of LIST) if (n) cardsInPack[pack] = Math.max(cardsInPack[pack] || 0, n);
 
 /** Where the hole for the ribbon is, by how rare the outfit is */

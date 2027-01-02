@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { packRules } from './lib/pack-rules.cjs';
 import paths from './paths.cjs';
 
-const STORED = { replay: '449c53f46f0719e3', odds: 'f9e49d7e1212ee79', prices: '149d90dbda3487b8' };
+const STORED = { replay: '449c53f46f0719e3', odds: 'f9e49d7e1212ee79', prices: '39e09f6c0480f336' };
 /** The things that were in packs when the fingerprints were taken. New ones go to the end of the list and don't belong in here. */
 const THINGS = 321;
 

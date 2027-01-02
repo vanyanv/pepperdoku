@@ -5,6 +5,7 @@ const byId = id => document.getElementById(id);
 export const elements = {
   root: document.documentElement,
   touch: byId('st'), // all of it: fingers are heard here
+  world: byId('world'), // where her pack is from, see woken-world.js
   dim: byId('dim'),
   lamp: byId('lamp'),
   room: byId('far'), // the picture behind a rare card

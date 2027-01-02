@@ -11,6 +11,8 @@
 //
 // Comments and white space may change freely. Everything else is frozen by tests/golden-graphics.mjs.
 
+import { CAT_GODS_SCENES } from './cat-gods-scenes.js';
+
 export const SCENES = {
   storm: {
     eyes: [0.577, 0.308, 0.406, 0.31, 0.045, 0.031],
@@ -397,4 +399,5 @@ export const SCENES = {
       return c*(1.-face);
     `,
   },
+  ...CAT_GODS_SCENES,
 };

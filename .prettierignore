@@ -9,6 +9,7 @@ site/vercel.json
 game/data/piece-list.js
 game/data/prints-nine-lives.js
 game/data/prints-sin-pack.js
+game/data/prints-cat-gods.js
 game/data/pepper-eyes.js
 game/data/hard-levels.js
 game/data/levels.json

@@ -6,9 +6,19 @@ import { darkFrame } from './great-card.js';
 import { random } from './opening-movement.js';
 import { elements, page } from './opening-page.js';
 import { opening, pace, view } from './opening-state.js';
-import { packFrame, riseFrame } from './pack-steps.js';
+import { riseFrame } from './pack-steps.js';
+import { burstFrame, wakeFrame } from './struck-pack.js';
+import { drawBolt } from './lightning.js';
 
-const PHASES = { pack: packFrame, out: riseFrame, deck: deckFrame, dark: darkFrame, shown: shownFrame };
+const PHASES = {
+  pack: seconds => opening.way.frame(seconds),
+  out: riseFrame,
+  burst: burstFrame,
+  wake: wakeFrame,
+  deck: deckFrame,
+  dark: darkFrame,
+  shown: shownFrame,
+};
 const WHITE = [1, 1, 1],
   SHADOW = [0.05, 0.04, 0.06],
   HINT_SIZE = 54,
@@ -48,7 +58,7 @@ function frame(now) {
 function drawEffects(seconds, now) {
   const { effects } = page,
     { bag } = opening,
-    isBusy = bag || effects.bits.length || opening.hint;
+    isBusy = bag || effects.bits.length || opening.hint || opening.bolts?.length;
   pace.frame(now, 'fx');
   if (!isBusy && !opening.wasBusy) return;
   effects.size(view.width, view.height);
@@ -57,6 +67,7 @@ function drawEffects(seconds, now) {
   effects.flat(() => {
     if (bag) drawLeak(bag);
     effects.run(seconds);
+    if (opening.bolts) opening.bolts = opening.bolts.filter(bolt => drawBolt(effects, bolt, seconds));
     if (opening.hint) drawHint(opening.hint, opening.hintStrength);
   });
   opening.wasBusy = isBusy;
@@ -139,7 +150,7 @@ function shakeDeck(seconds) {
 
 /** The pack's own weather. Most of it while the pack is shut, none in the dark. */
 function letItSnow(seconds) {
-  if (page.isCalm || opening.phase === 'dark') return;
+  if (page.isCalm || opening.phase === 'dark' || opening.phase === 'wake') return;
   const { falling, colors } = opening.pack,
     { shape, perSecond, speed, size, sway } = falling,
     isFalling = speed > 0,

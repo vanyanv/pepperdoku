@@ -6,7 +6,7 @@ import { mix } from '../../../lib/math.js';
 import { cinema } from '../../../motion/card-film.js';
 import { handSounds } from '../../../sound/opening-sounds.js';
 import { goDark, nameForReaders, newsOf } from './great-card.js';
-import { cardsOnTable, startFilm } from './opening-cards.js';
+import { cardsOnTable, startFilm, wakeCard } from './opening-cards.js';
 import { leave } from './opening-end.js';
 import { ease, random } from './opening-movement.js';
 import { glowOf, HOME, rarityOf, roomOf, TRUMPET } from './opening-packs.js';
@@ -60,6 +60,7 @@ export function showCard(place) {
   if (item.isFaceDown) return goDark(item);
   if (page.isCalm) for (const other of deck) other.element.style.display = other === item ? '' : 'none';
   item.foil.tilt(null);
+  wakeCard(item);
   startFilm(item);
   tintLights(glowOf(card));
   say(...newsOf(item), `${card.name}, ${card.kind}`, rarityOf(card) ? card : null);

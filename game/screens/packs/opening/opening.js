@@ -4,6 +4,7 @@
 //
 // The rule for all of it: nothing plays by itself while a finger could do it, and everything follows the finger exactly.
 //   pack    pack-steps.js   lean it, turn it round, pull along the top: the seam opens as far as the finger has gone, and stays there when it stops
+//           struck-pack.js  or strike it three times, and watch who wakes up behind it
 //   deck    deck-steps.js   the cards are one real stack, face up. Push the top one away and see the next one under it
 //   dark    great-card.js   the best card, if it is a good one, lies face down. Pepper's eyes say how good. The finger turns the card over
 //   shown   deck-steps.js   it stays in the hand: lean it, and the light on it follows
@@ -35,8 +36,16 @@ import { bagPlace, insets, opening, pace, place } from './opening-state.js';
 import { say, setButtons, tintEyes, tintLights } from './opening-words.js';
 import { showNineEyes } from './nine-eyes.js';
 import { stage } from './pack-model.js';
-import { newBag } from './pack-steps.js';
+import { newBag, TEAR } from './pack-steps.js';
+import { STRIKE } from './struck-pack.js';
+import { fetchWorld, forgetWorlds, showWorld } from './woken-world.js';
 import { inTime, noteMove, rest } from './quiet-work.js';
+
+/**
+ * How a pack is opened: { hint, itself: the name of the button that does it, darkness: of the room at first, frame(seconds), doItself(),
+ * and for the finger take(pointer) which says whether it took it, pull(pointer, across), drop(pointer, isTap) }
+ */
+const wayOf = pack => (pack.opens === 'strike' ? STRIKE : TEAR);
 
 /* ---------- one opening ---------- */
 
@@ -58,6 +67,7 @@ function setScene(pack) {
   root.style.setProperty('--ink', pack.ink);
   root.style.setProperty('--deep', pack.deep);
   tintLights('#fff');
+  showWorld(pack);
   room.className = '';
   room.removeAttribute('src');
   Object.assign(night.style, { opacity: 0, visibility: 'hidden' });
@@ -80,9 +90,10 @@ async function startOpening(pack, hand) {
   Object.assign(opening, {
     pack,
     hand,
+    way: wayOf(pack),
     phase: '',
     time: 0,
-    darkness: 0.35,
+    darkness: wayOf(pack).darkness,
     lamp: 0,
     rays: 0,
     shaking: 0,
@@ -111,13 +122,13 @@ async function startOpening(pack, hand) {
   opening.time = 0;
   showNineEyes(true);
   tone(196, 0.5, 0.08, { to: 294, type: 'triangle' });
-  say(pack.name, page.isCalm ? '' : 'Pull along the top');
-  setButtons([page.isCalm ? 'Open it' : 'Tear it for me', tearBySelf], ['Skip', leave]);
+  say(pack.name, page.isCalm ? '' : opening.way.hint);
+  setButtons([page.isCalm ? 'Open it' : opening.way.itself, openBySelf], ['Skip', leave]);
   startFrames();
 }
 
-function tearBySelf() {
-  if (opening.phase === 'pack') opening.autoTear ||= 1;
+function openBySelf() {
+  if (opening.phase === 'pack') opening.way.doItself();
 }
 
 addEventListener('resize', () => {
@@ -153,6 +164,7 @@ async function warm(message) {
     await rest();
     if (!isWanted()) return;
     await wearPack(PACK_LOOKS[message.p]);
+    fetchWorld(PACK_LOOKS[message.p]);
     for (const { face } of hand) new Image().src = face;
     await Promise.allSettled(printHand(hand, isWanted));
     if (isWanted()) for (const file of ['night', 'night-shut', 'night-iris']) new Image().src = `a/${file}.webp`;
@@ -180,6 +192,7 @@ function free() {
   page.run++;
   opening.phase = '';
   for (const key of knownKeys()) forgetCard(key);
+  forgetWorlds();
   page.effects?.free();
   closeLiveEngine();
 }

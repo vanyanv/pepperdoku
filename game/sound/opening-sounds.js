@@ -31,6 +31,17 @@ export const handSounds = {
     chord(times(392, [1, 1.25, 1.5, 2]), 1.1, 0.07 + brightness * 0.008, 0.05);
     noise(0.7, 3600, 0.1, { rise: 0.05, to: 7000 });
   },
+  /** Lightning strikes, near by. strength: about 0.5 to 1.2 */
+  thunder(strength) {
+    noise(0.09, 2600, 0.5 * strength, { type: 'highpass' });
+    noise(1 + strength, 900, 0.95 * strength, { type: 'lowpass', to: 60 });
+    tone(70, 1.1, 0.6 * strength, { to: 28 });
+  },
+  /** Foil and light in a hundred pieces */
+  shatter() {
+    sparkle(14, [1400, 5000], 0.25, 0.05, [0, 0.4]);
+    noise(0.6, 3000, 0.3, { type: 'highpass' });
+  },
   slide() {
     noise(0.16, 1500, 0.2, { to: 3600, sharpness: 0.8 });
   },

@@ -369,6 +369,44 @@ const flows = open => ({
     ok('less motion: five cards', (await p.js(five)).n === want.length, p.errs.join());
     await p.context().close();
   },
+  async strike() {
+    // Cat Gods is not torn: three taps, then she wakes up, and a tap ends the film. Once more without the film, which must not hold anybody up
+    for (const hasFilm of [true, false]) {
+      lose = hasFilm ? null : /gods-wake/;
+      const p = await open(),
+        want = await p.js(`const l=pack(10,g=>g.every(t=>t.rung<2));ui.go('packs',10);return l`),
+        name = hasFilm ? 'Cat Gods' : 'Cat Gods without its film';
+      await nap(2500);
+      await p.click('#packs .acts button');
+      const state = async () =>
+          (await frame(p)
+            ?.evaluate(async () => {
+              const { opening } = await import(new URL('opening-state.js', location.href));
+              return { phase: opening.phase, strikes: opening.strikes || 0, time: opening.time };
+            })
+            .catch(() => null)) || {},
+        reaches = async test => {
+          for (const start = Date.now(); Date.now() - start < 20000; await nap(50))
+            if (test(await state())) return true;
+          return false;
+        };
+      await reaches(({ phase, time }) => phase === 'pack' && time > 0.6);
+      for (let strikes = 1; strikes <= 3; strikes++) {
+        await p.touchscreen.tap(201, 400);
+        ok(`${name}: strike ${strikes} counts`, await reaches(now => now.strikes === strikes));
+        await nap(900);
+      }
+      if (hasFilm) {
+        ok(`${name}: she wakes up`, await reaches(({ phase }) => phase === 'wake'));
+        await nap(600);
+        await p.touchscreen.tap(201, 400);
+      }
+      ok(`${name}: the cards come`, await reaches(({ phase }) => phase === 'deck'));
+      await play(p);
+      ok(`${name}: five cards`, (await p.js(five)).n === want.length && !p.errs.length, p.errs.join());
+      await p.context().close();
+    }
+  },
   async nogl() {
     const from = await launch({
         bundled: true,

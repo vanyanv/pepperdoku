@@ -65,6 +65,16 @@ export const PACK_LIST = [
   },
   // Lizzy, Jack and the Baby Peppers: no pack of its own, they are in every pack
   { id: 'family', name: 'Family', file: 'family', ink: 'pink' },
+  {
+    id: 'gods',
+    name: 'Cat Gods',
+    file: 'gods',
+    ink: 'violet',
+    when: 'Old gods, one cat, three movies',
+    does: 'Strike it open',
+    heard: true,
+    livingPlaces: true,
+  },
 ];
 
 /**
@@ -78,10 +88,11 @@ export const PACK_CONTENTS = [
   { pack: 'dream', things: 350 },
   { pack: 'nine', things: 350 },
   { pack: 'sin', things: 350 },
+  { pack: 'gods', things: 405 },
 ];
 
 /** The packs that can be opened, the way they stand on the shelf and in the album. */
-export const SHELF_ORDER = ['snowed', 'nine', 'sin', 'classic', 'dream'];
+export const SHELF_ORDER = ['gods', 'snowed', 'nine', 'sin', 'classic', 'dream'];
 
 /** Things that are not where the rest of their old pack went. Never change a line: packs that are open would change. */
 export const MOVED_PIECES = {

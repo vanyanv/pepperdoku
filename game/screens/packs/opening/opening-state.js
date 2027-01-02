@@ -11,7 +11,8 @@ export const view = { cardWidth: 0 };
 /**
  * This one opening. startOpening empties it, so whatever is missing here is simply not there yet:
  * pack, hand     the pack (opening-packs.js) and the five cards as pack-shop.js sent them, the best one last
- * phase, time    'pack', 'out', 'deck', 'dark' or 'shown' ('' = nothing moves), and the seconds since it began
+ * phase, time    'pack', 'out', 'burst', 'wake', 'deck', 'dark' or 'shown' ('' = nothing moves), and the seconds since it began
+ * way            how this pack is opened, see wayOf in opening.js. strikes, bolts, autoStrike, skipWaking: struck-pack.js, woken-world.js
  * bag            the foil bag, see draw in pack-bag.js. Also turn, tx, ty, up, face, want: what its springs pull at. null once it is gone
  * deck, at       the cards on the table, see opening-cards.js, and which one is on top
  * prints         a promise for each card, as it lies on the table

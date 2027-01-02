@@ -3,7 +3,7 @@
 // It loads <id>-b.webp, <id>-f.webp where she is cut out (outfits: o_<id>-…), and <depth><id>.webp (2 KB). The print is drawn (card-print.js),
 // the etching is worked out by the chip (card-etching.js).
 import { wait } from '../lib/waiting.js';
-import { NINE_LIVES, SIN_PACK, paintedCard } from '../rules/printed-cards.js';
+import { LAYERED, NINE_LIVES, SIN_PACK, paintedCard } from '../rules/printed-cards.js';
 import { pieceById } from '../rules/piece-catalog.js';
 import { DEPTH_FOLDER, LARGE_FOLDER, NINE_LIVES_FOLDER, SIN_PACK_FOLDER } from '../art.js';
 import { wakeCardChip } from './card-chip.js';
@@ -11,6 +11,7 @@ import { drawDepth, drawEtching, etchingTools, sendSheet } from './card-etching.
 import { layOutCard, printPlates } from './card-prep.js';
 import { isWanted } from './card-textures.js';
 import { mountCard } from './foil-card.js';
+import { mountLayered } from './layered-card.js';
 import { living } from './living-paintings.js';
 
 const BACK_DOTS = 0.8; // for each unit of the print. The back is the same for all cards of a shape
@@ -88,6 +89,8 @@ export function mountOwned(
   id,
   { pics = LARGE_FOLDER, depth = DEPTH_FOLDER, lines = {}, font, dots = 1, pause = () => wait(0), ...rest } = {},
 ) {
+  const layered = LAYERED.get(id);
+  if (layered) return mountLayered(canvas, layered, { ...rest, sentence: lines[id], font });
   const ahead = NINE_LIVES.get(id) || SIN_PACK.get(id);
   if (ahead)
     return mountCard(canvas, ahead, { ...rest, assets: SIN_PACK.has(id) ? SIN_PACK_FOLDER : NINE_LIVES_FOLDER });

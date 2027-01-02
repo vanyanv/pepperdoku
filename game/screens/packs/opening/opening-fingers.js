@@ -7,7 +7,7 @@ import { lookAt } from './nine-eyes.js';
 import { CARD_PART } from './opening-cards.js';
 import { buzz, elements, page } from './opening-page.js';
 import { opening, view } from './opening-state.js';
-import { dropBag, pullBag, takeBag } from './pack-steps.js';
+import { skipWaking } from './woken-world.js';
 
 const TAP = 9; // a finger that went less far than this, in pixels, only tapped
 
@@ -29,7 +29,8 @@ function letCardRest({ foil }) {
 function take(pointer) {
   const { phase } = opening,
     { x, y } = pointer;
-  if (phase === 'pack' && !opening.autoTear) takeBag(pointer);
+  if (phase === 'pack') return opening.way.take(pointer);
+  if (phase === 'wake') pointer.kind = 'skip';
   else if (phase === 'deck') {
     const top = topCard();
     pointer.kind = 'push';
@@ -95,7 +96,7 @@ function move(event, isLast = false) {
     across = x - pointer.startX,
     down = y - pointer.startY;
   pointer.farthest = Math.max(pointer.farthest, Math.hypot(across, down));
-  if (phase === 'pack') pullBag(pointer, across);
+  if (phase === 'pack') opening.way.pull(pointer, across);
   else if (phase === 'deck') {
     // the card is under the finger all the time, so it leans after the speed
     const lean = clamp(pointer.speedX / 2600, -0.5, 0.5) * view.cardWidth;
@@ -128,7 +129,8 @@ function letGo(event) {
   move(event, true);
   opening.pointer = null;
   const isTap = pointer.farthest < TAP && event.type === 'pointerup';
-  if (phase === 'pack') dropBag(pointer, isTap);
+  if (phase === 'pack') opening.way.drop(pointer, isTap);
+  else if (phase === 'wake') isTap && skipWaking();
   else if (phase === 'deck') dropTopCard(pointer, isTap);
   else if (phase === 'dark') dropGreatCard(pointer, isTap);
   else if (phase === 'shown') {

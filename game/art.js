@@ -35,8 +35,13 @@ export const cardDepth = id => `art/cards/depth/${id}.webp`;
 /** The sheets of a card that was printed ahead. part: art, bg, geo, tex, ink, mask, num */
 export const nineLivesSheet = (id, part) => `art/cards/nine-lives/${id}-${part}.webp`;
 export const sinPackSheet = (id, part) => `art/cards/sin-pack/${id}-${part}.webp`;
-/** nineLivesSheet or sinPackSheet for what was printed ahead, null for what the game prints itself. The start of an id says it: l9_, w9_ and sin_ are kept for them. */
+/** The layers of a card that is a little stage (layered-card.js). part: sky, mid, her, frame; the back of a pack's cards is layeredSheet('cg', 'back') */
+export const layeredSheet = (id, part) => `art/cards/layered/${id}-${part}.webp`;
+/** The start of their ids, one for each pack: Cat Gods */
+export const isLayered = id => id.startsWith('cg_');
+/** nineLivesSheet, sinPackSheet or layeredSheet for what was printed ahead, null for what the game prints itself. The start of an id says it. */
 export function sheetsOf(id) {
+  if (isLayered(id)) return layeredSheet;
   if (/^[lw]9_/.test(id)) return nineLivesSheet;
   return id.startsWith('sin_') ? sinPackSheet : null;
 }

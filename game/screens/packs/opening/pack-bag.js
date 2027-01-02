@@ -1,5 +1,6 @@
 // The pack as a soft foil bag: a fine net of triangles that the shader (pack-shaders.js) puffs up, tears open and rolls up.
 import { buildProgram, makeTexture } from './pack-chip.js';
+import { makePieces } from './pack-pieces.js';
 import { BAG_COLORS, BAG_POINTS } from './pack-shaders.js';
 
 const ACROSS = 30,
@@ -50,6 +51,7 @@ function turnMatrix(x, y, z) {
 /** screen: { width, height } in CSS pixels, kept up to date by pack-model.js */
 export function makeBag(gl, { program, inputs, net, screen }) {
   const sides = { front: null, back: null };
+  let drawPieces = null;
 
   function useNet() {
     gl.useProgram(program);
@@ -72,9 +74,10 @@ export function makeBag(gl, { program, inputs, net, screen }) {
   /**
    * bag: x y its middle, w h its size, rx ry rz how it is turned, front 0..1 how far the seam is open, dir 1 or -1 from which side,
    * open how wide it gapes, puff how full it is, hot and ink the light inside, fly [x, y, turn, 1] the torn off strip, stripA how much of that strip is still seen,
-   * half: only the front, for when cards come out from behind it
+   * half: only the front, for when cards come out from behind it. struck: it lies in pieces, { crack 0..1, glow, gone: seconds since it burst, hit: [x, y] }
    */
   function draw(bag, seconds) {
+    if (bag.struck) return drawStruck(bag, seconds);
     const stripStrength = bag.stripA ?? 1;
     useNet();
     gl.enable(gl.DEPTH_TEST);
@@ -100,6 +103,25 @@ export function makeBag(gl, { program, inputs, net, screen }) {
     }
     gl.disable(gl.DEPTH_TEST);
   }
+
+  function drawStruck(bag, seconds) {
+    const how = { screen, seconds, matrix: turnMatrix(bag.rx, bag.ry, bag.rz) };
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.activeTexture(gl.TEXTURE0);
+    for (const [name, side] of [
+      ['back', -1],
+      ['front', 1],
+    ]) {
+      gl.bindTexture(gl.TEXTURE_2D, sides[name]);
+      drawPieces(bag, side, how);
+    }
+    gl.disable(gl.DEPTH_TEST);
+  }
+  /** Before a bag may be struck. */
+  const cut = () => {
+    drawPieces ||= makePieces(gl);
+  };
 
   function setSide(side, source) {
     const old = sides[side],
@@ -139,5 +161,5 @@ export function makeBag(gl, { program, inputs, net, screen }) {
     return front.width / front.height;
   }
 
-  return { draw, dress };
+  return { draw, dress, cut };
 }

@@ -1,6 +1,7 @@
 // Fetches what the next card needs while somebody looks at this one, so that it is there when they ask for it.
-import { cardDepth, cardPepper, cardScene, outfitPepper, outfitScene, sheetsOf } from '../../art.js';
+import { cardDepth, cardPepper, cardScene, isLayered, outfitPepper, outfitScene, sheetsOf } from '../../art.js';
 import { wait } from '../../lib/waiting.js';
+import { ownLayers } from '../../rules/layered-kinds.js';
 import { pieceById } from '../../rules/piece-catalog.js';
 import { palmPicture } from './card-face.js';
 import { fetchFilm, filmSettled, playsFilm, savesData } from './card-films.js';
@@ -13,6 +14,7 @@ const SETTLED = 300, // ms after the pictures of this card are there
 function picturesOf(piece) {
   const { id } = piece;
   const sheet = sheetsOf(id);
+  if (isLayered(id)) return ownLayers(piece).map(part => sheet(id, part));
   if (sheet) {
     const parts = piece.art === 'v' ? [...PRINTED_PARTS, 'num'] : PRINTED_PARTS;
     return parts.map(part => sheet(id, part));
