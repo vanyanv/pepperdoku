@@ -54,7 +54,7 @@ const GAME_ROUTES = {
     ),
   ),
   stranger:
-    'ui.lazy("profile").then(async m => ui.go("who", m.theirs({ ...await people.book("WWWWWWWWWWWWWW"), name: "WWWWWWWWWWWWWW" })))',
+    'ui.lazy("profile").then(async () => ui.go("who", { ...await people.book("WWWWWWWWWWWWWW"), name: "WWWWWWWWWWWWWW" }))',
   card: 'ui.go("one", cards.LIST?.[0]?.id ?? "angel")',
   locked: 'ui.go("one", "dragon")',
   odds: 'Promise.resolve(ui.go("packs", 0)).then(async () => { await wait(300); [...document.querySelectorAll("#packs .acts button")].find(b => /odds/i.test(b.textContent)).click(); })',

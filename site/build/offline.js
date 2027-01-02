@@ -1,6 +1,6 @@
 // What the offline worker (src/sw.js) keeps.
 //   core    the whole game without its pictures. Downloaded at the first visit, and complete before a new version takes over.
-//   soon    what the next minutes need and no more, about 2.4 MB: the other posters, the poster after a board, the small packs of the grid, and the first
+//   soon    what the next minutes need and no more, about 2.2 MB: the other posters, the poster after a board, the small packs of the shelf, and the first
 //           three packs in the shop, fetched one by one while the player is between boards.
 // Everything else is kept when it is first seen. The grid of outfits is one of those: the wardrobe fetches the outfits somebody has in color and the others
 // as shapes, and in here all of them came in color, which hardly anybody saw.
@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { folders } from './game.js';
-import { OFFLINE_FIRST, OFFLINE_SOON, OFFLINE_SOON_PACKS } from './names.js';
+import { OFFLINE_FIRST, OFFLINE_SOON } from './names.js';
 import { add, fail, files } from './output.js';
 import { minified } from './scripts.js';
 import { OWN } from './settings.js';
@@ -45,14 +45,13 @@ export function offlineLists({ page, framedPage, icons, rules }) {
     later = new Set(exactly(OFFLINE_SOON)),
     opening = folders.open || [],
     picture = name => opening.find(path => path.endsWith(`/a/${name}.webp`)),
-    packs = (rules.SHELF || [])
-      .slice(0, PACKS_AHEAD)
-      .flatMap(pack => [picture(`w${rules.PACK_LOOKS[pack].file}`), picture(`back${pack}`)])
-      .filter(Boolean),
-    soon = [
-      ...inA.filter(p => !core.includes(p) && (later.has(p) || OFFLINE_SOON_PACKS.test(withoutHash(p)))),
-      ...packs,
-    ];
+    shelf = rules.SHELF || [],
+    fileOf = pack => rules.PACK_LOOKS[pack].file,
+    packs = [
+      ...shelf.map(pack => picture(`s${fileOf(pack)}`)),
+      ...shelf.slice(0, PACKS_AHEAD).flatMap(pack => [picture(`w${fileOf(pack)}`), picture(`back${pack}`)]),
+    ].filter(Boolean),
+    soon = [...inA.filter(p => !core.includes(p) && later.has(p)), ...packs];
   return { core, soon };
 }
 
