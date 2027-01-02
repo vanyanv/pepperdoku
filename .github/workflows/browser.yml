@@ -49,14 +49,16 @@ jobs:
           fetch-depth: 0 # some tests build an older version
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 22 # the version the tests were written with
       - name: Install
         run: |
           (cd site && npm ci)
           mkdir -p $RUNNER_TEMP/browser && cd $RUNNER_TEMP/browser && npm init -y > /dev/null
           npm install playwright@1.63.0 && npx playwright install --with-deps chromium
           echo "PLAYWRIGHT=$RUNNER_TEMP/browser/node_modules/playwright" >> $GITHUB_ENV
-          echo "CHROME=$(node -p "require('playwright').chromium.executablePath()")" >> $GITHUB_ENV
+          # a Chrome of the version the tests were written with: older ones never ask again for a script that failed
+          npx --yes @puppeteer/browsers install chrome@159.0.8154.112 --path . > chrome.txt
+          echo "CHROME=$(tail -1 chrome.txt | cut -d' ' -f2-)" >> $GITHUB_ENV
       - name: Build the website
         run: |
           SITE_URL=https://pepperdoku.vercel.app/ SUPPORT_EMAIL=help@example.com OUT=$RUNNER_TEMP/v node site/build.mjs
