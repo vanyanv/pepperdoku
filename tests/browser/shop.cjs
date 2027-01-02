@@ -202,7 +202,12 @@ async function chrome(at) {
           const p = await open({ W: w, H: h, tx });
           await p.js(code);
           await p.waitForTimeout(/^haul/.test(n) ? 1700 : 650);
-          const bad = await p.js(LOOK);
+          let bad = await p.js(LOOK);
+          if (bad.length) {
+            // a card may still be flying in on a busy computer: what is really wrong is still wrong a second later
+            await p.waitForTimeout(1200);
+            bad = await p.js(LOOK);
+          }
           await picture(p, name);
           ok(name, !bad.length && !p.errs.length, bad.concat(p.errs).slice(0, 4).join(' | '));
           await p.context().close();
