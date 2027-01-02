@@ -15,6 +15,8 @@ const GAME = path.resolve(process.env.GAME || paths.GAME),
   FALL = process.env.FALL,
   WEB = process.env.ENGINE === 'webkit',
   ONLY = process.env.ONLY,
+  /** SIZE=320x568,402x874x2,keys looks at those only (x2: text twice as large, keys: with the keyboard up) */
+  isAsked = size => !process.env.SIZE || process.env.SIZE.split(',').includes(size),
   { ok, end } = report(WEB ? 'social in WebKit' : 'social', { quiet: true });
 
 /* ---------- the pretend server: one player who may look after the board, and a crowd ---------- */
@@ -618,15 +620,16 @@ async function chrome(at) {
   const jobs = [];
   if (process.env.PART !== 'flow')
     for (const [w, h, tx] of SIZES)
-      if (!process.env.SIZE || process.env.SIZE === `${w}x${h}${tx || ''}`)
+      if (isAsked(`${w}x${h}${tx ? 'x' + tx : ''}`))
         for (const [n, s] of pick(SCREENS))
           jobs.push([`${w}x${h}${tx ? 'x' + tx : ''}-${n}`, n, s, { W: w, H: h, tx }]);
   if (process.env.PART !== 'flow')
     for (const [w, h, k, tx] of KEYS)
-      if (!process.env.SIZE || process.env.SIZE === 'keys')
+      if (isAsked('keys'))
         for (const [n, s] of pick(SCREENS))
           if (/^(email|code|nick|seek)/.test(n))
             jobs.push([`keys-${w}x${h}${tx ? 'x' + tx : ''}-${n}`, n, s, { W: w, H: h, tx, keys: k }]);
+  if (process.env.PART === 'look' && !jobs.length) ok(`there is a size ${process.env.SIZE}`, false);
   // one page at a time: the pretend server knows one player
   let dead = 0;
   for (const [name, n, s, o] of jobs) {
@@ -1791,7 +1794,7 @@ async function webkit(at) {
       );
   try {
     for (const [w, h, tx] of SIZES)
-      if (w < 1400 && (!process.env.SIZE || process.env.SIZE === `${w}x${h}${tx || ''}`))
+      if (w < 1400 && isAsked(`${w}x${h}${tx ? 'x' + tx : ''}`))
         for (const [n, s] of pick(SCREENS)) {
           const name = `wk-${w}x${h}${tx ? 'x' + tx : ''}-${n}`,
             st = s.state !== undefined ? s.state : s.on ? IN : READ;
