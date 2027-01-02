@@ -834,7 +834,8 @@ const GO = {
     t = await p.look();
     ok('its button leads to the present', /20 on me/.test(t), t);
     await p.press('Back');
-    await p.until('home');
+    await p.until('news'); // X leads to where somebody came from
+    await p.home();
     await p.more('News');
     await p.until('news');
     await p.older('The whole game');

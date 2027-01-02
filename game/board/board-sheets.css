@@ -168,4 +168,7 @@
   .pausing .btn.go {
     flex: 1.6 1 0;
   }
+  .pausing .btn small {
+    font-stretch: 64%;
+  }
 }

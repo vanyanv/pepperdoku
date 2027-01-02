@@ -681,7 +681,7 @@ const flows = open => ({
     await shut();
     await nap(1300);
     const isBack = `window.FILM.at(-1)[0]===0&&window.FILM.filter(x=>x[1]).at(-1)[1].paused`;
-    await p.waitForFunction(isBack, null, { timeout: 8000 }).catch(() => {}); // a slow computer needs longer to close the film
+    await p.waitForFunction(isBack, null, { timeout: 40000 }).catch(() => {}); // without a graphics chip the film fades for many seconds
     ok(
       'and the card is back after all that',
       await p.js(`return ${isBack}`),
@@ -870,6 +870,14 @@ const flows = open => ({
     const p = await open(),
       tags = () => p.js(`return qa('#album .kard>strong').length`),
       title = () => p.js(`return q('#one .slab b').textContent`),
+      /** A card's own page is open. Says where it got stuck instead of clicking on a page that isn't there. */
+      isOpen = async from => {
+        const there = await p
+          .waitForFunction(() => document.querySelector('#one:not([hidden])'), null, { timeout: 20000 })
+          .catch(() => null);
+        if (!there) throw Error(`no card opened from ${from}, still on ${await cur(p)}`);
+        await nap(900);
+      },
       next = async () => {
         await p.click('#one .acts button:text-is("Next")');
         await nap(900);
@@ -884,8 +892,7 @@ const flows = open => ({
     const names = await p.js(`return qa('#haul .kard').map(e=>e.getAttribute('aria-label').split(', ')[0])`),
       seen = [];
     await p.click('#haul .kard');
-    await p.waitForSelector('#one .slab b');
-    await nap(900);
+    await isOpen('the haul');
     for (let i = 0; i < 5; i++) {
       seen.push(await title());
       await next();
@@ -914,7 +921,7 @@ const flows = open => ({
       `const l=qa('#album .kard'),i=l.findIndex(e=>e.querySelector('strong'));l[i].id='firstnew';return l.slice(i).map(e=>item(e.dataset.id).name)`,
     );
     await p.click('#firstnew');
-    await nap(900);
+    await isOpen('the album');
     const from = await title();
     await next();
     ok('Next follows the album', from === first && (await title()) === second, [from, await title()].join());
@@ -946,7 +953,7 @@ const flows = open => ({
     await p.js(
       `for(let i=q('#inside .pg-strip').children.length;i>1;i--){ui.cur.move(1);await nap(500)}const mine=()=>qa('#inside .pg-leaf:not([inert]) .kard:not(.gray)');for(let i=0;i<9&&!mine().length;i++){ui.cur.move(-1);await nap(500)}mine().at(-1).click()`,
     );
-    await nap(900);
+    await isOpen('inside the pack');
     const began = await title();
     await next();
     ok(

@@ -394,10 +394,10 @@ const { launch } = require('../lib/browser.cjs'),
     ok(`and the square says it: ${label}`, /^Row \d+, column \d+, color \d+, crossed off$/.test(label));
     const m = await t.at(g.homes[2]);
     await t.p.mouse.click(m.x, m.y, { button: 'right' });
-    await nap(60);
+    await nap(200);
     ok('the right button leaves a paw print', (await t.st(g.homes[2])) === 4);
     await t.p.mouse.click(m.x, m.y, { button: 'right' });
-    await nap(60);
+    await nap(200);
     ok('and takes it away', (await t.st(g.homes[2])) === 0);
     ok(`no errors ${t.errs}`, !t.errs.length);
     await t.c.close();

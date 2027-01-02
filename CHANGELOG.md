@@ -2,7 +2,7 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
-## 2.34.0 (2027-01-01)
+## 2.34.0 (2027-01-02)
 - Ten free packs for everybody with an account, for any pack, on top of what is left of the first ten. Every account made before the end of January 10, 2027 in California has them (`PRESENTS` in `game/rules/packs/prices.js`). Without an account Pepper says until when signing up brings them.
 - Six packs, 15 treats each, with one table of chances for all: Snowed In, Nine Lives, The Sin Pack, Classic, Make Believe and Cat Gods. The cards of Christmas, The Day After, Deluxe and World Tour are in them now.
 - One ladder: Regular, Rare, Super rare, Full art, Legendary, Special art, Movie, Family. The marks stand beside a card, never on it.
