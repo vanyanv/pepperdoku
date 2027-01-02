@@ -48,6 +48,17 @@ function packButton(pack, place) {
     badge = isWide ? `<em>${when.replace(/ (\d+)$/, '\u00a0$1')}</em>` : ''; // a day stays with its month
   return `<button class="${isWide ? 'wide' : ''} ${columns === 4 ? 'first' : ''}" style="--c:${inkColor(ink)};grid-column:span ${columns}" data-p="${pack}" aria-label="${name}, ${PACK_PRICE} treats. ${when}. ${found}"><span class="art"><img decoding="async" width="400" height="690" src="${packFrontSmall(file)}" alt="">${badge}</span><b>${name}</b><small>${isWide ? found : found.replace(' found', '')}</small></button>`;
 }
+/** The fronts as the grid shows them, kept so that they are there in its first frame. */
+const fronts = [];
+export async function loadGridFronts() {
+  if (fronts.length || navigator.connection?.saveData) return;
+  for (const pack of SHELF) {
+    const image = new Image();
+    image.src = packFrontSmall(PACK_LOOKS[pack].file);
+    fronts.push(image);
+    await image.decode().catch(() => {});
+  }
+}
 /** The layer as it has to be now. */
 export function gridHtml() {
   const rows = Math.ceil(SHELF.length / 3);
