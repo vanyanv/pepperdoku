@@ -1,5 +1,5 @@
-// Which news a player has read, and which of it is true for them. It loads together with the News page: data/news.js is long, so nothing of the start may import this.
-import { NEWS } from '../data/news.js';
+// Which news a player has read, and which of it is true for them. It loads together with the News page: data/news-list.js is long, so nothing of the start may import this.
+import { NEWS } from '../data/news-list.js';
 import { numberWord } from '../lib/numbers.js';
 import { people } from './account/account.js';
 import { cards } from './collection/collection.js';

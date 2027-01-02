@@ -3,7 +3,8 @@ import { $ } from '../lib/dom.js';
 import { RULES } from '../rules/modes.js';
 import { audio } from '../sound/game-sounds.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { feel } from '../ui/touch-feel.js';
+import { isDoubleTap } from '../ui/taps.js';
 import { shiver } from './board-answers.js';
 import { tookBack } from './undo-words.js';
 import { boardAnswer, plain } from './board-highlight.js';
@@ -66,7 +67,7 @@ const onLift = (b, fn) => {
 /** A button that can't do it now says so on the spot, and why above the board. */
 const sayNo = b => {
   shiver(b.firstElementChild);
-  ui.feel('light', 1);
+  feel('light', 1);
   audio.play('off');
 };
 
@@ -86,7 +87,7 @@ export const undo = () => {
   const ev = view.game.hist.at(-1).filter(e => !view.game.bad[e[0]]),
     t = tookBack(ev, view.game.st);
   E.undo();
-  ui.feel('light');
+  feel('light');
   audio.play('untap');
   if (!lesson.step) {
     boardAnswer.undone(
@@ -128,7 +129,7 @@ toolButtons.forEach(b =>
     if (view.tool === b.dataset.m) return;
     setTool(b.dataset.m);
     keepTool();
-    ui.feel('selection', 1);
+    feel('selection', 1);
     if (isOver() || lesson.step || isHinting()) return;
     say(
       {
@@ -156,11 +157,11 @@ onLift($('#find'), find);
 
 // They come up where Hint was, so the second tap of a double tap there doesn't count. Any other tap does, however fast.
 $('#doit').addEventListener('click', e => {
-  if (e.detail && ui.twin(e, lastPress)) return;
+  if (e.detail && isDoubleTap(e, lastPress)) return;
   doIt();
 });
 
 $('#nohint').addEventListener('click', e => {
-  if (e.detail && ui.twin(e, lastPress)) return;
+  if (e.detail && isDoubleTap(e, lastPress)) return;
   E.closeHint();
 });

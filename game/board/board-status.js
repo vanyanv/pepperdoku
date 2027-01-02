@@ -5,9 +5,11 @@ import { formatNumber, plural } from '../lib/numbers.js';
 import { RULES } from '../rules/modes.js';
 import { audio } from '../sound/game-sounds.js';
 import { people } from '../state/account/account.js';
-import { LEARN, TOOLS, early } from '../state/first-steps.js';
+import { TOOLS, early } from '../state/first-steps.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { LEARNING_LEVELS } from '../state/help.js';
+import { HEART } from '../ui/icons.js';
+import { calm } from '../ui/display-mode.js';
 import { foundEl, livesEl, nameEl, playScreen, timeEl, toolButtons } from './board-markup.js';
 import { duel, lesson, risk } from './board-slots.js';
 import { isDuel, isHardcore, isOver, isRush, view } from './board-state.js';
@@ -82,7 +84,7 @@ export function showLives(hit) {
   if (key === livesNow && !hit) return;
   livesNow = key;
   livesEl.innerHTML = Array.from({ length: all }, (_, i) =>
-    ui.HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`),
+    HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`),
   ).join('');
   livesEl.setAttribute('aria-label', `${k} ${plural(k, 'life', 'lives')} left`);
 }
@@ -120,7 +122,7 @@ export function showTools() {
     const gone = !RULES[view.game.mode].help,
       c = gone ? 0 : E.left(h.k),
       learn = E.learning && h.k === 'hints',
-      p = c && !(isNextLevel() && early(LEARN)) ? E.price(h.k) : null,
+      p = c && !(isNextLevel() && early(LEARNING_LEVELS)) ? E.price(h.k) : null,
       key = `${gone}${learn}${c}${p?.short}`;
     if (key === h.was) continue;
     h.was = key;
@@ -159,7 +161,7 @@ export function showTime(force) {
   timeEl.classList.toggle('hurry', s <= 10);
   if (s <= 10 && s > 0) {
     audio.play('tap', { step: 20 - s });
-    if (!ui.calm.matches)
+    if (!calm.matches)
       timeEl.animate([{ transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
 }
@@ -171,6 +173,6 @@ export const costsTime = () => view.game.mode === 'd' && people.api && !E.S.dail
 export const showCost = () => {
   if (!costsTime() || formatClock(E.elapsed() + E.added()) === timeNow) return;
   showTime(true);
-  if (!ui.calm.matches)
+  if (!calm.matches)
     timeEl.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
 };

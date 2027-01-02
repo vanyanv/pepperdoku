@@ -5,7 +5,8 @@ import { MODE_TREATS_A_DAY, SEVENTH_DAILY_TREATS } from '../../rules/packs/treat
 import { cards } from '../../state/collection/collection.js';
 import { early, page } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { landscape } from '../../ui/display-mode.js';
+import { app } from '../../ui/app-element.js';
 import { countedRun } from './share-texts.js';
 import { BEGINNER_LEVELS } from './won-facts.js';
 
@@ -56,7 +57,7 @@ function treatsInWords(d, { isDaily, isNewLevel, treats }) {
 }
 
 /** Large words beside the picture on a phone on its side: there is room for one short line. */
-const isTight = () => ui.land.matches && innerHeight < 480 && ui.app.classList.contains('large');
+const isTight = () => landscape.matches && innerHeight < 480 && app.classList.contains('large');
 
 function sentences(d, facts) {
   const { isDaily, streak, treats } = facts;

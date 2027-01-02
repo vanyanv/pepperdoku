@@ -1,7 +1,9 @@
 // The black counter at the top left of the packs: treats, stars and free packs. It opens the page that explains them.
 import { cards } from '../../state/collection/collection.js';
 import { counted, formatNumber, plural } from '../../lib/numbers.js';
-import { FISH, feel, go } from '../../ui/screens.js';
+import { FISH } from '../../ui/icons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
 
 export const STAR_ICON =
   '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#c9a9ff" d="M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z"/></svg>';
@@ -20,7 +22,7 @@ function openPage(event) {
   const starIcon = event.currentTarget.querySelector('[data-stars]').previousElementSibling,
     isFinger = event.detail > 0, // 0: it was pressed with the keyboard, which has no place
     isOnStars = event.clientX >= starIcon.getBoundingClientRect().left - 4 && !event.target.closest('em');
-  go(isFinger && isOnStars ? 'stars' : 'treats');
+  openScreen(isFinger && isOnStars ? 'stars' : 'treats');
 }
 /** Gives the counter in this element its job. */
 export const wireCounter = inside => {

@@ -1,6 +1,6 @@
 // The cards and the bag of the next opening, made ahead. The page around this one prints the cards (parent.pdCard), so there is one chip and one set of pictures for both.
 import { loadPicture } from '../../../lib/pictures.js';
-import { getFilm } from '../../../sound/opening-sounds.js';
+import { getFilmSound } from '../../../sound/recorded-sounds.js';
 import { page } from './opening-page.js';
 import { opening, pace, view } from './opening-state.js';
 import { rest } from './quiet-work.js';
@@ -75,7 +75,7 @@ export const knownKeys = () => [...cards.keys()];
 export function startFilm(item) {
   const { card } = item;
   if (!card.film || page.isCalm || item.video) return;
-  if (card.heard) item.sound = getFilm(card.heard);
+  if (card.heard) item.sound = getFilmSound(card.heard);
   item.video = document.createElement('video');
   fetch(card.film)
     .then(answer => {

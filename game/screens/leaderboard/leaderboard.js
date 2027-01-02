@@ -4,8 +4,18 @@
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import { press, who } from '../profile/profile.js';
-import { INK, VIEW, after, around, cur, each, feel, go, home, names, refit, swap, toast } from '../../ui/screens.js';
+import { pressButton } from '../../ui/press-button.js';
+import { openPlayer } from '../../parts/open-player.js';
+import { inkColor } from '../../ui/app-element.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { colorAround } from '../../ui/show-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { onEach, swapButtons } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { fitNames } from '../../ui/name-fit.js';
+import { fitScreen } from '../../ui/text-fit.js';
+import { toast } from '../../ui/toast.js';
 import { leaderboardButtons } from './leaderboard-buttons.js';
 import {
   SPANS,
@@ -23,11 +33,11 @@ import { pepperSays } from './leaderboard-rows.js';
 import { wireShare } from './leaderboard-share.js';
 import { standing } from './leaderboard-words.js';
 import './how-it-counts.js';
-import './last-week.js';
+import './last-week-page.js';
 
 const INKS = { day: 'sky', hard: 'hardcore' },
   FRIENDS_POSTER = 5; // on the home screen
-const isHere = () => cur.id === 'table';
+const isHere = () => currentScreen.id === 'table';
 
 /* ---------- the page ---------- */
 /** Home has just asked for the friends' list of this week, for its poster: the page opens with it. */
@@ -82,7 +92,7 @@ VIEW.table = (when, side) => {
     cls: `list-on ${isFriends ? 'pals' : ''}`,
     title,
     note,
-    back: () => home(FRIENDS_POSTER),
+    back: () => goHome(FRIENDS_POSTER),
     // the width of the last column is there from the start: the names are fitted before wire()
     body: `<div class="table">${people.young() ? '' : sideTabs(isFriends)}${spanTabs()}<ol tabindex="-1" ${letters ? `style="--nc:${letters}"` : ''}>${html}</ol></div>`,
     acts,
@@ -95,13 +105,13 @@ VIEW.table = (when, side) => {
 
 /* ---------- what a tap does ---------- */
 function wireTabs(screen) {
-  each(screen, '[data-side]', button => {
+  onEach(screen, '[data-side]', button => {
     choice.friendsOnce = null;
     E.S.acct.side = button.dataset.side === '0' ? 'friends' : 'all';
     E.save();
     showOther(screen);
   });
-  each(screen, '[data-span]', button => {
+  onEach(screen, '[data-span]', button => {
     choice.span = button.dataset.span;
     showOther(screen);
   });
@@ -118,7 +128,7 @@ function wireList(screen) {
   const isLast = expectNew();
   if (isFriendsForGuest()) return;
   // asking takes a moment, and the tap comes first
-  after(() => {
+  afterPaint(() => {
     if (isLast() && isHere()) load(screen);
   });
 }
@@ -128,9 +138,9 @@ function tapRow(screen, event) {
   feel('light', 1);
   const { n: name, page, last } = button.dataset;
   if (page) turnPage(screen, button);
-  else if (name != null) who(name, () => go('table'));
-  else if (last != null) press(button, openLastWeek);
-  else go('how');
+  else if (name != null) openPlayer(name, () => openScreen('table'));
+  else if (last != null) pressButton(button, openLastWeek);
+  else openScreen('how');
 }
 /** Another list on the same screen. In place, because go() would ignore the next tap for a moment, and somebody who looks around taps quickly. */
 function showOther(screen) {
@@ -146,15 +156,15 @@ function showOther(screen) {
   screen
     .querySelectorAll('[data-span]')
     .forEach(button => button.setAttribute('aria-pressed', button.dataset.span === choice.span));
-  screen.style.setProperty('--ink', INK(now.ink));
-  around(now.ink);
+  screen.style.setProperty('--ink', inkColor(now.ink));
+  colorAround(now.ink);
   screen.classList.toggle('pals', now.isFriends);
   ol.style.setProperty('--nc', now.letters || 1);
   ol.innerHTML = now.html;
   screen.querySelector('.slab b').innerHTML = now.title;
   screen.querySelector('.slab i').innerHTML = now.note;
-  swap(screen, now.acts);
-  refit(screen, true);
+  swapButtons(screen, now.acts);
+  fitScreen(screen, true);
   wireList(screen);
 }
 /** The page before or after, with the finger still on the arrow. */
@@ -169,12 +179,12 @@ function turnPage(screen, button) {
   setColumn(ol, letters);
   ol.scrollTop = 0;
   ol.querySelector(`[data-page="${way}"]`)?.focus({ preventScroll: true });
-  names(ol); // last: it changes rows, and the two before it want to know where everything is
+  fitNames(ol); // last: it changes rows, and the two before it want to know where everything is
 }
 /** Asks how last week ended, and shows it. */
 async function openLastWeek() {
   const list = await people.standings('last', true);
   if (!isHere()) return;
-  if (list.rows.some(hasScore)) go('over', { ...list, me: myRow(list) });
+  if (list.rows.some(hasScore)) openScreen('over', { ...list, me: myRow(list) });
   else toast('Nobody had anything last week.', 3500);
 }

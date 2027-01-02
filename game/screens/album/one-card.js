@@ -8,8 +8,13 @@ import { shareCard } from '../../parts/card/share-card.js';
 import { askToBuy } from '../../parts/card/wish-sheet.js';
 import { PACK_LOOKS, isFamily, pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
-import * as ui from '../../ui/screens.js';
-const { VIEW, feel, go, home, moves, toast, wipe } = ui;
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { moves } from '../../ui/motion-slot.js';
+import { toast } from '../../ui/toast.js';
+import { wipeAway } from '../../ui/show-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { loadForPlayer } from '../../ui/screen-loader.js';
 
 const ON_SHELF = 3; // what friends see of a player's cards
 
@@ -21,8 +26,8 @@ function neighbor(pieces, piece, step = 1) {
 }
 /** This card is thrown off, and the other one comes in. */
 function throwOff(step, showOther) {
-  if (moves.on && moves.toss) moves.toss(ui.cur.querySelector('.deal .kard'), -step, showOther);
-  else wipe('var(--k)', showOther);
+  if (moves.on && moves.toss) moves.toss(currentScreen.querySelector('.deal .kard'), -step, showOther);
+  else wipeAway('var(--k)', showOther);
 }
 /** What "Next" and a flick do. alone: what is said when there is no other */
 const walk = (pieces, piece, back, alone) => step => {
@@ -31,7 +36,7 @@ const walk = (pieces, piece, back, alone) => step => {
     toast(alone);
     return;
   }
-  throwOff(step, () => go('one', other, back));
+  throwOff(step, () => openScreen('one', other, back));
 };
 /** Puts the living card on its screen. share: from shareCard. Its button is the last one */
 function showLargeCard(screen, piece, pieces, { onFlick, share }) {
@@ -81,10 +86,10 @@ function ownedCard(card, back) {
 }
 
 function waysToGetCard(card, back) {
-  if (card.pack < 0) return [['Go play', () => home(0), 'go']];
+  if (card.pack < 0) return [['Go play', () => goHome(0), 'go']];
   const price = cards.wish(card.id),
     buy = () => askToBuy(card.id, back),
-    openPacks = () => go('packs', isFamily(card) ? null : card.pack, () => go('one', card.id, back));
+    openPacks = () => openScreen('packs', isFamily(card) ? null : card.pack, () => openScreen('one', card.id, back));
   if (cards.stars >= price)
     return [
       [`Get her for ${price} stars`, buy, 'go'],
@@ -115,7 +120,7 @@ function ownedOutfit(outfit, back) {
     step = walk(OUTFITS, outfit, back, 'This is her only outfit so far.'),
     share = shareCard(id),
     isWorn = cards.wear === id,
-    wear = () => ui.need('wardrobe').then(wardrobe => wardrobe?.wear(id));
+    wear = () => loadForPlayer('wardrobe').then(wardrobe => wardrobe?.wear(id));
   return {
     ink: 'k',
     cls: `show t${outfit.r}`,
@@ -124,7 +129,7 @@ function ownedOutfit(outfit, back) {
     note: aboutPiece(outfit) + (isWorn ? ' She’s wearing it.' : howMany(cards.own(id))),
     body: '<div class="deal"></div>',
     acts: [
-      isWorn ? ['Her wardrobe', () => go('wardrobe', id), 'go'] : ['Wear it', wear, 'go'],
+      isWorn ? ['Her wardrobe', () => openScreen('wardrobe', id), 'go'] : ['Wear it', wear, 'go'],
       ['Next', () => step(1)],
       shareButton(share),
     ],
@@ -133,10 +138,10 @@ function ownedOutfit(outfit, back) {
 }
 
 function wayToGetOutfit(outfit, back) {
-  if (outfit.pack < 0) return ['Go play', () => home(0), 'go'];
+  if (outfit.pack < 0) return ['Go play', () => goHome(0), 'go'];
   const price = cards.wish(outfit.id);
   if (cards.stars >= price) return [`Get it for ${price} stars`, () => askToBuy(outfit.id, back), 'go'];
-  return ['Find in packs', () => go('packs', outfit.pack, () => go('one', outfit.id, back)), 'go'];
+  return ['Find in packs', () => openScreen('packs', outfit.pack, () => openScreen('one', outfit.id, back)), 'go'];
 }
 /** It shows what it looks like all the same, on gray. */
 function missingOutfit(outfit, back) {
@@ -151,7 +156,7 @@ function missingOutfit(outfit, back) {
         ? `${outfit.by} to get it.`
         : `${rarityMarks(outfit.rung)} Find it in ${pack} packs, or get it for ${cards.wish(outfit.id)} stars.`,
     body: `${MISSING}<div class="deal"></div>`,
-    acts: [wayToGetOutfit(outfit, back), ['Try it on', () => go('wardrobe', outfit.id)]],
+    acts: [wayToGetOutfit(outfit, back), ['Try it on', () => openScreen('wardrobe', outfit.id)]],
     wire: screen => showLargeCard(screen, outfit, OUTFITS, {}),
   };
 }
@@ -161,9 +166,9 @@ VIEW.one = (id, back) => {
   const piece = pieceById(id),
     isOwned = !!piece && !!cards.own(id);
   if (!piece || (piece.pack < 0 && !isOwned && !cards.prizes)) {
-    queueMicrotask(() => go('album'));
+    queueMicrotask(() => openScreen('album'));
     return null;
   }
-  if (piece.outfit) return (isOwned ? ownedOutfit : missingOutfit)(piece, back || (() => go('wardrobe', id)));
-  return (isOwned ? ownedCard : missingCard)(piece, back || (() => go('album', -1, !cards.own(id))));
+  if (piece.outfit) return (isOwned ? ownedOutfit : missingOutfit)(piece, back || (() => openScreen('wardrobe', id)));
+  return (isOwned ? ownedCard : missingCard)(piece, back || (() => openScreen('album', -1, !cards.own(id))));
 };

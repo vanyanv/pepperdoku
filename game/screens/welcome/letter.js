@@ -1,16 +1,21 @@
 // The letter an update brings. Every line opens what it is about, and only what is true for this player is in it: nobody reads about packs they didn't get.
 import { STORAGE } from '../../config.js';
-import { NEWS } from '../../data/news.js';
+import { NEWS } from '../../data/news-list.js';
 import { writeText } from '../../lib/storage.js';
 import { openNews } from '../../parts/open-news.js';
 import { pageHead } from '../../parts/page-head.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
 import { items, read, unread, wordsOf } from '../../state/news-read.js';
-import * as ui from '../../ui/screens.js';
-import { have } from '../account/sign-in-steps.js';
+import { $ } from '../../lib/dom.js';
+import { VIEW, openScreen, goHome, setBack } from '../../ui/open-screen.js';
+import { pepperInPose } from '../../parts/pepper-pictures.js';
+import { onEach } from '../../ui/buttons.js';
+import { toast } from '../../ui/toast.js';
+import { onShow } from '../../ui/show-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { whatYouHave } from '../../parts/join.js';
 import { tour } from './tour.js';
-const { $, VIEW, cat, each, go, home, toast } = ui;
 
 /** The newest version with a letter. Smaller ones since then only show up under News. */
 export const LETTER = NEWS.find(version => version.letter);
@@ -20,7 +25,7 @@ export const TEASER = NEWS.slice(0, NEWS.indexOf(LETTER)).find(version => versio
 const isTour = item => item.open[0] === 'tour';
 const row = item => {
   const { name, text } = wordsOf(item);
-  return `<button class="line two2"><span>${name}<small>${isTour(item) ? `${have()} came along.` : text}</small></span></button>`;
+  return `<button class="line two2"><span>${name}<small>${isTour(item) ? `${whatYouHave()} came along.` : text}</small></span></button>`;
 };
 function showMe() {
   read();
@@ -30,13 +35,13 @@ function showMe() {
 /** Only on this device: the dot on News stays, but the letter doesn't jump out again. */
 function later() {
   writeText(STORAGE.letterLater, LETTER.v);
-  home(0);
+  goHome(0);
   if (unread().some(version => version.letter)) toast('The letter waits in the Menu, under News.');
 }
 
 let freePacks = -1, // those the open letter speaks of
   cameFrom = '';
-ui.onShow((id, was) => {
+onShow((id, was) => {
   if (id === 'update') cameFrom = was;
 }); // the back button leads there
 
@@ -49,14 +54,14 @@ VIEW.update = () => {
     title: LETTER.letter.title,
     note: LETTER.letter.note || 'Shall I show you round? It’s quick.',
     back: null,
-    body: `<div class="list plain">${pageHead('New!', cat('mail', 92, -34, 50), 'tomato')}${lines.map(row).join('')}<p class="fine">Love, Pepper</p></div>`,
+    body: `<div class="list plain">${pageHead('New!', pepperInPose('mail', 92, -34, 50), 'tomato')}${lines.map(row).join('')}<p class="fine">Love, Pepper</p></div>`,
     acts: [
       ['Show me', showMe, 'go'],
       ['Later', later],
     ],
     wire: screen => {
-      ui.setBack('update', () => (cameFrom === 'news' ? go('news') : later()));
-      each(screen, '.line', (_, i) => {
+      setBack('update', () => (cameFrom === 'news' ? openScreen('news') : later()));
+      onEach(screen, '.line', (_, i) => {
         read();
         if (isTour(lines[i])) tour();
         else openNews(lines[i]);
@@ -67,8 +72,8 @@ VIEW.update = () => {
 // The packs come from the server a moment after the start. A letter that is open already gets the line then, and the lines keep their place.
 for (const event of ['people', 'cards', 'saved'])
   E.on(event, () => {
-    if (ui.cur.id !== 'update' || freePacks === cards.free || !$('#sheet').hidden) return;
+    if (currentScreen.id !== 'update' || freePacks === cards.free || !$('#sheet').hidden) return;
     const { scrollTop } = $('#update .list');
-    go('update');
+    openScreen('update');
     $('#update .list').scrollTop = scrollTop;
   });

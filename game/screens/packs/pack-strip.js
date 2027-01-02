@@ -3,7 +3,9 @@
 import { packFront, packFrontSmall } from '../../art.js';
 import { cards } from '../../state/collection/collection.js';
 import { PACK_LOOKS, SHELF } from '../../rules/piece-catalog.js';
-import { INK, app, fit, heads, onResize } from '../../ui/screens.js';
+import { inkColor, app } from '../../ui/app-element.js';
+import { fitText, titleStretches } from '../../ui/text-fit.js';
+import { onResize } from '../../ui/window-size.js';
 import { foundIn } from './pack-words.js';
 import { closeUpLayer, keepSlabHeight, makeElement, shop } from './pack-shop-state.js';
 import { treatsCounter } from './treats-counter.js';
@@ -49,7 +51,7 @@ const arrow = (side, label, line, isOff) =>
 export function stripHtml(place, withLarge) {
   const packs = SHELF.map(
       (pack, i) =>
-        `<div ${i === place ? 'class="now"' : ''} data-n="${pack}" style="--ink:${INK(PACK_LOOKS[pack].ink)}">${i === place ? packHtml(pack, withLarge) : ''}</div>`,
+        `<div ${i === place ? 'class="now"' : ''} data-n="${pack}" style="--ink:${inkColor(PACK_LOOKS[pack].ink)}">${i === place ? packHtml(pack, withLarge) : ''}</div>`,
     ),
     dots = SHELF.map((_, i) => `<i class="${i === place ? 'on' : ''}"></i>`);
   return `<div class="pk-one ${place < 0 ? 'off' : ''}"><div class="side" tabindex="0" role="group" aria-label="Packs, swipe sideways">${packs.join('')}</div>${treatsCounter()}<button class="zoom" data-all>${GRID_ICON}All packs</button><span class="pips ${cards.free ? 'less' : ''}" aria-hidden="true">${dots.join('')}</span>${arrow('l', 'Pack before', 'M17 3L5 16l12 13', !place)}${arrow('r', 'Next pack', 'M3 3l12 13L3 29', place >= SHELF.length - 1)}</div>`;
@@ -73,7 +75,7 @@ export function fillPlace(strip, place) {
   const box = strip.children[place];
   if (!box || box.firstChild) return;
   box.innerHTML = packHtml(SHELF[place]);
-  fit(box.firstChild);
+  fitText(box.firstChild);
 }
 /** The address of the large picture of a built pack, once: after that it is on its way. */
 export function takeLargeAddress(image) {
@@ -98,7 +100,7 @@ export function measureStrip(strip, title) {
     sizes = {
       textSize,
       width: strip.clientWidth,
-      stretches: heads(
+      stretches: titleStretches(
         title,
         SHELF.map(pack => PACK_LOOKS[pack].name),
       ),

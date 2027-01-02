@@ -3,7 +3,7 @@ import { DAY_MS, HOUR_MS, formatClock } from '../../lib/dates.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { apart, nextTitle, nth } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
-import { land } from '../../ui/screens.js';
+import { landscape } from '../../ui/display-mode.js';
 import { choice, isFriendsForGuest, isFriendsList } from './leaderboard-choice.js';
 import { hasOthers, myRow, neighbours } from './leaderboard-places.js';
 
@@ -94,7 +94,7 @@ function standingWithoutPlace(list, side) {
   );
 }
 function dayStanding(list, me) {
-  const today = innerWidth > 340 && !land.matches ? ' today' : '',
+  const today = innerWidth > 340 && !landscape.matches ? ' today' : '',
     { up, down, even } = neighbours(list, me, 'day'),
     // on this list whoever is in front is named first, also when somebody has the same time
     gap = gapInWords({ up, down, even: up || down ? null : even }, me, (a, b) => secondsInWords(b.total - a.total));

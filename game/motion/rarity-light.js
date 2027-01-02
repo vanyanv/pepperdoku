@@ -1,8 +1,10 @@
 // How rare a card or an outfit is, as light, and small helpers for everything that shows what you own: album-motion.js, card-motion.js, wardrobe-motion.js.
 // Only motion and light. What a tap asked for is there without it, and nothing of it runs for somebody who asked for less motion.
-import { quiet, wake } from '../sound/opening-sounds.js';
+import { setOpeningSound } from '../sound/opening-sounds.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { wakeLiveEngine } from '../sound/live-engine.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { moves } from '../ui/motion-slot.js';
 
 const OUTFIT_RARITY = [0, 1, 2, 4, 8, 9]; // outfits are of the kinds 10 to 15
 /** 0 to 9 like the cards, also for an outfit. */
@@ -24,8 +26,8 @@ export const LIGHT = [
 /** Plays the sounds of an opening outside of one. */
 export function withSound(play) {
   if (!E.S.set.sound) return;
-  quiet(true);
-  wake();
+  setOpeningSound(true);
+  wakeLiveEngine();
   try {
     play();
   } catch {
@@ -49,4 +51,4 @@ export function removeAfter(animation, element) {
 }
 
 /** Is this screen in front, for somebody who wants motion? Asked again after every wait. */
-export const isInFront = screen => ui.cur === screen && ui.moves.on;
+export const isInFront = screen => currentScreen === screen && moves.on;

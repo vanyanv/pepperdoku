@@ -1,4 +1,4 @@
-// The pack shop: where its parts come together. ui/screens.js loads this file the first time somebody needs a pack.
+// The pack shop: where its parts come together. start/test-names.js loads this file the first time somebody needs a pack.
 //
 //   the screens            pack-grid.js, pack-close-up.js (the two layers of #packs, with pack-zoom.js between them and pack-strip.js for the swiping),
 //                          treats-and-stars.js, haul-page.js, and odds-sheet.js
@@ -8,7 +8,10 @@
 // Here is only what listens to the whole page.
 import { E } from '../../state/game.js';
 import { $ } from '../../lib/dom.js';
-import { VIEW, cur, onResize, onShow } from '../../ui/screens.js';
+import { VIEW } from '../../ui/open-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { onResize } from '../../ui/window-size.js';
+import { onShow } from '../../ui/show-screen.js';
 import './haul-page.js';
 import './treats-and-stars.js';
 import { leaveFrame, prepareSoon } from './opening-ahead.js';
@@ -17,8 +20,8 @@ import { closeUpView } from './pack-close-up.js';
 import { gridView } from './pack-grid.js';
 import { NEAR_PACKS, shop } from './pack-shop-state.js';
 
-// Old names, until welcome.js and treat-row.js use the new ones.
-export { openFromRow as pickNow, openPresent as present, prepareOpening as wrap } from './open-pack.js';
+// What others ask this module for, once it has loaded: a pack from the row of treats, and the present of a new player.
+export { openFromRow, openPresent } from './open-pack.js';
 
 /** Every pack at once: go('packs'). One of them up close: go('packs', 4). from: what the X does there, for whoever sent the player. */
 VIEW.packs = (pack, from) => (pack == null ? gridView(from) : closeUpView(pack, from));
@@ -26,7 +29,7 @@ VIEW.packs = (pack, from) => (pack == null ? gridView(from) : closeUpView(pack, 
 /* ---------- something changed while the packs are seen ---------- */
 
 const countAgain = () => {
-  if (cur.id === 'packs') $('#packs').again?.();
+  if (currentScreen.id === 'packs') $('#packs').again?.();
 };
 E.on('cards', () => {
   shop.counts++;
@@ -37,8 +40,8 @@ addEventListener('online', countAgain);
 addEventListener('offline', countAgain);
 
 onResize(() => {
-  if (cur.id === 'packs') $('#packs').sized?.();
-  else if (cur.id === 'open') {
+  if (currentScreen.id === 'packs') $('#packs').sized?.();
+  else if (currentScreen.id === 'open') {
     const { st, sb } = frameInsets(); // turned: the notch is somewhere else now
     tellFrame({ do: 'fit', st, sb });
   }
@@ -60,7 +63,7 @@ document.addEventListener('visibilitychange', () => {
     if (!shop.opening) leaveFrame();
     return;
   }
-  if (!NEAR_PACKS.has(cur.id)) return;
+  if (!NEAR_PACKS.has(currentScreen.id)) return;
   if (!shop.isCloseUp) countAgain(); // it may be another day
   prepareSoon(shop.pack);
 });

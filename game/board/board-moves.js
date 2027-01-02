@@ -2,7 +2,7 @@
 import { CROSS, MAYBE, PEPPER, answerColumn } from '../rules/board-logic.js';
 import { audio } from '../sound/game-sounds.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { feel } from '../ui/touch-feel.js';
 import { shiver } from './board-answers.js';
 import { isStray, plain } from './board-highlight.js';
 import { lesson } from './board-slots.js';
@@ -73,7 +73,7 @@ export const noteFound = i => {
 export function already(i) {
   if (isStray(i) || (view.game.st[i] === PEPPER && i === lastFound && performance.now() - foundAt < 700)) return;
   shiver(view.cells[i]);
-  ui.feel('light', 1);
+  feel('light', 1);
   audio.play('off');
   if (!isDuel()) say(view.game.st[i] === PEPPER ? 'Pepper is already here.' : 'She isn’t here. You tried this one.');
 }

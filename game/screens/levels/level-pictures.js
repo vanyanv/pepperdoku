@@ -2,12 +2,18 @@
 import { albumPicture, albumThumb } from '../../art.js';
 import { formatNumber } from '../../lib/numbers.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-const { $, VIEW, closeSheet, each, feel, go, home, row, sheet } = ui;
+import { $ } from '../../lib/dom.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { roomOnScreen } from '../../ui/pages.js';
+import { onResize } from '../../ui/window-size.js';
+import { currentScreen } from '../../ui/current-screen.js';
 
 /** In how many columns the tiles come out nearest to squares. */
 function columnsFor(count) {
-  const [width, height] = ui.area(0, false),
+  const [width, height] = roomOnScreen(0, false),
     offSquare = n => Math.abs(Math.log(width / n / (height / Math.ceil(count / n))));
   return [3, 4, 5, 6, 7, 8].reduce((best, n) => (offSquare(n) < offSquare(best) ? n : best));
 }
@@ -17,8 +23,8 @@ const tile = ([level, name], i) =>
     : `<div aria-label="A picture at level ${formatNumber(level)}" role="img"><b>${formatNumber(level)}</b><span>Level</span></div>`;
 function showLarge(i) {
   const name = E.PICS[i][1];
-  sheet(
-    `<div class="pic1"><img src="${albumPicture(i + 1)}" alt="Pepper: ${name}"></div><h2>${name}</h2>${row('ok', 'Lovely', '', 'quiet')}`,
+  openSheet(
+    `<div class="pic1"><img src="${albumPicture(i + 1)}" alt="Pepper: ${name}"></div><h2>${name}</h2>${sheetRow('ok', 'Lovely', '', 'quiet')}`,
     { ok: closeSheet },
     { ink: 'k' },
   );
@@ -33,10 +39,10 @@ VIEW.pictures = open => {
     ink: 'k',
     title: 'Pictures',
     note: `You have ${have} of ${all.length}. You get them by solving levels.${next ? ` The next one comes at level ${formatNumber(next[0])}.` : ''}`,
-    back: () => home(),
+    back: () => goHome(),
     body: `<div class="pics" style="--n:${columnsFor(all.length)}">${all.map(tile).join('')}</div>`,
     wire: screen => {
-      each(screen, '[data-p]', button => {
+      onEach(screen, '[data-p]', button => {
         feel('light', 1);
         showLarge(+button.dataset.p);
       });
@@ -44,6 +50,6 @@ VIEW.pictures = open => {
     },
   };
 };
-ui.onResize(() => {
-  if (ui.cur.id === 'pictures' && $('#sheet').hidden) go('pictures');
+onResize(() => {
+  if (currentScreen.id === 'pictures' && $('#sheet').hidden) openScreen('pictures');
 });

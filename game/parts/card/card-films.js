@@ -1,6 +1,6 @@
 // The films and songs of cards, fetched before they are needed.
 import { cardFilm, cardSong } from '../../art.js';
-import { calm } from '../../ui/screens.js';
+import { calm } from '../../ui/display-mode.js';
 
 /** The phone asks to save data: then nothing is fetched ahead, and cards keep still. */
 export const savesData = () => !!navigator.connection?.saveData;

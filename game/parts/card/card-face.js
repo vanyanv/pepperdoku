@@ -3,7 +3,8 @@ import { cardMedium, cardSmall, outfitCardMedium, outfitCardSmall } from '../../
 import { RUNGS } from '../../rules/packs/rarity.js';
 import { PACK_LOOKS, isFamily } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
-import { INK, PAW } from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { PAW } from '../../ui/icons.js';
 
 /** The ground a card stands on, by how rare it looks (`r` of a piece). */
 export const INK_BY_LOOK = [
@@ -31,7 +32,7 @@ const MARKS = [PAW, PAW.repeat(2), PAW.repeat(3), STAR, PAW.repeat(4), STAR.repe
 
 /** The marks of a rung, in its color. They stand beside a card and never on it. */
 export const rarityMarks = rung =>
-  `<span class="paws" style="--ri:${INK(INK_BY_RUNG[rung])}" aria-hidden="true">${MARKS[rung]}</span>`;
+  `<span class="paws" style="--ri:${inkColor(INK_BY_RUNG[rung])}" aria-hidden="true">${MARKS[rung]}</span>`;
 /** "Rare", "Movie", "Outfit": how rare a thing is. */
 export const rarityName = piece => RUNGS[piece.rung];
 /** Where a thing is found: "Nine Lives", or for the family "in every pack". */
@@ -68,7 +69,7 @@ export function cardTile(card, { count = cards.own(card.id), tag = newTag(card),
 }
 
 const placeInside = (card, words) => `<b>${card.n || '?'}</b><span>${words}</span>${rarityMarks(card.rung)}`;
-const placeColor = card => `--ri:${INK(INK_BY_RUNG[card.rung])}`;
+const placeColor = card => `--ri:${inkColor(INK_BY_RUNG[card.rung])}`;
 /** The place of a card that isn't there: no picture and no frame, so it can't be taken for one. The color and the marks are how rare it is. */
 export const emptyPlace = card =>
   `<button class="place" style="${placeColor(card)}" data-id="${card.id}" aria-label="${card.name}, ${rarityName(card)}, not found yet">${placeInside(card, card.name)}</button>`;

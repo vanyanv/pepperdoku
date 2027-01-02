@@ -1,6 +1,8 @@
 // The squares: made once for each size of board, and after that only the class of a square changes. Nothing is measured after something was written.
 import { CROSS, MAYBE, PEPPER } from '../rules/board-logic.js';
-import * as ui from '../ui/screens.js';
+import { calm } from '../ui/display-mode.js';
+import { moves } from '../ui/motion-slot.js';
+import { app } from '../ui/app-element.js';
 import { boardEl, cellsEl, landingEl, playScreen } from './board-markup.js';
 import { columnAt, rowAt, squareName, view } from './board-state.js';
 
@@ -24,15 +26,15 @@ let popping = null;
 
 /** The mark that just landed: one spare square, always in place, grows and settles over the real one. The squares themselves never move, so nothing is laid out again. */
 export function land(i) {
-  if (ui.calm.matches) return;
+  if (calm.matches) return;
   const st = view.game.st[i],
     at = `translate(${columnAt(i) * 100}%,${rowAt(i) * 100}%)`,
     big = st === PEPPER,
     z = big ? [2.3, 1.05, 1.14, 1] : [2.1, 1.6, 1.2, 1];
   landingEl.className = classOf(i).replace(/^c /, '');
   popping?.cancel();
-  if (ui.moves.on) {
-    popping = ui.moves.land(i, big, landingEl, at);
+  if (moves.on) {
+    popping = moves.land(i, big, landingEl, at);
     return;
   }
   popping = landingEl.animate(
@@ -60,12 +62,12 @@ export function measure() {
   let x = 0,
     y = 0,
     e = boardEl;
-  while (e && e !== ui.app) {
+  while (e && e !== app) {
     x += e.offsetLeft;
     y += e.offsetTop;
     e = e.offsetParent;
   }
-  const a = ui.app.getBoundingClientRect();
+  const a = app.getBoundingClientRect();
   view.place = {
     x: a.left + x + boardEl.clientLeft,
     y: a.top + y + boardEl.clientTop,

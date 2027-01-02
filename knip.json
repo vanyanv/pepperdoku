@@ -1,0 +1,16 @@
+{
+  "entry": [
+    "game/main.js",
+    "game/start/test-names.js",
+    "game/screens/packs/opening/opening.js",
+    "game/**/*worker*.js",
+    "site/*.mjs",
+    "site/server/entry.js",
+    "site/src/*.js",
+    "tests/**/*.{mjs,cjs,js}",
+    "tools/**/*.{mjs,cjs}",
+    "app/*.mjs"
+  ],
+  "project": ["game/**/*.js", "site/**/*.{js,mjs}", "tests/**/*.{js,mjs,cjs}"],
+  "ignoreExportsUsedInFile": true
+}

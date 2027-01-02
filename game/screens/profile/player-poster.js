@@ -6,12 +6,15 @@ import { native } from '../../platform/iphone.js';
 import { TITLES } from '../../rules/ranks.js';
 import { E } from '../../state/game.js';
 import { isOff } from '../../ui/press-button.js';
-import * as ui from '../../ui/screens.js';
-import { settled } from '../account/sign-in-steps.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { onShow } from '../../ui/show-screen.js';
+import { makeRoomForNote } from '../../ui/text-fit.js';
+import { settled } from '../../ui/settled.js';
 import { ownPlayer } from './own-player.js';
 import { pageSwitch, setSwitch } from './page-pieces.js';
 
-const { each, feel, go, onShow } = ui;
 const NOTE = 'You choose who gets it.';
 
 let pictureUrl = '';
@@ -32,7 +35,7 @@ function changeNote(page, text) {
   const note = page.querySelector('.slab i');
   if (note.textContent === text) return;
   note.textContent = text;
-  ui.roomy(page);
+  makeRoomForNote(page);
 }
 
 /** Draws the picture on the open page. Gives draw(withName), and card(): what there is to share. */
@@ -83,7 +86,7 @@ function wordsOf(player) {
 }
 
 /** The view for go('poster'). */
-export function playerPoster(back = () => go('who')) {
+export function playerPoster(back = () => openScreen('who')) {
   const player = ownPlayer(),
     hasName = !!E.S.me.name;
   let drawer = null;
@@ -112,7 +115,7 @@ export function playerPoster(back = () => go('who')) {
       let withName = hasName;
       drawer = createPosterDrawer(page, player);
       drawer.draw(withName);
-      each(page, '.pf-switch', button => {
+      onEach(page, '.pf-switch', button => {
         withName = !withName;
         setSwitch(button, withName);
         feel('selection', 1);

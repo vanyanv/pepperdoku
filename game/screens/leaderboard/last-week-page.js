@@ -5,9 +5,9 @@ import { escapeHtml } from '../../lib/text.js';
 import { friendsWeek, friendsWeekStart } from '../../rules/calendar.js';
 import { nth } from '../../rules/ranks.js';
 import { E } from '../../state/game.js';
-import { seenOver } from '../home/home.js';
+import { lastWeekSeen } from '../../state/last-week.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
 import { postcard } from '../../parts/share-picture.js';
-import { VIEW, go } from '../../ui/screens.js';
 import { hasScore } from './leaderboard-places.js';
 import { headOfPlayer } from './leaderboard-rows.js';
 
@@ -53,12 +53,12 @@ function shareOf(me, place, dates) {
 }
 
 /** list: the server's answer for 'last', with `me` in it. */
-VIEW.over = (list, back = () => go('table')) => {
+VIEW.over = (list, back = () => openScreen('table')) => {
   if (!list) {
-    setTimeout(() => go('table'));
+    setTimeout(() => openScreen('table'));
     return null;
   }
-  seenOver();
+  lastWeekSeen();
   const { me } = list,
     [first, second, third] = list.rows.filter(row => row.rank && hasScore(row)),
     place = me?.rank && hasScore(me) && !me.held ? nth(me.rank) : '',

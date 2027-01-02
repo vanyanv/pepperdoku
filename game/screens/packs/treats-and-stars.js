@@ -11,8 +11,15 @@ import {
   PERFECT_LEVELS_A_DAY,
   SEVENTH_DAILY_TREATS,
 } from '../../rules/packs/treats.js';
-import { lacking, marks, tight } from '../album/album.js';
-import { INK, VIEW, each, feel, go, onShow, pep, topper } from '../../ui/screens.js';
+import { missingOfRung } from '../../parts/card/wish-sheet.js';
+import { rarityMarks } from '../../parts/card/card-face.js';
+import { fitTitle } from '../../parts/card/card-title.js';
+import { inkColor } from '../../ui/app-element.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { onShow } from '../../ui/show-screen.js';
+import { pepperInOutfit, pepperOnTop } from '../../parts/pepper-pictures.js';
 import { goToCards } from './pack-shop-state.js';
 import { nextLevel, packsForTreats } from './pack-words.js';
 import { STAR_ICON } from './treats-counter.js';
@@ -23,7 +30,7 @@ onShow((id, was) => {
   if (isOneOfThese(id) && !isOneOfThese(was)) cameFrom = was;
 });
 /** Back leads to the packs or the cards, if that is where the player was. */
-const leave = () => (/^(packs|album)$/.test(cameFrom) ? go(cameFrom) : goToCards());
+const leave = () => (/^(packs|album)$/.test(cameFrom) ? openScreen(cameFrom) : goToCards());
 
 /* ---------- treats ---------- */
 
@@ -66,13 +73,13 @@ VIEW.treats = () => {
     title: 'Treats',
     note: `${enoughFor(packs)} Levels pay however many you play.`,
     back: leave,
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('marigold')}"><span class="fit"><span>${formatNumber(cards.treats)}</span></span>${topper('party', 92, -44)}</div>
+    body: `<div class="list plain"><div class="acchead" style="--c:${inkColor('marigold')}"><span class="fit"><span>${formatNumber(cards.treats)}</span></span>${pepperOnTop('party', 92, -44)}</div>
       ${payRows()}</div>`,
     acts: [
-      packs || cards.free ? ['Open a pack', () => go('packs'), 'go'] : [...nextLevel(), 'go'],
-      ['What stars do', () => go('stars')],
+      packs || cards.free ? ['Open a pack', () => openScreen('packs'), 'go'] : [...nextLevel(), 'go'],
+      ['What stars do', () => openScreen('stars')],
     ],
-    wire: tight,
+    wire: fitTitle,
   };
 };
 
@@ -82,7 +89,7 @@ const withArticle = words => `${/^[aeiou]/.test(words) && !/^u[a-z]i/.test(words
 
 /** What is missing of one rung: { rung, name, missing, from, to }. from, to: the stars the cheapest and the dearest piece cost. */
 function wishesOf(rung) {
-  const missing = lacking(rung), // the cheapest first
+  const missing = missingOfRung(rung), // the cheapest first
     priceOf = piece => (piece ? cards.wish(piece.id) : 0);
   return {
     rung,
@@ -96,7 +103,7 @@ function wishesOf(rung) {
 function wishRow({ rung, name, missing, from, to }) {
   const canChoose = missing && from <= cards.stars,
     price = missing ? `<b>${from}${to > from ? ` to ${to}` : ''}${STAR_ICON}</b>` : '';
-  return `<button class="row wishrow ${canChoose ? '' : 'dim'}" data-r="${rung}">${marks(rung)}<span>${name}<small>${missing ? `${formatNumber(missing)} to find` : 'You have them all'}</small></span>${price}</button>`;
+  return `<button class="row wishrow ${canChoose ? '' : 'dim'}" data-r="${rung}">${rarityMarks(rung)}<span>${name}<small>${missing ? `${formatNumber(missing)} to find` : 'You have them all'}</small></span>${price}</button>`;
 }
 
 function starsNote(wishes) {
@@ -117,15 +124,15 @@ VIEW.stars = () => {
     title: counted(cards.stars, 'star'),
     note: starsNote(wishes),
     back: leave,
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('violet')}"><span class="fit"><span>Make a wish</span></span>${pep('icedragon')}</div>${wishes.map(wishRow).join('')}</div>`,
+    body: `<div class="list plain"><div class="acchead" style="--c:${inkColor('violet')}"><span class="fit"><span>Make a wish</span></span>${pepperInOutfit('icedragon')}</div>${wishes.map(wishRow).join('')}</div>`,
     acts: [
-      ['Open a pack', () => go('packs'), 'go'],
-      ['What treats do', () => go('treats')],
+      ['Open a pack', () => openScreen('packs'), 'go'],
+      ['What treats do', () => openScreen('treats')],
     ],
     wire: screen =>
-      each(screen, '[data-r]', row => {
+      onEach(screen, '[data-r]', row => {
         feel('light', 1);
-        go('wishes', +row.dataset.r);
+        openScreen('wishes', +row.dataset.r);
       }),
   };
 };

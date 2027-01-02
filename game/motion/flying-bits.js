@@ -1,6 +1,6 @@
 // Little shapes thrown out of a point: stars around a rare card, a burst when she puts something on.
 import { randomBetween } from '../lib/random.js';
-import { moves } from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
 import { app } from './places.js';
 import { sky } from './sky-canvas.js';
 

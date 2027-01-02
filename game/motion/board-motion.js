@@ -5,7 +5,9 @@ import { DAY_INKS } from '../data/inks.js';
 import { $, $$ } from '../lib/dom.js';
 import { whenIdle } from '../lib/waiting.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { afterPaint } from '../ui/after-paint.js';
 import { endLanding, forgetPlace, isPlaying, landingNow, middleOf } from './board-now.js';
 import { clearSpares } from './board-spares.js';
 import { clearSky } from './flying-bits.js';
@@ -17,8 +19,7 @@ import { boxOf } from './places.js';
 import { finishSewing, isSewing, sew } from './quilt-motion.js';
 import { restart } from './springs.js';
 
-const { moves } = ui,
-  CROSS = 1; // what a square has in E.G.st
+const CROSS = 1; // what a square has in E.G.st
 
 /** Nothing of the last board stays on the next one. */
 function sweep() {
@@ -32,11 +33,11 @@ E.on('start', () => {
   sweep();
   clearTimeout(preparing);
   preparing = setTimeout(() => whenIdle(prepare, 2000, 200), 1000);
-  if (!moves.on || !E.R?.n || ui.cur.id !== 'play') return;
+  if (!moves.on || !E.R?.n || currentScreen.id !== 'play') return;
   // The next board of a rush. In this picture the last color still covers the board.
   clearSky();
   const game = E.G;
-  ui.after(() => isPlaying(game) && sew(0, true));
+  afterPaint(() => isPlaying(game) && sew(0, true));
 });
 /** What lies on the board unseen is made while it is quiet. */
 function prepare() {
@@ -54,7 +55,7 @@ E.on('cells', ({ list, why }) => {
   // Taken back, or something more important: nothing may hang over the board that isn't there.
   const landing = landingNow();
   if (landing && (why === 'slip' || E.G?.st[landing.square] !== landing.mark)) endLanding();
-  if (!moves.on || ui.cur.id !== 'play' || !list.length) return;
+  if (!moves.on || currentScreen.id !== 'play' || !list.length) return;
   lookAtSquare(list.at(-1));
   if (list.length < 2 || why === 'undo' || why === 'fill') return; // around a found Pepper ('fill') the rings say it
   const crosses = list.filter(square => E.G.st[square] === CROSS);

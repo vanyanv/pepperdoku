@@ -2,8 +2,11 @@
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { native } from '../platform/iphone.js';
-import * as ui from '../ui/screens.js';
-const { sheet, closeSheet, row, toast, feel } = ui;
+import { openSheet, closeSheet, sheetRow } from '../ui/sheet.js';
+import { toast } from '../ui/toast.js';
+import { feel } from '../ui/touch-feel.js';
+import { loadForPlayer } from '../ui/screen-loader.js';
+import { goHome } from '../ui/open-screen.js';
 
 let question = null; // the browser's own question, for when the player wants it
 addEventListener('beforeinstallprompt', e => {
@@ -33,32 +36,32 @@ async function ask() {
   toast('I’m on your home screen.');
 }
 const signUp = () =>
-  ui.need('signin').then(signIn =>
+  loadForPlayer('signin').then(signIn =>
     signIn?.join(
-      () => ui.home(),
-      () => ui.home(),
+      () => goHome(),
+      () => goHome(),
     ),
   );
 const askSheet = () => ({
   text: 'Put PepperDoku on your home screen. It opens like an app, also without a connection.',
-  rows: row('n', 'Not now') + row('y', 'Add to home screen', '', 'go'),
+  rows: sheetRow('n', 'Not now') + sheetRow('y', 'Add to home screen', '', 'go'),
   yes: ask,
 });
 const signUpSheet = () => ({
   text: 'I can live on your home screen. Sign up first, because on an iPhone the new icon starts from zero. Log in there, and everything is back.',
-  rows: row('n', 'Not now') + row('y', 'Sign up', 'or log in', 'go'),
+  rows: sheetRow('n', 'Not now') + sheetRow('y', 'Sign up', 'or log in', 'go'),
   yes: signUp,
 });
 const tellSheet = () => ({
   text: `Tap Share in your browser, then “Add to Home Screen”.${people.on() ? ' Log in there once, and everything is back.' : ''}`,
-  rows: row('n', 'Got it', '', 'go'),
+  rows: sheetRow('n', 'Got it', '', 'go'),
 });
 /** Opens the card, unless there is nothing to do. */
 export function open() {
   const how = way();
   if (!how) return;
   const { text, rows, yes } = how === 'ask' ? askSheet() : needsAccount() ? signUpSheet() : tellSheet();
-  sheet(`<h2 class="ask2">Keep me close?</h2><p>${text}</p>${rows}`, {
+  openSheet(`<h2 class="ask2">Keep me close?</h2><p>${text}</p>${rows}`, {
     n: closeSheet,
     y: () => {
       closeSheet();

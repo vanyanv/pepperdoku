@@ -2,7 +2,7 @@
 import { AWAKE_MS } from '../../rules/duel-timing.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
-import { cur } from '../../ui/screens.js';
+import { currentScreen } from '../../ui/current-screen.js';
 import { canCompete, isOpen, now } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 
@@ -33,7 +33,7 @@ const canBoardWait = () => E.G && !E.R && /^[je]$/.test(E.G.mode) && !E.G.won &&
 /** How long until the next look on this screen, or 0 for never. */
 export function waitHere() {
   if (isOpen('play')) return canBoardWait() ? USUAL_WAIT : 0;
-  return WAIT_ON[cur.id] ?? USUAL_WAIT;
+  return WAIT_ON[currentScreen.id] ?? USUAL_WAIT;
 }
 /** Is this a screen with a pace of its own? */
 export const hasOwnPace = id => !!WAIT_ON[id];

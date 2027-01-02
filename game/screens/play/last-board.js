@@ -1,5 +1,5 @@
 // The last board, small, beside Pepper when no life is left.
-import { headOf } from '../../ui/screens.js';
+import { headAddress } from '../../parts/pepper-pictures.js';
 import { CROSS, MAYBE, PEPPER } from '../../rules/board-logic.js';
 import { outline } from '../../board/board-answers.js';
 import { printed, tints } from '../../board/board-drawing.js';
@@ -41,7 +41,7 @@ export function lastBoard({ n, r, st, bad, last, why }, look, prints) {
           ? `<rect x="${x + 14}" y="${y + 14}" width="12" height="12" fill="${k.mark}"/>`
           : X(x, y, soft ? PLUM : 'none', k.mark);
     } else if (st[i] === PEPPER)
-      below += `<rect x="${x + 2}" y="${y + 2}" width="36" height="36" rx="5" fill="${k.home}"/><image href="${headOf()}" x="${x + 1}" y="${y + 1}" width="38" height="38"/>`;
+      below += `<rect x="${x + 2}" y="${y + 2}" width="36" height="36" rx="5" fill="${k.home}"/><image href="${headAddress()}" x="${x + 1}" y="${y + 1}" width="38" height="38"/>`;
     else if (st[i] === MAYBE)
       above += `<path d="${PAW_PATH}" transform="translate(${x + 8} ${y + 8}) scale(.6)" fill="#0f0d0e" stroke="#fff" stroke-width="5" paint-order="stroke"/>`;
     else if (full && why.out.includes(i))

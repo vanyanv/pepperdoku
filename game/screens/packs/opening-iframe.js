@@ -7,8 +7,10 @@ import { DAY_INKS, OPENING_INKS } from '../../data/inks.js';
 import { $ } from '../../lib/dom.js';
 import { FIRST_OUTFIT_KIND } from '../../rules/packs/rarity.js';
 import { PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
-import { kindOf, lend } from '../album/album.js';
-import { INK, app, onResize } from '../../ui/screens.js';
+import { rarityName } from '../../parts/card/card-face.js';
+import { lendCardToOpening } from '../../parts/card/live-card.js';
+import { inkColor, app } from '../../ui/app-element.js';
+import { onResize } from '../../ui/window-size.js';
 import { shop } from './pack-shop-state.js';
 
 const REMOVE_AFTER = 60, // so that it can still give back the graphics memory
@@ -29,7 +31,7 @@ export function tellFrame(message) {
 export function loadFrame() {
   if (frame || cannotDraw()) return;
   state = 'coming';
-  lend(); // it draws the cards with the game's own chip
+  lendCardToOpening(); // it draws the cards with the game's own chip
   frame = Object.assign(document.createElement('iframe'), {
     className: 'openf',
     title: 'Opening your pack',
@@ -119,7 +121,7 @@ export function pieceForFrame({ id }) {
       r: 7, // says "outfit" in there
       o: piece.kind - FIRST_OUTFIT_KIND,
       rung,
-      kind: kindOf(piece),
+      kind: rarityName(piece),
       world: piece.world,
       glow: piece.glow,
       f: fullAddress(outfitPepper(id)),
@@ -131,7 +133,7 @@ export function pieceForFrame({ id }) {
     name,
     r: piece.kind,
     rung,
-    kind: kindOf(piece),
+    kind: rarityName(piece),
     film: hasFilm ? fullAddress(cardFilm(id)) : '',
     heard: hasFilm && PACK_LOOKS[piece.first].heard ? fullAddress(cardSong(id)) : '',
   };
@@ -142,5 +144,5 @@ const DEEP_INKS = { sky: OPENING_INKS.sky, violet: OPENING_INKS.violet };
 /** What is seen behind the frame, before it has drawn anything. */
 export function colorOpeningScreen(pack) {
   const { ink } = PACK_LOOKS[pack];
-  $('#open').style.setProperty('--ink', DEEP_INKS[ink] || INK(ink));
+  $('#open').style.setProperty('--ink', DEEP_INKS[ink] || inkColor(ink));
 }

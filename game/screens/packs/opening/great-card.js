@@ -1,14 +1,16 @@
 // The best card of a pack, if it is a good one: the lights go out, and it lies face down. Pepper's eyes say how good. The finger turns it over.
+import { chord } from '../../../sound/live-engine.js';
+import { getTune, playTune } from '../../../sound/recorded-sounds.js';
 import { glColorOf } from '../../../lib/colors.js';
 import { clamp, mix } from '../../../lib/math.js';
-import { S as sounds, chord, getTune, play as playTune } from '../../../sound/opening-sounds.js';
+import { handSounds } from '../../../sound/opening-sounds.js';
 import { startFilm } from './opening-cards.js';
+import { burst, flash, say, setButtons, shake, showHint, tintEyes, tintLights } from './opening-words.js';
 import { leave } from './opening-end.js';
 import { between, ease, easeOut, part, random, spring } from './opening-movement.js';
 import { glowOf, isGreat, PARENTS, rarityOf, roomOf, TRUMPET } from './opening-packs.js';
 import { buzz, elements, page } from './opening-page.js';
 import { insets, opening, view } from './opening-state.js';
-import { animate, burst, flash, say, setButtons, shake, showHint, tintEyes, tintLights } from './opening-words.js';
 import { showNineEyes } from './nine-eyes.js';
 
 const EYES_AT_FIRST = '#ccff2e',
@@ -42,7 +44,7 @@ export function goDark(item) {
   item.y = view.height;
   say('');
   setButtons();
-  sounds.dark();
+  handSounds.dark();
   tintEyes(EYES_AT_FIRST);
   elements.night.style.visibility = 'visible';
   showNineEyes(true);
@@ -51,7 +53,7 @@ export function goDark(item) {
   startFilm(item);
   opening.heartbeat = setInterval(() => {
     if (run !== page.run || opening.phase !== 'dark' || opening.isTurned) return clearInterval(opening.heartbeat);
-    sounds.lub();
+    handSounds.lub();
     buzz([12, 90, 10]);
     opening.thump = 1;
   }, HEARTBEAT_MS);
@@ -68,8 +70,8 @@ function celebrate(card) {
     { centerX, centerY, cardWidth } = view;
   tintLights(glowOf(card));
   buzz(isTop ? [40, 30, 60, 30, 140] : [30, 30, 80]);
-  sounds.best(rarity);
-  if (card.r === 6) sounds.mew(1.25);
+  handSounds.best(rarity);
+  if (card.r === 6) handSounds.mew(1.25);
   shake(isTop ? 24 : 16);
   flash(1, isTop ? 900 : 620);
   if (elements.room.getAttribute('src')) elements.room.className = 'go';
@@ -247,7 +249,7 @@ function raiseCard() {
   opening.cardUpAt = opening.time;
   say('She found something', 'Turn it over');
   setButtons(['Turn it for me', turnBySelf]);
-  sounds.slide();
+  handSounds.slide();
 }
 
 function moveFace(seconds, open) {
@@ -280,7 +282,7 @@ function turnCard() {
   const turned = part(Math.abs(foil.where - HALF_TURN) / (HALF_TURN / 2));
   opening.turned = turned;
   if (Math.floor(turned * 9) > Math.floor(before * 9)) {
-    sounds.edge(turned);
+    handSounds.edge(turned);
     buzz(6);
   }
   opening.lamp = turned * 1.1;

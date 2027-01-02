@@ -53,7 +53,7 @@ function readPiece(id) {
 
 /**
  * 'level.342.68', as it stands behind #see= : { kind, … } with day, level, boards, seconds or piece. Null when it is nothing we know.
- * The links are made by linkTo() in ui/screens.js, and stay in chats for years: what is understood here has to be understood for good.
+ * The links are made by linkTo() in start/test-names.js, and stay in chats for years: what is understood here has to be understood for good.
  */
 export function readLink(text) {
   const [kind, ...parts] = String(text).split('.');

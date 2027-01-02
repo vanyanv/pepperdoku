@@ -5,7 +5,8 @@ import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { audio } from '../../sound/game-sounds.js';
-import { feel, posters } from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
+import { refreshHome } from '../../ui/home-slot.js';
 import { duelState } from './duel-state.js';
 import { raceTime, timeToGo } from './duel-words.js';
 
@@ -70,6 +71,6 @@ export async function tellEndedRuns(redraw) {
     isTelling = false;
   }
   updateRunPoster();
-  posters();
+  refreshHome();
   redraw();
 }

@@ -12,13 +12,15 @@ import { DAILY_TREATS } from '../../rules/packs/treats.js';
 import { PACK_PRICE } from '../../rules/packs/prices.js';
 import { KINDS } from '../../rules/daily-rhythm.js';
 import { apart, nth } from '../../rules/ranks.js';
-import { formatNumber } from '../../lib/numbers.js';
+import { formatNumber, counted } from '../../lib/numbers.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
 import { lastWeek, thisWeek } from '../../state/last-week.js';
-import * as ui from '../../ui/screens.js';
-const { go, poseOf, some, toast } = ui;
+import { openScreen, goHome } from '../../ui/open-screen.js';
+import { poseAddress } from '../../parts/pepper-pictures.js';
+import { toast } from '../../ui/toast.js';
+import { loadForPlayer } from '../../ui/screen-loader.js';
 
 const NEEDS_CONNECTION = 'That needs a connection.',
   TOO_YOUNG = 'Friends come later. Everything else is yours.';
@@ -36,7 +38,7 @@ const hasBegunLevel = () => E.S.cur.j?.id === E.S.lvl;
 function pointsNote() {
   const isSpecial = E.isHard(E.S.lvl) || E.isBig(E.S.lvl);
   if (!people.on()) return isSpecial ? '.' : '';
-  return `${isSpecial ? ' and up to' : '. Up to'} ${some(E.worth(E.S.lvl), 'point')}.`;
+  return `${isSpecial ? ' and up to' : '. Up to'} ${counted(E.worth(E.S.lvl), 'point')}.`;
 }
 function levelNote() {
   const { n } = E.levelInfo(E.S.lvl),
@@ -76,7 +78,7 @@ function packsNote() {
   if (free) return 'A free pack is waiting.';
   if (packs > 1) return `You have ${treats} treats, enough for ${formatNumber(packs)} packs.`;
   if (packs) return `You have ${treats} treats, enough for a pack.`;
-  return `${some(PACK_PRICE - cards.treats, 'more treat', 'more treats')} buy a pack of five.`;
+  return `${counted(PACK_PRICE - cards.treats, 'more treat', 'more treats')} buy a pack of five.`;
 }
 function outfitsNote() {
   const { have, all } = outfits();
@@ -111,22 +113,22 @@ function friendsNote() {
     return people.api ? 'Sign up for the leaderboard and races with friends.' : 'You need a connection for this one.';
   }
   const { asks, pals } = people.me();
-  if (asks) return `${some(asks, 'player')} ${asks === 1 ? 'wants' : 'want'} to be friends.`;
+  if (asks) return `${counted(asks, 'player')} ${asks === 1 ? 'wants' : 'want'} to be friends.`;
   if (pals < 1) return 'Send your link and race each other every week.';
   return raceNote(thisWeek());
 }
 const signUp = () =>
-  ui.need('signin').then(signIn =>
+  loadForPlayer('signin').then(signIn =>
     signIn?.join(
-      () => go('table'),
-      () => ui.home(FRIENDS_POSTER),
+      () => openScreen('table'),
+      () => goHome(FRIENDS_POSTER),
     ),
   );
 function openFriends() {
-  if (lastWeek()) return go('over', lastWeek());
+  if (lastWeek()) return openScreen('over', lastWeek());
   // a race that waits is what the poster is about, and nothing else is there without a server
-  if (people.duels && ((people.run && people.on()) || !people.api)) return go('rivals');
-  if (people.on()) return go('table');
+  if (people.duels && ((people.run && people.on()) || !people.api)) return openScreen('rivals');
+  if (people.on()) return openScreen('table');
   if (people.young()) return toast(TOO_YOUNG);
   return people.api ? signUp() : toast(NEEDS_CONNECTION);
 }
@@ -151,12 +153,12 @@ export const POSTERS = [
     id: 'daily',
     tab: 'Daily',
     ink: 'cobalt',
-    art: `<span class="cat"><img src="${poseOf('curl')}" alt="" loading="lazy"></span>`,
+    art: `<span class="cat"><img src="${poseAddress('curl')}" alt="" loading="lazy"></span>`,
     big: () => E.streak() || 'New',
     word: () => 'Daily puzzle',
     note: dailyNote,
     press: () => (isDailyDone() ? 'Calendar' : hasBegunDaily() ? 'Keep playing' : 'Play'),
-    go: playFrom => (isDailyDone() ? go('month') : playFrom(() => E.playDaily())),
+    go: playFrom => (isDailyDone() ? openScreen('month') : playFrom(() => E.playDaily())),
   },
   {
     // the four modes of parts/mode-list.js side by side: each is a button of its own, see mode-bands.js
@@ -177,10 +179,10 @@ export const POSTERS = [
     word: () => 'My cards',
     note: () => `${cards.set().have} of ${cards.set().all} found. ${packsNote()}`,
     duo: [
-      ['My cards', () => go('album'), 'go'],
-      ['Open a pack', () => go('packs')],
+      ['My cards', () => openScreen('album'), 'go'],
+      ['Open a pack', () => openScreen('packs')],
     ],
-    go: () => go('packs'),
+    go: () => openScreen('packs'),
   },
   {
     id: 'outfits',
@@ -191,10 +193,10 @@ export const POSTERS = [
     word: () => 'Her outfits',
     note: outfitsNote,
     duo: [
-      ['Her outfits', () => go('wardrobe'), 'go'],
-      ['Open a pack', () => go('packs')],
+      ['Her outfits', () => openScreen('wardrobe'), 'go'],
+      ['Open a pack', () => openScreen('packs')],
     ],
-    go: () => go('wardrobe'),
+    go: () => openScreen('wardrobe'),
   },
   {
     id: 'friends',
@@ -206,8 +208,8 @@ export const POSTERS = [
     note: friendsNote,
     // the poster opens the leaderboard, too, and 1v1 while a race waits there
     duo: [
-      ['Leaderboard', () => (people.api ? go('table') : toast(NEEDS_CONNECTION)), 'go'],
-      ['1v1', () => go('rivals'), '', canDuel],
+      ['Leaderboard', () => (people.api ? openScreen('table') : toast(NEEDS_CONNECTION)), 'go'],
+      ['1v1', () => openScreen('rivals'), '', canDuel],
     ],
     go: openFriends,
   },

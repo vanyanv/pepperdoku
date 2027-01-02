@@ -1,7 +1,8 @@
 // What is on a new page comes one after the other, the last piece within a third of a second. Taps work the whole time.
 // Each screen that has a way of its own is in OWN_WAY, by its id; the others get their rows from the side.
 import { $, $$ } from '../lib/dom.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { dealCards } from './album-motion.js';
 import { inView } from './places.js';
 import { animate, BOUNCY, growIn, slideIn, SOFT } from './springs.js';
@@ -11,7 +12,7 @@ const MOVES_BY_ITSELF = ['play', 'end', 'open', 'haul'],
   PEPPER_STAYS = ['one', 'packs'];
 
 export function piecesArrive(screen) {
-  if (!ui.moves.on || ui.cur !== screen || MOVES_BY_ITSELF.includes(screen.id)) return;
+  if (!moves.on || currentScreen !== screen || MOVES_BY_ITSELF.includes(screen.id)) return;
   const word = screen.querySelector('.in .fit'),
     her = screen.querySelector('.in .pep,.in .who,.in .cat,.in .poster>img');
   // moved after everything below has been measured

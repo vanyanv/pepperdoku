@@ -3,9 +3,12 @@
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { RULES } from '../rules/modes.js';
-import * as ui from '../ui/screens.js';
+import { openScreen, goHome } from '../ui/open-screen.js';
+import { poseAddress, placedPicture } from './pepper-pictures.js';
+import { counted } from '../lib/numbers.js';
+import { endPoster } from './end-poster.js';
+import { onShow } from '../ui/show-screen.js';
 import { outfitPicture } from '../art.js';
-const { go, home, poseOf, some, still } = ui;
 
 /** Counts in E.S.met above this say: the player has been there. Below it, they count how often Pepper has brought the mode up. */
 const MOST_MENTIONS = 2,
@@ -19,9 +22,9 @@ export const WAYS = [
     id: 'rush',
     name: 'Rush',
     ink: 'marigold',
-    art: `<img class="r1" src="${poseOf('run')}" alt="" loading="lazy"><img class="r2" src="${poseOf('run2')}" alt="" loading="lazy">`,
+    art: `<img class="r1" src="${poseAddress('run')}" alt="" loading="lazy"><img class="r2" src="${poseAddress('run2')}" alt="" loading="lazy">`,
     what: 'As many as you can in 3 minutes',
-    fact: () => (E.S.rush.best ? `Your best: ${some(E.S.rush.best, 'board')}` : ''),
+    fact: () => (E.S.rush.best ? `Your best: ${counted(E.S.rush.best, 'board')}` : ''),
     from: 12,
     hey: 'New for you: Rush. 3 minutes, go!',
     known: () => E.S.rush.runs > 0 || E.S.rush.best > 0,
@@ -31,14 +34,14 @@ export const WAYS = [
     id: 'endless',
     name: 'Endless',
     ink: 'pink',
-    art: `<img src="${poseOf('sit2')}" alt="" loading="lazy">`,
+    art: `<img src="${poseAddress('sit2')}" alt="" loading="lazy">`,
     what: 'Pick a size and how hard',
     fact: () =>
-      E.S.cur.e ? 'A board is waiting for you' : E.S.endless.won ? `${some(E.S.endless.won, 'board')} done` : '',
+      E.S.cur.e ? 'A board is waiting for you' : E.S.endless.won ? `${counted(E.S.endless.won, 'board')} done` : '',
     from: 18,
     hey: 'Can’t stop? Endless has any size.',
     known: () => E.S.endless.won > 0 || hasBeenTo('endless'),
-    go: () => go('endless'),
+    go: () => openScreen('endless'),
   },
   {
     id: 'duel',
@@ -53,25 +56,25 @@ export const WAYS = [
     sooner: () => people.on() && people.me().pals > 0,
     hey: '1v1: same board, who’s faster?',
     known: () => hasBeenTo('duel'),
-    go: () => go('rivals'),
+    go: () => openScreen('rivals'),
   },
   {
     id: 'hard',
     name: 'Hardcore',
     ink: 'hardcore',
-    art: `<img src="${poseOf('sit')}" alt="" loading="lazy">`,
+    art: `<img src="${poseAddress('sit')}" alt="" loading="lazy">`,
     what: 'One wrong guess ends it',
     fact: () => {
       const h = E.S.hard,
         b = Math.max(h.ever.boards || 0, h.best || 0);
-      return h.wait ? 'Your run waits' : b ? `Best run: ${some(b, 'board')}` : '';
+      return h.wait ? 'Your run waits' : b ? `Best run: ${counted(b, 'board')}` : '';
     },
     from: Infinity,
     sooner: () =>
       E.S.lvl > 34 && [1, 2, 3].every(k => E.S.stars[E.S.lvl - k] === 3) /* three perfect boards in a row */,
     hey: 'So sure? Try me: Hardcore, one life.',
     known: () => hasBeenTo('hard'),
-    go: () => go('hardcore'),
+    go: () => openScreen('hardcore'),
   },
 ];
 /** The ones this player has. The age may be asked later, so this can change while the page is open. */
@@ -79,11 +82,11 @@ export const ways = () => WAYS.filter(w => !w.on || w.on());
 
 /** Before somebody's very first Rush: what it is. The clock waits for Start. */
 function rules() {
-  ui.end({
+  endPoster({
     ink: 'marigold',
     big: '3:00',
-    art: still(
-      poseOf('run'),
+    art: placedPicture(
+      poseAddress('run'),
       '1000/520',
       'min(150cqw,90cqh)',
       'calc(50cqw - var(--w)*.627)',
@@ -94,14 +97,14 @@ function rules() {
     note: RULES.x.how(),
     main: 'Start',
     go: () => E.rush(),
-    back: () => home(2),
-    tabs: [['Not now', () => home(2)]],
+    back: () => goHome(2),
+    tabs: [['Not now', () => goHome(2)]],
   });
 }
 
 /* Whoever has opened a mode knows it. */
 const ROOM = { endless: 'endless', rivals: 'duel', hardcore: 'hard' };
-ui.onShow(id => {
+onShow(id => {
   const k = ROOM[id];
   if (k && !hasBeenTo(k)) {
     E.S.met[k] = BEEN_THERE;

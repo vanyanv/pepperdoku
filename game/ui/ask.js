@@ -1,6 +1,8 @@
 // Questions before something that is hard to take back.
 import { people } from '../state/account/account.js';
-import { closeSheet, feel, row, sheet, toast } from './screens.js';
+import { closeSheet, sheetRow, openSheet } from './sheet.js';
+import { feel } from './touch-feel.js';
+import { toast } from './toast.js';
 
 /**
  * A question with one answer that takes a moment. What goes wrong is said in the sheet, which stays.
@@ -33,8 +35,8 @@ export function askFirst(title, text, yes, no, act, look = '') {
       feel('error', 1);
     }
   };
-  sheet(
-    `<h2 class="ask2">${title}</h2><p data-p role="status">${text}</p>${row('y', yes, '', look)}${row('n', no, '', 'quiet')}`,
+  openSheet(
+    `<h2 class="ask2">${title}</h2><p data-p role="status">${text}</p>${sheetRow('y', yes, '', look)}${sheetRow('n', no, '', 'quiet')}`,
     {
       n: () => {
         if (!isDoing) closeSheet();

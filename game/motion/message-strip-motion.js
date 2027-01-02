@@ -3,7 +3,8 @@
 // And not when they follow each other faster than anybody reads.
 import { $ } from '../lib/dom.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { EASE } from './easings.js';
 import { animate } from './springs.js';
 
@@ -33,7 +34,7 @@ const listener = new MutationObserver(() => {
   const isTooFast = now - saidAt < TOO_FAST;
   words = text;
   saidAt = now;
-  if (isTooFast || now - touchedAt < AFTER_TOUCH || !ui.moves.on || ui.cur.id !== 'play' || E.G?.won) return;
+  if (isTooFast || now - touchedAt < AFTER_TOUCH || !moves.on || currentScreen.id !== 'play' || E.G?.won) return;
   coming?.cancel();
   coming = animate(
     $('#msg'),

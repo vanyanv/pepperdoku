@@ -7,8 +7,16 @@ import { counted } from '../../lib/numbers.js';
 import { RUNG } from '../../rules/packs/rarity.js';
 import { LIST, PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
 import { audio } from '../../sound/game-sounds.js';
-import { alive, face, kindOf, look, parcel, tight, whole as parcelOfPack } from '../album/album.js';
-import { FISH, VIEW, cur, each, feel, go, lazy, need } from '../../ui/screens.js';
+import { wakeInPlace } from '../../parts/card/live-card.js';
+import { cardFace, rarityName, cardClass } from '../../parts/card/card-face.js';
+import { shareCard, sharePack } from '../../parts/card/share-card.js';
+import { fitTitle } from '../../parts/card/card-title.js';
+import { FISH } from '../../ui/icons.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { loadModule, loadForPlayer } from '../../ui/screen-loader.js';
 import { openPack } from './open-pack.js';
 import { goToCards, shop } from './pack-shop-state.js';
 import { nextLevel } from './pack-words.js';
@@ -53,8 +61,8 @@ function noteForHaul({ pack, stars, back }, { have, all, fresh, isComplete }) {
 }
 function cardHtml({ id, fresh, back }, i) {
   const piece = pieceById(id),
-    label = `${piece.name}, ${kindOf(piece)}${fresh ? ', new' : `, ${counted(back, 'treat')} back`}`;
-  return `<button class="kard print ${look(piece)}" style="--i:${i}" aria-label="${label}">${face(piece)}<span class="new ${fresh ? '' : 'back2'}">${fresh ? 'New' : `${FISH}+${back}`}</span></button>`;
+    label = `${piece.name}, ${rarityName(piece)}${fresh ? ', new' : `, ${counted(back, 'treat')} back`}`;
+  return `<button class="kard print ${cardClass(piece)}" style="--i:${i}" aria-label="${label}">${cardFace(piece)}<span class="new ${fresh ? '' : 'back2'}">${fresh ? 'New' : `${FISH}+${back}`}</span></button>`;
 }
 function bodyHtml(got, { isComplete, isGolden }) {
   const word = isComplete ? 'All yours' : isGolden ? 'Golden!' : 'Yours';
@@ -68,23 +76,23 @@ const leave = () => (shop.next?.back ? shop.next.back() : goToCards());
 
 /** What the player can send to a friend: the whole pack, or the best of what is new. */
 function parcelFor(pack, { fresh, isComplete }) {
-  if (isComplete) return parcelOfPack(pack);
+  if (isComplete) return sharePack(pack);
   const top = fresh.reduce((best, piece) => (!best || piece.rung >= best.rung ? piece : best), null);
-  return top && parcel(top.id, true);
+  return top && shareCard(top.id, true);
 }
 /** The next level first. Three at most: the cards are one tap away on each of the five. */
 function buttonsFor({ pack, stars }, sending) {
   const main = [...(shop.next?.main || nextLevel()), 'go'],
-    myCards = ['My cards', () => go('album', -2)],
+    myCards = ['My cards', () => openScreen('album', -2)],
     share = sending && ['Share', () => sending.send()];
   if (early(KNOWS_PACKS)) return [main, myCards];
   const isFirstPack = E.S.lvl < OFFER_ACCOUNT_BEFORE && cards.stars <= stars;
   if (people.api && !people.on() && !people.young?.() && isFirstPack) {
-    const join = async () => (await need('signin'))?.join(leave, () => go('haul'));
+    const join = async () => (await loadForPlayer('signin'))?.join(leave, () => openScreen('haul'));
     return [['Keep them safe', join, 'go'], myCards, ...(share ? [share] : [])];
   }
   const can = cards.can(pack);
-  if (!can) return [main, myCards, share || ['All packs', () => go('packs')]];
+  if (!can) return [main, myCards, share || ['All packs', () => openScreen('packs')]];
   return [main, [can === 'free' ? 'Next free one' : 'Open another', () => openPack(pack)], share || myCards];
 }
 
@@ -103,7 +111,7 @@ function wakeOne(screen, got) {
   if (chosen < 0) return;
   setTimeout(() => {
     const card = screen.querySelectorAll('.haul .kard')[chosen];
-    if (card && cur === screen && shop.haul?.got === got) alive(card, pieces[chosen]);
+    if (card && currentScreen === screen && shop.haul?.got === got) wakeInPlace(card, pieces[chosen]);
   }, 600);
 }
 /** Once for each pack, also when the player comes back to the page. */
@@ -123,7 +131,7 @@ VIEW.haul = () => {
     about = summary(haul),
     { best, isComplete } = about,
     sending = parcelFor(pack, about);
-  lazy('signin')
+  loadModule('signin')
     .then(steps => {
       signIn = steps;
     })
@@ -139,8 +147,8 @@ VIEW.haul = () => {
     body: bodyHtml(got, about),
     acts: buttonsFor(haul, sending),
     wire(screen) {
-      each(screen, '.haul .kard', (_, i) => go('one', got[i].id, () => go('haul')));
-      tight(screen);
+      onEach(screen, '.haul .kard', (_, i) => openScreen('one', got[i].id, () => openScreen('haul')));
+      fitTitle(screen);
       wakeOne(screen, got);
       sending?.ahead(screen.querySelector('.acts button:last-child'));
       if (isComplete) celebrate(haul);

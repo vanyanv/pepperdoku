@@ -8,7 +8,12 @@ import { isPackStep, packSteps } from '../../rules/packs/pack-log.js';
 import { packOfStep } from '../../rules/packs/replay.js';
 import { SHELF } from '../../rules/piece-catalog.js';
 import { night } from '../../ui/night-mode.js';
-import { after, cur, feel, go, setBack, show, toast } from '../../ui/screens.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen, setBack } from '../../ui/open-screen.js';
+import { showScreen } from '../../ui/show-screen.js';
+import { toast } from '../../ui/toast.js';
 import { prepareSoon, stopPreparing } from './opening-ahead.js';
 import {
   cannotDraw,
@@ -43,7 +48,7 @@ export function pressPack(pack, next) {
   shop.next = next;
   const why = cards.why(pack);
   if (why === 'free' || why === 'yes') openPack(pack);
-  else if (why === 'empty') go('treats');
+  else if (why === 'empty') openScreen('treats');
   else toast(waitingWords(), LONG_TOAST);
 }
 
@@ -67,7 +72,7 @@ function packToOffer() {
 /** From a row that says a pack is ready: that pack up close, with its price and the way to all the others. to: { main, back }, see shop.next. */
 export function openFromRow(to) {
   const leave = Object.assign(() => to.back(), { main: to.main, isRow: true });
-  go('packs', packToOffer(), leave);
+  openScreen('packs', packToOffer(), leave);
 }
 
 /** Opens a pack. */
@@ -85,7 +90,7 @@ export function openPack(pack) {
     return;
   }
   if (!opened) {
-    go('packs', pack);
+    openScreen('packs', pack);
     return;
   }
   begin(pack);
@@ -118,7 +123,7 @@ async function openOnServer(pack, answer) {
   if (shop.opening !== mine) return;
   shop.opening = null;
   if (!opened) {
-    go('packs', pack);
+    openScreen('packs', pack);
     if (trouble) toast(trouble, LONG_TOAST);
     return;
   }
@@ -144,7 +149,7 @@ function showOpening(pack) {
   loadFrame();
   colorOpeningScreen(pack);
   setBack('open', showHaul);
-  show('open');
+  showScreen('open');
 }
 function playWhenReady() {
   if (isFrameReady()) play();
@@ -176,8 +181,8 @@ function play() {
     buzz: E.S.set.buzz !== false,
     keys: usesKeys,
   });
-  after(() => {
-    if (cur.id === 'open') focusFrame();
+  afterPaint(() => {
+    if (currentScreen.id === 'open') focusFrame();
   });
 }
 
@@ -192,7 +197,7 @@ function showHaul() {
   const wasOpening = !!shop.opening;
   shop.opening = null;
   if (wasOpening) tellFrame({ do: 'stop' });
-  go('haul');
+  openScreen('haul');
 }
 
 onFrameWords({

@@ -2,7 +2,7 @@
 import { INK_BY_LOOK, rarityName } from '../../parts/card/card-face.js';
 import { PACK_LOOKS } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
-import { go, home } from '../../ui/screens.js';
+import { openScreen, goHome } from '../../ui/open-screen.js';
 import { firstLevelButton, isNewcomer } from './newcomer.js';
 
 /** The button for what to do next. */
@@ -10,13 +10,13 @@ const mainButton = ([words, action]) => [words, action, 'go'];
 
 /** state: { isOwned, isPrize, isKnown }. isKnown: the player may know how it is won */
 function buttonsFor(piece, { isOwned, isPrize, isKnown }, again) {
-  const findIt = ['Find it in packs', () => go('packs', piece.pack, again)],
-    playForIt = ['Go play', () => home(0)],
-    openCard = () => go('one', piece.id, again);
+  const findIt = ['Find it in packs', () => openScreen('packs', piece.pack, again)],
+    playForIt = ['Go play', () => goHome(0)],
+    openCard = () => openScreen('one', piece.id, again);
   if (isNewcomer()) return [firstLevelButton()];
   if (!isKnown) return [mainButton(playForIt)];
   if (piece.outfit) {
-    const tryOn = mainButton(['Try it on', () => go('wardrobe', piece.id)]);
+    const tryOn = mainButton(['Try it on', () => openScreen('wardrobe', piece.id)]);
     if (isOwned) return [tryOn, ['My card', openCard]];
     return isPrize ? [tryOn] : [tryOn, findIt];
   }
@@ -56,6 +56,6 @@ export function describeFamily() {
     title: 'A family card',
     word: 'Family!',
     note: `Somebody found one of Pepper’s family, the rarest cards there are. ${where}`,
-    acts: [isNewcomer() ? firstLevelButton() : ['Open a pack', () => go('packs'), 'go']],
+    acts: [isNewcomer() ? firstLevelButton() : ['Open a pack', () => openScreen('packs'), 'go']],
   };
 }

@@ -4,7 +4,9 @@ import { CARDS_BY_PACK } from '../../parts/card/card-lists.js';
 import { FAMILY_PACK } from '../../rules/packs/prices.js';
 import { PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
-import { VIEW, feel, go, toast } from '../../ui/screens.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { toast } from '../../ui/toast.js';
 import { gridFor } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import { pageBox } from './pack-shelf.js';
@@ -24,9 +26,9 @@ function words(pack) {
   return `You have ${have < all ? `${have} of` : 'all'} ${all}, and ${family.have} of the ${family.all} family cards.`;
 }
 
-VIEW.inside = (pack, back = () => go('packs', pack)) => {
+VIEW.inside = (pack, back = () => openScreen('packs', pack)) => {
   if (lastSeen.pack !== pack) lastSeen = { pack, first: 0 };
-  const again = () => go('inside', pack, back),
+  const again = () => openScreen('inside', pack, back),
     { name, ink } = PACK_LOOKS[pack];
   const pages = new CardPages({
     pieces: contentsOf(pack),
@@ -51,7 +53,7 @@ VIEW.inside = (pack, back = () => go('packs', pack)) => {
         const card = pieceById(event.target.closest('[data-id]')?.dataset.id);
         if (!card) return;
         if (cards.own(card.id)) {
-          go('one', card.id, again);
+          openScreen('one', card.id, again);
           return;
         }
         feel('light', 1);

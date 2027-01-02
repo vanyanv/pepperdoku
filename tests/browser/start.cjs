@@ -173,7 +173,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       ['missing once', k => k < 2 && '404'],
       ['remembered as missing', k => k < 3 && 'kept'],
     ]) {
-      const f = file('board-view');
+      const f = file('play-screen');
       const p = await start(`starts, play.js is ${n}`, (q, k) => q === f && r(k));
       await p.click(calm);
       ok(
@@ -187,7 +187,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
       await gone(p);
     }
     {
-      const f = file('menu'),
+      const f = file('menu-screens'),
         p = await start('starts, menus.js fails for good in this browser', q => q === f && 'never', { alone: true });
       await p.click('#more');
       await nap(4000);

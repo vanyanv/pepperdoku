@@ -1,5 +1,5 @@
 // One canvas over everything, for what is drawn while it flies and can't be an element. Today that is the Z of a sleeping Pepper. Hidden while nothing flies.
-import { moves } from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
 import { app } from './places.js';
 
 const canvas = Object.assign(document.createElement('canvas'), { id: 'fx', hidden: true }),

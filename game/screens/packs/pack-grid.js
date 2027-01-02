@@ -5,7 +5,11 @@ import { $ } from '../../lib/dom.js';
 import { wait } from '../../lib/waiting.js';
 import { PACK_PRICE } from '../../rules/packs/prices.js';
 import { PACK_LOOKS, SHELF } from '../../rules/piece-catalog.js';
-import { INK, buttons, cur, each, feel, go } from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { buttonRow, onEach } from '../../ui/buttons.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
 import { prepareSoon } from './opening-ahead.js';
 import {
   NEAR_PACKS,
@@ -42,7 +46,7 @@ function packButton(pack, place) {
     { file, ink, name, when } = PACK_LOOKS[pack],
     found = foundIn(pack),
     badge = isWide ? `<em>${when.replace(/ (\d+)$/, '\u00a0$1')}</em>` : ''; // a day stays with its month
-  return `<button class="${isWide ? 'wide' : ''} ${columns === 4 ? 'first' : ''}" style="--c:${INK(ink)};grid-column:span ${columns}" data-p="${pack}" aria-label="${name}, ${PACK_PRICE} treats. ${when}. ${found}"><span class="art"><img decoding="async" width="400" height="690" src="${packFrontSmall(file)}" alt="">${badge}</span><b>${name}</b><small>${isWide ? found : found.replace(' found', '')}</small></button>`;
+  return `<button class="${isWide ? 'wide' : ''} ${columns === 4 ? 'first' : ''}" style="--c:${inkColor(ink)};grid-column:span ${columns}" data-p="${pack}" aria-label="${name}, ${PACK_PRICE} treats. ${when}. ${found}"><span class="art"><img decoding="async" width="400" height="690" src="${packFrontSmall(file)}" alt="">${badge}</span><b>${name}</b><small>${isWide ? found : found.replace(' found', '')}</small></button>`;
 }
 /** The layer as it has to be now. */
 export function gridHtml() {
@@ -55,10 +59,10 @@ export function wireGrid(layer, html) {
   layer.html = html;
   layer.querySelector('[data-album]').onclick = () => {
     feel('light', 1);
-    go('album');
+    openScreen('album');
   };
   wireCounter(layer);
-  each(layer, '[data-p]', button => {
+  onEach(layer, '[data-p]', button => {
     feel('light', 1);
     zoomIn(button);
   });
@@ -70,7 +74,7 @@ export function wireGrid(layer, html) {
 
 /** go('packs'). from: where the X leads, when that isn't Cards. */
 export function gridView(from) {
-  if (from || !NEAR_PACKS.has(cur.id)) shop.leaveTo = from || null;
+  if (from || !NEAR_PACKS.has(currentScreen.id)) shop.leaveTo = from || null;
   const isHere = hasLayers(),
     html = gridHtml();
   shop.isCloseUp = false;
@@ -89,7 +93,7 @@ export function gridView(from) {
       else wireGrid(gridLayer(), html);
       const next = SHELF.find(pack => cards.can(pack));
       if (next != null) prepareSoon(next, 900);
-      const isSeen = () => visit === shop.visit && cur === screen;
+      const isSeen = () => visit === shop.visit && currentScreen === screen;
       setTimeout(() => {
         if (isSeen()) screen.classList.add('lit');
       }, 600);
@@ -117,7 +121,7 @@ function countAgain() {
   const grid = () => $('#packs .pick'),
     { scrollTop } = grid(),
     focused = document.activeElement?.dataset?.p;
-  go('packs');
+  openScreen('packs');
   grid().scrollTop = scrollTop;
   if (focused) grid().querySelector(`[data-p="${focused}"]`)?.focus({ preventScroll: true });
 }
@@ -152,7 +156,7 @@ async function layOutWords(screen, strip, isSeen) {
       unseen = document.createElement('div');
     unseen.className = 'dry';
     unseen.ariaHidden = 'true';
-    unseen.innerHTML = `<div class="slab"><b>${name}</b><b style="font-stretch:${stretches[place]}">${name}</b><i>${noteFor(pack)}</i></div>${done.has(words) ? '' : buttons([[words, 0, look], ['See inside'], ['Odds']])}`;
+    unseen.innerHTML = `<div class="slab"><b>${name}</b><b style="font-stretch:${stretches[place]}">${name}</b><i>${noteFor(pack)}</i></div>${done.has(words) ? '' : buttonRow([[words, 0, look], ['See inside'], ['Odds']])}`;
     done.add(words);
     screen.append(unseen);
     await quietMoment();

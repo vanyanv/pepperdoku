@@ -1,6 +1,10 @@
 // A step with a form, as in signing up: a big word, Pepper, a white field to type in, and what went wrong above it.
 import { people } from '../state/account/account.js';
-import { calm, feel, go, poseOf, refit } from '../ui/screens.js';
+import { calm } from '../ui/display-mode.js';
+import { feel } from '../ui/touch-feel.js';
+import { openScreen } from '../ui/open-screen.js';
+import { poseAddress } from './pepper-pictures.js';
+import { fitScreen } from '../ui/text-fit.js';
 
 /**
  * The page of a step.
@@ -45,10 +49,10 @@ export function showMistake(screen, text, field) {
   message.hidden = false;
   if (pepper) {
     pepper.dataset.was ||= pepper.getAttribute('src');
-    pepper.src = poseOf('puzzled');
+    pepper.src = poseAddress('puzzled');
   }
   feel('error', 1);
-  refit(screen);
+  fitScreen(screen);
   if (!calm.matches) screen.querySelector('.form').animate(SHAKE, { duration: 220, easing: 'ease-in-out' });
   field?.focus({ preventScroll: true });
 }
@@ -62,7 +66,7 @@ export function clearMistake(screen) {
     pepper.src = pepper.dataset.was;
     delete pepper.dataset.was;
   }
-  refit(screen);
+  fitScreen(screen);
 }
 
 /* ---------- typing and sending ---------- */
@@ -108,7 +112,7 @@ export async function sendForm(screen, label, request, field) {
     await holdForms(request);
   } catch (error) {
     if (screen.inert || screen.hidden) return;
-    if (error?.young) go('young');
+    if (error?.young) openScreen('young');
     else showMistake(screen, mistakeText(error), field);
   } finally {
     if (button.isConnected) {

@@ -6,8 +6,13 @@ import { TITLES } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { pressButton } from '../../ui/press-button.js';
-import * as ui from '../../ui/screens.js';
-import { join } from '../account/sign-in-steps.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
+import { toast } from '../../ui/toast.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { join } from '../../parts/join.js';
 import { askWhatToDo } from './friend-actions.js';
 import {
   FRIENDS_INK,
@@ -21,8 +26,6 @@ import {
   section,
 } from './page-pieces.js';
 import { compareSection, fitsInLine, youTwoSection } from './their-page-sections.js';
-
-const { each, feel, go, tabbed, tabs, toast } = ui;
 
 /** What you two are: 'friend', 'sent' (you asked), 'asks' (they asked) or ''. The server knows before the list of friends is here. */
 function relationTo(player) {
@@ -48,7 +51,7 @@ function friendBody(player, newCards) {
       as || !newCards
         ? ''
         : section('pink', 'Their cards', onward('book', `${counted(newCards, 'card')} you don’t have`));
-  return tabs(`they ${name}`, [
+  return tabPanels(`they ${name}`, [
     [
       'Page',
       outfit.ink,
@@ -89,7 +92,7 @@ function friendAct(player, relation, back, again) {
     pressButton(button, async () => {
       const answer = await (isAnswer ? people.answer(player.name, true) : people.ask(player.name));
       sayFriends(isAnswer ? { name: player.name, now: true } : answer);
-      if (ui.cur.id !== 'who') return;
+      if (currentScreen.id !== 'who') return;
       // a friend's page has more on it
       if (isAnswer || answer.now) openPlayer(player.name, back);
       else again();
@@ -104,10 +107,12 @@ function actsOf(player, relation, back, again) {
   const more = ['More', () => askWhatToDo(player.name, relation === 'friend', back)];
   if (people.young()) return [more];
   if (relation !== 'friend') return [friendAct(player, relation, back, again), more];
-  const book = player.near ? [['Their cards', () => go('theirs', player, again), people.duels ? undefined : 'go']] : [];
+  const book = player.near
+    ? [['Their cards', () => openScreen('theirs', player, again), people.duels ? undefined : 'go']]
+    : [];
   if (!people.duels) return [...book, more];
   const hasRaced = player.duel?.won || player.duel?.lost;
-  return [[hasRaced ? 'Race again' : '1v1', () => go('rivals', player.name), 'go'], ...book, more];
+  return [[hasRaced ? 'Race again' : '1v1', () => openScreen('rivals', player.name), 'go'], ...book, more];
 }
 
 /** The view for go('who', player). player: from playerFromServer(), or only { name } while it is on its way. */
@@ -115,7 +120,7 @@ export function theirPage(player, back) {
   const { there, near, closed } = player,
     isWhole = there && near,
     relation = relationTo(player),
-    again = () => go('who', player, back),
+    again = () => openScreen('who', player, back),
     newCards = isWhole ? Object.keys(player.has).filter(id => cardById(id) && !cards.own(id)).length : 0;
   return {
     ink: there ? outfitOrPlain(player.wear).ink : 'tomato',
@@ -126,12 +131,12 @@ export function theirPage(player, back) {
     body: bodyOf(player, newCards),
     acts: actsOf(player, relation, back, again),
     wire: page => {
-      tabbed(page);
-      each(page, '[data-c]', button => toast(cardById(button.dataset.c).name));
-      each(page, '[data-k]', button => {
+      wireTabPanels(page);
+      onEach(page, '[data-c]', button => toast(cardById(button.dataset.c).name));
+      onEach(page, '[data-k]', button => {
         feel('light', 1);
-        if (button.dataset.k === 'race') go('rivals', player.name);
-        else go('theirs', player, again, newCards > 0);
+        if (button.dataset.k === 'race') openScreen('rivals', player.name);
+        else openScreen('theirs', player, again, newCards > 0);
       });
     },
   };

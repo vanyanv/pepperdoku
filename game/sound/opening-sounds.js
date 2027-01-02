@@ -91,20 +91,3 @@ export function setOpeningSound(isOn) {
   setLiveVolume(isOn);
   if (!isOn) endRecording();
 }
-
-/* The old names, until screens/packs/opening/ uses the new ones and the files they are in. */
-export { handSounds as S, setOpeningSound as quiet, tone, chord, noise };
-export {
-  closeLiveEngine as end,
-  prepareLiveSounds as ahead,
-  suspendLiveEngine as rest,
-  wakeLiveEngine as wake,
-} from './live-engine.js';
-export { holdSound as held } from './held-sounds.js';
-export {
-  endRecording as hush,
-  getFilmSound as getFilm,
-  getTune,
-  playFilmSound as playFilm,
-  playTune as play,
-} from './recorded-sounds.js';

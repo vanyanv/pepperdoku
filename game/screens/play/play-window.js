@@ -1,18 +1,22 @@
 // The board may use a computer's whole window, and how to leave it.
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { app } from '../../ui/app-element.js';
+import { onShow } from '../../ui/show-screen.js';
+import { moves } from '../../ui/motion-slot.js';
+import { fitScreen } from '../../ui/text-fit.js';
+import { goHome } from '../../ui/open-screen.js';
 import { view } from '../../board/board-state.js';
 import { stopEnd } from './board-ending.js';
 
 /** The board may use the whole window; every other screen keeps its column. Changed before a screen is measured, never after. */
 export const useWholeWindow = on => {
-  if (ui.app.classList.contains('field') !== on && (!on || innerWidth > 480)) ui.app.classList.toggle('field', on);
+  if (app.classList.contains('field') !== on && (!on || innerWidth > 480)) app.classList.toggle('field', on);
 };
 
-ui.onShow(id => {
-  if (id !== 'play' && ui.app.classList.contains('field') && !ui.moves.opening?.()) {
+onShow(id => {
+  if (id !== 'play' && app.classList.contains('field') && !moves.opening?.()) {
     useWholeWindow(false);
-    ui.refit();
+    fitScreen();
   }
 }, true);
 
@@ -25,5 +29,5 @@ export const leave = i => {
   E.quit();
   view.game = null;
   useWholeWindow(false);
-  ui.home(i);
+  goHome(i);
 };

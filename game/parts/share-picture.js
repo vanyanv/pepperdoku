@@ -2,7 +2,10 @@
 // It is drawn on the device, nothing is uploaded, and it never shows where she was on a board.
 import { createWorkerJobs } from '../lib/worker-jobs.js';
 import { paint } from '../graphics/share-picture-worker.js';
-import { INK, fitOf, share, site } from '../ui/screens.js';
+import { inkColor } from '../ui/app-element.js';
+import { outfitAddress } from './pepper-pictures.js';
+import { share } from '../ui/share.js';
+import { siteAddress } from '../ui/share-links.js';
 import { BLACK, DAY_INKS } from '../data/inks.js';
 import { cardMedium } from '../art.js';
 
@@ -10,11 +13,11 @@ import { cardMedium } from '../art.js';
 const INKS = { ...DAY_INKS, ash: '#aaa2a4', paper: '#fff', k: BLACK };
 /** An ink by its name, or a color written out, as a color written out. */
 function colorOf(ink) {
-  const css = INK(ink);
+  const css = inkColor(ink);
   return css.startsWith('var(') ? INKS[css.slice('var(--'.length, -1)] || INKS.tomato : css;
 }
 /** The address of the game, as it is read: pepperdoku.vercel.app */
-const readableSite = () => site().replace(/^https?:\/\/|\/$/g, '');
+const readableSite = () => siteAddress().replace(/^https?:\/\/|\/$/g, '');
 
 const HIDDEN = 60; // ms: no pictures are drawn while the page is hidden
 /** Lets the page draw once: the picture is made in pieces, so nothing that moves has to wait for all of it. */
@@ -45,7 +48,7 @@ async function draw({ ink, big, title, by, wear, card }) {
     big: String(big),
     title: String(title),
     by: String(by),
-    her: fromPage(card ? cardMedium(card) : fitOf(wear)),
+    her: fromPage(card ? cardMedium(card) : outfitAddress(wear)),
     card: !!card,
     home: readableSite(),
   };

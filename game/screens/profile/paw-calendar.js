@@ -1,7 +1,7 @@
 // Days as paws. A big paw: perfect. A small one: found. Stripes: a missed day that was found later.
 import { dayInWords } from '../../lib/dates.js';
 import { E } from '../../state/game.js';
-import { PAW } from '../../ui/screens.js';
+import { PAW } from '../../ui/icons.js';
 
 /** How a day went: its class in the css, and the word for it. */
 function stateOf(day, today) {

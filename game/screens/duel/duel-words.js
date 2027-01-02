@@ -1,8 +1,7 @@
 // Small words, times and colors of 1v1. Nothing here changes anything.
-import { HOUR_MS } from '../../lib/dates.js';
+import { HOUR_MS, formatClock } from '../../lib/dates.js';
 import { counted } from '../../lib/numbers.js';
-import { clock } from '../../rules/points.js';
-import { worn } from '../../ui/screens.js';
+import { outfitWorn } from '../../parts/pepper-pictures.js';
 
 /** What a board's `tier` is called. */
 export const DIFFICULTY = { 2: 'Easy', 3: 'Medium', 4: 'Hard' };
@@ -11,7 +10,7 @@ export const DIFFICULTY = { 2: 'Easy', 3: 'Medium', 4: 'Hard' };
 export const boardInWords = (size, tier) => `${size} by ${size}, ${DIFFICULTY[tier]}`;
 
 /** A race's time, to the nearest second: "1:42". The clock on the board cuts off instead, so the two can be a second apart. */
-export const raceTime = ms => clock(Math.max(0, Math.round(ms / 1000)) * 1000);
+export const raceTime = ms => formatClock(Math.max(0, Math.round(ms / 1000)) * 1000);
 
 /** How long a run still waits: "3 days to go". */
 export function timeToGo(ms) {
@@ -32,7 +31,7 @@ export function gapInWords(ms) {
 export const outfitOf = friend => friend?.wear || 'none';
 
 /** The color behind the other Pepper: another one when both wear the same. */
-export const inkOf = friend => (worn() === outfitOf(friend) ? 'cobalt' : 'leaf');
+export const inkOf = friend => (outfitWorn() === outfitOf(friend) ? 'cobalt' : 'leaf');
 
 /** How the races with a friend stand so far: " You lead 3 to 1." */
 export function recordInWords({ won, lost }) {

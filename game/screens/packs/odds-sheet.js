@@ -4,8 +4,8 @@ import { formatNumber } from '../../lib/numbers.js';
 import { OUTFIT_WITHIN, RUNG } from '../../rules/packs/rarity.js';
 import { GOLDEN_ONE_IN, LEGENDARY_WITHIN, OUTFIT_ONE_IN } from '../../rules/packs/todays-packs.js';
 import { PACK_LOOKS } from '../../rules/piece-catalog.js';
-import { marks } from '../album/album.js';
-import { closeSheet, row, sheet } from '../../ui/screens.js';
+import { rarityMarks } from '../../parts/card/card-face.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
 
 /** A chance in words: "1 in 12 packs", and for the frequent ones the fraction up to eighths that is nearest, "2 in 3 packs". */
 function howOften(chance) {
@@ -22,7 +22,7 @@ function howOften(chance) {
   return `${best[0]} in ${best[1]} packs`;
 }
 
-const oddsRow = (rung, name, words) => `<tr><th scope="row">${marks(rung)}${name}</th><td>${words}</td></tr>`;
+const oddsRow = (rung, name, words) => `<tr><th scope="row">${rarityMarks(rung)}${name}</th><td>${words}</td></tr>`;
 /** When something comes for sure. since: packs without it. within: it comes at the latest with so many. */
 const atTheLatest = (since, within) =>
   within - since < 2 ? 'the next one, for sure' : `at the latest in ${within - since} packs`;
@@ -39,8 +39,8 @@ export function showOdds(pack) {
       ? `Your next legendary comes ${atTheLatest(cards.dull, LEGENDARY_WITHIN)}, your`
       : `${name} has no legendary yet, so yours waits for another pack. Your`,
     after = `${legendary} next outfit comes ${atTheLatest(cards.bare, OUTFIT_WITHIN)}. 1 pack in ${GOLDEN_ONE_IN} is golden: all five are full art or better. A pack brings the ones you’re missing first. Treats come from playing. They are never sold.`;
-  sheet(
-    `<h2>In every pack</h2><p>${intro}</p><table class="odds">${rows.join('')}</table><p class="after">${after}</p>${row('ok', 'Got it', '', 'quiet')}`,
+  openSheet(
+    `<h2>In every pack</h2><p>${intro}</p><table class="odds">${rows.join('')}</table><p class="after">${after}</p>${sheetRow('ok', 'Got it', '', 'quiet')}`,
     { ok: closeSheet },
   );
 }

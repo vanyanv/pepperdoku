@@ -1,9 +1,13 @@
 // The wardrobe: the lights go on and everything drops in on its hanger, and when she has something new on she shows it off.
-import { item as pieceOf } from '../data/pieces.js';
+import { pieceById } from '../rules/piece-catalog.js';
+import { tone } from '../sound/live-engine.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { afterPaint } from '../ui/after-paint.js';
+import { feel } from '../ui/touch-feel.js';
 import { $, $$ } from '../lib/dom.js';
 import { randomBetween } from '../lib/random.js';
-import { S as sounds, tone } from '../sound/opening-sounds.js';
-import * as ui from '../ui/screens.js';
+import { handSounds } from '../sound/opening-sounds.js';
 import { EASE } from './easings.js';
 import { burst, clearSky, STAR } from './flying-bits.js';
 import { rig } from './living-pepper.js';
@@ -31,7 +35,7 @@ export function lightsGoOn(screen) {
   const dark = addDecoration(screen, 'lights', '');
   animate(dark, [{ opacity: 1 }, { opacity: 0 }], 520, 'ease-out', 60, { fill: 'both' }).onfinish = () => dark.remove();
   withSound(() => {
-    sounds.slide();
+    handSounds.slide();
     for (let i = 0; i < 4; i++)
       setTimeout(() => tone(520 + i * 130 + randomBetween(0, 40), 0.12, 0.03, { type: 'triangle' }), 170 + i * 60);
   });
@@ -52,11 +56,11 @@ let timer = 0,
  * @param {string} [id]   of the outfit
  */
 export function showOutfit(pep, id) {
-  if (!ui.moves.on) return;
+  if (!moves.on) return;
   const mine = ++count,
     now = performance.now(),
     isFast = now - dressedAt < TAPS_THROUGH,
-    isStillOn = () => mine === count && ui.moves.on && pep.isConnected && ui.cur.contains(pep);
+    isStillOn = () => mine === count && moves.on && pep.isConnected && currentScreen.contains(pep);
   dressedAt = now;
   clearTimeout(timer);
   rig.stop();
@@ -83,7 +87,7 @@ export function showOutfit(pep, id) {
   };
   timer = setTimeout(comeAlive, COMES_ALIVE, TRIES);
   if (isFast) return; // unpacking a picture for the graphics chip takes a slow phone a frame or two: never between two swipes
-  ui.after(() => {
+  afterPaint(() => {
     if (!isStillOn()) return;
     if (id) celebrate(pep, id);
     else
@@ -102,15 +106,15 @@ const starsAround = (box, { far, ...options }) =>
 
 /** A ring of light from where she stands, and the rarer it is, the more of it. */
 function celebrate(pep, id) {
-  const piece = pieceOf(id),
-    screen = ui.cur;
+  const piece = pieceById(id),
+    screen = currentScreen;
   if (!piece || id === 'none' || screen.id !== 'wardrobe') return;
   const rarity = rarityOf(piece);
   withSound(() => {
-    sounds.slide();
-    if (rarity) sounds.rare(Math.min(rarity, 6));
+    handSounds.slide();
+    if (rarity) handSounds.rare(Math.min(rarity, 6));
   });
-  if (rarity > 1) ui.feel('success');
+  if (rarity > 1) feel('success');
   if (screen.matches('.alive')) return; // outfit-stage.js lights her
   const box = boxOf(pep);
   lightAround(screen, box, rarity);

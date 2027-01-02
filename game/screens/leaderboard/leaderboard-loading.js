@@ -3,7 +3,12 @@ import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { isSignedIn } from '../../parts/join.js';
-import { $, cur, each, head, names, roomy, swap, toast } from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { onEach, swapButtons } from '../../ui/buttons.js';
+import { fitTitle, makeRoomForNote } from '../../ui/text-fit.js';
+import { fitNames } from '../../ui/name-fit.js';
+import { toast } from '../../ui/toast.js';
 import { frames, settled } from '../../ui/settled.js';
 import { leaderboardButtons } from './leaderboard-buttons.js';
 import { answerKey, answers, choice, isFriendsList, openAnswer } from './leaderboard-choice.js';
@@ -13,7 +18,7 @@ import { standing } from './leaderboard-words.js';
 
 const SAYS_SO_AFTER = 250, // ms until Pepper says that it takes a moment
   ROWS_AT_ONCE = 2; // rows in one picture
-const isHere = () => cur.id === 'table';
+const isHere = () => currentScreen.id === 'table';
 
 let asked = 0, // goes up with every question, so an old answer is known as one
   filling = 0, // the same for every list that is put on the page
@@ -48,7 +53,7 @@ async function fill(ol, list, isLive) {
   setColumn(ol, letters);
   const rows = [...box.firstChild.children];
   let sample = ol.querySelector('[data-n] b'); // a name on the page: the new ones are fitted like it, without being laid out to be measured
-  if (sample) names(box, sample);
+  if (sample) fitNames(box, sample);
   let put = 0;
   for (const [i, row] of rows.entries()) {
     const old = ol.children[i];
@@ -62,8 +67,8 @@ async function fill(ol, list, isLive) {
     if (old?.isConnected) old.replaceWith(row);
     else ol.append(row);
     if (!sample && (sample = row.querySelector('[data-n] b'))) {
-      names(row);
-      names(box, sample);
+      fitNames(row);
+      fitNames(box, sample);
     }
   }
   while (ol.children.length > rows.length) ol.lastChild.remove();
@@ -73,13 +78,13 @@ function updateSlab(screen, list) {
   const [title, note] = standing(list),
     titleBox = screen.querySelector('.slab b'),
     noteBox = screen.querySelector('.slab i');
-  swap(screen, leaderboardButtons(list));
+  swapButtons(screen, leaderboardButtons(list));
   wireShare(screen);
   if (titleBox.textContent === title && noteBox.textContent === note) return;
   titleBox.textContent = title;
   noteBox.textContent = note;
-  head(titleBox);
-  roomy(screen, true);
+  fitTitle(titleBox);
+  makeRoomForNote(screen, true);
 }
 function showProblem(screen, error) {
   const ol = screen.querySelector('ol'),
@@ -89,7 +94,7 @@ function showProblem(screen, error) {
       : 'The leaderboard needs a connection. Everything else works without one.';
   ol.innerHTML = pepperSays('box', text, '<button data-again>Try again</button>');
   note.textContent = 'Pepper couldn’t fetch the list.';
-  each(screen, '[data-again]', () => {
+  onEach(screen, '[data-again]', () => {
     ol.innerHTML = '';
     note.textContent = standing()[1];
     load(screen);
@@ -144,6 +149,6 @@ E.on('people', async () => {
   await settled();
   const screen = $('#table');
   if (!isHere() || !$('#sheet').hidden) return;
-  swap(screen, leaderboardButtons(openAnswer()));
+  swapButtons(screen, leaderboardButtons(openAnswer()));
   wireShare(screen);
 });

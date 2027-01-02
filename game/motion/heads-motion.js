@@ -2,7 +2,8 @@
 import { $, $$ } from '../lib/dom.js';
 import { randomItem } from '../lib/random.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { endLanding, landingNow } from './board-now.js';
 import { EASE } from './easings.js';
 import { mood } from './pepper-mood.js';
@@ -18,7 +19,15 @@ function stopHeads() {
 E.on('start', stopHeads);
 
 setInterval(() => {
-  if (!ui.moves.on || ui.cur.id !== 'play' || document.hidden || !E.G || E.over || landingNow() || !$('#sheet').hidden)
+  if (
+    !moves.on ||
+    currentScreen.id !== 'play' ||
+    document.hidden ||
+    !E.G ||
+    E.over ||
+    landingNow() ||
+    !$('#sheet').hidden
+  )
     return;
   const heads = $$('#cells .c.p');
   if (!heads.length) return;

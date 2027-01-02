@@ -1,7 +1,7 @@
 // A dot on a button at the bottom: something waits there.
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import { onShow } from '../../ui/screens.js';
+import { onShow } from '../../ui/show-screen.js';
 import { tabs } from './poster-elements.js';
 import { POSTERS, packsWaiting } from './posters.js';
 

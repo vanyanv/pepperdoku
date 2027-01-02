@@ -9,14 +9,15 @@ import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
 import { isSignedIn } from '../../parts/join.js';
-import { wears } from '../profile/profile.js';
-import { cat, headOf, land } from '../../ui/screens.js';
+import { wornBy } from '../../parts/open-player.js';
+import { pepperInPose, headAddress } from '../../parts/pepper-pictures.js';
+import { landscape } from '../../ui/display-mode.js';
 import { choice, hasPlayedToday, isFriendsList } from './leaderboard-choice.js';
 import { ARROW, CLOCK, EYES, PLUS, pawOf } from './leaderboard-icons.js';
 import { hasOthers, hasScore, rowsOfPage } from './leaderboard-places.js';
 
 /** Pepper's head as this player dresses her. */
-export const headOfPlayer = player => headOf(player.me ? cards.wear : wears(player));
+export const headOfPlayer = player => headAddress(player.me ? cards.wear : wornBy(player));
 
 /* ---------- one player ---------- */
 /**
@@ -96,7 +97,7 @@ export function whatWinsRow() {
 }
 /** Pepper says something where the rows would be. pose: see cat() in screens.js. extra: below it, HTML. */
 export const pepperSays = (pose, text, extra = '', title = '') =>
-  `<li class="says">${cat(pose, 50, 0)}${title && `<strong>${title}</strong>`}<p>${text}</p>${extra}</li>`;
+  `<li class="says">${pepperInPose(pose, 50, 0)}${title && `<strong>${title}</strong>`}<p>${text}</p>${extra}</li>`;
 function nobodyYet() {
   if (people.young()) return 'Nobody is up here yet.';
   if (choice.span === 'hard') return 'Nobody has cleared a board yet. Be the first.';
@@ -122,7 +123,9 @@ const ROWS_LEAST = 5,
   AROUND_LIST_SIDE = 190;
 const rowsThatFit = () =>
   clamp(
-    Math.floor((innerHeight - (land.matches ? AROUND_LIST_SIDE : AROUND_LIST)) / (isFriendsList() ? FRIEND_ROW : ROW)),
+    Math.floor(
+      (innerHeight - (landscape.matches ? AROUND_LIST_SIDE : AROUND_LIST)) / (isFriendsList() ? FRIEND_ROW : ROW),
+    ),
     ROWS_LEAST,
     ROWS_MOST,
   );

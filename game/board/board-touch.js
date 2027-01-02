@@ -15,7 +15,8 @@
 //   timer, peek     what waits for a hold, and for the magnifier
 import { CROSS, EMPTY, MAYBE, PEPPER } from '../rules/board-logic.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { calm } from '../ui/display-mode.js';
+import { feel } from '../ui/touch-feel.js';
 import { hideFinger, hideLens, needsLens, showFinger, showLens } from './board-finger.js';
 import { isLit, isStray, plain } from './board-highlight.js';
 import { isHinting } from './hint-on-board.js';
@@ -136,7 +137,7 @@ function countTaps(i) {
 
 /** Pepper leans to the side the finger is on. */
 function lean(i) {
-  if (ui.calm.matches) return;
+  if (calm.matches) return;
   const side = (columnAt(i) / (view.size - 1) - 0.5) * 2;
   pepperEl.style.transform = `translateX(${(side * 7).toFixed(1)}px) rotate(${(side * 2.2).toFixed(2)}deg)`;
 }
@@ -149,7 +150,7 @@ function hold() {
   lastTap.i = -1;
   showFinger(h.at, PLACES);
   hideLens();
-  ui.feel('light');
+  feel('light');
   say(isHardcore() ? 'Lift to pick this square. Slide away to cancel.' : 'Lift to place her. Slide away to cancel.');
 }
 

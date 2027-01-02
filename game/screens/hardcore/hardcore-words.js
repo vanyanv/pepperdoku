@@ -1,11 +1,11 @@
 // What Hardcore says about runs, and what it shares of them.
 import { counted, plural } from '../../lib/numbers.js';
-import { clock } from '../../rules/points.js';
+import { formatClock } from '../../lib/dates.js';
+import { signed } from '../../board/after-board.js';
 import { pictureOnDemand } from '../../parts/mode-pieces.js';
-import { signed } from '../../board/board-view.js';
 
 /** "3 boards in 4:05". Whole seconds that have passed, like the clock on the board: rounded, a run was a second longer between two boards than on them. */
-export const runInWords = ({ boards, ms }) => `${counted(boards, 'board')} in ${clock(ms)}`;
+export const runInWords = ({ boards, ms }) => `${counted(boards, 'board')} in ${formatClock(ms)}`;
 
 /** When the week ends, in the time of whoever reads it: "Sunday, midnight". */
 export function weekEndInWords(ends) {
@@ -31,7 +31,7 @@ export function shareOfRun(boards, isBest) {
   }));
   const send = ms =>
     picture().send(
-      `PepperDoku Hardcore: ${counted(boards, 'board')} on one life in ${clock(ms)}${boasts ? ', my best this week' : ''}. Can you get further?`,
+      `PepperDoku Hardcore: ${counted(boards, 'board')} on one life in ${formatClock(ms)}${boasts ? ', my best this week' : ''}. Can you get further?`,
       `hardcore#${boards}`,
     );
   return { picture, send };

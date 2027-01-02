@@ -9,7 +9,7 @@ import { PACKS } from '../../rules/packs/prices.js';
 import { takeStep } from '../../rules/packs/replay.js';
 import { openStep } from '../../rules/packs/todays-packs.js';
 import { LIST } from '../../rules/piece-catalog.js';
-import { cur } from '../../ui/screens.js';
+import { currentScreen } from '../../ui/current-screen.js';
 import {
   dropFrame,
   frameSize,
@@ -38,8 +38,8 @@ export function prepareSoon(pack, after = QUIET_AFTER) {
   timer = setTimeout(() => inQuiet(() => prepare(pack)), after);
 }
 function prepare(pack) {
-  if (!OPENS_PACKS.has(cur.id) || !cards.can(pack)) return;
-  const isGrid = cur.id === 'packs' && !shop.isCloseUp;
+  if (!OPENS_PACKS.has(currentScreen.id) || !cards.can(pack)) return;
+  const isGrid = currentScreen.id === 'packs' && !shop.isCloseUp;
   if (isFrameOff()) loadFrame();
   else if (isFrameReady() && !isGrid) warm(pack); // from the grid a pack has to grow with nothing else to do
 }
@@ -59,7 +59,7 @@ async function warm(pack) {
   if (navigator.connection?.saveData) return;
   const mine = ++lastAsked,
     pieces = await nextPieces(pack, () => mine === lastAsked);
-  if (!pieces || mine !== lastAsked || shop.opening || !isFrameReady() || !OPENS_PACKS.has(cur.id)) return;
+  if (!pieces || mine !== lastAsked || shop.opening || !isFrameReady() || !OPENS_PACKS.has(currentScreen.id)) return;
   const key = pack + pieces.map(piece => piece.id).join();
   if (key === warmFor) return;
   warmFor = key;

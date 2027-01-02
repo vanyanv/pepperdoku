@@ -9,14 +9,9 @@
 //   shown   deck-steps.js   it stays in the hand: lean it, and the light on it follows
 // opening-frame.js runs all of them, opening-fingers.js hears the finger, and opening-state.js holds what they share.
 import { glColorOf } from '../../../lib/colors.js';
-import {
-  ahead as prepareSounds,
-  end as endSounds,
-  held,
-  hush,
-  tone,
-  wake as wakeSounds,
-} from '../../../sound/opening-sounds.js';
+import { prepareLiveSounds, closeLiveEngine, tone, wakeLiveEngine } from '../../../sound/live-engine.js';
+import { holdSound } from '../../../sound/held-sounds.js';
+import { endRecording } from '../../../sound/recorded-sounds.js';
 import { markKeyboard, setSound } from './opening-buttons.js';
 import {
   bagShape,
@@ -77,8 +72,8 @@ async function startOpening(pack, hand) {
   const run = ++page.run;
   page.isOpen = true;
   page.hasLeft = false;
-  wakeSounds();
-  hush();
+  wakeLiveEngine();
+  endRecording();
   clearTable(hand);
   Object.assign(opening, {
     pack,
@@ -92,9 +87,9 @@ async function startOpening(pack, hand) {
     idle: 0,
     pointer: null,
     glow: glColorOf(glowOf(hand.at(-1))),
-    paper: held('paper'),
-    hum: held('hum'),
-    purr: held('purr'),
+    paper: holdSound('paper'),
+    hum: holdSound('hum'),
+    purr: holdSound('purr'),
   });
   setScene(pack);
   await new Promise(done => requestAnimationFrame(done));
@@ -182,7 +177,7 @@ function free() {
   opening.phase = '';
   for (const key of knownKeys()) forgetCard(key);
   page.effects?.free();
-  endSounds();
+  closeLiveEngine();
 }
 
 const ORDERS = {
@@ -222,7 +217,7 @@ async function start() {
   page.effects = await stage(elements.effects, pace, rest);
   await rest();
   tellShop(page.effects && parent.pdCard ? 'ready' : 'plain');
-  await prepareSounds(rest);
+  await prepareLiveSounds(rest);
 }
 if (parent === window)
   location.replace('../../../'); // somebody opened this page by itself

@@ -1,5 +1,5 @@
 // A long list of cards as pages side by side: the html, the line below, the arrows. How the pages move under a finger is in card-strip.js.
-import { arrows, pageOf } from '../../ui/screens.js';
+import { pageButtons, pageInWords } from '../../ui/pages.js';
 import { CardStrip } from './card-strip.js';
 import { gridPage } from './card-grid.js';
 
@@ -34,11 +34,11 @@ export class CardPages {
     return `<div class="pg-strip">${leaves.join('')}</div>`;
   }
   note(page = this.page) {
-    return this.says(page) + pageOf(page, this.count);
+    return this.says(page) + pageInWords(page, this.count);
   }
   /** The buttons of the screen: an arrow at each side, and the middle ones. The arrows move the strip instead of writing the screen anew. */
   buttons(...middle) {
-    const all = arrows(this.page, this.count, () => {}, ...middle);
+    const all = pageButtons(this.page, this.count, () => {}, ...middle);
     if (this.count > 1) {
       all[0][1] = () => this.#strip?.move(-1);
       all.at(-1)[1] = () => this.#strip?.move(1);

@@ -3,7 +3,8 @@
 //   home-motion.js    back home                          card-turn.js      a card of the album opens       page-arrivals.js  what is on the page follows
 //   passing-changes.js  what all of them have put on the page for a moment, and how it comes off
 import { $ } from '../lib/dom.js';
-import * as ui from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { afterPaint } from '../ui/after-paint.js';
 import { backToAlbum, forgetCard, keepAlbum, moveAlbumAside, openCard } from './card-turn.js';
 import { EASE } from './easings.js';
 import { clearSky } from './flying-bits.js';
@@ -31,7 +32,7 @@ app.addEventListener(
 
 /** She doesn't go on breathing on a screen that is away. */
 const stopPepperElsewhere = () => {
-  if (rig.host && !ui.cur.contains(rig.host)) rig.stop();
+  if (rig.host && !currentScreen.contains(rig.host)) rig.stop();
 };
 
 /**
@@ -52,7 +53,7 @@ export function enter(next, before, isBack) {
   awake();
   if (isWinMoment(next, before)) {
     // the board stays where it is, and the poster comes out of it
-    ui.after(rig.stop);
+    afterPaint(rig.stop);
     return whenOver(openMoment(next), finishMoment);
   }
   if (next.id === 'play' && before.id === 'home') {

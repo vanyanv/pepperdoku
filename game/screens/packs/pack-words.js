@@ -5,7 +5,7 @@ import { cards } from '../../state/collection/collection.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { PACK_PRICE } from '../../rules/packs/prices.js';
 import { LIST, PACK_LOOKS, SHELF } from '../../rules/piece-catalog.js';
-import { FISH } from '../../ui/screens.js';
+import { FISH } from '../../ui/icons.js';
 
 const isOffline = () => navigator.onLine === false;
 /** On a button or in a heading, while the next packs are not here. They come from the server, 20 or more at a time. */

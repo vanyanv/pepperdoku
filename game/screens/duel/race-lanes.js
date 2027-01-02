@@ -6,7 +6,9 @@ import { LOST_MS } from '../../rules/duel-timing.js';
 import { inWords, stuckFor } from '../../rules/modes.js';
 import { E } from '../../state/game.js';
 import { audio } from '../../sound/game-sounds.js';
-import { FISH, INK, headOf, worn } from '../../ui/screens.js';
+import { FISH } from '../../ui/icons.js';
+import { inkColor } from '../../ui/app-element.js';
+import { headAddress, outfitWorn } from '../../parts/pepper-pictures.js';
 import { duelState } from './duel-state.js';
 import { inkOf, outfitOf } from './duel-words.js';
 
@@ -24,13 +26,13 @@ function say(text) {
 /** One lane: a step for every Pepper, the goal, and who runs there. */
 function laneHtml({ side, name, outfit, ink, size, says = '' }) {
   const bubble = says ? `<span class="says">${says}</span>` : '<span class="says" hidden></span>';
-  return `<div class="lane ${side}" style="--c:${INK(ink)};--n:${size}">${'<i></i>'.repeat(size)}<span class="goal">${FISH}</span><b>${escapeHtml(name)}</b><img src="${headOf(outfit)}" alt="">${bubble}</div>`;
+  return `<div class="lane ${side}" style="--c:${inkColor(ink)};--n:${size}">${'<i></i>'.repeat(size)}<span class="goal">${FISH}</span><b>${escapeHtml(name)}</b><img src="${headAddress(outfit)}" alt="">${bubble}</div>`;
 }
 
 let lanesFor = ''; // the lanes are made once for each round, behind the countdown, and then only move
 function makeLanes(race, size) {
   const box = $('#track .lanes'),
-    key = `${race.id}${race.round}${worn()}`;
+    key = `${race.id}${race.round}${outfitWorn()}`;
   if (lanesFor === key) return box;
   lanesFor = key;
   const { them, run } = race,
@@ -43,7 +45,7 @@ function makeLanes(race, size) {
       ink: inkOf(them),
       size,
       says: run === 'run' ? 'Zzz' : '',
-    }) + laneHtml({ side: 'me', name: 'You', outfit: worn(), ink: 'paper', size });
+    }) + laneHtml({ side: 'me', name: 'You', outfit: outfitWorn(), ink: 'paper', size });
   $('#score').textContent = `${mine}–${theirs}`;
   $('#score').setAttribute('aria-label', `Rounds: you ${mine}, ${them.name} ${theirs}`);
   return box;

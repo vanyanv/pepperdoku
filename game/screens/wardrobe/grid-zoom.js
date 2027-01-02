@@ -2,11 +2,15 @@
 // Only transforms and opacity move, each in a layer of its own, so the page has nothing to do between the first picture and the last, at 60 or at 120 pictures a second.
 import { $ } from '../../lib/dom.js';
 import { pieceById } from '../../rules/piece-catalog.js';
-import * as ui from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { calm } from '../../ui/display-mode.js';
+import { holdTaps } from '../../ui/taps.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { moves } from '../../ui/motion-slot.js';
 import { pageInkOf } from './outfit-order.js';
 import { stopPosterLight } from './poster-life.js';
-
-const { INK, after, go } = ui;
 
 const ZOOM = { duration: 260, delay: -16, easing: 'cubic-bezier(.3,.7,.1,1)', fill: 'both' },
   LONGEST = 700, // milliseconds. By then it counts as over, whatever happened
@@ -16,7 +20,7 @@ const ZOOM = { duration: 260, delay: -16, easing: 'cubic-bezier(.3,.7,.1,1)', fi
   FROM_HER_MIDDLE = '50% 44%';
 
 /** Over when the next picture is on the glass. Waits longer for a slow phone than afterFrame() in lib/waiting.js. */
-export const untilDrawn = () => new Promise(after);
+export const untilDrawn = () => new Promise(afterPaint);
 
 let over = Promise.resolve(),
   zooming = false;
@@ -31,7 +35,7 @@ export const isZooming = () => zooming;
 function inkBlock(tile, grid, ink) {
   const block = document.createElement('i');
   block.className = 'inkb';
-  block.style.cssText = `background:${INK(ink)};height:${grid.height}px`;
+  block.style.cssText = `background:${inkColor(ink)};height:${grid.height}px`;
   return [
     block,
     `translate(${tile.left - grid.left}px,${tile.top - grid.top}px) scale(${tile.width / grid.width},${tile.height / grid.height})`,
@@ -66,17 +70,17 @@ export function openFromGrid(tile) {
     gridBox = grid.getBoundingClientRect();
   let tellOver;
   over = new Promise(done => (tellOver = done));
-  zooming = !ui.calm.matches;
+  zooming = !calm.matches;
   if (zooming) pinGrid(grid, gridBox);
-  const page = go('wardrobe', id);
+  const page = openScreen('wardrobe', id);
   zooming = false;
-  if (ui.calm.matches || !page?.querySelector) return tellOver();
-  ui.hush(QUIET);
+  if (calm.matches || !page?.querySelector) return tellOver();
+  holdTaps(QUIET);
   setTimeout(tellOver, LONGEST);
   // still before the first picture: the page is laid out for it anyway, and once is enough
   requestAnimationFrame(() => {
     const pepper = page.querySelector('.pep');
-    if (ui.cur !== page || !pepper || !grid.isConnected) return tellOver();
+    if (currentScreen !== page || !pepper || !grid.isConnected) return tellOver();
     return grow({ page, pepper, grid, tileBox, gridBox, ink: pageInkOf(pieceById(id)), tellOver });
   });
   return undefined;
@@ -99,11 +103,11 @@ function grow({ page, pepper, grid, tileBox, gridBox, ink, tellOver }) {
     block.remove();
     grid.closest('.under')?.remove();
     // one thing in a frame
-    after(() => {
+    afterPaint(() => {
       page.showHeads?.();
-      after(() => {
+      afterPaint(() => {
         tellOver();
-        if (pepper.isConnected && ui.cur === page) ui.moves.wake?.();
+        if (pepper.isConnected && currentScreen === page) moves.wake?.();
       });
     });
   };
@@ -112,7 +116,7 @@ function grow({ page, pepper, grid, tileBox, gridBox, ink, tellOver }) {
 /** From the page of an outfit to its tile. */
 export function backToGrid(id) {
   stopPosterLight();
-  ui.moves.rest?.(); // she holds still while she shrinks
+  moves.rest?.(); // she holds still while she shrinks
   const pepper = $('#wardrobe .pep'),
     { width, height, left } = getComputedStyle(pepper),
     size = { width, height, left }, // as they are now: the object itself changes with the page
@@ -120,16 +124,16 @@ export function backToGrid(id) {
   let tile = null;
   document.activeElement?.blur?.();
   // before go() asks for the same, so the focus goes there once
-  after(() => {
-    if (tile?.isConnected && ui.cur.contains(tile)) tile.focus({ preventScroll: true });
+  afterPaint(() => {
+    if (tile?.isConnected && currentScreen.contains(tile)) tile.focus({ preventScroll: true });
   });
-  const grid = go('wardrobe').querySelector('.suits');
+  const grid = openScreen('wardrobe').querySelector('.suits');
   tile = grid.querySelector(`[data-o="${id}"]`);
   if (!tile) return;
   grid.hangAround?.(tile);
   if (grid.scrollHeight > grid.clientHeight) tile.scrollIntoView({ block: 'nearest' });
-  if (ui.calm.matches) return;
-  ui.hush(QUIET);
+  if (calm.matches) return;
+  holdTaps(QUIET);
   shrink({ pepper, size, posterBox, tile, grid, ink: pageInkOf(pieceById(id)) });
 }
 function shrink({ pepper, size, posterBox, tile, grid, ink }) {

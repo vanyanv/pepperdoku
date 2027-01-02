@@ -1,5 +1,6 @@
 // Where the tag goes that says what a mistake cost.
-import { large, textWide } from '../ui/screens.js';
+import { scaled } from '../ui/text-size.js';
+import { textWidth } from '../ui/letter-widths.js';
 
 /** What the tag has around its words, across. */
 const PAD = 30;
@@ -12,7 +13,7 @@ export function beside(n, i, [a, b], heart, off, soft, B) {
   const u = B / n,
     sq = k => [(k % n) * u, ((k / n) | 0) * u, ((k % n) + 1) * u, (((k / n) | 0) + 1) * u],
     me = sq(i),
-    full = Math.min(large(17), 24, B * 0.065),
+    full = Math.min(scaled(17), 24, B * 0.065),
     hard = off.map(sq),
     rest = soft.filter(k => !off.includes(k)).map(sq),
     over = (l, x, y, w, h, m) =>
@@ -35,8 +36,8 @@ export function beside(n, i, [a, b], heart, off, soft, B) {
         PAD -
         (st < 84 ? 10 : 0) +
         (two
-          ? Math.max(textWide(a, st), textWide(b, st) + mark / size)
-          : textWide(a, 84) + textWide(b, 84) + 0.27 + mark / size) *
+          ? Math.max(textWidth(a, st), textWidth(b, st) + mark / size)
+          : textWidth(a, 84) + textWidth(b, 84) + 0.27 + mark / size) *
           size,
       h = 26 + (two ? size * 2 + 4 : size),
       W = B - w,

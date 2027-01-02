@@ -2,7 +2,10 @@
 // Only transforms and opacity move, each in a layer of its own, so the page has nothing to do between the first picture and the last. The outfits do the same (wardrobe).
 // The screen changes at once, and the movement goes over it. All of it is read before anything is written.
 import { PACK_LOOKS } from '../../rules/piece-catalog.js';
-import { INK, calm, go, hush } from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { calm } from '../../ui/display-mode.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { holdTaps } from '../../ui/taps.js';
 import { holdFrame } from './opening-iframe.js';
 import { closeUpLayer, inQuiet, shop } from './pack-shop-state.js';
 import { knownSizes, middleOf } from './pack-strip.js';
@@ -78,7 +81,7 @@ const asInGrid = ({ picture, width: small, box }, [middle, width]) =>
 function colorBlock({ tile, box }, pack) {
   const block = document.createElement('i');
   block.className = 'inkb';
-  block.style.cssText = `background:${INK(PACK_LOOKS[pack].ink)};height:${box.height}px`;
+  block.style.cssText = `background:${inkColor(PACK_LOOKS[pack].ink)};height:${box.height}px`;
   return [
     block,
     `translate(${tile.left - box.left}px,${tile.top - box.top}px) scale(${tile.width / box.width},${tile.height / box.height})`,
@@ -94,13 +97,13 @@ export function zoomIn(button) {
     place = placeInGrid(button),
     grid = button.closest('.pk-all'),
     isOver = beginZoom(),
-    screen = go('packs', pack);
+    screen = openScreen('packs', pack);
   if (calm.matches || !screen?.querySelector) {
     isOver();
     grid.classList.add('off');
     return;
   }
-  hush(NO_TAPS_MS);
+  holdTaps(NO_TAPS_MS);
   const closeUp = closeUpLayer(),
     front = closeUp.querySelector('.now'),
     picture = front.querySelector('.w'),
@@ -135,7 +138,7 @@ export function zoomOut() {
     { rotate, translate } = picture ? getComputedStyle(picture) : {}, // it hangs by a thread, and goes on from wherever it is
     middle = picture && (knownSizes()?.middle || middleOf(picture)),
     isOver = beginZoom(),
-    button = go('packs').querySelector(`[data-p="${pack}"]`),
+    button = openScreen('packs').querySelector(`[data-p="${pack}"]`),
     grid = button.closest('.pick');
   button.focus({ preventScroll: true });
   if (grid.scrollHeight > grid.clientHeight) button.scrollIntoView({ block: 'nearest' });
@@ -144,7 +147,7 @@ export function zoomOut() {
     closeUp.classList.add('off');
     return;
   }
-  hush(NO_TAPS_MS);
+  holdTaps(NO_TAPS_MS);
   const place = placeInGrid(button),
     [block, onTile] = colorBlock(place, pack);
   closeUp.classList.add('bare', 'ghost');

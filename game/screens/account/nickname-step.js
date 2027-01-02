@@ -7,7 +7,11 @@ import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { clearMistake, formStep, isSending, sendForm, showMistake, wireForm } from '../../parts/form-step.js';
 import { leaveJoin } from '../../parts/join.js';
-import { $, VIEW, cur, feel, go, toast } from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { toast } from '../../ui/toast.js';
 
 // Two words and at most 14 letters, so there are enough for everybody. Once one was taken, a number goes along.
 const FIRST_WORDS =
@@ -31,7 +35,7 @@ function saveNickname(isChange) {
     return;
   }
   if (isChange && name === E.S.me.name) {
-    go('account');
+    openScreen('account');
     return;
   }
   const request = async () => {
@@ -41,11 +45,11 @@ function saveNickname(isChange) {
       wasTaken ||= /already has/.test(error.message);
       throw error;
     }
-    if (cur.id !== 'nick') return;
+    if (currentScreen.id !== 'nick') return;
     if (isChange) {
-      go('account');
+      openScreen('account');
       toast('Nickname changed.');
-    } else go('hi');
+    } else openScreen('hi');
   };
   sendForm(screen, 'One moment…', request, field);
 }
@@ -65,7 +69,7 @@ VIEW.nick = (isChange = false) => {
     cls: 'sign',
     title: 'Your nickname',
     note: 'The only thing about you that other players see.',
-    back: isChange ? () => go('account') : leaveJoin,
+    back: isChange ? () => openScreen('account') : leaveJoin,
     body: formStep(
       'Who’s this?',
       `<img class="who fitted" src="${outfitPicture('detective')}" alt="" style="--w:152;--y:-88;--x:51.6%">`,

@@ -1,9 +1,10 @@
 // What Pepper says over the board, and what is said for ears only.
+import { LEARNING_LEVELS } from '../state/help.js';
 import { counted } from '../lib/numbers.js';
 import { RULES } from '../rules/modes.js';
 import { BIG_TREATS, HARD_TREATS } from '../rules/packs/treats.js';
 import { people } from '../state/account/account.js';
-import { LEARN, TIPS, TOOLS, early } from '../state/first-steps.js';
+import { TIPS, TOOLS, early } from '../state/first-steps.js';
 import { E } from '../state/game.js';
 import { thanks } from '../parts/treat-row.js';
 import { duelLine, messageEl } from './board-markup.js';
@@ -64,7 +65,7 @@ function recite() {
     l = view.game.mode === 'j' && view.game.id % 2 ? [BASICS[1], BASICS[0]] : [...BASICS];
   if ((E.S.lvl < 3 && !E.S.intro) || (isHardcore() && !boardsCleared())) l.unshift(howToCross());
   const tip =
-      isNextLevel() && early(LEARN + 1)
+      isNextLevel() && early(LEARNING_LEVELS + 1)
         ? TIPS[view.game.id] ||
           Object.values(TOOLS)
             .filter(t => t[0] === view.game.id && t[1])

@@ -5,9 +5,11 @@ import { counted, formatNumber } from '../../lib/numbers.js';
 import { nth } from '../../rules/ranks.js';
 import { audio } from '../../sound/game-sounds.js';
 import { people } from '../../state/account/account.js';
-import { LEARN, early } from '../../state/first-steps.js';
+import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { LEARNING_LEVELS } from '../../state/help.js';
+import { goHome, openScreen } from '../../ui/open-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
 import { heard, meet } from '../../parts/mode-list.js';
 import { gave, later, news } from '../../parts/treat-row.js';
 import { view } from '../../board/board-state.js';
@@ -61,7 +63,7 @@ export function rememberNews(d) {
   const waiting = later();
   if (d.pic != null) waiting.pic = d.pic;
   if (d.best && d.mode === 'j') waiting.best = d.id;
-  if (d.earn && !early(LEARN)) gave(d.earn);
+  if (d.earn && !early(LEARNING_LEVELS)) gave(d.earn);
   return { waiting, place: placeGained(d) };
 }
 
@@ -77,11 +79,15 @@ export function wonNews(d, facts, { waiting, place }) {
     facts.isBeginner && !newPage
       ? null
       : news([
-          newPage && [newPage[0], leaveTo(() => ui.home(POSTER_OF_PAGE[newPage[1]]))],
-          place && [place, leaveTo(() => ui.go('table'))],
-          mend && [`Mend your streak: ${mend.days} days`, leaveTo(() => ui.go('month'))], // only today
-          hasFriendsToday && [TODAYS_RANKING, leaveTo(() => ui.go('table', 'day'))],
-          picture && [`New picture: ${picture[1]}`, leaveTo(() => ui.go('pictures', E.PICS.indexOf(picture))), 'pic'],
+          newPage && [newPage[0], leaveTo(() => goHome(POSTER_OF_PAGE[newPage[1]]))],
+          place && [place, leaveTo(() => openScreen('table'))],
+          mend && [`Mend your streak: ${mend.days} days`, leaveTo(() => openScreen('month'))], // only today
+          hasFriendsToday && [TODAYS_RANKING, leaveTo(() => openScreen('table', 'day'))],
+          picture && [
+            `New picture: ${picture[1]}`,
+            leaveTo(() => openScreen('pictures', E.PICS.indexOf(picture))),
+            'pic',
+          ],
           d.mode === 'j' && d.best
             ? ['New best time', null, 'best']
             : waiting.best >= 0 && [`New best time on level ${formatNumber(waiting.best + 1)}`, null, 'best'],
@@ -90,10 +96,13 @@ export function wonNews(d, facts, { waiting, place }) {
             canJoin() &&
             (isDaily || (isNewLevel && (level === 3 || isTenth))) && [
               'Sign up to keep this',
-              () => ui.go('guard', 'level', () => leave(isDaily ? 1 : 0)),
+              () => openScreen('guard', 'level', () => leave(isDaily ? 1 : 0)),
             ],
           isDaily &&
-            people.api && [people.on() ? TODAYS_RANKING : 'See today’s ranking', leaveTo(() => ui.go('table', 'day'))],
+            people.api && [
+              people.on() ? TODAYS_RANKING : 'See today’s ranking',
+              leaveTo(() => openScreen('table', 'day')),
+            ],
           offersMusic(facts) && ['Play with music', switchMusicOn, 'stay'],
           facts.usualTime && facts.time() < facts.usualTime && [comparedToUsual(facts)],
         ]);
@@ -112,7 +121,7 @@ export function showPlaceToday(screen, told) {
       const ranked = rows.filter(r => r.rank),
         me = ranked.find(r => r.me),
         words = told?.[0] === TODAYS_RANKING && screen.querySelector('[data-news] span');
-      if (me && ranked.length > 1 && words && ui.cur === screen)
+      if (me && ranked.length > 1 && words && currentScreen === screen)
         words.textContent = `${nth(me.rank)} of ${ranked.length} friends today`;
     },
     () => {},

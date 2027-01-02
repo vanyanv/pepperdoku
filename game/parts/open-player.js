@@ -4,12 +4,14 @@ import { $ } from '../lib/dom.js';
 import { JUST_PEPPER, pieceById } from '../rules/piece-catalog.js';
 import { TITLES, titleOf } from '../rules/ranks.js';
 // For now from a screen: it belongs in ui/settled.js
-import { settled } from '../screens/account/sign-in-steps.js';
+import { settled } from '../ui/settled.js';
+import { feel } from '../ui/touch-feel.js';
+import { openScreen } from '../ui/open-screen.js';
+import { toast } from '../ui/toast.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { people } from '../state/account/account.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
 
-const { feel, go, toast } = ui;
 const TOAST_MS = 4000;
 
 /** The outfit with this id, or Pepper as she is when there is none. */
@@ -66,15 +68,15 @@ export function playerFromServer(answer) {
 let opened = 0; // counts the pages that were asked for: an answer for an older one is dropped
 
 /** Opens somebody's page: at once with their name, and the rest when it is here. back: where its corner leads. */
-export async function openPlayer(name, back = () => go('table')) {
+export async function openPlayer(name, back = () => openScreen('table')) {
   if (name === E.S.me.name && isSignedIn()) {
-    go('who', null, back);
+    openScreen('who', null, back);
     return;
   }
   const mine = ++opened,
-    isStillOpen = () => mine === opened && ui.cur.id === 'who';
+    isStillOpen = () => mine === opened && currentScreen.id === 'who';
   let player = null;
-  go('who', { name }, back);
+  openScreen('who', { name }, back);
 
   /** The list of friends comes late: then the page is shown again if it changes what you two are. */
   async function checkFriends() {
@@ -82,7 +84,7 @@ export async function openPlayer(name, back = () => go('table')) {
     if (isStillOpen()) await people.pals();
     const shownAs = player?.near ? 'friend' : '';
     if (isStillOpen() && $('#sheet').hidden && player && people.is(name) && people.is(name) !== shownAs)
-      go('who', player, back);
+      openScreen('who', player, back);
   }
   if (people.on() && !people.known() && isSignedIn()) checkFriends().catch(() => {}); // the page is fine without it
 
@@ -90,7 +92,7 @@ export async function openPlayer(name, back = () => go('table')) {
     const answer = await people.book(name);
     await settled();
     player = playerFromServer(answer);
-    if (isStillOpen()) go('who', player, back);
+    if (isStillOpen()) openScreen('who', player, back);
   } catch (error) {
     await settled();
     if (!isStillOpen()) return;

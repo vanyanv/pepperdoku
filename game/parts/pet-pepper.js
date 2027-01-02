@@ -1,7 +1,10 @@
 // Petting Pepper on the home screen: hold her, or stroke up and down. Sideways still swipes to the next poster.
 import { randomBetween } from '../lib/random.js';
 import { audio } from '../sound/game-sounds.js';
-import { $, app, calm, feel, land } from '../ui/screens.js';
+import { $ } from '../lib/dom.js';
+import { app } from '../ui/app-element.js';
+import { calm, landscape } from '../ui/display-mode.js';
+import { feel } from '../ui/touch-feel.js';
 
 const HEART =
   '<svg viewBox="0 0 28 28"><path fill="#ff5a36" stroke="#0f0d0e" stroke-width="3" d="M14 25L3 13V7l4-4h4l3 3 3-3h4l4 4v6z"/></svg>';
@@ -101,7 +104,7 @@ export function petPepper() {
   audio.play(Math.random() < 0.5 ? 'meow' : 'purr');
   feel('success');
   lean(['0 0', '0 1.5%', '0 -4%', '0 0']);
-  for (const part of [0.35, 0.5, 0.65]) riseHeart(width * part * (land.matches ? 0.6 : 1), height * 0.5);
+  for (const part of [0.35, 0.5, 0.65]) riseHeart(width * part * (landscape.matches ? 0.6 : 1), height * 0.5);
 }
 
 function fingerDown(e) {
@@ -111,7 +114,7 @@ function fingerDown(e) {
   const frame = app.getBoundingClientRect(),
     wordsEnd = poster.querySelector('.fit').getBoundingClientRect().bottom,
     slab = poster.querySelector('.slab').getBoundingClientRect();
-  if (e.clientY < wordsEnd || (land.matches ? e.clientX > slab.left : e.clientY > slab.top)) return;
+  if (e.clientY < wordsEnd || (landscape.matches ? e.clientX > slab.left : e.clientY > slab.top)) return;
   finger = {
     id: e.pointerId,
     x: e.clientX - frame.left,

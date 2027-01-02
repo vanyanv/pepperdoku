@@ -1,19 +1,24 @@
 // The menu: four large tiles and a few quiet buttons, on a sheet over the home screen.
 import { albumThumb } from '../../art.js';
-import { formatNumber } from '../../lib/numbers.js';
+import { formatNumber, counted } from '../../lib/numbers.js';
 import * as install from '../../parts/install-sheet.js';
 import { petPepper } from '../../parts/pet-pepper.js';
 import { people } from '../../state/account/account.js';
 import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-const { INK, closeSheet, esc, go, headOf, home, poseOf, sheet, some } = ui;
+import { inkColor } from '../../ui/app-element.js';
+import { closeSheet, openSheet } from '../../ui/sheet.js';
+import { escapeHtml } from '../../lib/text.js';
+import { openScreen, goHome } from '../../ui/open-screen.js';
+import { headAddress, poseAddress } from '../../parts/pepper-pictures.js';
+import { CLOSE } from '../../ui/icons.js';
+import { loadForPlayer } from '../../ui/screen-loader.js';
 
 const NEWS_FROM = 12; // the same level as the dot on the menu button, see menu-button.js
 
 const tile = ([id, ink, title, note, picture]) =>
-  `<button class="tile" data-a="${id}" style="--c:${INK(ink)}"><b>${title}</b><small>${note}</small>${picture}</button>`;
-const pose = (cls, name) => `<img class="${cls}" src="${poseOf(name)}" alt="">`;
+  `<button class="tile" data-a="${id}" style="--c:${inkColor(ink)}"><b>${title}</b><small>${note}</small>${picture}</button>`;
+const pose = (cls, name) => `<img class="${cls}" src="${poseAddress(name)}" alt="">`;
 const quiet = ([id, title, note = '']) =>
   `<button class="btn" data-a="${id}"><span>${title}${note ? `<small>${note}</small>` : ''}</span></button>`;
 
@@ -21,12 +26,18 @@ function tiles() {
   const pictures = E.PICS.filter(([level]) => E.S.lvl >= level).length,
     streak = E.streak();
   return [
-    ['levels', 'tomato', 'All levels', `${formatNumber(E.S.lvl)} solved`, `<img class="mh" src="${headOf()}" alt="">`],
+    [
+      'levels',
+      'tomato',
+      'All levels',
+      `${formatNumber(E.S.lvl)} solved`,
+      `<img class="mh" src="${headAddress()}" alt="">`,
+    ],
     [
       'month',
       'cobalt',
       'Daily calendar',
-      streak ? `${some(streak, 'day')} in a row` : 'Every daily puzzle',
+      streak ? `${counted(streak, 'day')} in a row` : 'Every daily puzzle',
       pose('mc', 'curl'),
     ],
     [
@@ -45,9 +56,9 @@ function quietButtons(unread) {
   return [
     ['how', 'How to play'],
     ['settings', 'Settings'],
-    !early(NEWS_FROM) && ['news', 'News', unread ? `${some(unread, 'letter')} to read` : ''],
+    !early(NEWS_FROM) && ['news', 'News', unread ? `${counted(unread, 'letter')} to read` : ''],
     ['pet', 'Pet Pepper'],
-    people.on() && ['account', 'Account', esc(people.me().name)],
+    people.on() && ['account', 'Account', escapeHtml(people.me().name)],
     canJoin && ['join', 'Sign up', 'or log in'],
     install.way() && ['put', 'Home screen', 'Add the game to it'],
   ].filter(Boolean);
@@ -59,24 +70,24 @@ export function menu(unread = 0) {
       closeSheet();
       open();
     },
-    to = id => [id, leave(() => go(id))];
-  sheet(
-    `<div class="menu"><div class="mtop"><h2>Menu</h2><button class="x" data-a="close" aria-label="Close">${ui.CLOSE}</button></div><div class="tiles">${tiles().map(tile).join('')}</div>
+    to = id => [id, leave(() => openScreen(id))];
+  openSheet(
+    `<div class="menu"><div class="mtop"><h2>Menu</h2><button class="x" data-a="close" aria-label="Close">${CLOSE}</button></div><div class="tiles">${tiles().map(tile).join('')}</div>
     <div class="quiets">${quietButtons(unread).map(quiet).join('')}</div></div>`,
     {
       ...Object.fromEntries(['news', 'levels', 'month', 'pictures', 'settings', 'account', 'who'].map(to)),
-      how: () => ui.need('play').then(board => board?.how(() => menu(unread))),
+      how: () => loadForPlayer('play').then(board => board?.how(() => menu(unread))),
       join: leave(() =>
-        ui.need('signin').then(signIn =>
+        loadForPlayer('signin').then(signIn =>
           signIn?.join(
-            () => home(),
-            () => home(),
+            () => goHome(),
+            () => goHome(),
           ),
         ),
       ),
       put: install.open,
       pet: leave(() => {
-        home(0);
+        goHome(0);
         petPepper();
       }),
       close: closeSheet,

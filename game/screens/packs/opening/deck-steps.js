@@ -1,9 +1,10 @@
 // The cards are one real stack, face up. Push the top one away and see the next one under it. The last one stays in the hand.
+import { getTune, endRecording, playTune, playFilmSound } from '../../../sound/recorded-sounds.js';
 import { cardSmall } from '../../../art.js';
 import { glColorOf } from '../../../lib/colors.js';
 import { mix } from '../../../lib/math.js';
 import { cinema } from '../../../motion/card-film.js';
-import { S as sounds, getTune, hush, play as playTune, playFilm } from '../../../sound/opening-sounds.js';
+import { handSounds } from '../../../sound/opening-sounds.js';
 import { goDark, nameForReaders, newsOf } from './great-card.js';
 import { cardsOnTable, startFilm } from './opening-cards.js';
 import { leave } from './opening-end.js';
@@ -27,13 +28,13 @@ function welcome({ card }, place) {
   const rarity = rarityOf(card),
     count = most => (page.isCalm ? 0 : most);
   if (!rarity) {
-    sounds.land(place);
+    handSounds.land(place);
     buzz(8);
     opening.lamp = DIM_LAMP;
     opening.rays = 0;
     return;
   }
-  sounds.rare(rarity);
+  handSounds.rare(rarity);
   buzz(rarity > 1 ? [20, 30, 40] : 18);
   opening.lamp = 0.55 + rarity * 0.05;
   opening.rays = rarity > 1 ? 0.5 : 0;
@@ -76,8 +77,8 @@ export function toss(side, speedX = 0, speedY = 0) {
   const item = cardsOnTable()[opening.at];
   if (opening.phase !== 'deck' || !item) return;
   elements.room.className = '';
-  hush();
-  sounds.slide();
+  endRecording();
+  handSounds.slide();
   buzz(10);
   opening.hum.set(0);
   item.gone = 1;
@@ -96,7 +97,7 @@ export function showFilmOnScreen(item) {
   item.wasOnScreen = true;
   if (video.currentTime > 2.4) {
     video.currentTime = 0;
-    if (item.song) playFilm(item.song, () => video.currentTime);
+    if (item.song) playFilmSound(item.song, () => video.currentTime);
   }
   item.foil.tilt(null);
   opening.hint = null;
@@ -111,7 +112,7 @@ export function showFilmOnScreen(item) {
       setTimeout(() => {
         opening.filmOnScreen = null;
       }, 240);
-      if (wasSkipped) hush();
+      if (wasSkipped) endRecording();
       buzz(12);
       if (opening.phase === 'deck') opening.time = 0;
     },

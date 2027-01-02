@@ -1,7 +1,8 @@
 // How the board answers a touch, apart from the squares themselves: a frame around what a reason is about, the tag that says what a mistake cost,
 // the squares Undo changed, and a shiver where nothing can happen.
 // Nothing in here measures anything. Each answer is one drawing over the board, so it costs one paint and no layout around it.
-import { calm, HEART } from '../ui/screens.js';
+import { calm } from '../ui/display-mode.js';
+import { HEART } from '../ui/icons.js';
 import { beside } from './cost-tag.js';
 
 export { beside }; // TEMPORARY: tests/browser/answers.cjs looks for it here

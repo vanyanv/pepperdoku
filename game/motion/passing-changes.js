@@ -1,6 +1,8 @@
 // What a change of screen has put on the page only for a moment, and how each of it comes off: when its motion ends, or at once when the next change begins
 // before that.
-import * as ui from '../ui/screens.js';
+import { afterPaint } from '../ui/after-paint.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { moves } from '../ui/motion-slot.js';
 
 const passing = new Set();
 /** Everything comes off now. */
@@ -37,10 +39,10 @@ export function onceOnItsWay(screen, unseen, work) {
       isOver = true;
       hiding.forEach(animation => animation.cancel());
     });
-  ui.after(() => {
+  afterPaint(() => {
     if (isOver) return;
     try {
-      if (ui.cur === screen && ui.moves.on) work();
+      if (currentScreen === screen && moves.on) work();
     } finally {
       end();
     }

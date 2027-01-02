@@ -1,14 +1,16 @@
 // A board of a run is cleared: how far it is now, and what comes next.
 import { $ } from '../../lib/dom.js';
 import { numberWord } from '../../lib/numbers.js';
-import { clock } from '../../rules/points.js';
+import { formatClock } from '../../lib/dates.js';
+import { ABOVE_CHEERING, pepperCheering } from '../../parts/pepper-pictures.js';
+import { endPoster } from '../../parts/end-poster.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { earned, offer } from '../../board/after-board.js';
 import { step } from '../../rules/hardcore-ladder.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
-import { HIGH, cheer, end, go } from '../../ui/screens.js';
 import { isOpen } from '../../parts/mode-pieces.js';
 import { wireTreats } from '../../parts/treat-row.js';
-import { earned, offer } from '../../board/board-view.js';
 import { goOnWithRun, knownStanding, layNextBoard, leaveBoard, playedBoard, sendGuesses } from './hardcore-run.js';
 import { shareOfRun } from './hardcore-words.js';
 
@@ -28,17 +30,17 @@ export function showCleared() {
   }
   const cleared = board.cleared + 1,
     { n: size } = step(cleared),
-    toStart = () => go('hardcore');
+    toStart = () => openScreen('hardcore');
   let ms = board.ms + E.elapsed();
   const isBest = isBestSoFar(cleared, ms);
   leaveBoard();
   const paid = E.prize('hardcore'),
     share = people.young() ? null : shareOfRun(cleared, isBest),
-    timeInWords = () => (isBest ? `Your best this week: ${clock(ms)}` : `${clock(ms)} so far`);
-  const screen = end({
+    timeInWords = () => (isBest ? `Your best this week: ${formatClock(ms)}` : `${formatClock(ms)} so far`);
+  const screen = endPoster({
     ink: 'hardcore',
-    art: cheer(),
-    numb: HIGH,
+    art: pepperCheering(),
+    numb: ABOVE_CHEERING,
     big: cleared,
     word: `${numberWord(cleared)} down`,
     note: `Board ${cleared + 1} is ${size} by ${size}. The clock stands still until you start it.`,

@@ -3,7 +3,8 @@
 import { DEPTH_FOLDER, LARGE_FOLDER } from '../../art.js';
 import { wait } from '../../lib/waiting.js';
 import { PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
-import * as ui from '../../ui/screens.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { calm } from '../../ui/display-mode.js';
 import { cardClass, cardFace, rarityName, smallPicture } from './card-face.js';
 import { dropOtherFilms, fetchFilm, playsFilm, savesData } from './card-films.js';
 import { fitTitle } from './card-title.js';
@@ -56,7 +57,7 @@ export function lendCardToOpening() {
 }
 
 /* ---------- one card comes to life ---------- */
-const isInFront = element => element.closest('.scr') === ui.cur;
+const isInFront = element => element.closest('.scr') === currentScreen;
 
 function makeCanvas() {
   const canvas = document.createElement('canvas');
@@ -104,7 +105,7 @@ function keepDrawing(element, { card, canvas, film }) {
     requestAnimationFrame(draw);
     const isShown = isSeen && isFront;
     film?.playOrPause(isShown);
-    if (isShown && !(ui.calm.matches && now > drawnUntil)) {
+    if (isShown && !(calm.matches && now > drawnUntil)) {
       film?.fade(now - last);
       if (!film?.hidesCard) card.render(now);
     }
@@ -153,7 +154,7 @@ async function wakeCard(element, piece, { byHand, onFlick }) {
     stir();
     if (byHand) {
       tiltByFinger(element, card, { room: ROOM, onMove: stir, onFlick });
-      if (!ui.calm.matches) swingIn(element, card);
+      if (!calm.matches) swingIn(element, card);
     }
     requestAnimationFrame(draw);
     await film?.start(canvas);
@@ -162,7 +163,7 @@ async function wakeCard(element, piece, { byHand, onFlick }) {
 
 /** The rarest card of a pack comes to life while the five lie there. */
 export function wakeInPlace(element, piece) {
-  if (!ui.calm.matches && !savesData()) wakeCard(element, piece, { byHand: false });
+  if (!calm.matches && !savesData()) wakeCard(element, piece, { byHand: false });
 }
 
 /** A large card that tilts, and moves if it can: an element for a .deal box. onFlick(1 or -1): a flick asks for the next one or the one before */

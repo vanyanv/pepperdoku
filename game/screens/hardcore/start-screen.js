@@ -4,7 +4,11 @@ import { escapeHtml } from '../../lib/text.js';
 import { counted } from '../../lib/numbers.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
-import { VIEW, cat, closeSheet, go, head, home, roomy, row, sheet, swap } from '../../ui/screens.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { pepperInPose } from '../../parts/pepper-pictures.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { fitTitle, makeRoomForNote } from '../../ui/text-fit.js';
+import { swapButtons } from '../../ui/buttons.js';
 import { canCompete, isOpen } from '../../parts/mode-pieces.js';
 import {
   goOnWithRun,
@@ -21,7 +25,7 @@ import { runInWords, weekEndInWords } from './hardcore-words.js';
 /** Hardcore lives on this poster of the home screen. */
 export const MODES_POSTER = 2;
 /** The list of this week's runs. */
-export const leaderboardButton = ['Leaderboard', () => go('table', 'hard')];
+export const leaderboardButton = ['Leaderboard', () => openScreen('table', 'hard')];
 
 const EYES =
   '<svg viewBox="0 0 34 34" aria-hidden="true"><path fill="#0f0d0e" d="M3 32V12L5 1l8 7h8l8-7 2 11v20z"/><path fill="#dcec3a" d="M11 12a4.4 5 0 1 0 .01 0zM23 12a4.4 5 0 1 0 .01 0z"/><path d="M11 13v8M23 13v8" stroke="#0f0d0e" stroke-width="2.8"/></svg>';
@@ -73,8 +77,8 @@ function askForNewRun() {
     return;
   }
   const kept = canCompete() ? 'It stays on the leaderboard.' : 'Your best stays.';
-  sheet(
-    `<h2 class="ask2">Start over?</h2><p>This run ends with ${counted(run.boards, 'board')}. ${kept}</p>${row('y', 'Start a new run')}${row('n', 'Keep this one', '', 'go')}`,
+  openSheet(
+    `<h2 class="ask2">Start over?</h2><p>This run ends with ${counted(run.boards, 'board')}. ${kept}</p>${sheetRow('y', 'Start a new run')}${sheetRow('n', 'Keep this one', '', 'go')}`,
     {
       n: closeSheet,
       y: () => {
@@ -104,12 +108,12 @@ function refresh() {
     buttons = startButtons();
   screen.querySelector('.slab b').textContent = title;
   screen.querySelector('.slab i').textContent = note;
-  head(screen.querySelector('.slab b'));
+  fitTitle(screen.querySelector('.slab b'));
   if (namesOf(buttons) !== shownButtons) {
     shownButtons = namesOf(buttons);
-    swap(screen, buttons);
+    swapButtons(screen, buttons);
   }
-  roomy(screen);
+  makeRoomForNote(screen);
 }
 
 /** Looks up how it stands. */
@@ -135,9 +139,9 @@ VIEW.hardcore = () => {
     cls: 'sign hcp',
     title,
     note: escapeHtml(note),
-    back: () => home(MODES_POSTER),
+    back: () => goHome(MODES_POSTER),
     acts: buttons,
-    body: `<div class="list"><div class="acchead" style="--c:var(--hardcore)"><span class="fit"><span>One life</span></span>${cat('sit', 104, -20)}</div>${RULES.map(ruleHtml).join('')}</div>`,
+    body: `<div class="list"><div class="acchead" style="--c:var(--hardcore)"><span class="fit"><span>One life</span></span>${pepperInPose('sit', 104, -20)}</div>${RULES.map(ruleHtml).join('')}</div>`,
     wire: () => {
       load();
       layNextBoard('hardcore', 1100);

@@ -1,14 +1,14 @@
 // The play screen's elements, made once. Nobody else builds or looks up what lies around the board.
 // motion/ and screens/duel/ find some of these by their ids (#art #lines #cells #pop #found #lives #say #msg #watch #time #track #word #score, .spot .bar .talk .under): don't rename one.
 import { $ } from '../lib/dom.js';
-import * as ui from '../ui/screens.js';
+import { app } from '../ui/app-element.js';
 
 /** The play screen. */
 export const playScreen =
   $('#play') ||
-  ui.app.insertBefore(
+  app.insertBefore(
     Object.assign(document.createElement('section'), { id: 'play', className: 'scr', hidden: true }),
-    ui.app.querySelector('#wipe'),
+    app.querySelector('#wipe'),
   );
 
 /** A paw print, 40 by 38. */

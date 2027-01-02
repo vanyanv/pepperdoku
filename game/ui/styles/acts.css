@@ -1,4 +1,4 @@
-/* The row of buttons at the bottom of a page (.acts). ui/screens.js makes it from a screen's list of buttons. Colors and how a button feels: buttons.css. */
+/* The row of buttons at the bottom of a page (.acts). start/test-names.js makes it from a screen's list of buttons. Colors and how a button feels: buttons.css. */
 
 .acts {
   position: absolute;
@@ -119,7 +119,7 @@
   padding: 0 3px;
 }
 
-/* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. ui/screens.js says which */
+/* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. start/test-names.js says which */
 .acts .go.longgo:nth-last-child(n + 3) {
   flex: 1 1 0;
   min-width: 47%;

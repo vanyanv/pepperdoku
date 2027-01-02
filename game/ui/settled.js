@@ -1,5 +1,6 @@
 // When a new screen lies still. What a server answers waits for that: new rows in a page that still slides make it stutter.
-import { moves, onShow } from './screens.js';
+import { moves } from './motion-slot.js';
+import { onShow } from './show-screen.js';
 
 const SLIDES_MS = 660, // how long a screen takes to come in, and the one before it to go
   CUTS_MS = 280; // the same for players who want less motion, or while the springs aren't loaded yet

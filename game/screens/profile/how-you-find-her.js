@@ -1,11 +1,12 @@
 // How the player finds her: without help, with one slip, or with more. And what Pepper thinks of it.
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { PAW } from '../../ui/icons.js';
+import { openScreen } from '../../ui/open-screen.js';
 import { ownPlayer } from './own-player.js';
 import { PERFECT_MEANS, quip, section } from './page-pieces.js';
 
-const { INK, PAW, go } = ui;
 const LAST_LEVELS = 10,
   SHORTEST_BAR = 7; // percent, so that one level can be seen
 const ROWS = [
@@ -30,7 +31,7 @@ function bars(how) {
     widthOf = count => (count ? Math.max(SHORTEST_BAR, (count / most) * 100) : 0);
   return ROWS.map(
     ([name, ink], i) =>
-      `<div class="pf-row"><span>${name}</span><i aria-hidden="true"><i style="width:${widthOf(how[i])}%;background:${INK(ink)}"></i></i><b>${formatNumber(how[i])}</b></div>`,
+      `<div class="pf-row"><span>${name}</span><i aria-hidden="true"><i style="width:${widthOf(how[i])}%;background:${inkColor(ink)}"></i></i><b>${formatNumber(how[i])}</b></div>`,
   ).join('');
 }
 function lastLevels() {
@@ -42,7 +43,7 @@ function lastLevels() {
 }
 
 /** The view for go('stats'). */
-export function howYouFindHer(_, back = () => go('who')) {
+export function howYouFindHer(_, back = () => openScreen('who')) {
   const { how, perfect, on } = ownPlayer(),
     all = how.reduce((sum, count) => sum + count),
     withDailies = perfect > how[0] ? ` With your dailies that’s ${counted(perfect, 'perfect board')}.` : '';

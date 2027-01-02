@@ -2,7 +2,8 @@
 import { cardSmall } from '../../art.js';
 import { PACK_LOOKS } from '../../rules/piece-catalog.js';
 import { audio } from '../../sound/game-sounds.js';
-import { feel, large } from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
+import { scaled } from '../../ui/text-size.js';
 import { fetchSong } from './card-films.js';
 
 const FADE_IN = 700, // ms
@@ -133,7 +134,7 @@ export class FilmOnCard {
       id: this.piece.id,
       at: () => this.#middle(),
       pic: cardSmall(this.piece.id),
-      big: large(16) / 16,
+      big: scaled(16) / 16,
       inset: parseFloat(getComputedStyle(button).getPropertyValue('--sb')) || 0,
       done: wasSkipped => this.#comeBack(button, wasSkipped),
     });

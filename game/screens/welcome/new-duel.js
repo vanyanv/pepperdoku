@@ -1,10 +1,11 @@
-// 1v1, the first time: two Peppers face to face. Shown once to players who have read the last letter, see `tease` in data/news.js.
+// 1v1, the first time: two Peppers face to face. Shown once to players who have read the last letter, see `tease` in data/news-list.js.
 import { read } from '../../state/news-read.js';
-import * as ui from '../../ui/screens.js';
-const { INK, VIEW, go, home, pep, worn } = ui;
+import { inkColor } from '../../ui/app-element.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { pepperInOutfit, outfitWorn } from '../../parts/pepper-pictures.js';
 
 const half = (side, outfit, ink, name) =>
-  `<div class="half ${side}" style="--c:${INK(ink)}">${pep(outfit)}<span class="fit"><span>${name}</span></span></div>`;
+  `<div class="half ${side}" style="--c:${inkColor(ink)}">${pepperInOutfit(outfit)}<span class="fit"><span>${name}</span></span></div>`;
 /** Only a tap on a button counts as read, so somebody who closes the game first sees it again. */
 const readAnd = open => () => {
   read();
@@ -12,18 +13,18 @@ const readAnd = open => () => {
 };
 
 VIEW.duel = () => {
-  const mine = worn(),
+  const mine = outfitWorn(),
     theirs = mine === 'pirate' ? 'bee' : 'pirate';
   return {
     ink: 'k',
     cls: 'duel',
     title: '1v1 is here',
     note: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.',
-    back: readAnd(() => home()),
+    back: readAnd(() => goHome()),
     body: `<div class="split">${half('a', theirs, 'leaf', 'Friend')}${half('b', mine, 'marigold', 'You')}<span class="fit num"><span>1v1</span></span></div>`,
     acts: [
-      ['Race a friend', readAnd(() => go('rivals')), 'go'],
-      ['Later', readAnd(() => home())],
+      ['Race a friend', readAnd(() => openScreen('rivals')), 'go'],
+      ['Later', readAnd(() => goHome())],
     ],
   };
 };

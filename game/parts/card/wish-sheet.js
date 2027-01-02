@@ -4,7 +4,10 @@ import { LIST, PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
 import { audio } from '../../sound/game-sounds.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
-import { closeSheet, feel, go, row, sheet, toast } from '../../ui/screens.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
 
 const LONG_TOAST = 4000; // ms
 
@@ -15,10 +18,10 @@ export const missingOfRung = rung =>
 function showWhatCame(piece, back) {
   feel('success', 1);
   if (piece.outfit) {
-    go('wardrobe', piece.id, 'now');
+    openScreen('wardrobe', piece.id, 'now');
     return;
   }
-  go('one', piece.id, back);
+  openScreen('one', piece.id, back);
   const { have, all } = cards.set(piece.pack);
   if (!have || have !== all) return;
   audio.play('unlock');
@@ -48,8 +51,8 @@ export function askToBuy(id, back) {
     }
     if (bought) showWhatCame(piece, back);
   }
-  sheet(
-    `<h2 class="ask2">${piece.name}?</h2><p>That takes ${price} of your ${have} stars.</p>${row('n', 'Not yet')}${row('y', piece.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`,
+  openSheet(
+    `<h2 class="ask2">${piece.name}?</h2><p>That takes ${price} of your ${have} stars.</p>${sheetRow('n', 'Not yet')}${sheetRow('y', piece.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`,
     { n: closeSheet, y: buy },
   );
 }

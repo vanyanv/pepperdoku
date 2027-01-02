@@ -3,7 +3,9 @@ import { $ } from '../../lib/dom.js';
 import { escapeHtml } from '../../lib/text.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
-import { onShow, posters, toast } from '../../ui/screens.js';
+import { onShow } from '../../ui/show-screen.js';
+import { refreshHome } from '../../ui/home-slot.js';
+import { toast } from '../../ui/toast.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 import { greetNewFriends, offerRun, showInvitation } from './invitations.js';
@@ -23,7 +25,7 @@ function shareNews(list) {
   const before = people.awake;
   people.awake = list.friends.find(friend => friend.awake)?.name || '';
   const hasNewRun = updateRunPoster();
-  if (hasNewRun || before !== people.awake) posters();
+  if (hasNewRun || before !== people.awake) refreshHome();
 }
 
 /** The page "Ready?" is about a friend who was asleep, and is awake now: then they race live. */

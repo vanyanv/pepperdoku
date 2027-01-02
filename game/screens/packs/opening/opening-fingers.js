@@ -1,6 +1,6 @@
 // Nothing plays by itself while a finger could do it, and everything follows the finger exactly. What it does to the pack, the deck and the best card is in their files.
 import { clamp, mix } from '../../../lib/math.js';
-import { S as sounds } from '../../../sound/opening-sounds.js';
+import { handSounds } from '../../../sound/opening-sounds.js';
 import { toss } from './deck-steps.js';
 import { dropGreatCard, pullGreatCard } from './great-card.js';
 import { lookAt } from './nine-eyes.js';
@@ -136,7 +136,7 @@ function letGo(event) {
     letCardRest(top);
     if (!isTap) return;
     top.foil.flip();
-    sounds.slide();
+    handSounds.slide();
     buzz(8);
   }
 }

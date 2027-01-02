@@ -1,7 +1,8 @@
 // The way into a race: the page "Ready?", and asking for it.
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
-import { go, toast } from '../../ui/screens.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
 import { isOpen } from '../../parts/mode-pieces.js';
 import { chosenBoard } from './board-choice.js';
 import { duelState } from './duel-state.js';
@@ -25,7 +26,7 @@ function usualWay(friend) {
 export function showReady(friend, run = usualWay(friend)) {
   duelState.upNext = { them: friend, run };
   const waiting = run === 'turn' && friend.theirs;
-  go('versus', {
+  openScreen('versus', {
     stage: 'ready',
     them: friend,
     run,
@@ -54,7 +55,7 @@ export async function challenge(friend, board = E.S.duel, run = '') {
     // the server's own words: "Mochi is asleep right now." See raceask in site/server/duel/races.js
     const hasFallenAsleep = !run && !friend.bot && /asleep/.test(error.message);
     if (hasFallenAsleep) showReady({ ...friend, awake: false });
-    else if (!isOpen('rivals')) go('rivals');
+    else if (!isOpen('rivals')) openScreen('rivals');
   } finally {
     duelState.isChallenging = false;
   }

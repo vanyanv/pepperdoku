@@ -2,8 +2,10 @@
 import { people } from '../state/account/account.js';
 import { E } from '../state/game.js';
 import { isSecondTap } from '../ui/ask.js';
-import { closeSheet, go, row, sheet, toast } from '../ui/screens.js';
-import { press } from '../screens/profile/profile.js';
+import { closeSheet, sheetRow, openSheet } from '../ui/sheet.js';
+import { openScreen } from '../ui/open-screen.js';
+import { toast } from '../ui/toast.js';
+import { pressButton } from '../ui/press-button.js';
 import { isSignedIn, join } from './join.js';
 import { postcard } from './share-picture.js';
 
@@ -33,7 +35,7 @@ async function changeLink() {
 
 const openInstead = screen => {
   closeSheet();
-  go(screen);
+  openScreen(screen);
 };
 
 /** Opens the sheet. Whoever isn't signed in does that first. */
@@ -41,10 +43,10 @@ export function inviteFriend() {
   if (!isSignedIn()) {
     join(
       () => {
-        go('table');
+        openScreen('table');
         inviteFriend();
       },
-      () => go('table'),
+      () => openScreen('table'),
     );
     return;
   }
@@ -58,19 +60,19 @@ export function inviteFriend() {
   });
   const send = link =>
     picture.send(`Be my friend on PepperDoku, the puzzle where you find Pepper the napping cat! ${link}`);
-  const panel = sheet(
-    `<h2 class="ask2">Add a friend</h2><p>Send your link. They ask, you say yes, and then you see each other’s scores.</p>${row('asks', 'Requests')}${row('new', 'New link', 'The old one stops working')}${row('name', 'Ask by nickname')}${row('copy', 'Copy my link')}${row('send', 'Send my link', '', 'go')}`,
+  const panel = openSheet(
+    `<h2 class="ask2">Add a friend</h2><p>Send your link. They ask, you say yes, and then you see each other’s scores.</p>${sheetRow('asks', 'Requests')}${sheetRow('new', 'New link', 'The old one stops working')}${sheetRow('name', 'Ask by nickname')}${sheetRow('copy', 'Copy my link')}${sheetRow('send', 'Send my link', '', 'go')}`,
     {
       send: button => {
         const link = people.known()?.link;
         if (link) send(link);
-        else press(button, async () => send(await ownLink()));
+        else pressButton(button, async () => send(await ownLink()));
       },
-      copy: button => press(button, copyLink), // some apps keep a picture and lose the words, so the link can go alone
+      copy: button => pressButton(button, copyLink), // some apps keep a picture and lose the words, so the link can go alone
       name: () => openInstead('seek'),
       asks: () => openInstead('asks'),
       new: button => {
-        if (isSecondTap(button, 'Yes, change it', button.firstElementChild)) press(button, changeLink);
+        if (isSecondTap(button, 'Yes, change it', button.firstElementChild)) pressButton(button, changeLink);
       },
     },
   );

@@ -5,7 +5,10 @@ import { CROSS, PEPPER } from '../rules/board-logic.js';
 import { RULES, RUSH } from '../rules/modes.js';
 import { E } from '../state/game.js';
 import { night } from '../ui/night-mode.js';
-import * as ui from '../ui/screens.js';
+import { outfitWorn } from '../parts/pepper-pictures.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { inkColor, pager, app } from '../ui/app-element.js';
+import { onShow } from '../ui/show-screen.js';
 import { ownInk, putClothOn } from './board-cloth.js';
 import { patchesOf } from './board-prints.js';
 import { foundEl, playScreen, timeEl, toolButtons } from './board-markup.js';
@@ -32,7 +35,7 @@ let poster = 0, // the poster of the home screen that is in front: 0 level, 1 da
 
 /** Everything that changes how a board is laid out. */
 export const layoutKey = lv =>
-  [poster, lv.r, boardStyle(), hasPatterns(), night(), ui.worn(), innerWidth, innerHeight].join();
+  [poster, lv.r, boardStyle(), hasPatterns(), night(), outfitWorn(), innerWidth, innerHeight].join();
 
 /** What was laid out no longer fits. */
 export const forgetLayout = () => {
@@ -45,7 +48,7 @@ export const isLaidOut = lv => !!made && made === layoutKey(lv);
 /** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
     (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
 function layOutNext() {
-  if (view.game || E.G || ui.cur === playScreen || !playScreen.hidden || poster > 2) return;
+  if (view.game || E.G || currentScreen === playScreen || !playScreen.hidden || poster > 2) return;
   const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl);
   if (!lv) return poster ? undefined : E.near(() => planLayout(50));
   const key = layoutKey(lv);
@@ -57,7 +60,7 @@ function layOutNext() {
     lv,
     key,
     [ownInk(), 'cobalt', 'marigold'][poster],
-    () => !view.game && ui.cur.id === 'home',
+    () => !view.game && currentScreen.id === 'home',
     kind,
     id,
     c?.id === id ? c : null,
@@ -74,7 +77,7 @@ export function layOut(lv, key, ink, still, mode, id, c) {
   playScreen.classList.toggle('hc', mode === 'h');
   view.size = lv.n;
   view.patches = patchesOf(lv.r);
-  ink = ui.INK(ink);
+  ink = inkColor(ink);
   if (playScreen.style.getPropertyValue('--ink') !== ink) playScreen.style.setProperty('--ink', ink);
   makeSquares();
   putClothOn();
@@ -124,9 +127,9 @@ function layOutAround(key, still, mode, id, c) {
 export const planLayout = ms => {
   clearTimeout(aheadT);
   aheadT = setTimeout(() => {
-    if (ui.cur.id !== 'home' || document.hidden) return;
+    if (currentScreen.id !== 'home' || document.hidden) return;
     const go = () => {
-      if (ui.cur.id === 'home') layOutNext();
+      if (currentScreen.id === 'home') layOutNext();
     };
     window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go();
   }, ms);
@@ -138,7 +141,7 @@ E.on('poster', i => {
 });
 
 /* somebody leafing through the posters doesn't lose the level that is ready */
-ui.onShow(id => {
+onShow(id => {
   if (id === 'home') planLayout(500);
   else {
     clearTimeout(aheadT);
@@ -146,7 +149,7 @@ ui.onShow(id => {
   }
 });
 
-ui.pager.addEventListener(
+pager.addEventListener(
   'pointerdown',
   () => {
     if (made.startsWith(`${poster},`)) return;
@@ -156,7 +159,7 @@ ui.pager.addEventListener(
   { passive: true },
 );
 
-ui.pager.addEventListener(
+pager.addEventListener(
   'pointercancel',
   () => {
     if (!made.startsWith(`${poster},`)) planLayout(800);
@@ -169,7 +172,7 @@ E.ready().then(() => planLayout(900));
 // The same in the list of levels: which one it will be is known once the finger is down, and it lifts a tenth of a second later.
 let listT = 0;
 
-ui.app.addEventListener(
+app.addEventListener(
   'pointerdown',
   e => {
     clearTimeout(listT);
@@ -177,20 +180,28 @@ ui.app.addEventListener(
       i = b ? +b.dataset.n : 1e9;
     if (i > E.S.lvl) return;
     listT = setTimeout(() => {
-      const lv = !view.game && !E.G && playScreen.hidden && ui.cur.id === 'levels' && E.peek(i);
+      const lv = !view.game && !E.G && playScreen.hidden && currentScreen.id === 'levels' && E.peek(i);
       if (!lv) return;
       const c = E.S.cur[i < E.S.lvl ? 'r' + i : 'j'];
-      layOut(lv, layoutKey(lv), ownInk(), () => !view.game && ui.cur.id === 'levels', 'j', i, c?.id === i ? c : null);
+      layOut(
+        lv,
+        layoutKey(lv),
+        ownInk(),
+        () => !view.game && currentScreen.id === 'levels',
+        'j',
+        i,
+        c?.id === i ? c : null,
+      );
     }, 25);
   },
   { passive: true },
 );
 
-ui.app.addEventListener('pointercancel', () => clearTimeout(listT), { passive: true });
+app.addEventListener('pointercancel', () => clearTimeout(listT), { passive: true });
 
 /** The next board of a race or a hardcore run, laid out while the page before it lies still, so that its first picture comes at once. In pieces, each laid out before the next one is begun. words: what stands around it. */
 export function prelay(lv, mode, id, ink, still, words) {
-  if (!playScreen.hidden || ui.cur === playScreen) return;
+  if (!playScreen.hidden || currentScreen === playScreen) return;
   clearTimeout(aheadT);
   const set = () => {
       view.size = lv.n;

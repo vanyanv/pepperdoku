@@ -1,6 +1,10 @@
 // One outfit up close: she wears it, in the place it belongs to, with all the others in a row below.
 import { wait } from '../../lib/waiting.js';
-import * as ui from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { calm } from '../../ui/display-mode.js';
 import { backToGrid, isZooming, untilDrawn, waitUntil, whenZoomIsOver } from './grid-zoom.js';
 import { createHeadsRow, headsHtml } from './heads-row.js';
 import { changeOutfit } from './outfit-change.js';
@@ -13,7 +17,6 @@ import { createReadAhead } from './outfit-read-ahead.js';
 import { loadPosterLight, startPosterLight } from './poster-life.js';
 import { createStageHost } from './stage-host.js';
 
-const { feel, go, pep } = ui;
 const COMES_UP = 720, // milliseconds until a page that comes from below, and what is on it, lie still
   OTHERS_LATER = 900, // milliseconds until the light of the other outfits is made ready
   AROUND = 20; // in a long wardrobe: outfits to each side whose light is made ready
@@ -33,7 +36,7 @@ function createOpenPage({ page, outfits, id, heads }) {
     turn: 0,
     heads: createHeadsRow({ row: page.querySelector('.rail'), outfits, heads, id }),
     stage: createStageHost(page),
-    isInFront: () => ui.cur === page && open.heads.isThere(),
+    isInFront: () => currentScreen === page && open.heads.isThere(),
     show: newId => changeOutfit(open, newId),
     wireCardButton,
     bringToLife,
@@ -47,7 +50,7 @@ function createOpenPage({ page, outfits, id, heads }) {
     button.onclick = () => {
       feel('light', 1);
       const shownId = open.id;
-      go('one', shownId, () => go('wardrobe', shownId));
+      openScreen('one', shownId, () => openScreen('wardrobe', shownId));
     };
   }
   /** The light on the poster, until Pepper herself is alive. The poster's ink stays as it is. */
@@ -62,13 +65,13 @@ function createOpenPage({ page, outfits, id, heads }) {
   }
   function bringToLife() {
     const outfit = outfits.find(other => other.id === open.id),
-      hasLight = !page.classList.contains('alive') && outfit.world && !ui.calm.matches,
+      hasLight = !page.classList.contains('alive') && outfit.world && !calm.matches,
       light = hasLight ? lightPoster(outfit).catch(() => {}) : null;
     open.stage.show(outfit.id, () => light);
   }
   /** Called with the tap, before her picture is there: what moves gets ready next to it. */
   async function prepareLight() {
-    if (ui.calm.matches) return;
+    if (calm.matches) return;
     const { id: wanted } = open,
       at = outfits.findIndex(outfit => outfit.id === wanted),
       neighbors = [1, -1].map(by => outfits[(at + by + outfits.length) % outfits.length]),
@@ -81,7 +84,7 @@ function createOpenPage({ page, outfits, id, heads }) {
       await whenZoomIsOver();
       const { ready } = await loadPosterLight();
       if (open.isInFront() && open.id === wanted)
-        await ready(outfits[at], neighbors, others, () => ui.cur === page && page.isConnected, whenCalm);
+        await ready(outfits[at], neighbors, others, () => currentScreen === page && page.isConnected, whenCalm);
     } catch {
       // the poster is complete without it
     }
@@ -113,13 +116,13 @@ export function outfitPage(wantedId, now = '') {
     id = outfits.some(outfit => outfit.id === wantedId) ? wantedId : 'none',
     offer = offerOf(id),
     isFromGrid = isZooming(),
-    comesUp = !isFromGrid && !ui.calm.matches && ui.cur.id !== 'wardrobe',
+    comesUp = !isFromGrid && !calm.matches && currentScreen.id !== 'wardrobe',
     heads = headsHtml(outfits, id),
-    body = `<span class="fit"><span>${offer.outfit.name}</span></span>${pep(id, now)}${cardButton(offer.outfit)}${ALL_BUTTON}<div class="rail" role="group" aria-label="Outfits">${isFromGrid ? '' : heads}</div>`;
+    body = `<span class="fit"><span>${offer.outfit.name}</span></span>${pepperInOutfit(id, now)}${cardButton(offer.outfit)}${ALL_BUTTON}<div class="rail" role="group" aria-label="Outfits">${isFromGrid ? '' : heads}</div>`;
   let open = null;
   if (isFromGrid) {
     // the grid stays in the page until she covers it: moved, it would be laid out and drawn anew
-    const grid = ui.cur.querySelector('.in');
+    const grid = currentScreen.querySelector('.in');
     grid.classList.add('under');
     grid.insertAdjacentHTML('beforebegin', `<div class="in">${body}</div>`);
   }

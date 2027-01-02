@@ -4,7 +4,7 @@ import { counted, formatNumber } from '../../lib/numbers.js';
 import { LADDER } from '../../rules/hardcore-ladder.js';
 import { DAILY, FIND, HINT, STEPS } from '../../rules/points.js';
 import { people } from '../../state/account/account.js';
-import { VIEW, go } from '../../ui/screens.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
 import { choice, openAnswer } from './leaderboard-choice.js';
 import { CLOCK, PLUS, pawOf } from './leaderboard-icons.js';
 import { myRow } from './leaderboard-places.js';
@@ -102,7 +102,7 @@ function noteFor(me) {
 VIEW.how = () => {
   const isHardcore = choice.span === 'hard',
     rules = isHardcore ? hardcoreRules : choice.span === 'day' ? dayRules : pointsRules,
-    back = () => go('table');
+    back = () => openScreen('table');
   return {
     ink: 'paper',
     cls: 'sign counts',

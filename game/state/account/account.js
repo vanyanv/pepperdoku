@@ -24,7 +24,7 @@ import { createAgeQuestion } from './age-question.js';
 import { createBotCheck } from './bot-check.js';
 import { createChestSeeds } from './chest-seeds.js';
 import { createDailyOnServer } from './daily-on-server.js';
-import { createFriendLink } from './friend-link.js';
+import { createFriendLink } from './friend-code.js';
 import { createFriends } from './friends.js';
 import { createHiddenPlayers } from './hidden-players.js';
 import { createLeaderboards } from './leaderboards.js';

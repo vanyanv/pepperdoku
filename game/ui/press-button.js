@@ -1,6 +1,7 @@
 // A button that asks the server for something: quiet while it waits, and a mistake is said at the top of the screen.
 import { people } from '../state/account/account.js';
-import { feel, toast } from './screens.js';
+import { feel } from './touch-feel.js';
+import { toast } from './toast.js';
 
 const ERROR_STAYS = 4500; // milliseconds
 

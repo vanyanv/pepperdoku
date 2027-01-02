@@ -1,6 +1,6 @@
 // Where every card on the table is, in every frame: the top one follows the finger, the others lie under it, rise out of the bag or fly away.
 import { clamp, mix } from '../../../lib/math.js';
-import { playFilm } from '../../../sound/opening-sounds.js';
+import { playFilmSound } from '../../../sound/recorded-sounds.js';
 import { DIM_LAMP, showFilmOnScreen } from './deck-steps.js';
 import { fitCard } from './opening-cards.js';
 import { between, ease, part, spring } from './opening-movement.js';
@@ -100,7 +100,7 @@ function playOnCard(item, seconds) {
   if (item.sound) {
     item.song = item.sound;
     item.sound = null;
-    playFilm(item.song, () => video.currentTime);
+    playFilmSound(item.song, () => video.currentTime);
   }
   item.film = Math.min(1, item.film + seconds * 1.5);
   item.foil.film(video, item.film);

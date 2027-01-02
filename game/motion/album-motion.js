@@ -1,17 +1,18 @@
 // The album: the cards are dealt onto the page, light runs over the rare ones, and the card under the finger leans towards it.
 import { cardSmall } from '../art.js';
-import { item as pieceOf } from '../data/pieces.js';
+import { pieceById } from '../rules/piece-catalog.js';
+import { feel } from '../ui/touch-feel.js';
+import { moves } from '../ui/motion-slot.js';
 import { $$ } from '../lib/dom.js';
 import { randomBetween, randomItem } from '../lib/random.js';
-import { S as sounds } from '../sound/opening-sounds.js';
-import { feel, moves } from '../ui/screens.js';
+import { handSounds } from '../sound/opening-sounds.js';
 import { EASE } from './easings.js';
 import { addDecoration, isInFront, LIGHT, rarityOf, removeAfter, withSound } from './rarity-light.js';
 import { animate, BOUNCY, growIn, slideIn, SOFT } from './springs.js';
 
 /* ---------- light runs over the rare ones ---------- */
 const SWEEP = 620, // ms that it takes for one card
-  rarityOfCard = card => rarityOf(pieceOf(card.dataset.id)),
+  rarityOfCard = card => rarityOf(pieceById(card.dataset.id)),
   isRare = card => rarityOfCard(card) > 1;
 
 /** wait, all: several of them have one start and one end, and each waits for its turn in between. */
@@ -109,7 +110,7 @@ function fanOut(known, pile) {
       { end },
     ),
   );
-  if (known.length > 1) withSound(() => sounds.slide());
+  if (known.length > 1) withSound(() => handSounds.slide());
 }
 /** x: how far to the side it comes from. at: when it starts to fall. The wait is in the frames, and nothing but transform and opacity: else the page draws every picture of it. */
 function dropNew(card, x, index, at, all) {
@@ -161,8 +162,8 @@ function newLands(card, place, index, grid, outer, placed) {
   }
   feel('light');
   withSound(() => {
-    sounds.land(index);
-    if (rarity) sounds.rare(Math.min(rarity, 6));
+    handSounds.land(index);
+    if (rarity) handSounds.rare(Math.min(rarity, 6));
   });
   if (rarity > 1) glint(card, 60, SWEEP + 60);
 }

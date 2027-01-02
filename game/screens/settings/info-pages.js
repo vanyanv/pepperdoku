@@ -1,7 +1,7 @@
 // Links to the website's own pages, Privacy and Support, which open outside of the game.
 import { META } from '../../config.js';
 import { native } from '../../platform/iphone.js';
-import { feel } from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
 
 /** A row that leads to such a page, or nothing where the build left them out. */
 export const infoPage = (path, title) =>

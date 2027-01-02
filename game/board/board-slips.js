@@ -3,7 +3,8 @@ import { counted } from '../lib/numbers.js';
 import { RULES, stuckFor, tagOf } from '../rules/modes.js';
 import { audio } from '../sound/game-sounds.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { feel } from '../ui/touch-feel.js';
+import { poseAddress } from '../parts/pepper-pictures.js';
 import { boardAnswer, explain, explainsSquare, light, plain } from './board-highlight.js';
 import { playScreen, stampEl } from './board-markup.js';
 import { loadEarly, movePepper } from './board-pepper.js';
@@ -80,7 +81,7 @@ export function showSlip(i) {
   if (isDuel()) {
     stick();
     movePepper('duck');
-    ui.feel('error');
+    feel('error');
     audio.play('wrong');
     return;
   }
@@ -91,8 +92,8 @@ export function showSlip(i) {
   say(view.game.said, true, 'wrong');
   showCost();
   aside(RULES[view.game.mode].lives < 2 ? '' : `${counted(view.game.treats, 'life', 'lives')} left.`);
-  ui.feel('error');
+  feel('error');
   audio.play('wrong');
   setTimeout(() => audio.play('treat'), 160);
-  if (view.game.treats <= 1) loadEarly(ui.poseOf('yarn'));
+  if (view.game.treats <= 1) loadEarly(poseAddress('yarn'));
 }

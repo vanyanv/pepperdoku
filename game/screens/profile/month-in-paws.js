@@ -1,15 +1,16 @@
 // The dailies of a month, as paws and as numbers.
-import { blanksBeforeMonth, dayInWords, daysInMonth, utcDay } from '../../lib/dates.js';
+import { blanksBeforeMonth, dayInWords, daysInMonth, utcDay, formatClock } from '../../lib/dates.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
-import { clock, dayTime } from '../../rules/points.js';
+import { dayTime } from '../../rules/points.js';
 import { longest } from '../../rules/ranks.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
 import { DAYS_INK, NEXT, line, section } from './page-pieces.js';
 import { pawCalendar } from './paw-calendar.js';
 import { quickestDaily } from './play-records.js';
-
-const { each, feel, go, tabbed, tabs } = ui;
 
 const nameOf = month => dayInWords(month + '-01', { month: 'long' });
 /** The month so many months later. month: 2026-12. */
@@ -50,8 +51,8 @@ function numbersTab(month) {
       .sort((a, b) => a - b),
     quickest = quickestDaily(found.map(day => [day, daily[day]])),
     timeLines = quickest
-      ? line('Fastest', clock(quickest.ms), dayInWords(quickest.day)) +
-        line('Your usual time', clock(times[times.length >> 1]), 'The middle one of all your times')
+      ? line('Fastest', formatClock(quickest.ms), dayInWords(quickest.day)) +
+        line('Your usual time', formatClock(times[times.length >> 1]), 'The middle one of all your times')
       : '';
   return section(
     'sky',
@@ -65,7 +66,7 @@ function numbersTab(month) {
 }
 
 /** The view for go('paws', '2026-12'). Without a month it is this one. */
-export function monthInPaws(wanted = null, back = () => go('who')) {
+export function monthInPaws(wanted = null, back = () => openScreen('who')) {
   const today = E.dayKey(),
     month = wanted || today.slice(0, 7),
     streak = E.streak(),
@@ -76,20 +77,20 @@ export function monthInPaws(wanted = null, back = () => go('who')) {
     title: streak ? `${counted(streak, 'day')} in a row` : nameOf(month),
     back,
     note: `${best > 1 ? `Your best is ${formatNumber(best)}. ` : ''}You can save one missed day a week.`,
-    body: tabs('month', [
+    body: tabPanels('month', [
       ['Calendar', DAYS_INK, calendarTab(month, today)],
       ['Numbers', 'sky', numbersTab(month)],
     ]),
     acts: [
       [E.S.daily[today] ? 'Play it again' : 'Play today’s', () => E.playDaily(), 'go'],
-      ['Missed days', () => go('month', month)],
+      ['Missed days', () => openScreen('month', month)],
     ],
     wire: page => {
-      tabbed(page);
-      each(page, '[data-m]', button => {
+      wireTabPanels(page);
+      onEach(page, '[data-m]', button => {
         if (button.getAttribute('aria-disabled')) return;
         feel('selection', 1);
-        go('paws', button.dataset.m, back);
+        openScreen('paws', button.dataset.m, back);
       });
     },
   };

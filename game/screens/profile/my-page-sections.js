@@ -1,12 +1,12 @@
 // The parts of your own page: your title, your last weeks, your records and her shelf. Each gives HTML.
-import { DAY_MS, dayInWords, utcDay } from '../../lib/dates.js';
+import { DAY_MS, dayInWords, utcDay, formatClock } from '../../lib/dates.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { ALBUM_PAGES, PACK_LOOKS } from '../../rules/piece-catalog.js';
-import { clock } from '../../rules/points.js';
+import { inkColor } from '../../ui/app-element.js';
+import { PAW } from '../../ui/icons.js';
 import { TITLES, nextTitle } from '../../rules/ranks.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
-import { INK, PAW } from '../../ui/screens.js';
 import {
   DAYS_INK,
   ONLY_YOU,
@@ -66,7 +66,7 @@ export const levelsOf = run =>
   run.count > 1 ? `Levels ${formatNumber(run.from)} to ${formatNumber(run.to)}` : `Level ${formatNumber(run.to)}`;
 
 const recordTile = (value, title, text, ink) =>
-  `<div class="${value ? '' : 'no'}" style="--c:${INK(ink)}"><b>${value || '–'}</b><strong>${title}</strong><span>${text}</span></div>`;
+  `<div class="${value ? '' : 'no'}" style="--c:${inkColor(ink)}"><b>${value || '–'}</b><strong>${title}</strong><span>${text}</span></div>`;
 export function recordsSection() {
   const run = longestPerfectRun(),
     quickest = quickestBySize(),
@@ -82,12 +82,17 @@ export function recordsSection() {
       ),
       recordTile(rush && formatNumber(rush), 'boards in one Rush', rush ? 'Your best run' : 'Not tried yet', 'paper'),
       recordTile(
-        size && clock(quickest[size]),
+        size && formatClock(quickest[size]),
         `fastest ${size || 8} by ${size || 8}`,
         size ? bedOf(size) : 'Not found yet',
         'paper',
       ),
-      recordTile(daily && clock(daily.ms), 'fastest Daily', daily ? dayInWords(daily.day) : 'One new one a day', 'sky'),
+      recordTile(
+        daily && formatClock(daily.ms),
+        'fastest Daily',
+        daily ? dayInWords(daily.day) : 'One new one a day',
+        'sky',
+      ),
     ];
   return section(
     'pink',

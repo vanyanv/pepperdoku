@@ -1,9 +1,10 @@
 // The first screen of a new player.
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-import { join } from '../account/sign-in-steps.js';
-const { VIEW, each, go, home, pep } = ui;
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { onEach } from '../../ui/buttons.js';
+import { pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { join } from '../../parts/join.js';
 
 let isStarting = false;
 /** The very first board. shared-link.js starts it as well. */
@@ -23,8 +24,8 @@ export async function start() {
 }
 const signIn = () =>
   join(
-    () => home(0),
-    () => go('hello'),
+    () => goHome(0),
+    () => openScreen('hello'),
   );
 
 VIEW.hello = () => ({
@@ -33,7 +34,7 @@ VIEW.hello = () => ({
   title: 'PepperDoku',
   note: 'Find where Pepper naps. A logic puzzle with no ads, real players only, and levels that never repeat.',
   back: null,
-  body: `<button class="poster" aria-label="Play"><span class="fit"><span>Hello</span></span>${pep('none')}</button>`,
+  body: `<button class="poster" aria-label="Play"><span class="fit"><span>Hello</span></span>${pepperInOutfit('none')}</button>`,
   acts: [['Play', start, 'go'], ...(people.api && !people.young() && !people.on() ? [['Sign in', signIn]] : [])],
-  wire: screen => each(screen, '.poster', start),
+  wire: screen => onEach(screen, '.poster', start),
 });

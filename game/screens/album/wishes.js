@@ -4,7 +4,8 @@ import { INK_BY_RUNG, cardTile } from '../../parts/card/card-face.js';
 import { askToBuy, missingOfRung } from '../../parts/card/wish-sheet.js';
 import { RUNG, RUNGS } from '../../rules/packs/rarity.js';
 import { cards } from '../../state/collection/collection.js';
-import { VIEW, feel, go } from '../../ui/screens.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { feel } from '../../ui/touch-feel.js';
 import { gridFor } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import { ALL_FOUND_POSE, emptyPage, pageBox } from './pack-shelf.js';
@@ -25,8 +26,8 @@ function words(rung, missing) {
 /** first: the piece the page begins with */
 VIEW.wishes = (rung, first = 0) => {
   const missing = missingOfRung(rung),
-    again = () => go('wishes', rung, first),
-    back = () => go('stars');
+    again = () => openScreen('wishes', rung, first),
+    back = () => openScreen('stars');
   const pages = new CardPages({
     pieces: missing,
     grid: gridFor('wishes', { isSmall: true, rebuild: again }),

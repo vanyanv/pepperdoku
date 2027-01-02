@@ -1,15 +1,22 @@
 // The daily calendar: every daily so far, also the ones that were missed.
 import { blanksBeforeMonth, dayInWords, daysInMonth, formatClock, localDay } from '../../lib/dates.js';
-import { formatNumber } from '../../lib/numbers.js';
+import { formatNumber, counted } from '../../lib/numbers.js';
 import { postcard } from '../../parts/share-picture.js';
 import { FIRST_DAY } from '../../rules/calendar.js';
 import { dayTime } from '../../rules/points.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { sevenNaps } from '../../ui/icons.js';
+import { outfitWorn } from '../../parts/pepper-pictures.js';
+import { titleStretches } from '../../ui/text-fit.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { currentScreen } from '../../ui/current-screen.js';
 import { turnMonth } from './month-turn.js';
-const { $, VIEW, each, feel, go, home, seven, some } = ui;
 
 const monthOf = day => day.slice(0, 7);
 /** month: 1 to 12, or beyond, which is another year. */
@@ -25,7 +32,7 @@ function dailiesOfSeven() {
 let streakCard = null; // { is, card }: made once for what it shows
 function pictureOf(streak) {
   const by = people.on() && E.S.me.name ? `${E.S.me.name}, the daily` : 'The daily',
-    is = streak + ui.worn() + by;
+    is = streak + outfitWorn() + by;
   if (streakCard?.is !== is)
     streakCard = { is, card: postcard({ ink: 'cobalt', big: formatNumber(streak), title: 'Days in a row', by }) };
   return streakCard.card;
@@ -65,7 +72,7 @@ function body(month, today, mend) {
   const hint = mend
     ? `Find ${dayInWords(mend.day, { month: 'short', day: 'numeric' })}: ${mend.days} in a row`
     : 'Tap any day to play it';
-  return `<span class="fit ${weeks}"><span>${streak ? some(streak, 'day') : 'Hello'}</span></span><div class="cal ${weeks}"><div class="turn">${arrow(-1, 'The month before', 'M21 4L9 16l12 12', month <= monthOf(FIRST_DAY))}<p>${hint}</p>${arrow(1, 'The next month', 'M11 4l12 12-12 12', month >= monthOf(today))}</div>${[...'MTWTFSS'].map(letter => `<i aria-hidden="true">${letter}</i>`).join('')}${blanks(before)}${squares}${blanks(after)}</div>`;
+  return `<span class="fit ${weeks}"><span>${streak ? counted(streak, 'day') : 'Hello'}</span></span><div class="cal ${weeks}"><div class="turn">${arrow(-1, 'The month before', 'M21 4L9 16l12 12', month <= monthOf(FIRST_DAY))}<p>${hint}</p>${arrow(1, 'The next month', 'M11 4l12 12-12 12', month >= monthOf(today))}</div>${[...'MTWTFSS'].map(letter => `<i aria-hidden="true">${letter}</i>`).join('')}${blanks(before)}${squares}${blanks(after)}</div>`;
 }
 
 /* ---------- the page ---------- */
@@ -74,10 +81,13 @@ function buttons(today) {
   const streak = E.streak(),
     play = E.S.daily[today] ? 'Play it again' : E.S.cur.d?.id === today ? 'Keep playing' : 'Play today’s',
     share = () =>
-      pictureOf(streak).send(`${some(streak, 'day')} in a row in PepperDoku. Come and find Pepper with me?`, 'month');
+      pictureOf(streak).send(
+        `${counted(streak, 'day')} in a row in PepperDoku. Come and find Pepper with me?`,
+        'month',
+      );
   return [
     [play, () => E.playDaily(), 'go'],
-    people.api && ['Leaderboard', () => go('table', 'day')],
+    people.api && ['Leaderboard', () => openScreen('table', 'day')],
     canShare() && ['Share', share],
   ].filter(Boolean);
 }
@@ -90,13 +100,13 @@ function wire(screen, month, today) {
     };
   // on a small screen the month scrolls
   if (todaysSquare) calendar.scrollTop = todaysSquare.offsetTop + todaysSquare.offsetHeight - calendar.clientHeight;
-  each(screen, '[data-day]', button => {
+  onEach(screen, '[data-day]', button => {
     const { day } = button.dataset;
     feel('light', 1);
     if (day === today) E.playDaily();
     else E.playLate(day);
   });
-  each(screen, '[data-go]', button => {
+  onEach(screen, '[data-go]', button => {
     if (button.getAttribute('aria-disabled')) return;
     feel('selection', 1);
     const [year, number] = month.split('-').map(Number);
@@ -114,8 +124,8 @@ VIEW.month = month => {
     ink: 'cobalt',
     title: `${dayInWords(shown + '-01', { month: 'long' })}${year === today.slice(0, 4) ? '' : ` ${year}`}`,
     cls: 'month',
-    back: () => home(1),
-    note: `${seven(inRow)}<span>${inRow === 7 ? 'All 7 done: 60 treats' : `${7 - inRow} more days for 60 treats`}</span>`,
+    back: () => goHome(1),
+    note: `${sevenNaps(inRow)}<span>${inRow === 7 ? 'All 7 done: 60 treats' : `${7 - inRow} more days for 60 treats`}</span>`,
     body: body(shown, today, E.mend()),
     acts: buttons(today),
     wire: screen => wire(screen, shown, today),
@@ -127,7 +137,7 @@ function showMonth(month) {
   const screen = $('#month'),
     view = VIEW.month(month),
     title = screen.querySelector('.slab b'),
-    stretch = ui.heads(title, [view.title])[0],
+    stretch = titleStretches(title, [view.title])[0],
     next = document.createElement('div');
   next.innerHTML = view.body;
   for (const part of ['.fit', '.cal']) {
@@ -139,7 +149,7 @@ function showMonth(month) {
   title.textContent = view.title;
   if (stretch) title.style.fontStretch = stretch;
   view.wire(screen);
-  ui.after(() => {
-    if (ui.cur === screen && !screen.contains(document.activeElement)) title.focus({ preventScroll: true });
+  afterPaint(() => {
+    if (currentScreen === screen && !screen.contains(document.activeElement)) title.focus({ preventScroll: true });
   });
 }

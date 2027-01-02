@@ -5,7 +5,8 @@ import { counted, formatNumber } from '../lib/numbers.js';
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { cards } from '../state/collection/collection.js';
-import { cur, go, home } from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { openScreen, goHome } from '../ui/open-screen.js';
 
 /** Signed in, and with a nickname: only then others can see this player. */
 export const isSignedIn = () => people.on() && !!E.S.me.name;
@@ -35,7 +36,7 @@ export function endJoin() {
 }
 /** The player doesn't want to after all: back to where it began. */
 export function leaveJoin() {
-  const back = wayBack || (() => home());
+  const back = wayBack || (() => goHome());
   endJoin();
   back();
 }
@@ -47,22 +48,22 @@ export function leaveJoin() {
 export async function join(then, back) {
   if (isSignedIn()) {
     if (then) then();
-    else go('account');
+    else openScreen('account');
     return;
   }
   goal = then || null;
   wayBack = back || null;
   if (people.on()) {
-    go('nick');
+    openScreen('nick');
     return;
   }
   if (!people.api) {
     leaveJoin();
     return;
   }
-  const from = cur.id,
+  const from = currentScreen.id,
     step = await people.prepare();
-  if (cur.id === from) go(step);
+  if (currentScreen.id === from) openScreen(step);
 }
 
 /* ---------- Pepper asks ---------- */
@@ -80,6 +81,6 @@ export function askAfterLevel(next) {
   if (!isLevelAskDue()) return false;
   E.S.join.lvl = true;
   E.save();
-  go('guard', 'level', next);
+  openScreen('guard', 'level', next);
   return true;
 }

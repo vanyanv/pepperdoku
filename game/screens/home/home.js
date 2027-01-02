@@ -6,7 +6,16 @@ import { people } from '../../state/account/account.js';
 import { page as hasCome } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
 import { askStandings, lastWeek } from '../../state/last-week.js';
-import * as ui from '../../ui/screens.js';
+import { inkColor, pager } from '../../ui/app-element.js';
+import { calm, landscape } from '../../ui/display-mode.js';
+import { feel } from '../../ui/touch-feel.js';
+import { onResize } from '../../ui/window-size.js';
+import { onShow, colorAround, wipeAway, showScreen } from '../../ui/show-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { fitScreen } from '../../ui/text-fit.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { registerHome } from '../../ui/home-slot.js';
+import { pepperChangedClothes } from '../../parts/pepper-pictures.js';
 import { menuButton, showUnread } from './menu-button.js';
 import { updateBands } from './mode-bands.js';
 import { forgetFailures, playFrom, wordsOnButton } from './play-button.js';
@@ -15,12 +24,8 @@ import { dressPosters, showFriendRows, showOwnPieces } from './poster-pictures.j
 import { POSTERS, packsWaiting } from './posters.js';
 import { fetchOnTouchFor, fetchSoonFor } from './preload.js';
 import { updateDots } from './tab-dots.js';
-const { INK, calm, feel, land, onResize, onShow, pager } = ui;
 
 // TEMPORARY: what moved away, for screens/packs/pack-shop.js and screens/leaderboard/leaderboard.js
-export { PACK_PRICE as PACK } from '../../rules/packs/prices.js';
-export { friendsWeek as weekNow } from '../../rules/calendar.js';
-export { lastWeekSeen as seenOver } from '../../state/last-week.js';
 
 const MODES = placeOf('modes'),
   /** Everything on a poster that the keyboard may only reach while it is in front. */
@@ -59,7 +64,7 @@ function showTreats() {
   if (treatSlot.now === was) return false;
   const { poster } = elementsOf('level');
   poster.classList.toggle('fed', !!treatSlot.now);
-  setReachable(poster.querySelectorAll(ON_POSTER), front.at === placeOf('level') && ui.cur.id === 'home');
+  setReachable(poster.querySelectorAll(ON_POSTER), front.at === placeOf('level') && currentScreen.id === 'home');
   return cameOrWent;
 }
 /** Of two buttons the green one is the next thing to do. Some are only there for some players. */
@@ -94,11 +99,11 @@ function posters(isForced) {
 function layOut() {
   needsLayout = false;
   homeScreen.style.removeProperty('--more');
-  if (!land.matches) {
+  if (!landscape.matches) {
     const over = Math.max(...posterElements.map(({ slab }) => slab.scrollHeight - slab.clientHeight));
     if (over > 1) homeScreen.style.setProperty('--more', over + 4 + 'px');
   }
-  ui.refit(homeScreen);
+  fitScreen(homeScreen);
 }
 
 /* ---------- which poster is in front ---------- */
@@ -132,7 +137,7 @@ function bringToFront(i) {
     posterElements[k].poster.classList.toggle('on', k === i);
     setReachable(controlsOf(k), k === i);
   });
-  if (ui.cur.id === 'home') ui.around(ink);
+  if (currentScreen.id === 'home') colorAround(ink);
   E.emit('poster', i);
   if (i === MODES) E.stockRush();
   if (forgetFailures(id)) updateSoon();
@@ -182,7 +187,7 @@ tabs.forEach((tab, i) => {
   tab.onclick = () => {
     feel('selection', 1);
     if (Math.abs(i - front.at) > 1 && !calm.matches) {
-      ui.wipe(INK(POSTERS[front.at].ink), () => slideTo(i));
+      wipeAway(inkColor(POSTERS[front.at].ink), () => slideTo(i));
       bringToFront(i);
     } else slideTo(i, true);
   };
@@ -206,20 +211,20 @@ function home(i) {
   dressPosters();
   homeScreen.hidden = false;
   posters();
-  ui.show('home', true);
-  ui.around(POSTERS[i ?? front.at].ink);
+  showScreen('home', true);
+  colorAround(POSTERS[i ?? front.at].ink);
   if (i != null) {
     bringToFront(i);
     slideTo(i);
   } else
-    ui.after(() => {
+    afterPaint(() => {
       // it is where it was: asking for that now would lay the page out inside the tap
-      if (ui.cur.id === 'home' && Math.abs(pager.scrollLeft - laneOf(front.at) * pager.clientWidth) > 1)
+      if (currentScreen.id === 'home' && Math.abs(pager.scrollLeft - laneOf(front.at) * pager.clientWidth) > 1)
         slideTo(front.at);
     });
   standing();
 }
-ui.plug({ home, posters, dress: dressPosters });
+registerHome({ home, posters, dress: dressPosters });
 // the posters are never invisible, only out of sight: see app.css
 onShow((id, was) => {
   if (was === 'home') stopPetting();
@@ -233,11 +238,11 @@ onShow((id, was) => {
     else element.setAttribute('aria-hidden', 'true');
 });
 onResize(() => {
-  if (ui.cur.id !== 'home') {
+  if (currentScreen.id !== 'home') {
     needsLayout = true;
     return;
   }
-  ui.around(POSTERS[front.at].ink);
+  colorAround(POSTERS[front.at].ink);
   layOut();
   slideTo(front.at);
 });
@@ -248,7 +253,7 @@ let updateTimer = 0;
 function updateSoon() {
   clearTimeout(updateTimer);
   updateTimer = setTimeout(() => {
-    if (ui.cur.id !== 'home') {
+    if (currentScreen.id !== 'home') {
       needsLayout = true;
       return;
     }
@@ -264,9 +269,9 @@ export async function standing(again) {
 }
 /** The first paint. */
 export function first() {
-  ui.dress();
+  pepperChangedClothes();
   bringToFront(0);
-  ui.around(POSTERS[0].ink);
+  colorAround(POSTERS[0].ink);
   posters(true);
 }
 /** Once the page is up: what isn't needed for the first picture. */

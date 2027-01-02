@@ -1,14 +1,13 @@
 // Home: coming back to it, the number of a level that has just been solved, the pictures on the tabs, and the depth of the posters.
 import { $, $$ } from '../lib/dom.js';
 import { clamp } from '../lib/math.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { rig } from './living-pepper.js';
 import { fallAway } from './page-slides.js';
 import { whenOver } from './passing-changes.js';
 import { flickEars, squeezeEyes } from './pepper-mood.js';
 import { animate, BOUNCY, growIn, slideIn, SOFT } from './springs.js';
-
-const { moves } = ui;
 
 /* ---------- back home ---------- */
 const levelNumber = () => $('.p-level .fit span');
@@ -68,7 +67,7 @@ function changeNumber(home, number, old) {
   );
   whenOver(coming, () => coming.cancel());
   setTimeout(() => {
-    if (ui.cur !== home) return;
+    if (currentScreen !== home) return;
     flickEars(0.2);
     squeezeEyes(260);
   }, 640);
@@ -114,7 +113,7 @@ new MutationObserver(() => {
   currentTab = next;
   if (!moves.on) return;
   TAB_MOVES[next](tabs[next].querySelector('svg'));
-  if (ui.cur.id !== 'home') return;
+  if (currentScreen.id !== 'home') return;
   rig.stop();
   rig.mountFront();
 }).observe($('#index'), { subtree: true, attributes: true, attributeFilter: ['aria-current'] });

@@ -2,14 +2,16 @@
 // Everything here is small. It may not know the board, which comes after parts/ in the layers.
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
-import { cur, go, need } from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { openScreen } from '../ui/open-screen.js';
+import { loadForPlayer } from '../ui/screen-loader.js';
 import { postcard } from './share-picture.js';
 
 /** Milliseconds on this page's own clock. Nobody can set it back, unlike the time of day. */
 export const now = () => performance.now();
 
 /** Is this the screen that is open? */
-export const isOpen = id => cur.id === id;
+export const isOpen = id => currentScreen.id === id;
 
 /** Signed in, old enough, and with a nickname: only then there are races with friends and a place on the list. */
 export const canCompete = () => people.on() && !people.young() && !!E.S.me.name;
@@ -18,10 +20,10 @@ export const canCompete = () => people.on() && !people.young() && !!E.S.me.name;
 export const signUpButton = screen => [
   'Sign up',
   () =>
-    need('signin').then(module =>
+    loadForPlayer('signin').then(module =>
       module?.join(
-        () => go(screen),
-        () => go(screen),
+        () => openScreen(screen),
+        () => openScreen(screen),
       ),
     ),
 ];

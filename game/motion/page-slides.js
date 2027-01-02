@@ -1,6 +1,7 @@
 // How a whole page comes and goes: up from below over the one before, or down and away.
 import { clamp } from '../lib/math.js';
-import * as ui from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { afterPaint } from '../ui/after-paint.js';
 import { EASE } from './easings.js';
 import { untilSettled, whenOver } from './passing-changes.js';
 import { animate } from './springs.js';
@@ -97,11 +98,11 @@ export function layOver(before, next) {
 }
 /** It has gone, and lies under everything again. */
 export function layUnder(before) {
-  if (ui.cur !== before) before.style.zIndex = 0;
+  if (currentScreen !== before) before.style.zIndex = 0;
 }
 /** When screens.js has put the page away, however long that takes: until then it has to stay down. */
 export const whenPutAway = (animation, work) =>
-  animation.addEventListener('finish', () => ui.after(() => ui.after(work)));
+  animation.addEventListener('finish', () => afterPaint(() => afterPaint(work)));
 
 /** The page falls away. from: how far below its place it is now. */
 export function fallAway(before, next, from) {

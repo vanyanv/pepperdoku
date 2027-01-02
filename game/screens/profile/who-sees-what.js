@@ -3,13 +3,17 @@ import { isSignedIn, playerFromServer } from '../../parts/open-player.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { pressButton } from '../../ui/press-button.js';
-import * as ui from '../../ui/screens.js';
-import { join } from '../account/sign-in-steps.js';
+import { PAW } from '../../ui/icons.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
+import { toast } from '../../ui/toast.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { join } from '../../parts/join.js';
 import { NEXT, pageSwitch, section, setSwitch } from './page-pieces.js';
 
-const { PAW, each, feel, go, tabbed, tabs, toast } = ui;
-
-const isOpen = () => ui.cur.id === 'sees';
+const isOpen = () => currentScreen.id === 'sees';
 const listSection = (ink, title, items, more = '') =>
   section(
     ink,
@@ -59,7 +63,7 @@ const onlyYouTab = () =>
 const lookAs = (button, as) =>
   pressButton(button, async () => {
     const player = playerFromServer(await people.book(E.S.me.name, as));
-    if (isOpen()) go('who', { ...player, as }, () => go('sees'));
+    if (isOpen()) openScreen('who', { ...player, as }, () => openScreen('sees'));
   });
 const turnClosed = button =>
   pressButton(button, async () => {
@@ -88,12 +92,12 @@ async function askHowItStands(page) {
 }
 
 /** The view for go('sees'). Only for players with an account: the others are asked to sign up. */
-export function whoSeesWhat(back = () => go('who')) {
+export function whoSeesWhat(back = () => openScreen('who')) {
   if (!isSignedIn()) {
     setTimeout(() =>
       join(
-        () => go('sees'),
-        () => go('who'),
+        () => openScreen('sees'),
+        () => openScreen('who'),
       ),
     );
     return null;
@@ -105,16 +109,16 @@ export function whoSeesWhat(back = () => go('who')) {
     title: 'Who sees what',
     back,
     note: 'You can change this any time.',
-    body: tabs('sees', [
+    body: tabPanels('sees', [
       ['Everyone', 'sky', everyoneTab(known)],
       ['Friends', 'marigold', friendsTab()],
       ['Only you', 'paper', onlyYouTab()],
     ]),
     acts: [['Done', back]],
     wire: page => {
-      tabbed(page);
-      each(page, '[data-as]', button => lookAs(button, button.dataset.as));
-      each(page, '[data-closed]', turnClosed);
+      wireTabPanels(page);
+      onEach(page, '[data-as]', button => lookAs(button, button.dataset.as));
+      onEach(page, '[data-closed]', turnClosed);
       if (!known) askHowItStands(page);
     },
   };

@@ -1,7 +1,7 @@
 // A card of the album opens into its own page, and goes back into its place. What was tapped is what lands.
 import { cardSmall } from '../art.js';
 import { $, $$ } from '../lib/dom.js';
-import * as ui from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { lightBehind } from './card-motion.js';
 import { EASE } from './easings.js';
 import { layOver, layUnder, raiseColorIn, whenPutAway } from './page-slides.js';
@@ -167,14 +167,14 @@ export function moveAlbumAside(next) {
   if (next.id === 'one') return;
   putAway = setTimeout(() => {
     kept.classList.remove('kept');
-    if (ui.cur !== kept) kept.hidden = true;
+    if (currentScreen !== kept) kept.hidden = true;
     kept.style.transform = '';
     kept.ariaHidden = null;
   }, 700);
 }
 // `inert` would style every card in it anew. So the keyboard is sent on from there: to the title of the page in front, or going backwards to its last button.
 album.addEventListener('focusin', event => {
-  const front = ui.cur;
+  const front = currentScreen;
   if (front.id !== 'one' || !keptAlbum()) return;
   const next = front.contains(event.relatedTarget) ? $$('button', front).at(-1) : front.querySelector('.slab b');
   next?.focus();

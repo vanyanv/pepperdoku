@@ -444,10 +444,13 @@ const SCREENS = {
   },
   over: { on: 1, crew: 1, do: `await ui.go('table'); await nap(1100); q('[data-last]').click(); await nap(300)` },
   tableout: { do: `E.S.acct.near=true; await ui.go('table')` },
-  player: { on: 1, do: `E.S.acct.near=false; (await ui.lazy('social')).who('Moon Whisker')` },
-  friend: { on: 1, do: `(await ui.lazy('social')).who('SofaPirate')` },
+  player: { on: 1, do: `E.S.acct.near=false; (await import(MODULES.openPlayer)).openPlayer('Moon Whisker')` },
+  friend: { on: 1, do: `(await import(MODULES.openPlayer)).openPlayer('SofaPirate')` },
   me: { on: 1, ...go('who') },
-  more: { on: 1, do: `await (await ui.lazy('social')).who('SofaPirate'); q('#who .acts button:last-child').click()` },
+  more: {
+    on: 1,
+    do: `await (await import(MODULES.openPlayer)).openPlayer('SofaPirate'); q('#who .acts button:last-child').click()`,
+  },
   stats: { on: 1, ...go('stats') },
   statsnew: { state: { ...NEW, lvl: 1 }, ...go('stats') },
   medays: { on: 1, do: `await ui.go('who'); q('#who [data-key] [role=tab]:nth-child(2)').click()` },
@@ -458,14 +461,14 @@ const SCREENS = {
   menew: { state: NEW, ...go('who') },
   friendtwo: {
     on: 1,
-    do: `await people.pals(); await (await ui.lazy('social')).who('SofaPirate'); q('#who [data-key] [role=tab]:nth-child(2)').click()`,
+    do: `await people.pals(); await (await import(MODULES.openPlayer)).openPlayer('SofaPirate'); q('#who [data-key] [role=tab]:nth-child(2)').click()`,
   },
   friendnumbers: {
     on: 1,
-    do: `await people.pals(); await (await ui.lazy('social')).who('SofaPirate'); q('#who [data-key] [role=tab]:nth-child(3)').click()`,
+    do: `await people.pals(); await (await import(MODULES.openPlayer)).openPlayer('SofaPirate'); q('#who [data-key] [role=tab]:nth-child(3)').click()`,
   },
-  shut: { on: 1, do: `await people.pals(); (await ui.lazy('social')).who('Zoë')` },
-  wide: { on: 1, do: `await people.pals(); (await ui.lazy('social')).who('WWWWWWWWWWWWWW')` },
+  shut: { on: 1, do: `await people.pals(); (await import(MODULES.openPlayer)).openPlayer('Zoë')` },
+  wide: { on: 1, do: `await people.pals(); (await import(MODULES.openPlayer)).openPlayer('WWWWWWWWWWWWWW')` },
   paws: { on: 1, ...go('paws') },
   pawsnumbers: { on: 1, do: `await ui.go('paws'); q('#paws [data-key] [role=tab]:nth-child(2)').click()` },
   records: { on: 1, ...go('records') },
@@ -482,7 +485,7 @@ const SCREENS = {
   },
   poster: { on: 1, ...go('poster') },
   asks: { on: 1, do: `await people.pals(); await ui.go('asks')` },
-  invite: { on: 1, do: `await ui.go('table'); (await ui.lazy('social')).invite()` },
+  invite: { on: 1, do: `await ui.go('table'); (await ui.lazy('social')).inviteFriend()` },
   review: { on: 1, ...go('review') },
   linked: { state: READ, hash: '#friend=abcdefghjk', wait: '#sheet:not([hidden])' },
   settings: { ...go('settings') },
@@ -723,7 +726,7 @@ async function flows(open) {
       JSON.stringify(W.trouble),
     );
     await p.js(
-      `E.S.acct.side='all'; await people.pals(); await (await ui.lazy('social')).who('SofaPirate'); for (let i=0;i<50&&!q('#who .acts button:last-child');i++) await nap(50); q('#who .acts button:last-child').click(); for (let i=0;i<50&&!q('[data-a=near]');i++) await nap(50); await nap(100); q('[data-a=near]').click(); await nap(400)`,
+      `E.S.acct.side='all'; await people.pals(); await (await import(MODULES.openPlayer)).openPlayer('SofaPirate'); for (let i=0;i<50&&!q('#who .acts button:last-child');i++) await nap(50); q('#who .acts button:last-child').click(); for (let i=0;i<50&&!q('[data-a=near]');i++) await nap(50); await nap(100); q('[data-a=near]').click(); await nap(400)`,
     );
     ok(
       'the table of a friend is the friends’ side',
@@ -984,7 +987,9 @@ async function flows(open) {
   p = await open({ ...READ, lvl: 3, join: { lvl: false, rare: 0, day: '' } });
   ok(
     'guard: once, after level 3',
-    await p.js(`const s = await ui.lazy('signin'); return s.guardLevel(() => { window.next = 1; }) && !s.guardLevel()`),
+    await p.js(
+      `await ui.lazy('signin'); const s = await import(MODULES.join); return s.askAfterLevel(() => { window.next = 1; }) && !s.askAfterLevel()`,
+    ),
   );
   await until(p, 'guard');
   await p.click('#guard .acts button:nth-child(2)');
@@ -1172,7 +1177,7 @@ async function flows(open) {
   await p.click('[data-a=new]');
   await p.waitForTimeout(400);
   ok('and then changes', W.link === 'zzzzzzzzzz');
-  await p.js(`(await ui.lazy('social')).invite()`);
+  await p.js(`(await ui.lazy('social')).inviteFriend()`);
   await p.waitForTimeout(400);
   await p.click('[data-a=name]');
   await until(p, 'seek');
@@ -1184,7 +1189,7 @@ async function flows(open) {
   await p.keyboard.press('Enter');
   await until(p, 'table');
   ok('asked by name', W.sent.includes('O’Malley'));
-  await p.js(`(await ui.lazy('social')).who('Pim')`);
+  await p.js(`(await import(MODULES.openPlayer)).openPlayer('Pim')`);
   await p.waitForFunction(() => /^Race again$/.test(document.querySelector('#who .go')?.textContent));
   await p.waitForTimeout(350);
   ok(

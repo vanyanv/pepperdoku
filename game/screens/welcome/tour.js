@@ -3,8 +3,14 @@ import { numberWord } from '../../lib/numbers.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-const { $, feel, go, head, home, pager, toast } = ui;
+import { $ } from '../../lib/dom.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen, goHome } from '../../ui/open-screen.js';
+import { fitTitle, fitScreen } from '../../ui/text-fit.js';
+import { pager } from '../../ui/app-element.js';
+import { toast } from '../../ui/toast.js';
+import { refreshHome } from '../../ui/home-slot.js';
+import { landscape } from '../../ui/display-mode.js';
 
 /** By the poster's name: [title, words]. */
 const STOPS = {
@@ -52,7 +58,7 @@ export function tour() {
   if (E.S.intro) {
     E.S.intro = false;
     E.save();
-    ui.posters();
+    refreshHome();
   }
   if (!bar) {
     bar = document.createElement('div');
@@ -64,7 +70,7 @@ export function tour() {
   at = -1;
   $('#home').classList.add('has', 'touring');
   bar.hidden = false;
-  home(0);
+  goHome(0);
   pager.addEventListener('scroll', follow, { passive: true });
   stopAt(0);
 }
@@ -81,9 +87,9 @@ function makeRoom() {
     slab = bar.querySelector('.slab');
   homeScreen.style.removeProperty('--more');
   const over = slab.scrollHeight - slab.clientHeight;
-  if (over > 1 && !ui.land.matches) homeScreen.style.setProperty('--more', over + 'px');
-  ui.refit(homeScreen);
-  head(slab.querySelector('b'));
+  if (over > 1 && !landscape.matches) homeScreen.style.setProperty('--more', over + 'px');
+  fitScreen(homeScreen);
+  fitTitle(slab.querySelector('b'));
 }
 function stopAt(poster) {
   if (!isOn || !stopOf(poster)) return;
@@ -99,7 +105,7 @@ function stopAt(poster) {
   forward.onclick = () => {
     feel('light', 240);
     if (next === undefined) return finish();
-    home(next);
+    goHome(next);
     stopAt(next);
   };
   if (skip) skip.onclick = () => finish(true);
@@ -108,8 +114,8 @@ function stopAt(poster) {
 function finish(isSkipped) {
   putAway();
   const packs = cards.free;
-  if (!isSkipped && packs > 0) return go('gift');
-  home(0);
+  if (!isSkipped && packs > 0) return openScreen('gift');
+  goHome(0);
   if (packs > 0)
     toast(
       packs > 1
@@ -124,6 +130,6 @@ function putAway() {
   bar.hidden = true;
   bar.innerHTML = '';
   $('#home').style.removeProperty('--more');
-  ui.posters();
-  ui.refit($('#home'));
+  refreshHome();
+  fitScreen($('#home'));
 }

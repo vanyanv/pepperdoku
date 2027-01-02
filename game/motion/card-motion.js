@@ -1,7 +1,10 @@
 // One card up close: the light behind it, and how it is thrown aside for the next one.
-import { item as pieceOf } from '../data/pieces.js';
-import { S as sounds } from '../sound/opening-sounds.js';
-import * as ui from '../ui/screens.js';
+import { pieceById } from '../rules/piece-catalog.js';
+import { onShow } from '../ui/show-screen.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { moves } from '../ui/motion-slot.js';
+import { feel } from '../ui/touch-feel.js';
+import { handSounds } from '../sound/opening-sounds.js';
 import { createThrower, STAR } from './flying-bits.js';
 import { app, boxOf } from './places.js';
 import { isInFront, LIGHT, rarityOf, withSound } from './rarity-light.js';
@@ -11,13 +14,13 @@ import { animate, SOFT } from './springs.js';
 const STRENGTH = [0.18, 0.4, 0.55, 0.65, 0.8, 0.85, 0.85, 0.5, 0.95, 1], // for each rarity
   THIRDS = 3,
   stars = createThrower(() => app);
-ui.onShow(() => {
-  if (!/^(one|shared)$/.test(ui.cur.id)) stars.stop();
+onShow(() => {
+  if (!/^(one|shared)$/.test(currentScreen.id)) stars.stop();
 });
 /** The light behind a card that is up close. How much of it there is says how rare it is. wait: ms until the card starts to come. */
 export function lightBehind(screen, id, wait = 0) {
   const place = screen.querySelector('.deal'),
-    piece = pieceOf(id);
+    piece = pieceById(id);
   if (!place || !piece) return;
   const rarity = rarityOf(piece),
     light = Object.assign(document.createElement('div'), { inert: true, innerHTML: '<i></i><b></b>' }),
@@ -52,8 +55,8 @@ export function lightBehind(screen, id, wait = 0) {
   setTimeout(() => {
     if (!isStillThere()) return;
     withSound(() => {
-      sounds.land(0);
-      if (rarity) sounds.rare(Math.min(rarity, 6));
+      handSounds.land(0);
+      if (rarity) handSounds.rare(Math.min(rarity, 6));
     });
     if (hasStars) stars.play();
   }, wait + 330);
@@ -82,22 +85,22 @@ let tossedAt = 0;
  * @param {() => void} swap    puts the next one there
  */
 export function tossCard(card, side, swap) {
-  if (!ui.moves.on || !card?.isConnected) {
+  if (!moves.on || !card?.isConnected) {
     swap();
     return;
   }
   if (performance.now() - tossedAt < TOO_SOON) return;
   tossedAt = performance.now();
-  const screen = ui.cur,
+  const screen = currentScreen,
     color = getComputedStyle(screen).backgroundColor,
     width = screen.clientWidth;
-  withSound(() => sounds.slide());
-  ui.feel('light');
+  withSound(() => handSounds.slide());
+  feel('light');
   card.classList.add('came');
   screen.querySelector('.aura')?.remove();
   const away = { transform: `translate(${side * width}px,-5%) rotate(${side * 19}deg)` };
   animate(card, [{ transform: 'none' }, away], 170, 'cubic-bezier(.4,0,.9,.7)', 0, { fill: 'both' }).onfinish = () => {
-    if (ui.cur !== screen) return;
+    if (currentScreen !== screen) return;
     swap();
     fadeColor(screen, color);
     const next = screen.querySelector('.deal .kard');

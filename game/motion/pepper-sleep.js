@@ -2,14 +2,14 @@
 import { BLACK } from '../data/inks.js';
 import { $ } from '../lib/dom.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { rig } from './living-pepper.js';
 import { flickEars, mood } from './pepper-mood.js';
 import { boxOf } from './places.js';
 import { sky } from './sky-canvas.js';
 
-const { moves } = ui,
-  SHE_LOOKS = 1400, // ms after a touch
+const SHE_LOOKS = 1400, // ms after a touch
   DOZES_AFTER = 14000,
   SNORE = 900; // from one Z to the next
 
@@ -67,7 +67,7 @@ function tired() {
     awake();
     return;
   }
-  if (!moves.on || !rig.isRunning || !/^(play|home)$/.test(ui.cur.id)) return;
+  if (!moves.on || !rig.isRunning || !/^(play|home)$/.test(currentScreen.id)) return;
   if (left > 30) {
     dozeTimer = setTimeout(tired, left);
     return;

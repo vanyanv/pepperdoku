@@ -12,7 +12,7 @@ const GAME = path.join(__dirname, '../game');
 /** Newest place first, old ones behind it: /tmp/baseline and other old copies have to go on working. */
 const PLACES = {
   engine: ['/state/game.js', '/engine.js'],
-  ui: ['/ui/screens.js', '/ui.js'],
+  ui: ['/start/test-names.js', '/ui.js'],
   collection: ['/state/collection/collection.js', '/collection.js'],
   account: ['/state/account/account.js', '/account.js'],
   data: ['/rules/piece-catalog.js', '/data/pieces.js', '/data.js'],
@@ -30,11 +30,13 @@ const PLACES = {
   points: ['/rules/points.js', '/points.js'],
   modes: ['/parts/mode-list.js', '/modes.js'],
   table: ['/screens/leaderboard/leaderboard.js', '/table.js'],
-  board: ['/board/board-view.js', '/play.js'],
-  menu: ['/screens/menu/menu.js', '/menus.js'],
+  board: ['/screens/play/play-screen.js', '/play.js'],
+  menu: ['/screens/menu-screens.js', '/menus.js'],
   home: ['/screens/home/home.js', '/home.js'],
   oldChests: ['/rules/old-chests.js', '/cards.js'],
   boardAnswers: ['/board/board-answers.js', '/answers.js'],
+  openPlayer: ['/parts/open-player.js', '/profile.js'],
+  join: ['/parts/join.js', '/signin.js'],
   config: ['/config.js'],
   levels: ['/data/levels.json', '/levels.json'],
 };

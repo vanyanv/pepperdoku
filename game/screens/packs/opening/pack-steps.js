@@ -1,6 +1,6 @@
 // The pack: lean it, turn it round, pull along the top. The seam opens as far as the finger has gone, and stays there when it stops. Then the cards come out.
 import { clamp, mix } from '../../../lib/math.js';
-import { S as sounds } from '../../../sound/opening-sounds.js';
+import { handSounds } from '../../../sound/opening-sounds.js';
 import { DIM_LAMP, showCard } from './deck-steps.js';
 import { startsFaceDown } from './great-card.js';
 import { fitCard } from './opening-cards.js';
@@ -56,7 +56,7 @@ function turnBag(bag, pointer, seconds) {
 function tearTooth(bag) {
   const x = bag.x - bag.dir * bag.w * 0.5 + bag.dir * bag.w * bag.front,
     y = bag.y - bag.h * SEAM;
-  sounds.tooth(bag.front);
+  handSounds.tooth(bag.front);
   buzz(5);
   page.effects.burst('tri', x, y, 3, 210, { g: 700, sz: 11, flip: 8, col: [[0.9, 0.93, 1], opening.glow] });
   page.effects.burst('spark', x, y, 2, 160, { g: 60, add: 1, sz: 20, life: 0.5, col: bag.ink });
@@ -144,8 +144,8 @@ async function tearOff() {
   opening.paper.stop();
   opening.hum.stop();
   buzz([25, 20, 60]);
-  sounds.rip();
-  sounds.open(rarityOf(opening.hand.at(-1)));
+  handSounds.rip();
+  handSounds.open(rarityOf(opening.hand.at(-1)));
   say('');
   setButtons();
   shake(12);
@@ -202,7 +202,7 @@ export function riseFrame(seconds) {
   opening.rising = since;
   if (since > 0.5 && !opening.hasLanded) {
     opening.hasLanded = true;
-    sounds.thud();
+    handSounds.thud();
     buzz(22);
     shake(6);
   }

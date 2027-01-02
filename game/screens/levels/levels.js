@@ -2,8 +2,16 @@
 import { formatNumber } from '../../lib/numbers.js';
 import { clamp } from '../../lib/math.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-const { INK, VIEW, closeSheet, feel, go, headOf, home, poseOf, row, sheet, toast } = ui;
+import { inkColor } from '../../ui/app-element.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { feel } from '../../ui/touch-feel.js';
+import { headAddress, poseAddress } from '../../parts/pepper-pictures.js';
+import { toast } from '../../ui/toast.js';
+import { roomOnScreen, pageButtons, turnPage, swipePages } from '../../ui/pages.js';
+import { scaled } from '../../ui/text-size.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { onResize } from '../../ui/window-size.js';
 
 const PAGE_INKS = ['leaf', 'cobalt', 'pink', 'tomato', 'marigold'],
   LEAST_SQUARE = 48, // pixels: what a finger hits
@@ -12,7 +20,7 @@ const PAGE_INKS = ['leaf', 'cobalt', 'pink', 'tomato', 'marigold'],
 const levelCount = () => Math.max(E.total() || 200, E.S.lvl + 1);
 /** How many levels a page has, and in how many columns. */
 function pageShape() {
-  const [width, height] = ui.area(48 + ui.large(12)),
+  const [width, height] = roomOnScreen(48 + scaled(12)),
     columns = width > 1.1 * height && width >= WIDE_FROM ? 10 : 5,
     perPage = [50, 40, 30, 20].find(n => ((height - 4) * columns) / n >= LEAST_SQUARE) || 15;
   return { columns, perPage };
@@ -29,7 +37,7 @@ function square(level) {
     isHard = E.isHard(level),
     isBig = E.isBig(level);
   if (level === E.S.lvl)
-    return `<button class="cur ${size}" data-n="${level}" aria-label="Level ${number}, the next one${isHard ? ', hard' : isBig ? ', a big one' : ''}"><span>${number}</span><img src="${headOf()}" alt=""></button>`;
+    return `<button class="cur ${size}" data-n="${level}" aria-label="Level ${number}, the next one${isHard ? ', hard' : isBig ? ', a big one' : ''}"><span>${number}</span><img src="${headAddress()}" alt=""></button>`;
   if (open)
     return `<button class="done ${size}" data-n="${level}" aria-label="Level ${number}, ${stars ? `${stars} of 3 hearts` : 'solved'}"><span>${number}</span>${stars ? `<i class="h${stars}" aria-hidden="true"></i>` : ''}</button>`;
   const tag = isHard ? '<em aria-hidden="true">Hard</em>' : isBig ? '<em aria-hidden="true">Big</em>' : '';
@@ -39,7 +47,7 @@ function square(level) {
 function sleepingPepper(from, to, columns, perPage) {
   if (to <= E.S.lvl) return '';
   const solvedRows = Math.max(0, Math.floor((Math.min(to, E.S.lvl) - from) / columns));
-  return `<img class="nap" src="${poseOf('curl')}" alt="" style="--at:${((solvedRows * columns) / perPage + 1) * 50}%">`;
+  return `<img class="nap" src="${poseAddress('curl')}" alt="" style="--at:${((solvedRows * columns) / perPage + 1) * 50}%">`;
 }
 
 /* ---------- the page ---------- */
@@ -74,8 +82,8 @@ VIEW.levels = (at = E.S.lvl, here) => {
     page = clamp(Math.floor(at / perPage), 0, last),
     from = page * perPage,
     to = Math.min(levelCount(), from + perPage),
-    color = INK(PAGE_INKS[page % PAGE_INKS.length]),
-    openPage = number => go('levels', number * perPage);
+    color = inkColor(PAGE_INKS[page % PAGE_INKS.length]),
+    openPage = number => openScreen('levels', number * perPage);
   shownFrom = from;
   shownShape = `${columns} ${perPage}`;
   const squares = Array.from({ length: to - from }, (_, i) => square(from + i)).join('');
@@ -83,15 +91,15 @@ VIEW.levels = (at = E.S.lvl, here) => {
     ink: 'k',
     title: 'Levels',
     note: note(),
-    back: () => home(0),
+    back: () => goHome(0),
     body: `<div class="pg-box"><div class="lv-top" style="--c:${color}"><b>${formatNumber(from + 1)} to ${formatNumber(to)}</b><button class="btn small" data-find>Find a level</button></div><div class="pg"><div class="nums" style="--c:${color};--n:${columns};--r:${perPage / columns}">${sleepingPepper(from, to, columns, perPage)}${squares}</div></div></div>`,
-    acts: ui.arrows(
+    acts: pageButtons(
       page,
       last + 1,
       openPage,
       page === current
         ? [`Play level ${formatNumber(E.S.lvl + 1)}`, () => E.play(), 'go']
-        : ['My level', () => ui.turnTo(() => go('levels'), page > current ? -1 : 1)],
+        : ['My level', () => turnPage(() => openScreen('levels'), page > current ? -1 : 1)],
     ),
     wire: screen => {
       screen.querySelector('.nums').onclick = e => {
@@ -102,25 +110,25 @@ VIEW.levels = (at = E.S.lvl, here) => {
         feel('light', 1);
         askForLevel();
       };
-      ui.leaf(screen, page, last + 1, openPage);
+      swipePages(screen, page, last + 1, openPage);
       if (here != null) pointAt(screen, here);
       if (!E.total())
         E.ready().then(ok => {
-          if (ok && ui.cur === screen && shownFrom === from) go('levels', at);
+          if (ok && currentScreen === screen && shownFrom === from) openScreen('levels', at);
         });
     },
   };
 };
-ui.onResize(() => {
-  if (ui.cur.id !== 'levels') return;
+onResize(() => {
+  if (currentScreen.id !== 'levels') return;
   const { columns, perPage } = pageShape();
-  if (shownShape !== `${columns} ${perPage}`) go('levels', shownFrom);
+  if (shownShape !== `${columns} ${perPage}`) openScreen('levels', shownFrom);
 });
 
 /** A sheet to type a level's number in. */
 function askForLevel() {
-  const panel = sheet(
-      `<h2>Which level?</h2><form class="ask1"><label><span class="vh">Level number</span><input inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="go" placeholder="${E.S.lvl + 1}"></label></form>${row('n', 'Never mind')}${row('y', 'Show me', '', 'go')}`,
+  const panel = openSheet(
+      `<h2>Which level?</h2><form class="ask1"><label><span class="vh">Level number</span><input inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="go" placeholder="${E.S.lvl + 1}"></label></form>${sheetRow('n', 'Never mind')}${sheetRow('y', 'Show me', '', 'go')}`,
       { n: closeSheet, y: () => show() },
     ),
     input = panel.querySelector('input');
@@ -128,7 +136,7 @@ function askForLevel() {
     const number = parseInt(input.value.replace(/\D/g, ''), 10) || E.S.lvl + 1,
       level = Math.max(0, Math.min(levelCount(), number) - 1);
     closeSheet();
-    go('levels', level, level);
+    openScreen('levels', level, level);
   };
   panel.querySelector('form').onsubmit = e => {
     e.preventDefault();

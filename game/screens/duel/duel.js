@@ -7,7 +7,7 @@
 //   race-screens.js     face to face, and the score             race-lanes.js      what stands around the board
 //   race-result.js      how it ended                            duel-state.js      what these files share
 // A friend who is asleep is raced in two halves: 'run' is the first one, alone, and 'turn' is the friend's, against that run.
-import { duel } from '../../board/board-view.js';
+import { duel } from '../../board/board-slots.js';
 import { callOut, onRaceEnd } from './race.js';
 import { updateWords } from './race-lanes.js';
 import { showRaceResult } from './race-result.js';

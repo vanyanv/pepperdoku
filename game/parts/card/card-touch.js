@@ -1,6 +1,6 @@
 // A finger on a large, living card: it tilts the card and is a lamp on its foil. A tap turns it over, a flick brings the next one.
 import { clamp } from '../../lib/math.js';
-import { feel } from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
 
 const TAP = 7, // a finger that moved less, in px, has tapped
   FLICK_WAY = 50, // px to the side, and 1.4 times as much as up or down

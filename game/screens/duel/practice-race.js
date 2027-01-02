@@ -1,7 +1,7 @@
 // 1v1 against Pepper herself, for trying it out or when no friend is awake. It answers the way the server does (site/server/races.js), so duel.js can't tell them apart.
 // Nothing leaves this device, and nothing is paid.
 import { E } from '../../state/game.js';
-import { colOf } from '../../rules/board-logic.js';
+import { answerColumn } from '../../rules/board-logic.js';
 import { stuckAfter, stuckFor } from '../../rules/modes.js';
 
 /** pace: how long she takes, next to somebody who plays every day. */
@@ -130,7 +130,7 @@ export const practice = {
     if (r?.id !== race) throw Object.assign(new Error('That race is over.'), { no: true, told: true, status: 404 });
     if (r.state === 'on' && round === r.round)
       for (const [at, i] of moves.slice(r.trail.length - from))
-        r.trail.push([at, i, colOf(r.boards[round - 1].s, (i / r.n) | 0) === i % r.n]);
+        r.trail.push([at, i, answerColumn(r.boards[round - 1].s, (i / r.n) | 0) === i % r.n]);
     if (say) r.says = { what: Math.random() < 0.6 ? say : say === 'meow' ? 'hiss' : 'meow', at: now() + 900 };
     settle();
     return view();

@@ -1,9 +1,12 @@
 // How many cards a page takes. Each screen with such a page asks here, and is built anew when another number fits: a turned phone, or a window of another size.
-import { area, cur, large, onResize } from '../../ui/screens.js';
+import { roomOnScreen } from '../../ui/pages.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { scaled } from '../../ui/text-size.js';
+import { onResize } from '../../ui/window-size.js';
 
 /** What lies above the cards. The same heights are in ui/styles/pages.css and belong together: the tabs, and the buttons for the order. */
-export const TABS_HEIGHT = () => large(16) + 40,
-  ORDER_HEIGHT = () => Math.max(48, large(17) * 1.3) + 5;
+export const TABS_HEIGHT = () => scaled(16) + 40,
+  ORDER_HEIGHT = () => Math.max(48, scaled(17) * 1.3) + 5;
 
 const EDGES = 20, // px around a page, and between two cards. Also in pages.css
   GAP = 8,
@@ -50,7 +53,7 @@ const built = new Map();
  */
 export function gridFor(screenId, { above = () => 0, isSmall = false, rebuild }) {
   const measure = () => {
-    const room = area(above()),
+    const room = roomOnScreen(above()),
       grid = bestGrid(room, isSmall),
       perPage = grid.columns * grid.rows;
     return { ...grid, perPage, key: `${perPage}|${room}` };
@@ -63,10 +66,10 @@ export function gridFor(screenId, { above = () => 0, isSmall = false, rebuild })
 export const isGridCurrent = screenId => built.has(screenId);
 
 onResize(() => {
-  const here = built.get(cur.id);
+  const here = built.get(currentScreen.id);
   built.clear(); // whatever lies behind this screen is built anew when somebody comes back
   if (!here) return;
-  built.set(cur.id, here);
+  built.set(currentScreen.id, here);
   if (here.measure().key !== here.key) here.rebuild();
 });
 

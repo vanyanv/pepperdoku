@@ -6,10 +6,12 @@ import { DUEL_SIZES, DUEL_TIERS } from '../../rules/duel-timing.js';
 import { E } from '../../state/game.js';
 import { audio } from '../../sound/game-sounds.js';
 import { onNight } from '../../ui/night-mode.js';
-import { calm, closeSheet, feel, row, sheet } from '../../ui/screens.js';
+import { calm } from '../../ui/display-mode.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { feel } from '../../ui/touch-feel.js';
+import { LOOKS } from '../../board/board-inks.js';
+import { styles } from '../../board/style-sheet.js';
 import { isOpen } from '../../parts/mode-pieces.js';
-import { LOOKS } from '../../board/board-look.js';
-import { styles } from '../../board/board-view.js';
 import { exampleBoard } from './board-pictures.js';
 import { duelState } from './duel-state.js';
 import { DIFFICULTY, boardInWords } from './duel-words.js';
@@ -152,8 +154,8 @@ export function openBoardSheet() {
   const choice = chosenBoard(),
     styleName = LOOKS.find(([id]) => id === E.S.set.look)?.[1] || 'Quilt';
   stopShuffle();
-  sheet(
-    `<h2 class="ask2">The board</h2><div class="live">${exampleBoard(choice.n)}</div>${sizeRow(choice.n)}${difficultyRow(choice.tier)}${row('style', 'Style', styleName)}${row('ok', 'Done', '', 'quiet')}`,
+  openSheet(
+    `<h2 class="ask2">The board</h2><div class="live">${exampleBoard(choice.n)}</div>${sizeRow(choice.n)}${difficultyRow(choice.tier)}${sheetRow('style', 'Style', styleName)}${sheetRow('ok', 'Done', '', 'quiet')}`,
     {
       less: () => changeSize(-1),
       plus: () => changeSize(1),

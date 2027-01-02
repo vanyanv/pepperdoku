@@ -6,7 +6,12 @@ import { counted } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
 import { pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
-import * as ui from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
+import { turnPage } from '../../ui/pages.js';
+import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onEach } from '../../ui/buttons.js';
 import { ORDER_HEIGHT, TABS_HEIGHT, gridFor } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import {
@@ -21,7 +26,6 @@ import {
   pageBox,
   shelfOrder,
 } from './pack-shelf.js';
-const { INK, VIEW, go, home, toast, turnTo } = ui;
 
 /** The tabs. A profile opens the second one by its number. */
 const TAB = { ALL: 0, NEW: 1, OUTFITS: 2 };
@@ -32,7 +36,7 @@ const START = { sort: 'rare', pack: -1, first: 0 };
 const tick = piece => (cards.own(piece.id) ? ownedTick('You have it too') : '');
 const cardOf = card => cardTile(card, { count: 1, tag: tick(card) });
 const outfitOf = outfit =>
-  `<span class="pg-suit" style="--c:${INK(outfit.ink)}"><img decoding="async" src="${outfitTile(outfit.id)}" alt=""><small>${outfit.name}</small>${tick(outfit)}</span>`;
+  `<span class="pg-suit" style="--c:${inkColor(outfit.ink)}"><img decoding="async" src="${outfitTile(outfit.id)}" alt=""><small>${outfit.name}</small>${tick(outfit)}</span>`;
 
 /** Everything of a friend, sorted for the tabs and the shelf. person.has: { id: 1 } */
 function sortThings(person) {
@@ -74,13 +78,13 @@ function words({ tab, isShelf, isPackOpen, pack, pieces, name }) {
 }
 
 function listenToTabsAndOrder(screen, { tabs, open, place, isPackOpen, again }) {
-  ui.onTabs(screen, index => turnTo(() => again({ first: 0 }, tabs[index].id), index > open ? 1 : -1));
-  ui.each(screen, '[data-k]', button => {
+  onTabs(screen, index => turnPage(() => again({ first: 0 }, tabs[index].id), index > open ? 1 : -1));
+  onEach(screen, '[data-k]', button => {
     const order = button.dataset.k;
     if (order === place.sort && !isPackOpen) return;
-    turnTo(() => again({ sort: order, pack: -1, first: 0 }), order === 'pack' && !isPackOpen ? 1 : -1);
+    turnPage(() => again({ sort: order, pack: -1, first: 0 }), order === 'pack' && !isPackOpen ? 1 : -1);
   });
-  ui.each(screen, '[data-pack]', button => turnTo(() => again({ pack: +button.dataset.pack, first: 0 }), 1));
+  onEach(screen, '[data-pack]', button => turnPage(() => again({ pack: +button.dataset.pack, first: 0 }), 1));
 }
 function sayWhatItIs(event) {
   const tile = event.target.closest('.kard'),
@@ -94,14 +98,14 @@ function sayWhatItIs(event) {
  * person: from theirs() in friend-requests.js, with `has`. tab: one of TAB, or true for the cards that are new to the player.
  * place: the order, the open pack (-1: the shelf) and the first card on the page
  */
-VIEW.theirs = (person, back = () => home(5), tab = TAB.ALL, place = START) => {
+VIEW.theirs = (person, back = () => goHome(5), tab = TAB.ALL, place = START) => {
   const things = sortThings(person),
     tabs = tabsFor(things);
   tab = +tab;
   if (!tabs.some(({ id }) => id === tab)) tab = TAB.ALL;
   // a copy: turning a page changes it, and START stays as it is
   place = { ...place };
-  const again = (change = {}, newTab = tab) => go('theirs', person, back, newTab, { ...place, ...change }),
+  const again = (change = {}, newTab = tab) => openScreen('theirs', person, back, newTab, { ...place, ...change }),
     open = tabs.findIndex(({ id }) => id === tab),
     hasOrder = tab === TAB.ALL,
     isByPack = hasOrder && place.sort === 'pack',
@@ -117,7 +121,7 @@ VIEW.theirs = (person, back = () => home(5), tab = TAB.ALL, place = START) => {
       isSmall: hasOrder && !isByPack,
       rebuild: () => again(),
     }),
-    close = () => turnTo(() => again({ pack: -1, first: 0 }), -1);
+    close = () => turnPage(() => again({ pack: -1, first: 0 }), -1);
   const pages = new CardPages({
     pieces: isShelf ? [] : pieces,
     grid,
@@ -136,9 +140,9 @@ VIEW.theirs = (person, back = () => home(5), tab = TAB.ALL, place = START) => {
     back: isPackOpen ? close : back,
     title: name,
     note: pages.note(),
-    acts: pages.buttons(isPackOpen ? ['All packs', close] : ['My cards', () => go('album'), 'go']),
+    acts: pages.buttons(isPackOpen ? ['All packs', close] : ['My cards', () => openScreen('album'), 'go']),
     body:
-      ui.tabRow(
+      tabRow(
         tabs.map(({ name, ink, count }) => [name, ink, count]),
         open,
         'Which cards',

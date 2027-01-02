@@ -4,7 +4,9 @@
 import { $ } from '../../lib/dom.js';
 import { audio } from '../../sound/game-sounds.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { calm } from '../../ui/display-mode.js';
 import { light, plain, plainLater } from '../../board/board-highlight.js';
 import { playScreen } from '../../board/board-markup.js';
 import { isHomeSquare } from '../../board/board-moves.js';
@@ -42,7 +44,7 @@ leadB.addEventListener('click', e => {
   if (e.detail && performance.now() - view.touchedAt < 250) return;
   const f = next;
   if (f) {
-    ui.feel('light', 1);
+    feel('light', 1);
     f();
   }
 });
@@ -158,7 +160,7 @@ function nudge(ms) {
   clearTimeout(idleHint);
   const g = view.game;
   idleHint = setTimeout(() => {
-    if (view.game !== g || isOver() || !E.teaching || lesson.step || ui.cur !== playScreen) return;
+    if (view.game !== g || isOver() || !E.teaching || lesson.step || currentScreen !== playScreen) return;
     const s = oneFree();
     if (!s) return;
     const q = view.patches[s.cells[0]],
@@ -170,17 +172,17 @@ function nudge(ms) {
 
 /** A tap that isn't what the lesson is about: the square to press jumps, so nobody thinks the game is stuck. */
 function notThat() {
-  ui.feel('light', 1);
+  feel('light', 1);
   const t = lesson.aim >= 0 ? [lesson.aim] : squaresWhere(j => view.cells[j].className.includes('want'));
   if (lesson.step > 2 && next)
     return void (
-      ui.calm.matches ||
+      calm.matches ||
       leadB.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 260 })
     );
   if (lesson.step === 1) say('Not that one. Tap the bright square, twice.', true);
   if (lesson.step === 2) say('Slide across the bright squares in her row.', true);
   if (lesson.step === 5) say('Not that one. Tap the free square in the bright color, twice.', true);
-  if (!ui.calm.matches)
+  if (!calm.matches)
     for (const j of t)
       view.cells[j].animate(
         [
@@ -197,7 +199,7 @@ function notThat() {
 function whyNot(i) {
   const c = E.clash(i);
   say(c.text || 'Not here. Look for a color with only one free square.', true);
-  ui.feel('error');
+  feel('error');
   audio.play('untap');
   movePepper('duck');
   if (c.at >= 0) light(k => (k === i ? ' bad' : k === c.at ? ' at' : ' dim'));

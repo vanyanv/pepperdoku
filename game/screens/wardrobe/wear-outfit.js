@@ -2,29 +2,32 @@
 import { pieceById } from '../../rules/piece-catalog.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
-import * as ui from '../../ui/screens.js';
-import { parcel } from '../album/album.js';
-
-const { HIGH, after, cheer, dress, end, feel, go, home } = ui;
+import { ABOVE_CHEERING, pepperCheering, pepperChangedClothes } from '../../parts/pepper-pictures.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { endPoster } from '../../parts/end-poster.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen, goHome } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
+import { shareCard } from '../../parts/card/share-card.js';
 
 export function wear(id) {
-  if (!cards.setWear(id)) return ui.toast('Your phone couldn’t save that. Check that it has room left.', 4000);
+  if (!cards.setWear(id)) return toast('Your phone couldn’t save that. Check that it has room left.', 4000);
   feel('success', 1);
-  after(dress); // home and the board change behind the poster, after it has been drawn
+  afterPaint(pepperChangedClothes); // home and the board change behind the poster, after it has been drawn
   const outfit = pieceById(id),
-    share = id !== 'none' && parcel(id),
+    share = id !== 'none' && shareCard(id),
     says = id === 'none' ? 'Just Pepper, as she is.' : `${outfit.name} is on.`;
-  const poster = end({
+  const poster = endPoster({
     ink: outfit.ink,
     big: 'Ta-da',
-    art: cheer(0),
-    numb: HIGH,
+    art: pepperCheering(0),
+    numb: ABOVE_CHEERING,
     word: 'All dressed',
     main: 'Show me',
     note: `${says}${people.on?.() ? ' Your friends see it too.' : ''}`,
-    go: () => home(0),
-    tabs: [['Change', () => go('wardrobe')], ...(share ? [['Share', () => share.send()]] : [])],
-    back: () => go('wardrobe'),
+    go: () => goHome(0),
+    tabs: [['Change', () => openScreen('wardrobe')], ...(share ? [['Share', () => share.send()]] : [])],
+    back: () => openScreen('wardrobe'),
   });
   if (share) share.ahead(poster.querySelector('.acts button:last-child'));
   return undefined;

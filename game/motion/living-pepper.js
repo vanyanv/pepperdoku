@@ -6,12 +6,14 @@ import { pacer } from '../graphics/draw-pace.js';
 import { $, $$ } from '../lib/dom.js';
 import { clamp, easeInOut } from '../lib/math.js';
 import { wait } from '../lib/waiting.js';
-import * as ui from '../ui/screens.js';
+import { app } from '../ui/app-element.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { untilStill } from '../ui/taps.js';
 import { chip } from './pepper-chip.js';
 import { decide, isLively, lidNow, lookTowards, mood, passTime } from './pepper-mood.js';
 
-const { app, moves } = ui,
-  MOST_DOTS = 9e5, // she is drawn with so many at most
+const MOST_DOTS = 9e5, // she is drawn with so many at most
   PLACE_LASTS = 350, // ms: where she is on the glass is asked again after that
   PLAIN_FACE = [[208, 243, 23, 22], [286, 242, 23, 22], [0, 0, 1, 1], [32, 28, 25], [0, 0], 1], // for an outfit that EYES doesn't have
   pace = pacer('pep');
@@ -38,7 +40,7 @@ let width = 0, // of the .pep
 
 /** The Pepper of the screen in front. */
 export function pepperInFront() {
-  const screen = ui.cur;
+  const screen = currentScreen;
   return screen.id === 'home' ? $('.poster.on .pep') : screen.querySelector('.pep');
 }
 const mountFront = () => mount(pepperInFront());
@@ -64,7 +66,7 @@ async function unpack(image, source) {
 /** A picture the chip hasn't seen is unpacked beside the tap, never inside it. Until then the plain one shows, and after a failure for good. */
 async function fetchFor(place, image, source) {
   const mine = ++turn,
-    isWanted = () => mine === turn && moves.on && place.isConnected && ui.cur.contains(place);
+    isWanted = () => mine === turn && moves.on && place.isConnected && currentScreen.contains(place);
   wanted = place;
   let bitmap = null;
   try {
@@ -88,7 +90,7 @@ async function fetchFor(place, image, source) {
 /** 8 MB for the chip: not while a page is on its way. */
 async function pageArrived(isWanted) {
   while (isWanted()) {
-    const left = ui.moving();
+    const left = untilStill();
     if (!left) return;
     await wait(left + 20);
   }

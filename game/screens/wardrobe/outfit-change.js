@@ -1,11 +1,13 @@
 // Another outfit on the page that is open. Everything but her picture changes at once. The picture, too: the small one when the sharp one is not there yet.
 // The old outfit only stays while neither is.
-import * as ui from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { feel } from '../../ui/touch-feel.js';
+import { fitText, titleStretches, makeRoomForNote } from '../../ui/text-fit.js';
+import { colorAround } from '../../ui/show-screen.js';
+import { moves } from '../../ui/motion-slot.js';
 import { offerOf } from './outfit-offer.js';
 import { cardButton } from './outfit-page-parts.js';
 import { makeRoomFor, sharpPicture, smallPicture } from './outfit-pictures.js';
-
-const { INK, feel, fit } = ui;
 
 function actButton(open, [label, run, cls = '', ahead]) {
   const button = document.createElement('button');
@@ -29,19 +31,19 @@ function changeWords(open, offer, oldId) {
     acts = page.querySelector('.acts');
   // reads first: a look at a box after the ink and the words have changed is one more layout
   const box = [word.clientWidth, word.clientHeight],
-    [stretch] = ui.heads(title, [offer.title]);
+    [stretch] = titleStretches(title, [offer.title]);
   if (box[0]) heads.center(id, true);
   heads.mark(oldId, id);
-  page.style.setProperty('--ink', INK(offer.ink));
+  page.style.setProperty('--ink', inkColor(offer.ink));
   page.classList.toggle('try', !offer.isHers);
-  ui.around(offer.ink);
+  colorAround(offer.ink);
   note.textContent = offer.note;
   title.textContent = offer.title;
   title.style.fontStretch = stretch;
-  fit(word, offer.outfit.name, box);
+  fitText(word, offer.outfit.name, box);
   acts.replaceChildren(...offer.acts.map(act => actButton(open, act)));
   page.style.setProperty('--an', offer.acts.length);
-  ui.roomy(page);
+  makeRoomForNote(page);
 }
 
 /** Over when one of the two can be drawn, or when neither ever will. */
@@ -62,7 +64,7 @@ function changePicture(open, outfit, sharp, small) {
   if (sharp.isReady || !small.isReady) pepper.append(sharp.image);
   old.replaceWith(pepper);
   old.replaceChildren();
-  if (ui.moves.on) ui.moves.dress(pepper, outfit.id);
+  if (moves.on) moves.dress(pepper, outfit.id);
   page.querySelectorAll('.spot2').forEach(ring => ring.remove());
   page.querySelector('.mini')?.remove();
   pepper.insertAdjacentHTML('afterend', cardButton(outfit));

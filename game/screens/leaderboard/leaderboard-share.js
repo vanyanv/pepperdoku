@@ -5,7 +5,7 @@ import { dayRun, went } from '../../rules/points.js';
 import { nth } from '../../rules/ranks.js';
 import { E } from '../../state/game.js';
 import { postcard } from '../../parts/share-picture.js';
-import { worn } from '../../ui/screens.js';
+import { outfitWorn } from '../../parts/pepper-pictures.js';
 import { choice, isFriendsList } from './leaderboard-choice.js';
 import { hasScore, myRow } from './leaderboard-places.js';
 
@@ -22,7 +22,7 @@ function goodPlace(list) {
 let offered = null; // what Share sends from the list that is open
 /** The same words and the same outfit keep their picture, which may be drawn already. */
 function offer(text, to, picture) {
-  const key = text + worn() + picture.by;
+  const key = text + outfitWorn() + picture.by;
   if (offered?.key !== key) offered = { key, text, to, card: postcard(picture) };
   return offered;
 }

@@ -1,5 +1,6 @@
 // A poster after a board that doesn't come out of a square (win-moment.js has that one): it arrives all at once, and the treats fill their row.
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { rig } from './living-pepper.js';
 import { boxOf } from './places.js';
 import { BOUNCY, SOFT, timeline } from './springs.js';
@@ -42,7 +43,7 @@ function prepare(screen) {
 let finishLast = null; // puts a poster that is still arriving at rest: the true time, every treat in its slot
 /** The poster is there: it arrives by itself, until everything rests or somebody taps. ui.moves.ended. */
 export function posterArrives(screen) {
-  if (opening() === screen || !ui.moves.on) return;
+  if (opening() === screen || !moves.on) return;
   finishLast?.();
   const corner = boxOf(screen),
     her = boxOf(screen.querySelector('.cat') || screen.querySelector('.poster')),
@@ -67,7 +68,7 @@ export function posterArrives(screen) {
     all.forEach(animation => animation.cancel());
     setTimeout(treats.clear, 260);
     screen.classList.add('rest');
-    const pep = ui.cur === screen && screen.querySelector('.pep');
+    const pep = currentScreen === screen && screen.querySelector('.pep');
     if (pep) rig.mount(pep);
   }
   finishLast = finish;

@@ -1,7 +1,7 @@
 // Which list is open, and the answers the server has given so far. Every part of the leaderboard reads it from here.
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import { onShow } from '../../ui/screens.js';
+import { onShow } from '../../ui/show-screen.js';
 
 /** The lists, by what the server calls them: 'best' is the one of this week. */
 export const SPANS = [

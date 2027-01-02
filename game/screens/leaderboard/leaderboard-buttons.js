@@ -5,7 +5,8 @@ import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { inviteFriend } from '../../parts/invite-friend.js';
 import { join } from '../../parts/join.js';
-import { go, home, toast } from '../../ui/screens.js';
+import { openScreen, goHome } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
 import { choice, hasPlayedToday, isFriendsList } from './leaderboard-choice.js';
 import { hasOthers, myRow, neighbours } from './leaderboard-places.js';
 import { shareOffer } from './leaderboard-share.js';
@@ -20,7 +21,7 @@ const playLevel = (isShort = false) => [
 /** Requests that wait for an answer, or a new friend. */
 function friendButton(words) {
   const { asks } = people.me();
-  return asks ? [`${formatNumber(asks)} asking`, () => go('asks')] : [words, inviteFriend];
+  return asks ? [`${formatNumber(asks)} asking`, () => openScreen('asks')] : [words, inviteFriend];
 }
 /** A list of buttons: one, or none when there is nothing to share. */
 function shareButtons(list) {
@@ -29,28 +30,28 @@ function shareButtons(list) {
   const share = () => {
     if (list?.ends && Date.now() > list.ends) {
       toast('That week is over, and a new one has begun.', 4000);
-      go('table');
+      openScreen('table');
     } else offer.card.send(offer.text, offer.to);
   };
   return [['Share', share]];
 }
 
 function dayButtons(list) {
-  const pastDays = ['Past days', () => go('month')];
+  const pastDays = ['Past days', () => openScreen('month')];
   if (!hasPlayedToday()) return [['Play today’s', () => E.playDaily(), 'go'], pastDays, friendButton('Add a friend')];
   const me = myRow(list),
     near = isFriendsList() && people.duels && me?.rank && neighbours(list, me, 'day'),
     rival = near && (near.up || near.even || near.down);
   if (!rival) return [main(playLevel()), ...shareButtons(list), pastDays];
   const words = rival.name.length < SHORT_NAME ? `Race ${escapeHtml(rival.name)}` : '1v1';
-  return [[words, () => go('rivals', rival.name), 'go'], ...shareButtons(list), pastDays];
+  return [[words, () => openScreen('rivals', rival.name), 'go'], ...shareButtons(list), pastDays];
 }
 function pointsButtons(list) {
   const share = shareButtons(list),
     isFull = share.length > 0 && people.duels; // four buttons need short words
   return [
     main(playLevel(isFull)),
-    ...(people.duels ? [['1v1', () => go('rivals')]] : []),
+    ...(people.duels ? [['1v1', () => openScreen('rivals')]] : []),
     ...share,
     friendButton(isFull ? 'Invite' : 'Add a friend'),
   ];
@@ -58,13 +59,13 @@ function pointsButtons(list) {
 
 /** list: the server's answer for the open list, when it is here. */
 export function leaderboardButtons(list) {
-  if (people.young()) return [['Play', () => home(0), 'go']];
+  if (people.young()) return [['Play', () => goHome(0), 'go']];
   if (!people.on()) {
-    const comeBack = () => go('table');
+    const comeBack = () => openScreen('table');
     return [['Sign up or log in', () => join(comeBack, comeBack), 'go']];
   }
   if (isFriendsList() && list && !hasOthers(list)) return [main(friendButton('Add a friend')), playLevel()];
   if (choice.span === 'hard')
-    return [['Start a run', () => go('hardcore'), 'go'], ...shareButtons(list), friendButton('Add a friend')];
+    return [['Start a run', () => openScreen('hardcore'), 'go'], ...shareButtons(list), friendButton('Add a friend')];
   return choice.span === 'day' ? dayButtons(list) : pointsButtons(list);
 }

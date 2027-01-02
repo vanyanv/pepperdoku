@@ -5,7 +5,8 @@
 // Both set the sizes for themselves (pack-close-up.css), so the change of screen doesn't reach what is in them.
 import { $ } from '../../lib/dom.js';
 import { whenIdle } from '../../lib/waiting.js';
-import { cur, home } from '../../ui/screens.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { goHome } from '../../ui/open-screen.js';
 
 /**
  *   pack        the number of the pack that was seen up close or opened last
@@ -35,12 +36,12 @@ export const NEAR_PACKS = new Set(['gift', 'packs', 'open', 'haul', 'treats', 's
 
 /** To the home screen with the cards in front. */
 const CARDS_PAGE = 3;
-export const goToCards = () => home(CARDS_PAGE);
+export const goToCards = () => goHome(CARDS_PAGE);
 
 export const gridLayer = () => $('#packs>.in>.pk-all');
 export const closeUpLayer = () => $('#packs>.in>.pk-one');
 /** Is #packs on the screen with a layer in it, so that the next one only has to take its place? */
-export const hasLayers = () => cur.id === 'packs' && !!(gridLayer() || closeUpLayer());
+export const hasLayers = () => currentScreen.id === 'packs' && !!(gridLayer() || closeUpLayer());
 
 /** One element from its html. */
 export function makeElement(html) {

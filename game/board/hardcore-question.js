@@ -2,7 +2,7 @@
 import { $ } from '../lib/dom.js';
 import { audio } from '../sound/game-sounds.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { feel } from '../ui/touch-feel.js';
 import { light, plain } from './board-highlight.js';
 import { playScreen } from './board-markup.js';
 import { focusSquare } from './board-squares.js';
@@ -28,7 +28,7 @@ export function askIfSure(i, tapped) {
   sureEl.hidden = false;
   playScreen.classList.add('asks');
   $('#sureT').textContent = 'Is she here?';
-  ui.feel('light');
+  feel('light');
   audio.play('hint');
   say(`${squareName(i)}. Are you sure?`);
   if (performance.now() - view.touchedAt > 900)
@@ -57,7 +57,7 @@ sureEl.addEventListener('click', e => {
   if (i < 0) return;
   if (b.dataset.sure === 'yes') E.guess(i, false, true);
   else {
-    ui.feel('light', 1);
+    feel('light', 1);
     say(howManyLeft());
   }
 });

@@ -4,7 +4,12 @@ import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { clearMistake, formStep, isSending, mistakeText, showMistake } from '../../parts/form-step.js';
 import { leaveJoin } from '../../parts/join.js';
-import { $, VIEW, after, cat, closeSheet, cur, go, row, setBack, sheet } from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { VIEW, openScreen, setBack } from '../../ui/open-screen.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { pepperInPose } from '../../parts/pepper-pictures.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { currentScreen } from '../../ui/current-screen.js';
 
 const MONTHS = [
     'January',
@@ -24,21 +29,21 @@ const MONTHS = [
 
 // The iPhone may answer the age question itself, a moment later. Then the screen moves on.
 E.on('people', () => {
-  if (people.on() || isSending() || !['age', 'email'].includes(cur.id)) return;
+  if (people.on() || isSending() || !['age', 'email'].includes(currentScreen.id)) return;
   const step = people.entry();
-  if (step !== cur.id) go(step);
+  if (step !== currentScreen.id) openScreen(step);
 });
 
 /** Takes the answer after one more question: a slip of the finger would shut somebody out for a year. */
 function confirmBirth(screen, month, year) {
-  sheet(
-    `<h2 class="ask2">${MONTHS[month.value]} ${escapeHtml(year.value)}?</h2>${row('n', 'Change it')}${row('y', 'That’s right', '', 'go')}`,
+  openSheet(
+    `<h2 class="ask2">${MONTHS[month.value]} ${escapeHtml(year.value)}?</h2>${sheetRow('n', 'Change it')}${sheetRow('y', 'That’s right', '', 'go')}`,
     {
       n: closeSheet,
       y: () => {
         closeSheet();
         try {
-          go(people.age(year.value, month.value));
+          openScreen(people.age(year.value, month.value));
         } catch (error) {
           showMistake(screen, mistakeText(error), month);
         }
@@ -75,7 +80,7 @@ VIEW.age = () => ({
   title: 'Born when?',
   note: 'Friends and sign-up have an age rule. I only remember if you’re old enough.',
   back: leaveJoin,
-  body: formStep('I’m not looking', cat('shy', 96, -30), monthAndYear()),
+  body: formStep('I’m not looking', pepperInPose('shy', 96, -30), monthAndYear()),
   acts: [['Next', next, 'go']],
   wire: screen => {
     const form = screen.querySelector('form');
@@ -84,8 +89,9 @@ VIEW.age = () => ({
       next();
     };
     form.onchange = () => clearMistake(screen);
-    after(() => {
-      if (cur.id === 'age' && $('#sheet').hidden) screen.querySelector('.slab b').focus({ preventScroll: true });
+    afterPaint(() => {
+      if (currentScreen.id === 'age' && $('#sheet').hidden)
+        screen.querySelector('.slab b').focus({ preventScroll: true });
     });
   },
 });
@@ -96,7 +102,7 @@ VIEW.young = () => ({
   title: 'Just play',
   note: 'No account yet, and that’s okay. It all stays on this device.',
   back: null,
-  body: formStep('No name needed', cat('party', 112, -34)),
+  body: formStep('No name needed', pepperInPose('party', 112, -34)),
   acts: [['Let’s play', leaveJoin, 'go']],
   wire: () => setBack('young', leaveJoin),
 });

@@ -4,12 +4,16 @@
 //   .treats            the row. .ready when a pack can be opened
 //   .treats .cell      fifteen of them, one for each treat a pack costs. .on: the player has it. .new: this board brought it
 //   .treats [data-open]  Open, only while .ready
-import { formatNumber } from '../lib/numbers.js';
+import { formatNumber, counted } from '../lib/numbers.js';
 import { PACK_PRICE } from '../rules/packs/prices.js';
 import { E } from '../state/game.js';
 import { cards } from '../state/collection/collection.js';
 import { page } from '../state/first-steps.js';
-import * as ui from '../ui/screens.js';
+import { FISH } from '../ui/icons.js';
+import { feel } from '../ui/touch-feel.js';
+import { loadForPlayer } from '../ui/screen-loader.js';
+import { goHome, openScreen } from '../ui/open-screen.js';
+import { colorAround, showScreen } from '../ui/show-screen.js';
 
 const NEAR = 10; // from that many treats on, home shows the row, too
 /** paid: what this board brought. On home the whole row is a button until there is something to open. */
@@ -30,15 +34,15 @@ export function treatRow({ paid = 0, home } = {}) {
             : free
               ? 'Free pack ready'
               : `${PACK_PRICE - have} more<br>for a pack`,
-    said = `${paid ? `${ui.some(paid, 'treat')} earned. ` : ''}You have ${ui.some(have, 'treat')}. ${ready ? words : `${PACK_PRICE - have} more for a pack`}.`;
+    said = `${paid ? `${counted(paid, 'treat')} earned. ` : ''}You have ${counted(have, 'treat')}. ${ready ? words : `${PACK_PRICE - have} more for a pack`}.`;
   const tag = home && !ready ? 'button' : 'div',
-    inside = `${ui.FISH}<b>${paid ? `+${paid}` : formatNumber(have)}</b><span class="cells">${Array.from({ length: PACK_PRICE }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
+    inside = `${FISH}<b>${paid ? `+${paid}` : formatNumber(have)}</b><span class="cells">${Array.from({ length: PACK_PRICE }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
   return `<${tag} class="treats${ready ? ' ready' : ''}"${tag === 'button' ? ` aria-label="${said} See the packs"` : ''}>${tag === 'button' ? inside : `<span class="vh">${said}</span><span class="what" aria-hidden="true">${inside}</span>`}${ready ? '<button class="btn small" data-open aria-label="Open a pack">Open</button>' : ''}</${tag}>`;
 }
 /** Open shows the pack up close, where it is paid. go: { main: [words, fn], back }, how it goes on after the pack. */
 const open = async go => {
-  ui.feel('light', 1);
-  (await ui.need('shop'))?.pickNow(go);
+  feel('light', 1);
+  (await loadForPlayer('shop'))?.openFromRow(go);
 };
 /** The row on a poster that end() made. main: what its big button says and does, which is what comes after the pack, too. The X there leads back to the poster. */
 export function wireTreats(s, main) {
@@ -49,9 +53,9 @@ export function wireTreats(s, main) {
     open({
       main,
       back: () => {
-        if (s.firstChild !== poster) return ui.home();
-        ui.around(s.style.getPropertyValue('--ink'));
-        ui.show('end', true);
+        if (s.firstChild !== poster) return goHome();
+        colorAround(s.style.getPropertyValue('--ink'));
+        showScreen('end', true);
         s.querySelector('.treats').outerHTML = treatRow();
         wireTreats(s, main);
       },
@@ -66,12 +70,12 @@ export function homeTreats(slot) {
   slot.innerHTML = html;
   const e = slot.firstElementChild,
     b = slot.querySelector('[data-open]'),
-    back = () => ui.home(0);
+    back = () => goHome(0);
   if (b) b.onclick = () => open({ back });
   else if (e)
     e.onclick = () => {
-      ui.feel('light', 1);
-      ui.go('packs', null, back);
+      feel('light', 1);
+      openScreen('packs', null, back);
     };
   return was !== !!html;
 }

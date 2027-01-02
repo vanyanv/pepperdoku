@@ -5,8 +5,13 @@ import { isSignedIn, openPlayer, outfitOrPlain } from '../../parts/open-player.j
 import { TITLES } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-import { join, settled } from '../account/sign-in-steps.js';
+import { pepperInPose, pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
+import { join } from '../../parts/join.js';
+import { settled } from '../../ui/settled.js';
 import { remark } from './how-you-find-her.js';
 import { napsInWords, recordsSection, shelfSection, titleSection, weeksSection } from './my-page-sections.js';
 import { racesSection } from './my-races.js';
@@ -23,7 +28,6 @@ import {
   section,
 } from './page-pieces.js';
 
-const { cat, each, feel, go, pep, tabbed, tabs } = ui;
 const ASK_AGAIN_AFTER = 20000; // milliseconds between two questions to the server about the same page
 
 const hasNotPlayed = player => !player.levels && !Object.keys(E.S.daily).length;
@@ -31,27 +35,27 @@ const canSignUp = () => people.api && !people.young();
 
 /** What the buttons with data-k do. again: opens this page. */
 const waysOn = again => ({
-  paws: () => go('paws', null, again),
-  records: () => go('records', null, again),
-  stats: () => go('stats', null, again),
-  sees: () => go('sees', again),
-  album: () => go('album'),
-  wardrobe: () => go('wardrobe'),
-  rivals: () => go('rivals'),
-  account: () => go('account'),
+  paws: () => openScreen('paws', null, again),
+  records: () => openScreen('records', null, again),
+  stats: () => openScreen('stats', null, again),
+  sees: () => openScreen('sees', again),
+  album: () => openScreen('album'),
+  wardrobe: () => openScreen('wardrobe'),
+  rivals: () => openScreen('rivals'),
+  account: () => openScreen('account'),
   join: () => join(again, again),
   daily: () => E.playDaily(),
   play: () => E.play(0),
 });
 function wireButtons(page, again) {
   const ways = waysOn(again);
-  tabbed(page);
-  each(page, '[data-c]', button => go('one', button.dataset.c, again));
-  each(page, '[data-k]', button => {
+  wireTabPanels(page);
+  onEach(page, '[data-c]', button => openScreen('one', button.dataset.c, again));
+  onEach(page, '[data-k]', button => {
     feel('light', 1);
     ways[button.dataset.k]();
   });
-  each(page, '[data-n]', button => {
+  onEach(page, '[data-n]', button => {
     feel('light', 1);
     openPlayer(button.dataset.n, again);
   });
@@ -59,7 +63,7 @@ function wireButtons(page, again) {
 
 /** For somebody who has not found her even once. */
 function firstPage(player, back, again) {
-  const pepper = player.wear === 'none' ? cat('box', 66, -2) : pep(outfitOrPlain(player.wear).id),
+  const pepper = player.wear === 'none' ? pepperInPose('box', 66, -2) : pepperInOutfit(outfitOrPlain(player.wear).id),
     firsts = [
       notYet('play', 'Your first perfect board', 'No mistake, no hint. Ten make you a Nap Spotter.'),
       notYet('daily', 'Your first Daily', 'One new puzzle every day, with a clock.'),
@@ -74,7 +78,7 @@ function firstPage(player, back, again) {
     body: `<div class="page"><div class="hero pose"><span class="fit"><span>Hello!</span></span>${pepper}</div><div class="pf-cols">${section('paper', 'Your first title', `<div class="pf-nones">${firsts.join('')}</div>`, `1 of ${TITLES.length}`)}</div></div>`,
     acts: [
       ['Play level 1', () => E.play(0), 'go'],
-      ['Outfits', () => go('wardrobe')],
+      ['Outfits', () => openScreen('wardrobe')],
       ...(!player.on && canSignUp() ? [['Sign up', () => join(again, again)]] : []),
     ],
     wire: page => wireButtons(page, again),
@@ -106,7 +110,7 @@ function refreshAccount() {
 /** The view for go('who'). back: where its corner leads. */
 export function myPage(back) {
   const player = ownPlayer(),
-    again = () => go('who', null, back);
+    again = () => openScreen('who', null, back);
   if (hasNotPlayed(player)) return firstPage(player, back, again);
   const outfit = outfitOrPlain(player.wear),
     isTodayDone = !!E.S.daily[E.dayKey()];
@@ -116,7 +120,7 @@ export function myPage(back) {
     title: TITLES[player.title].name,
     back,
     note: isTodayDone ? 'Today’s puzzle is solved. On to the next level.' : 'Today’s puzzle is waiting for you.',
-    body: tabs('me', [
+    body: tabPanels('me', [
       [
         'You',
         outfit.ink,
@@ -131,8 +135,8 @@ export function myPage(back) {
       isTodayDone
         ? [`Play level ${formatNumber(E.S.lvl + 1)}`, () => E.play(), 'go']
         : ['Play today’s', () => E.playDaily(), 'go'],
-      ['Outfit', () => go('wardrobe')],
-      ['Share', () => go('poster', again)],
+      ['Outfit', () => openScreen('wardrobe')],
+      ['Share', () => openScreen('poster', again)],
     ],
     wire: page => {
       wireButtons(page, again);

@@ -1,6 +1,7 @@
 // From the poster on home to the board: she stays, everything around her changes.
 import { $, $$ } from '../lib/dom.js';
-import * as ui from '../ui/screens.js';
+import { wideWindow } from '../ui/display-mode.js';
+import { fitScreen } from '../ui/text-fit.js';
 import { EASE } from './easings.js';
 import { rig } from './living-pepper.js';
 import { BOARD_ARRIVES } from './page-slides.js';
@@ -14,7 +15,7 @@ const TOGETHER = { end: BOARD_ARRIVES },
 
 /** Only the first poster has her and the number of the level; from any other one she comes up behind the board. */
 export function carryToBoard(board, home) {
-  if (ui.wide.matches) ui.refit(home); // on a computer the board is wider than the posters, and the number has just moved with it
+  if (wideWindow.matches) fitScreen(home); // on a computer the board is wider than the posters, and the number has just moved with it
   const poster = $('.p-level.on'),
     from = poster?.querySelector('.pep'),
     to = board.querySelector('#watch .pep'),

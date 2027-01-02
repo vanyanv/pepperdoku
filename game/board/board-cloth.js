@@ -1,7 +1,7 @@
 // The fabric under the squares: the printed patches, the lines and the color of the crosses. Put on once per board, and again when the style changes.
 import { cards } from '../state/collection/collection.js';
 import { night } from '../ui/night-mode.js';
-import * as ui from '../ui/screens.js';
+import { outfitWorn } from '../parts/pepper-pictures.js';
 import { printed, tints } from './board-drawing.js';
 import { sewn } from './board-inks.js';
 import { choosePrints } from './board-prints.js';
@@ -77,4 +77,4 @@ export const roomColor = () =>
   isRush() ? 'marigold' : { d: 'cobalt', l: 'cobalt', e: 'pink', h: 'k' }[view.game.mode] || ownInk();
 
 /** The room around a level takes the color of the outfit. Without one, a sewn board lies on the teal it had in version 1. */
-export const ownInk = () => (sewn(boardStyle()) && ui.worn() === 'none' ? TEAL_ROOM : cards.ink || 'tomato');
+export const ownInk = () => (sewn(boardStyle()) && outfitWorn() === 'none' ? TEAL_ROOM : cards.ink || 'tomato');

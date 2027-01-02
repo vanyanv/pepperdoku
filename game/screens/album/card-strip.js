@@ -3,7 +3,9 @@
 import { cardSmall } from '../../art.js';
 import { clamp } from '../../lib/math.js';
 import { savesData } from '../../parts/card/card-films.js';
-import { calm, feel, moves } from '../../ui/screens.js';
+import { calm } from '../../ui/display-mode.js';
+import { feel } from '../../ui/touch-feel.js';
+import { moves } from '../../ui/motion-slot.js';
 
 const RESTS = 140, // ms without a movement
   CARDS_LIE = 900, // ms until the cards of a new screen lie still

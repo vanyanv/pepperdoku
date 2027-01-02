@@ -1,6 +1,7 @@
 // Puts the posters and the buttons at the bottom into the page, once, when the game starts, and gives their elements to the other files of this folder.
 import { WAYS } from '../../parts/mode-list.js';
-import { $, INK, pager } from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { inkColor, pager } from '../../ui/app-element.js';
 import { POSTERS } from './posters.js';
 
 /** By poster, for its button at the bottom. */
@@ -18,10 +19,10 @@ const ICONS = {
 };
 
 const bandHtml = way =>
-  `<button class="bd ${way.id}" style="--c:${INK(way.ink)}">${way.art}<b>${way.name}</b><small></small></button>`;
+  `<button class="bd ${way.id}" style="--c:${inkColor(way.ink)}">${way.art}<b>${way.name}</b><small></small></button>`;
 function posterHtml(poster) {
   const inside = `${poster.press ? '<span class="twin" aria-hidden="true"><span class="go"></span></span>' : ''}<span class="in"><span class="fit"><span></span></span>${poster.art}</span><span class="slab"><b></b><i></i></span>`,
-    start = `<div class="poster ${poster.duo || poster.press ? 'duos ' : ''}p-${poster.id}" style="--ink:${INK(poster.ink)}">`;
+    start = `<div class="poster ${poster.duo || poster.press ? 'duos ' : ''}p-${poster.id}" style="--ink:${inkColor(poster.ink)}">`;
   if (poster.id === 'modes')
     return `${start}<div class="hit">${inside}</div><div class="bands">${WAYS.map(bandHtml).join('')}</div></div>`;
   if (poster.duo)
@@ -30,7 +31,7 @@ function posterHtml(poster) {
   return `<button${start.slice('<div'.length)}${inside}</button>`;
 }
 const tabHtml = poster =>
-  `<button style="--c:${INK(poster.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICONS[poster.id]}</svg><span>${poster.tab}</span><i></i></button>`;
+  `<button style="--c:${inkColor(poster.ink)}"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">${ICONS[poster.id]}</svg><span>${poster.tab}</span><i></i></button>`;
 
 export const homeScreen = $('#home'),
   tabBar = $('#index');

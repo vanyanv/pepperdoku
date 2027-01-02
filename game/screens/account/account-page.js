@@ -7,7 +7,14 @@ import { E } from '../../state/game.js';
 import { formStep } from '../../parts/form-step.js';
 import { join, whatYouHave } from '../../parts/join.js';
 import { askFirst } from '../../ui/ask.js';
-import { $, INK, VIEW, cat, closeSheet, cur, dress, each, go, home, pep, setBack, toast } from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { inkColor } from '../../ui/app-element.js';
+import { VIEW, openScreen, goHome, setBack } from '../../ui/open-screen.js';
+import { pepperInPose, pepperChangedClothes, pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { closeSheet } from '../../ui/sheet.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { onEach } from '../../ui/buttons.js';
+import { toast } from '../../ui/toast.js';
 import { emailHtml, forgetEmail } from './email-step.js';
 
 /* ---------- what the rows do ---------- */
@@ -20,7 +27,7 @@ const signOut = () =>
     async () => {
       await people.signOut();
       forgetEmail();
-      go('hello');
+      openScreen('hello');
       toast('Signed out. Your game is waiting on your account.', 4000);
     },
   );
@@ -45,7 +52,7 @@ const deleteAccount = () =>
     async () => {
       await people.erase();
       forgetEmail();
-      go('gone');
+      openScreen('gone');
     },
     'sure',
   );
@@ -53,8 +60,8 @@ const deleteAccount = () =>
 function switchOutfits(isOn) {
   people.lend(isOn);
   if (cards.wear === 'none') cards.setWear('none');
-  dress();
-  go('account');
+  pepperChangedClothes();
+  openScreen('account');
   $('#account [data-k=suits]').focus({ preventScroll: true });
 }
 
@@ -80,8 +87,8 @@ VIEW.account = () => {
     return null;
   }
   const actions = {
-    name: () => go('nick', !!me.name),
-    review: () => go('review'),
+    name: () => openScreen('nick', !!me.name),
+    review: () => openScreen('review'),
     suits: () => switchOutfits(!me.lent),
     out: signOut,
     others: signOutOthers,
@@ -92,9 +99,9 @@ VIEW.account = () => {
     cls: 'sign',
     title: 'Account',
     note: E.S.acct.dirty ? 'The last bit gets saved as soon as you’re online.' : 'Everything is saved.',
-    back: () => home(),
-    body: `<div class="list plain"><div class="acchead" style="--c:${INK('leaf')}"><span class="fit"><span>${escapeHtml(me.name || 'Hello')}</span></span>${pep()}</div>${accountRows(me)}<p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
-    wire: screen => each(screen, '[data-k]', button => actions[button.dataset.k]()),
+    back: () => goHome(),
+    body: `<div class="list plain"><div class="acchead" style="--c:${inkColor('leaf')}"><span class="fit"><span>${escapeHtml(me.name || 'Hello')}</span></span>${pepperInOutfit()}</div>${accountRows(me)}<p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
+    wire: screen => onEach(screen, '[data-k]', button => actions[button.dataset.k]()),
   };
 };
 
@@ -104,12 +111,12 @@ VIEW.gone = () => ({
   title: 'All deleted',
   note: 'Your scores, friends and email are gone too. You can still play, starting fresh.',
   back: null,
-  body: formStep('Bye for now', cat('yarn', 112, -22)),
-  acts: [['Start fresh', () => go('hello'), 'go']],
-  wire: () => setBack('gone', () => go('hello')),
+  body: formStep('Bye for now', pepperInPose('yarn', 112, -22)),
+  acts: [['Start fresh', () => openScreen('hello'), 'go']],
+  wire: () => setBack('gone', () => openScreen('hello')),
 });
 
 // The saved game is another one now: what these pages said about the player before doesn't linger.
 E.on('adopt', () => {
-  for (const id of ['email', 'code', 'nick', 'account']) if (cur.id !== id) $('#' + id)?.replaceChildren();
+  for (const id of ['email', 'code', 'nick', 'account']) if (currentScreen.id !== id) $('#' + id)?.replaceChildren();
 });

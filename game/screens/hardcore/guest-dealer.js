@@ -1,6 +1,6 @@
 // Hardcore without an account: the same run, dealt and kept on this device only, and not on the list.
 // It answers the three calls the way the server does (site/server/hardcore/), so the rest of Hardcore can't tell the two apart.
-import { colOf } from '../../rules/board-logic.js';
+import { answerColumn } from '../../rules/board-logic.js';
 import { solve } from '../../rules/board-solver.js';
 import { hardcoreWeek, hardcoreWeekEnd } from '../../rules/calendar.js';
 import { byRun, step } from '../../rules/hardcore-ladder.js';
@@ -92,7 +92,7 @@ export const guestDealer = {
     const { n: size } = step(at),
       solution = solve(size, run.r);
     for (const [ms, square] of moves.slice(run.trail.length - from)) {
-      const isRight = colOf(solution, Math.floor(square / size)) === square % size;
+      const isRight = answerColumn(solution, Math.floor(square / size)) === square % size;
       run.trail.push([ms, square, isRight]);
       if (!isRight) {
         saved().run = {};

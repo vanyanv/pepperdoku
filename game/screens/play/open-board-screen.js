@@ -2,7 +2,14 @@
 import { $ } from '../../lib/dom.js';
 import { CROSS } from '../../rules/board-logic.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { CLOSE } from '../../ui/icons.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { closeSheet } from '../../ui/sheet.js';
+import { inkColor, app } from '../../ui/app-element.js';
+import { headAddress } from '../../parts/pepper-pictures.js';
+import { setBack } from '../../ui/open-screen.js';
+import { wipeAway, showScreen } from '../../ui/show-screen.js';
+import { afterPaint } from '../../ui/after-paint.js';
 import { putClothOn, roomColor } from '../../board/board-cloth.js';
 import { dropLight } from '../../board/board-highlight.js';
 import { dropHint, showHintBar } from '../../board/hint-on-board.js';
@@ -38,7 +45,7 @@ function showCornerButton() {
   if (isDuel() === b.leaves) return;
   b.dataset.was ??= b.innerHTML;
   b.leaves = isDuel();
-  b.innerHTML = isDuel() ? ui.CLOSE : b.dataset.was;
+  b.innerHTML = isDuel() ? CLOSE : b.dataset.was;
   b.setAttribute('aria-label', isDuel() ? 'Leave the race' : 'Pause');
 }
 
@@ -75,7 +82,7 @@ function sayHello() {
 /** The engine has started g: shows it. A game on the screen already is one that began again, or the next board of a rush. */
 export function openBoard(g = E.G) {
   if (!g) return;
-  const again = ui.cur === playScreen,
+  const again = currentScreen === playScreen,
     ready = !again && isLaidOut(g),
     inkWas = playScreen.style.getPropertyValue('--ink');
   stopEnd();
@@ -95,8 +102,8 @@ export function openBoard(g = E.G) {
   view.cursor = 0;
   view.readyAt = isRush() && E.R.n ? performance.now() + 160 : 0; // the next board of a rush comes by itself
   useWholeWindow(true);
-  ui.closeSheet();
-  const ink = ui.INK(roomColor());
+  closeSheet();
+  const ink = inkColor(roomColor());
   if (inkWas !== ink)
     // only then: everything on the board hears of it, even when it is the same
     playScreen.style.setProperty('--ink', ink);
@@ -104,7 +111,7 @@ export function openBoard(g = E.G) {
   putClothOn();
   paintAll();
   dressPepper();
-  loadEarly(ui.headOf());
+  loadEarly(headAddress());
   setTimeout(() => loadEarly(winnerPicture()), 900);
   nameBoard();
   showTitle();
@@ -117,12 +124,12 @@ export function openBoard(g = E.G) {
   showFound();
   showTools();
   showTime(true);
-  ui.setBack('play', pause);
+  setBack('play', pause);
   if (again) {
-    if (isRush()) ui.wipe(inkWas || ui.INK('marigold'), () => {});
-  } else ui.show('play');
-  if (ready && !ui.app.classList.contains('field'))
-    ui.after(() => {
+    if (isRush()) wipeAway(inkWas || inkColor('marigold'), () => {});
+  } else showScreen('play');
+  if (ready && !app.classList.contains('field'))
+    afterPaint(() => {
       if (view.game === g) measure();
     });
   else measure(); // laid out ahead of time: where it is was read then, and is only read again once the first picture is there

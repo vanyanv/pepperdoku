@@ -1,5 +1,7 @@
 // The name of a card in the black bar: one that is too long even in its narrowest letters gets smaller.
-import * as ui from '../../ui/screens.js';
+import { onResize } from '../../ui/window-size.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { fitTitle as head } from '../../ui/text-fit.js';
 
 /** The screens with such a title. */
 const SCREENS = /^(one|treats|shared)$/;
@@ -18,11 +20,11 @@ function shrink(title) {
 /** Makes the title of a screen fit. */
 export const fitTitle = screen => shrink(screen.querySelector('.slab b'));
 
-ui.onResize(() => {
-  const screen = ui.cur,
+onResize(() => {
+  const screen = currentScreen,
     title = screen.querySelector('.slab b');
   if (!SCREENS.test(screen.id)) return;
   title.style.fontSize = '';
-  ui.head(title);
+  head(title);
   fitTitle(screen);
 });

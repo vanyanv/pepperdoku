@@ -1,16 +1,19 @@
 // How a run ended: how far it came, and the last board with the wrong guess and where she really was.
 import { escapeHtml } from '../../lib/text.js';
 import { plural } from '../../lib/numbers.js';
-import { colOf } from '../../rules/board-logic.js';
+import { answerColumn } from '../../rules/board-logic.js';
 import { byRun } from '../../rules/hardcore-ladder.js';
-import { clock } from '../../rules/points.js';
+import { formatClock } from '../../lib/dates.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { headAddress } from '../../parts/pepper-pictures.js';
+import { LOOKS } from '../../board/board-inks.js';
+import { choosePrints, patchesOf } from '../../board/board-prints.js';
+import { printed } from '../../board/board-drawing.js';
 import { nth } from '../../rules/ranks.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { audio } from '../../sound/game-sounds.js';
-import { VIEW, go, headOf, home } from '../../ui/screens.js';
 import { canCompete, isOpen, signUpButton } from '../../parts/mode-pieces.js';
-import { LOOKS, choosePrints, patchesOf, printed } from '../../board/board-look.js';
 import { knownStanding, leaveBoard, playedBoard, sendGuesses, startNewRun } from './hardcore-run.js';
 import { runInWords, shareOfRun } from './hardcore-words.js';
 import { MODES_POSTER, leaderboardButton } from './start-screen.js';
@@ -28,7 +31,7 @@ export function showFallen() {
   const { n: size, r: regions, s: solution } = board,
     guess = [...board.bad].findIndex(Boolean),
     { at: clashesWith, text: reason } = E.clash(guess),
-    peppers = Array.from({ length: size }, (_, line) => line * size + colOf(solution, line)),
+    peppers = Array.from({ length: size }, (_, line) => line * size + answerColumn(solution, line)),
     isBlocked = clashesWith >= 0;
   const run = {
     boards: played.cleared,
@@ -43,7 +46,7 @@ export function showFallen() {
     reason: reason || 'She was in the same color, on the violet square.',
   };
   leaveBoard();
-  go('fallen', run);
+  openScreen('fallen', run);
 }
 
 /* ---------- the board as it was ---------- */
@@ -52,7 +55,7 @@ function boardHtml({ size, regions, found, guess, pepper }) {
     patches = patchesOf(regions),
     picture = printed(size, patches, look, choosePrints(size, patches, look), E.S.plain !== true),
     art = picture.art.replace(/(id="|url\(#)t/g, '$1wt'), // its own names for the prints, because the real board has them too
-    face = `<img src="${headOf()}" alt="">`;
+    face = `<img src="${headAddress()}" alt="">`;
   const rowOf = square => Math.floor(square / size),
     place = square => `style="left:${((square % size) / size) * 100}%;top:${(rowOf(square) / size) * 100}%"`,
     name = square => `row ${rowOf(square) + 1}, column ${(square % size) + 1}`;
@@ -87,28 +90,28 @@ function fallenButtons(run, share, asksToSignUp) {
   if (share) buttons.push(['Share', () => share.send(run.ms)]);
   if (asksToSignUp) buttons.push(signUpButton('hardcore'));
   else if (people.api && !people.young()) buttons.push(leaderboardButton);
-  if (!share) buttons.push(['Home', () => home(MODES_POSTER)]);
+  if (!share) buttons.push(['Home', () => goHome(MODES_POSTER)]);
   return buttons;
 }
 
 // run: see showFallen. Without one, somebody came here by the address
 VIEW.fallen = run => {
   if (!run) {
-    setTimeout(() => go('hardcore'));
+    setTimeout(() => openScreen('hardcore'));
     return null;
   }
   audio.play('lose');
   const { boards, ms } = run,
     asksToSignUp = people.api && !people.on() && !people.young(),
     share = boards > 0 && !people.young() ? shareOfRun(boards, isBest(run)) : null, // nothing cleared is nothing to show off
-    howFar = `${plural(boards, 'board')}${boards ? ` in ${clock(ms)}` : ' cleared'}`,
+    howFar = `${plural(boards, 'board')}${boards ? ` in ${formatClock(ms)}` : ' cleared'}`,
     invitation = asksToSignUp && boards ? ' Sign up to be on the leaderboard.' : '';
   return {
     ink: 'k',
     cls: 'fell',
     title: 'The run is over',
     note: escapeHtml(run.reason),
-    back: () => home(MODES_POSTER),
+    back: () => goHome(MODES_POSTER),
     acts: fallenButtons(run, share, asksToSignUp),
     body:
       `<div class="sum"><b class="k">${boards}</b><div><b>${howFar}</b><p role="status">${resultInWords(run)}${invitation}</p></div></div>` +

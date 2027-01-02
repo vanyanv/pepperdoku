@@ -6,7 +6,9 @@ import { pieceById } from '../../rules/piece-catalog.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { thisWeek } from '../../state/last-week.js';
-import { $, INK, headOf, pep, worn } from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { inkColor } from '../../ui/app-element.js';
+import { headAddress, pepperInOutfit, outfitWorn } from '../../parts/pepper-pictures.js';
 import { elementsOf, placeOf, tabs } from './poster-elements.js';
 import { inkOfOutfit } from './posters.js';
 
@@ -20,19 +22,19 @@ const CROWD = [
 ];
 /** On the first poster, in the crowd, on the 1v1 band, and the first poster's color. */
 export function dressPosters() {
-  const outfit = worn(),
+  const outfit = outfitWorn(),
     large = $('[data-worn]');
   if (large.dataset.worn === outfit) return;
   large.dataset.worn = outfit;
-  large.innerHTML = pep(outfit);
+  large.innerHTML = pepperInOutfit(outfit);
   $('.crowd').innerHTML = CROWD.map(
     ([id, x, y, size]) =>
       `<img src="${outfitPicture(id || outfit)}" alt="" loading="lazy" style="--x:${x};--y:${y};--s:${size}">`,
   ).join('');
   $('.bd.duel .me').src = outfitPicture(outfit);
   $('.bd.duel .them').src = outfitPicture(outfit === 'pirate' ? 'bee' : 'pirate');
-  elementsOf('level').poster.style.setProperty('--ink', INK(inkOfOutfit()));
-  tabs[placeOf('level')].style.setProperty('--c', INK(inkOfOutfit()));
+  elementsOf('level').poster.style.setProperty('--ink', inkColor(inkOfOutfit()));
+  tabs[placeOf('level')].style.setProperty('--c', inkColor(inkOfOutfit()));
 }
 
 /* ---------- cards and outfits ---------- */
@@ -59,7 +61,7 @@ function ownOutfits() {
 const cardHtml = (cls, card) =>
   `<span class="kard print ${cls}" aria-hidden="true"><img class="face" src="${cardSmall(card ? card.id : 'back')}" alt=""></span>`;
 const headHtml = outfit =>
-  `<i style="--c:${INK(outfit.ink)}"><img src="${outfitPicture(outfit.id, outfit.place ? 'w' : 'h')}" alt="" loading="lazy"></i>`;
+  `<i style="--c:${inkColor(outfit.ink)}"><img src="${outfitPicture(outfit.id, outfit.place ? 'w' : 'h')}" alt="" loading="lazy"></i>`;
 /** A few heads, and how many more there are. */
 function headsHtml(own) {
   if (own.length < 2) return '';
@@ -87,8 +89,8 @@ export function showOwnPieces() {
 
 /* ---------- the friends' list ---------- */
 function friendHtml(row) {
-  const outfit = row.me ? worn() : pieceById(row.wear)?.outfit ? row.wear : 'none';
-  return `<span class="tr ${row.me ? 'me' : ''}"><b>${formatNumber(row.rank)}</b><img src="${headOf(outfit)}" alt=""><span>${row.me ? 'You' : escapeHtml(row.name)}</span><b>${formatNumber(row.points)}</b></span>`;
+  const outfit = row.me ? outfitWorn() : pieceById(row.wear)?.outfit ? row.wear : 'none';
+  return `<span class="tr ${row.me ? 'me' : ''}"><b>${formatNumber(row.rank)}</b><img src="${headAddress(outfit)}" alt=""><span>${row.me ? 'You' : escapeHtml(row.name)}</span><b>${formatNumber(row.points)}</b></span>`;
 }
 let shownFriends = '';
 /** True when it changed, because the poster has to be laid out again then. */

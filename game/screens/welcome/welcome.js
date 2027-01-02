@@ -6,13 +6,14 @@ import { within } from '../../lib/waiting.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { items, newcomer, read, unread } from '../../state/news-read.js';
-import * as ui from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
 import './gift.js';
 import './hello.js';
 import { LETTER, TEASER } from './letter.js';
 import './new-duel.js';
 import { isTouring } from './tour.js';
-const { $, go } = ui;
 
 export { start } from './hello.js';
 export { tour } from './tour.js';
@@ -24,21 +25,21 @@ const canSave = () => readJson(STORAGE.save)?.seen === E.VERSION;
 /** Somebody with an account whose free packs this device hasn't heard of yet: the letter waits for them, but not for long. */
 const heardOfPacks = () =>
   people.on() && !E.S.packs.keys && navigator.onLine !== false ? within(people.packs(), PACKS_WAIT) : null;
-const isBusy = () => ui.cur.id !== 'home' || !$('#sheet').hidden || E.G || isTouring();
+const isBusy = () => currentScreen.id !== 'home' || !$('#sheet').hidden || E.G || isTouring();
 
 /** Opens what the home screen should start with, if anything. Main asks once, when the page is up and no friend's link is open. */
 export async function greet() {
   if (newcomer()) {
     read();
-    if (canSave()) go('hello');
+    if (canSave()) openScreen('hello');
     return;
   }
   const news = unread();
   if (!news.some(version => version.letter)) {
-    if (TEASER && news.includes(TEASER) && items(TEASER).length && !isTouring()) go(TEASER.tease);
+    if (TEASER && news.includes(TEASER) && items(TEASER).length && !isTouring()) openScreen(TEASER.tease);
     return;
   }
   if (readText(STORAGE.letterLater) === LETTER.v) return;
   await heardOfPacks();
-  if (!isBusy()) go('update'); // otherwise they are doing something already: the letter waits under News, and for the next start
+  if (!isBusy()) openScreen('update'); // otherwise they are doing something already: the letter waits under News, and for the next start
 }

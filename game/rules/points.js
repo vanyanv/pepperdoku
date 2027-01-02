@@ -4,8 +4,6 @@ import { counted } from '../lib/numbers.js';
 import { joinWords } from '../lib/text.js';
 import { HELP_COSTS_MORE_FROM } from './calendar.js';
 
-export { formatClock as clock } from '../lib/dates.js'; // temporary: take formatClock from there
-
 /**
  * The further a level is, the more it pays, because everybody walks the same road and nobody can pick an easy one. [the first level that pays this, counted from 0, and how much]
  * A hard level pays double, a Big quilt three times as much, and every daily the same. The database counts with points_of() in schema.sql; lists.test.mjs checks that both agree.

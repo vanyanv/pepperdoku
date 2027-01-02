@@ -1,5 +1,7 @@
 // Play carries its own wait: the button says "Getting it", and "Try again" when the board didn't come. The tabs still work meanwhile.
-import * as ui from '../../ui/screens.js';
+import { loadModule } from '../../ui/screen-loader.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { afterPaint } from '../../ui/after-paint.js';
 import { front, posterElements, setText } from './poster-elements.js';
 import { POSTERS } from './posters.js';
 
@@ -35,11 +37,11 @@ export async function playFrom(i, start) {
   const timer = setTimeout(() => say(WAITING), SAY_AFTER_MS);
   const hasBoard =
     (await start()) !== false &&
-    (await ui.lazy('play').then(
+    (await loadModule('play').then(
       () => true,
       () => false,
     ));
   clearTimeout(timer);
-  if (hasBoard || ui.cur.id !== 'home' || front.at !== i) ui.after(() => say(''));
+  if (hasBoard || currentScreen.id !== 'home' || front.at !== i) afterPaint(() => say(''));
   else say(FAILED);
 }

@@ -4,7 +4,10 @@ import { pacer } from '../../graphics/draw-pace.js';
 import { $ } from '../../lib/dom.js';
 import { wait, within } from '../../lib/waiting.js';
 import { pieceById } from '../../rules/piece-catalog.js';
-import * as ui from '../../ui/screens.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { calm } from '../../ui/display-mode.js';
+import { afterPaint } from '../../ui/after-paint.js';
+import { moves } from '../../ui/motion-slot.js';
 import { untilDrawn, whenZoomIsOver } from './grid-zoom.js';
 import { loadStage, stopPosterLight } from './poster-life.js';
 
@@ -41,7 +44,7 @@ export function createStageHost(page) {
     height = 0,
     leaving = 0;
 
-  const isHere = () => room.isConnected && ui.cur === page,
+  const isHere = () => room.isConnected && currentScreen === page,
     isCovered = () => document.hidden || page.inert || !sheet.hidden,
     fitTo = stage => stage.size(width, height, pace.dots('stage'));
   function measure() {
@@ -86,7 +89,7 @@ export function createStageHost(page) {
     if (isCovered() || !now) return undefined;
     timer = requestAnimationFrame(draw);
     if (shown < 1) fadeIn(time);
-    if (!ui.calm.matches) {
+    if (!calm.matches) {
       pace.frame(time, 'stage');
       fitTo(now.stage);
     }
@@ -105,15 +108,15 @@ export function createStageHost(page) {
     const old = now;
     now = { stage, id };
     measure();
-    shown = ui.calm.matches ? 1 : 0;
+    shown = calm.matches ? 1 : 0;
     fadeStart = 0;
     stage.render(performance.now());
     room.append(canvas);
     page.classList.add('alive');
     for (const other of [...room.children]) if (other !== canvas) other.remove();
     wake();
-    ui.after(() => {
-      ui.moves.rest?.();
+    afterPaint(() => {
+      moves.rest?.();
       stopPosterLight();
       old?.stage.dispose();
     });
@@ -139,7 +142,7 @@ export function createStageHost(page) {
       stage = mountOutfit(canvas, id, {
         pics: pictures,
         pause: () => wait(0),
-        revealed: ui.calm.matches ? 1 : 0,
+        revealed: calm.matches ? 1 : 0,
       });
       pictures = null; // they are the stage's now
       const canDraw = await stage.ready;

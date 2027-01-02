@@ -31,7 +31,7 @@
   position: relative;
 }
 
-/* on a screen that is away, or under a sheet, nothing goes on: see .away in ui/screens.js. .kard.k1: a square of the board has a class k1, too, and all of those were styled anew */
+/* on a screen that is away, or under a sheet, nothing goes on: see .away in start/test-names.js. .kard.k1: a square of the board has a class k1, too, and all of those were styled anew */
 .mx :is(.scr[inert], .away) :is(.cat, .crowd img, .kard.k1, .kard.k2, .w, .who, .kard.big),
 .mx :is(.scr[inert], .away) .in::before,
 .mx :is(.scr[inert], .away) .in::after,

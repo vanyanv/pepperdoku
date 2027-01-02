@@ -1,11 +1,13 @@
 // What the files about the board know together: where its squares are, whether it is still the same board, and which mark is just landing on it.
 import { $ } from '../lib/dom.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { onResize } from '../ui/window-size.js';
 import { app } from './places.js';
 
 /** Is this game still the one on the screen? Asked again after every wait. */
-export const isPlaying = game => ui.moves.on && E.G === game && ui.cur.id === 'play';
+export const isPlaying = game => moves.on && E.G === game && currentScreen.id === 'play';
 
 /* ---------- where the squares are ---------- */
 let place = null; // read once a board, and never in the middle of a move
@@ -13,7 +15,7 @@ let place = null; // read once a board, and never in the middle of a move
 export const forgetPlace = () => {
   place = null;
 };
-ui.onResize(forgetPlace);
+onResize(forgetPlace);
 
 /** From the layout, so a board that is just shaking doesn't change it. */
 function measure() {

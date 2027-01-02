@@ -14,7 +14,12 @@ import {
   wireForm,
 } from '../../parts/form-step.js';
 import { leaveJoin } from '../../parts/join.js';
-import { $, VIEW, cat, cur, feel, go, toast } from '../../ui/screens.js';
+import { $ } from '../../lib/dom.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { pepperInPose } from '../../parts/pepper-pictures.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { toast } from '../../ui/toast.js';
 
 let email = '';
 /** Another player's address doesn't linger on this device. */
@@ -40,7 +45,7 @@ function sendAddress() {
   const request = async () => {
     await people.sendCode(address);
     email = address;
-    if (cur.id === 'email') go('code');
+    if (currentScreen.id === 'email') openScreen('code');
   };
   sendForm(screen, 'Sending…', request, field);
 }
@@ -52,12 +57,12 @@ VIEW.email = () => ({
   back: leaveJoin,
   body: formStep(
     'Hello you',
-    cat('wave', 108, -52),
+    pepperInPose('wave', 108, -52),
     `<label class="big"><span class="vh">Your email</span><input type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="200" placeholder="you@example.com" value="${escapeHtml(email)}"></label>`,
   ),
   acts: [
     ['Send my code', sendAddress, 'go'],
-    ['Privacy', () => go('privacy', () => go('email'))],
+    ['Privacy', () => openScreen('privacy', () => openScreen('email'))],
   ],
   wire: screen => {
     wireForm(screen, sendAddress);
@@ -93,9 +98,9 @@ function enterCode() {
       drawDigits(screen);
       throw error;
     }
-    if (cur.id !== 'code' && !answer.other) return;
-    if (answer.isNew) go('nick');
-    else go('hi', true);
+    if (currentScreen.id !== 'code' && !answer.other) return;
+    if (answer.isNew) openScreen('nick');
+    else openScreen('hi', true);
   };
   sendForm(screen, 'One moment…', request, field);
 }
@@ -109,14 +114,14 @@ function sendAgain(button) {
       toast('A new code is on its way.');
     },
     error => {
-      if (cur.id === 'code') showMistake(screen, mistakeText(error));
+      if (currentScreen.id === 'code') showMistake(screen, mistakeText(error));
     },
   );
 }
 /** The button for another code says how long it has to wait. */
 function countDown(button) {
   const count = () => {
-      if (!button.isConnected || cur.id !== 'code') {
+      if (!button.isConnected || currentScreen.id !== 'code') {
         clearInterval(timer);
         return;
       }
@@ -133,10 +138,10 @@ VIEW.code = () => ({
   cls: 'sign',
   title: 'Six digits',
   note: `<span class="em">${emailHtml(email)}</span>Not there? Look in junk.`,
-  back: () => go('email'),
+  back: () => openScreen('email'),
   body: formStep(
     'You’ve got mail',
-    cat('mail', 104, -46),
+    pepperInPose('mail', 104, -46),
     `<label class="six"><span class="vh">The six digits</span><input name="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" autocorrect="off" spellcheck="false" enterkeyhint="done">${'<i></i>'.repeat(LOGIN_CODE_DIGITS)}</label>`,
   ),
   acts: [

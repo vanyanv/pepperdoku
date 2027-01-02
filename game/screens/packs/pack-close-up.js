@@ -4,7 +4,12 @@ import { cards } from '../../state/collection/collection.js';
 import { clamp } from '../../lib/math.js';
 import { wait } from '../../lib/waiting.js';
 import { PACK_LOOKS, SHELF } from '../../rules/piece-catalog.js';
-import { INK, around, calm, cur, feel, go } from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { colorAround } from '../../ui/show-screen.js';
+import { calm } from '../../ui/display-mode.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
 import { showOdds } from './odds-sheet.js';
 import { pressPack, prepareOpening } from './open-pack.js';
 import { prepareSoon } from './opening-ahead.js';
@@ -36,7 +41,8 @@ const SLID_IN = 250, // the page has come to rest
  */
 export function closeUpView(pack, from) {
   const isFromRow = !!from?.isRow;
-  if (isFromRow || (!NEAR_PACKS.has(cur.id) && cur.id !== 'inside')) shop.leaveTo = isFromRow ? from : null;
+  if (isFromRow || (!NEAR_PACKS.has(currentScreen.id) && currentScreen.id !== 'inside'))
+    shop.leaveTo = isFromRow ? from : null;
   const place = Math.max(0, SHELF.indexOf(pack)),
     shown = SHELF[place],
     isHere = hasLayers(),
@@ -48,8 +54,8 @@ export function closeUpView(pack, from) {
   shop.isCloseUp = true;
   if (isHere) putCloseUpInFront(place, withLarge);
   const packNow = () => SHELF[view.place],
-    backHere = () => go('packs', packNow(), from);
-  view.lookInside = () => go('inside', packNow(), backHere);
+    backHere = () => openScreen('packs', packNow(), from);
+  view.lookInside = () => openScreen('inside', packNow(), backHere);
   const open = () => {
     const { leaveTo } = shop;
     pressPack(packNow(), leaveTo?.isRow ? { main: leaveTo.main, back: leaveTo } : { back: backHere });
@@ -71,7 +77,7 @@ export function closeUpView(pack, from) {
 }
 /** This pack takes the place of the grid. */
 function putCloseUpInFront(place, withLarge) {
-  const strip = needStrip(cur, place, withLarge);
+  const strip = needStrip(currentScreen, place, withLarge);
   fillPlace(strip, place);
   if (withLarge) {
     const picture = strip.children[place].querySelector('.w');
@@ -95,7 +101,7 @@ function wire(view, screen, isHere) {
     button: screen.querySelector('.acts button'),
     dots: [...layer.querySelectorAll('.pips i')],
     arrows: layer.querySelectorAll('.arr'),
-    isSeen: () => view.visit === shop.visit && cur === screen,
+    isSeen: () => view.visit === shop.visit && currentScreen === screen,
     restTimer: 0,
   });
   if (isHere) keepSlabOf(screen, layer);
@@ -152,7 +158,7 @@ function showPack(view) {
   fillNeighbors(view);
   clearTimeout(view.restTimer);
   view.restTimer = setTimeout(() => afterSwipe(view), SWIPED);
-  if (cur === screen) around(ink);
+  if (currentScreen === screen) colorAround(ink);
   title.textContent = name;
   title.style.fontStretch = sizesOf(view).stretches[place];
   note.textContent = noteFor(pack);
@@ -167,7 +173,7 @@ function showPack(view) {
 function afterSwipe(view) {
   const { place, screen, isSeen } = view;
   if (!isSeen()) return;
-  screen.style.setProperty('--ink', INK(PACK_LOOKS[SHELF[place]].ink));
+  screen.style.setProperty('--ink', inkColor(PACK_LOOKS[SHELF[place]].ink));
   if (navigator.connection?.saveData) return;
   for (const next of [place + 1, place - 1].filter(isOnShelf))
     inQuiet(() => {

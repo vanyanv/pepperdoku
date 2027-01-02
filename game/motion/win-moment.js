@@ -7,7 +7,9 @@
 import { $, $$ } from '../lib/dom.js';
 import { clamp } from '../lib/math.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { moves } from '../ui/motion-slot.js';
+import { wideWindow, landscape } from '../ui/display-mode.js';
 import { EASE } from './easings.js';
 import { rig } from './living-pepper.js';
 import { app, boxOf } from './places.js';
@@ -85,7 +87,7 @@ export function openMoment(screen) {
     life.cancel();
     screen.classList.add('rest');
     const pep = screen.querySelector('.pep');
-    if (ui.cur === screen && ui.moves.on && pep) rig.mount(pep);
+    if (currentScreen === screen && moves.on && pep) rig.mount(pep);
   }
   addEventListener('pointerdown', tap, true);
   for (const [target, type] of ENDS) target.addEventListener(type, finish);
@@ -158,12 +160,12 @@ function measure(screen, { poster, cat, time, slab, rows }) {
     catBox = cat && boxOf(cat),
     face = cat && faceOf(cat),
     timeBox = time?.clientWidth ? boxOf(time) : null,
-    isField = app.classList.contains('field') && ui.wide.matches,
+    isField = app.classList.contains('field') && wideWindow.matches,
     clockBox = /^\d+:\d\d/.test(time?.textContent) && timeBox && $('#time').clientWidth ? boxOf($('#time')) : null,
     // beside the board it would come from behind the words
     isClockNear = clockBox && (isField || clockBox.x + clockBox.w <= posterBox.x + posterBox.w + 1),
     slabBox = boxOf(slab),
-    isBeside = ui.land.matches,
+    isBeside = landscape.matches,
     highest = Math.min(slabBox.y, ...rows.map(row => boxOf(row).y)),
     { backgroundColor, backgroundImage } = getComputedStyle(poster);
   return {

@@ -3,7 +3,7 @@ import { $ } from '../lib/dom.js';
 import { clamp } from '../lib/math.js';
 import { CROSS, MAYBE } from '../rules/board-logic.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
 import { isHinting } from './hint-on-board.js';
 import { cellsEl, playScreen } from './board-markup.js';
 import { already, guess, mark, wish } from './board-moves.js';
@@ -26,7 +26,7 @@ cellsEl.addEventListener('focusin', e => {
 
 addEventListener('keydown', e => {
   if (
-    ui.cur !== playScreen ||
+    currentScreen !== playScreen ||
     !$('#sheet').hidden ||
     !view.game ||
     isOver() ||

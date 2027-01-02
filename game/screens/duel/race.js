@@ -5,9 +5,15 @@ import { COUNTDOWN_MS, INVITE_MS } from '../../rules/duel-timing.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { audio } from '../../sound/game-sounds.js';
-import { around, calm, closeSheet, feel, fit, go, toast } from '../../ui/screens.js';
+import { colorAround } from '../../ui/show-screen.js';
+import { calm } from '../../ui/display-mode.js';
+import { closeSheet } from '../../ui/sheet.js';
+import { feel } from '../../ui/touch-feel.js';
+import { fitText } from '../../ui/text-fit.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
+import { duel } from '../../board/board-slots.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
-import { duel } from '../../board/board-view.js';
 import { duelState } from './duel-state.js';
 import { stopLooking } from './look-schedule.js';
 import { prepareLanes, sayRoundOver, showBubble, soundOf, updateLanes, updateWords } from './race-lanes.js';
@@ -112,7 +118,7 @@ function takeFailure(race, error) {
     endRace();
     E.quit();
     toast(people.why(error), 4500);
-    go('rivals');
+    openScreen('rivals');
     return false;
   } else race.fails++;
   updateWords();
@@ -168,7 +174,7 @@ function takeAnswer(view) {
 
 function waitForYes(race) {
   race.stage = 'asking';
-  if (!isOpen('versus') || !$('#versus.asking')) go('versus', race);
+  if (!isOpen('versus') || !$('#versus.asking')) openScreen('versus', race);
   const seconds = Math.ceil(race.view.left / 1000),
     line = $('#versus .slab i'),
     isCounting = seconds < INVITE_MS / 1000 - 1, // not in the first second, where it would flash
@@ -182,7 +188,7 @@ function takeNo({ why, them }) {
     why === 'late' ? `${them.name} didn’t hear Pepper. Try again later.` : `${them.name} can’t race right now.`,
     4500,
   );
-  go('rivals');
+  openScreen('rivals');
 }
 
 function takeEnd(view) {
@@ -241,8 +247,8 @@ function showScore() {
   const { race } = duelState;
   race.stage = 'round';
   if (E.G) E.quit();
-  go('round', race);
-  around('k');
+  openScreen('round', race);
+  colorAround('k');
   tick();
 }
 
@@ -262,8 +268,8 @@ function faceEachOther() {
   race.quietUntil = now() + 400;
   nameBoard(race);
   countedTo = 0;
-  go('versus', race);
-  around('k');
+  openScreen('versus', race);
+  colorAround('k');
 }
 
 function tick() {
@@ -314,7 +320,7 @@ function showNumber(seconds) {
   const number = $('#versus .num');
   if (!number) return;
   number.style.visibility = 'visible';
-  fit(number, seconds);
+  fitText(number, seconds);
   feel('light');
   audio.play('tap', { step: 12 - 3 * seconds });
   if (!calm.matches)

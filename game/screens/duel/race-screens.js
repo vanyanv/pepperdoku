@@ -3,7 +3,11 @@ import { $ } from '../../lib/dom.js';
 import { counted, numberWord } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
 import { E } from '../../state/game.js';
-import { INK, VIEW, closeSheet, feel, go, pep, poseOf, row, sheet, worn } from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { feel } from '../../ui/touch-feel.js';
+import { pepperInOutfit, poseAddress, outfitWorn } from '../../parts/pepper-pictures.js';
 import { isOpen } from '../../parts/mode-pieces.js';
 import { boardButton, hasChosenBoard, openBoardSheet, stopShuffle, surprise } from './board-choice.js';
 import { drawAllExamples, exampleBoard } from './board-pictures.js';
@@ -18,13 +22,13 @@ const nameHtml = name => `<span class="fit"><span>${escapeHtml(name)}</span></sp
 const underName = text => (text ? `<span class="rec">${text}</span>` : '');
 
 const halfHtml = (side, ink, pepper, name, text) =>
-  `<div class="half ${side}" style="--c:${INK(ink)}">${pepper}${nameHtml(name)}${underName(text)}</div>`;
+  `<div class="half ${side}" style="--c:${inkColor(ink)}">${pepper}${nameHtml(name)}${underName(text)}</div>`;
 
 /** They on one side, I on the other. theirs, mine: a few words under each name. The element stays open: what stands between the two comes next. */
 function halvesHtml({ them, run }, theirs, mine) {
   const sleeps = run === 'run',
-    pepper = sleeps ? `<img src="${poseOf('curl')}" alt="">` : pep(outfitOf(them));
-  return `<div class="split">${halfHtml(sleeps ? 'a nap' : 'a', inkOf(them), pepper, them.name, theirs)}${halfHtml('b', 'marigold', pep(worn()), 'You', mine)}`;
+    pepper = sleeps ? `<img src="${poseAddress('curl')}" alt="">` : pepperInOutfit(outfitOf(them));
+  return `<div class="split">${halfHtml(sleeps ? 'a nap' : 'a', inkOf(them), pepper, them.name, theirs)}${halfHtml('b', 'marigold', pepperInOutfit(outfitWorn()), 'You', mine)}`;
 }
 const COUNTDOWN = '<span class="fit num" style="visibility:hidden"><span>3</span></span>';
 
@@ -51,7 +55,7 @@ function scoresOf(race, isFirstRound) {
 function wordsOf(race) {
   const { stage, run, them, view } = race,
     name = escapeHtml(them.name),
-    toList = () => go('rivals'),
+    toList = () => openScreen('rivals'),
     all = numberWord(view.n).toLowerCase();
   if (stage === 'ready' && run === 'turn')
     return {
@@ -176,17 +180,17 @@ export function askToLeave() {
     leaveDuel();
     return;
   }
-  sheet(
-    `<h2 class="ask2">Leave the race?</h2><p>${priceOfLeaving(race)}</p>${row('y', 'Leave')}${row('n', 'Keep racing', '', 'go')}`,
+  openSheet(
+    `<h2 class="ask2">Leave the race?</h2><p>${priceOfLeaving(race)}</p>${sheetRow('y', 'Leave')}${sheetRow('n', 'Keep racing', '', 'go')}`,
     {
       n: closeSheet,
       y: () => {
         closeSheet();
         giveUpRace();
         if (E.G) E.quit();
-        go('rivals');
+        openScreen('rivals');
       },
     },
   );
-  $('#sheet .out').innerHTML = `<img src="${poseOf('puzzled')}" alt="">`;
+  $('#sheet .out').innerHTML = `<img src="${poseAddress('puzzled')}" alt="">`;
 }

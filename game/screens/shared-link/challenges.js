@@ -9,7 +9,7 @@ import { WAYS } from '../../parts/mode-list.js';
 import { dayTime } from '../../rules/points.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import { go } from '../../ui/screens.js';
+import { openScreen } from '../../ui/open-screen.js';
 
 const sender = () => (people.young() ? 'Somebody' : 'A friend');
 const clockOf = seconds => formatClock(seconds * 1000);
@@ -39,8 +39,8 @@ function dailyAlreadyFound({ day, seconds }, own, board) {
     acts: [
       playOn(),
       day === localDay() && people.api
-        ? ['Leaderboard', () => go('table', 'day')]
-        : ['Calendar', () => go('month', day.slice(0, 7))],
+        ? ['Leaderboard', () => openScreen('table', 'day')]
+        : ['Calendar', () => openScreen('month', day.slice(0, 7))],
     ],
   };
 }
@@ -130,7 +130,7 @@ function hardcore({ boards }) {
       ? `${sender()} cleared ${counted(boards, 'board')} with one life.`
       : `${sender()} plays Hardcore, with one life.`,
     then: best ? `Your best is ${formatNumber(best)}.` : 'One wrong guess ends it. How far do you get?',
-    acts: [['Try Hardcore', () => go('hardcore'), 'go']],
+    acts: [['Try Hardcore', () => openScreen('hardcore'), 'go']],
   };
 }
 const endless = () => ({
@@ -139,7 +139,7 @@ const endless = () => ({
   title: 'No end in sight',
   what: 'Boards of any size, and never the same one.',
   then: 'Which one do you pick?',
-  acts: [['Pick a board', () => go('endless'), 'go']],
+  acts: [['Pick a board', () => openScreen('endless'), 'go']],
 });
 const duel = () => ({
   ink: 'leaf',
@@ -147,7 +147,7 @@ const duel = () => ({
   title: 'Up for a race?',
   what: 'The same board at the same moment. Whoever finds every Pepper first wins.',
   then: '',
-  acts: [['Who’s up?', () => go('rivals'), 'go']],
+  acts: [['Who’s up?', () => openScreen('rivals'), 'go']],
 });
 const week = () => ({
   ink: 'violet',
@@ -155,7 +155,7 @@ const week = () => ({
   title: 'And you?',
   what: 'Every board you solve brings points.',
   then: 'See who is ahead this week.',
-  acts: [['Leaderboard', () => go('table', 'best'), 'go']],
+  acts: [['Leaderboard', () => openScreen('table', 'best'), 'go']],
 });
 const month = () => ({ ...week(), ink: 'cobalt' });
 

@@ -2,7 +2,8 @@
 import { outfitPicture } from '../../art.js';
 import { wait } from '../../lib/waiting.js';
 import { cards } from '../../state/collection/collection.js';
-import * as ui from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { calm } from '../../ui/display-mode.js';
 import { untilDrawn, whenZoomIsOver } from './grid-zoom.js';
 import { hurryPictures } from './outfit-pictures.js';
 
@@ -19,7 +20,7 @@ export function headsHtml(outfits, id) {
   return outfits
     .map((outfit, i) => {
       const isHers = cards.own(outfit.id);
-      return `<button class="r${outfit.r} ${isHers ? 'own' : ''}" data-o="${outfit.id}" style="--c:${ui.INK(outfit.ink)}" ${outfit.id === id ? 'aria-current="true"' : ''} aria-label="${outfit.name}${isHers ? ', yours' : ', not found yet'}">${Math.abs(i - middle) > SEEN_AT_FIRST ? '' : headPicture(outfit)}</button>`;
+      return `<button class="r${outfit.r} ${isHers ? 'own' : ''}" data-o="${outfit.id}" style="--c:${inkColor(outfit.ink)}" ${outfit.id === id ? 'aria-current="true"' : ''} aria-label="${outfit.name}${isHers ? ', yours' : ', not found yet'}">${Math.abs(i - middle) > SEEN_AT_FIRST ? '' : headPicture(outfit)}</button>`;
     })
     .join('');
 }
@@ -52,7 +53,7 @@ export function createHeadsRow({ row, outfits, heads, id }) {
     const button = buttons.get(outfitId);
     row.scrollTo({
       left: button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2,
-      behavior: isSmooth && !ui.calm.matches ? 'smooth' : 'instant',
+      behavior: isSmooth && !calm.matches ? 'smooth' : 'instant',
     });
   };
   function mark(oldId, newId) {

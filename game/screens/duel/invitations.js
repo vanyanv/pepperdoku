@@ -5,7 +5,10 @@ import { readJson, writeJson } from '../../lib/storage.js';
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { audio } from '../../sound/game-sounds.js';
-import { closeSheet, feel, pep, row, sheet, toast } from '../../ui/screens.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { feel } from '../../ui/touch-feel.js';
+import { pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { toast } from '../../ui/toast.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 import { boardInWords, outfitOf, timeToGo } from './duel-words.js';
@@ -23,7 +26,7 @@ const isSheetOpen = () => !$('#sheet').hidden;
 
 /** Puts the other Pepper on top of the question, and lets her be heard. */
 function announce(friend) {
-  $('#sheet .out').innerHTML = `<div class="duo">${pep(outfitOf(friend))}</div>`;
+  $('#sheet .out').innerHTML = `<div class="duo">${pepperInOutfit(outfitOf(friend))}</div>`;
   audio.play('meow');
   feel('success');
 }
@@ -78,12 +81,12 @@ export function showInvitation(invitation) {
   }
   duelState.invitation = race;
   asker = them.name;
-  sheet(
+  openSheet(
     `<h2 class="ask2 duelask">${escapeHtml(them.name)} wants a 1v1</h2>` +
       `<p>Best of three, ${boardInWords(size, tier)}. You keep your own board style.</p>` +
-      row('n', 'Not now') +
-      row('m', 'No 1v1s today') +
-      row('y', 'Race', '', 'go'),
+      sheetRow('n', 'Not now') +
+      sheetRow('m', 'No 1v1s today') +
+      sheetRow('y', 'Race', '', 'go'),
     { n: () => decline(race), m: () => decline(race, true), y: () => accept(race) },
     { ink: 'leaf', shut: () => decline(race) },
   );
@@ -114,11 +117,11 @@ export function offerRun({ friends }) {
   const { race, n: size, tier, left } = friend.theirs;
   // when it can't be kept the list has to do, instead of asking for ever
   if (!writeJson(STORAGE.duelRuns, [...offeredRuns(), race].slice(-RUNS_REMEMBERED))) return;
-  sheet(
+  openSheet(
     `<h2 class="ask2 runask">${escapeHtml(friend.name)} raced you</h2>` +
       `<p>One board, ${boardInWords(size, tier)}. Beat their time. ${timeToGo(left)}.</p>` +
-      row('n', 'Later') +
-      row('y', 'Race', '', 'go'),
+      sheetRow('n', 'Later') +
+      sheetRow('y', 'Race', '', 'go'),
     {
       n: closeSheet,
       y: () => {

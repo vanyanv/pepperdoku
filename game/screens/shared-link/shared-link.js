@@ -5,12 +5,18 @@ import { fitTitle } from '../../parts/card/card-title.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { loadModule } from '../../ui/screen-loader.js';
+import { onShow } from '../../ui/show-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { $ } from '../../lib/dom.js';
 import { describeChallenge } from './challenges.js';
 import { firstLevelButton, isNewcomer, leaveLink } from './newcomer.js';
 import { readLink } from './read-link.js';
 import { describeFamily, describePiece } from './shared-piece.js';
-const { VIEW, go } = ui;
 
 /** The link that is on the screen, or '', and what its words depended on. */
 let shown = '',
@@ -21,7 +27,7 @@ const FAMILY_PLACE =
   '<div class="place big r6" role="img" aria-label="A family card"><b>?</b><span>Who is it?</span></div>';
 /** piece: nothing for one of the family */
 function cardScreen(piece, link) {
-  const { word, ...words } = piece ? describePiece(piece, () => go('shared', link)) : describeFamily();
+  const { word, ...words } = piece ? describePiece(piece, () => openScreen('shared', link)) : describeFamily();
   return {
     ...words,
     back: leaveLink,
@@ -44,10 +50,10 @@ function challengeScreen(link) {
     note: isNew ? `${what} Learn it on one small board, then it’s your turn.` : `${what} ${then}`.trim(),
     back: leaveLink,
     acts,
-    body: `<button class="poster" aria-label="${mainWords}"><span class="fit"><span>${big}</span></span>${isNew ? ui.pep('none') : ui.pep()}</button>`,
+    body: `<button class="poster" aria-label="${mainWords}"><span class="fit"><span>${big}</span></span>${isNew ? pepperInOutfit('none') : pepperInOutfit()}</button>`,
     wire: screen =>
-      ui.each(screen, '.poster', () => {
-        ui.feel('light', 1);
+      onEach(screen, '.poster', () => {
+        feel('light', 1);
         mainAction();
       }),
   };
@@ -62,26 +68,27 @@ VIEW.shared = (text = '') => {
   }
   shown = text;
   shownFor = dependsOn(text);
-  if (isNewcomer()) ui.lazy('tour').catch(() => {}); // so the first level is quick
+  if (isNewcomer()) loadModule('tour').catch(() => {}); // so the first level is quick
   return link.kind === 'piece' || link.kind === 'secret' ? cardScreen(link.piece, text) : challengeScreen(link);
 };
 /** Shows what a link is about. False when that is nothing, and then the game starts as always. */
 export function open(text) {
   if (!readLink(text)) return false;
-  go('shared', text);
+  openScreen('shared', text);
   return true;
 }
 
 /* ---------- while it is on the screen ---------- */
-ui.onShow(() => {
-  if (ui.cur.id !== 'shared') shown = '';
+onShow(() => {
+  if (currentScreen.id !== 'shared') shown = '';
 });
 /** The account this browser forgot came back meanwhile: the same thing, for the player it is now. */
 E.on('adopt', () => {
-  if (shown) go('shared', shown);
+  if (shown) openScreen('shared', shown);
 });
-const isSheetOpen = () => !ui.$('#sheet').hidden;
+const isSheetOpen = () => !$('#sheet').hidden;
 for (const event of ['cards', 'people'])
   E.on(event, () => {
-    if (shown && ui.cur.id === 'shared' && !isSheetOpen() && dependsOn(shown) !== shownFor) go('shared', shown);
+    if (shown && currentScreen.id === 'shared' && !isSheetOpen() && dependsOn(shown) !== shownFor)
+      openScreen('shared', shown);
   });

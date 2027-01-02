@@ -9,7 +9,9 @@
 //   card-film.js, a film that fills the screen, is loaded by the screens that show one
 //   motion.css, effects.css: what moves by itself, and how the things made here look
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { calm } from '../ui/display-mode.js';
+import { moves } from '../ui/motion-slot.js';
+import { currentScreen } from '../ui/current-screen.js';
 import './board-motion.js';
 import { tossCard } from './card-motion.js';
 import { clearSky } from './flying-bits.js';
@@ -25,8 +27,6 @@ import { enter } from './screen-changes.js';
 import { sheetRises } from './sheet-motion.js';
 import { showOutfit } from './wardrobe-motion.js';
 import { opening, POSTER_MADE } from './win-moment.js';
-
-const { calm, moves } = ui;
 
 // Short names: the screens call them through ui.moves.
 Object.assign(moves, {
@@ -60,7 +60,7 @@ function setMotion(isOn = !calm.matches) {
   }
 }
 E.on('start', () => {
-  if (moves.on && ui.cur.id === 'play') queueMicrotask(rig.mountFront);
+  if (moves.on && currentScreen.id === 'play') queueMicrotask(rig.mountFront);
 });
 calm.addEventListener?.('change', () => setMotion());
 setMotion();

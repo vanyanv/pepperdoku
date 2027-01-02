@@ -3,14 +3,16 @@ import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { pressButton } from '../../ui/press-button.js';
-import { closeSheet, go, row, sheet, toast } from '../../ui/screens.js';
-import { sure } from '../account/sign-in-steps.js';
+import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
+import { askFirst } from '../../ui/ask.js';
 
 const TOAST_MS = 4000;
 
 function remove(name, back) {
   const shownName = escapeHtml(name);
-  sure(
+  askFirst(
     `Remove ${shownName} from your friends?`,
     `${shownName} won’t be told.`,
     'Remove',
@@ -30,30 +32,30 @@ function report(name) {
       closeSheet();
       toast('Thank you. A person will take a look.', TOAST_MS);
     });
-  sheet(
-    `<h2 class="ask2">What’s wrong?</h2>${row('name', 'The name is rude')}${row('else', 'Something else')}${row('n', 'Never mind', '', 'quiet')}`,
+  openSheet(
+    `<h2 class="ask2">What’s wrong?</h2>${sheetRow('name', 'The name is rude')}${sheetRow('else', 'Something else')}${sheetRow('n', 'Never mind', '', 'quiet')}`,
     { name: send('name'), else: send('other'), n: closeSheet },
   );
 }
 function hide(name) {
   people.hide(name);
   E.emit('hid');
-  go('table');
+  openScreen('table');
   toast(`${name} is hidden. You can undo that in Settings.`, TOAST_MS);
 }
 
 /** The sheet behind More. back: where to go once they are no friend any more. */
 export function askWhatToDo(name, isFriend, back) {
   const forFriends = isFriend
-    ? row('near', 'The table', 'You and your friends') + row('drop', 'Remove', 'As a friend')
+    ? sheetRow('near', 'The table', 'You and your friends') + sheetRow('drop', 'Remove', 'As a friend')
     : '';
-  sheet(
-    `<h2 class="ask2">${escapeHtml(name)}</h2>${forFriends}${row('rep', 'Report')}${row('hide', 'Hide', 'For both of you')}${row('n', 'Never mind', '', 'quiet')}`,
+  openSheet(
+    `<h2 class="ask2">${escapeHtml(name)}</h2>${forFriends}${sheetRow('rep', 'Report')}${sheetRow('hide', 'Hide', 'For both of you')}${sheetRow('n', 'Never mind', '', 'quiet')}`,
     {
       n: closeSheet,
       near: () => {
         closeSheet();
-        go('table', null, 'friends');
+        openScreen('table', null, 'friends');
       },
       drop: () => remove(name, back),
       rep: () => report(name),

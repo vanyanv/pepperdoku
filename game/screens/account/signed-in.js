@@ -5,12 +5,16 @@ import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
 import { formStep } from '../../parts/form-step.js';
 import { endJoin, joinGoal, whatYouHave } from '../../parts/join.js';
-import { VIEW, cat, cur, feel, go, home, onShow, setBack } from '../../ui/screens.js';
+import { VIEW, openScreen, goHome, setBack } from '../../ui/open-screen.js';
+import { pepperInPose } from '../../parts/pepper-pictures.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { onShow } from '../../ui/show-screen.js';
 
 let freePacksSaid = -1; // the free packs the open page speaks of. They come from the server a moment after signing in
 
 const carryOn = () => {
-  const next = joinGoal() || (() => home(0));
+  const next = joinGoal() || (() => goHome(0));
   endJoin();
   next();
 };
@@ -18,7 +22,7 @@ const carryOn = () => {
 const openFreePacks = () => {
   const goal = joinGoal();
   endJoin();
-  go('gift');
+  openScreen('gift');
   goal?.quiet?.();
 };
 
@@ -33,7 +37,7 @@ VIEW.hi = isBack => {
     title: isBack ? 'All here' : 'All safe',
     note: `${whatYouHave()} ${isBack ? 'came back with you.' : 'will follow you to any phone.'}${freePacks}`,
     back: null,
-    body: formStep(isBack ? 'Hi again' : `Hi, ${escapeHtml(E.S.me.name)}`, cat('party', 118, -30)),
+    body: formStep(isBack ? 'Hi again' : `Hi, ${escapeHtml(E.S.me.name)}`, pepperInPose('party', 118, -30)),
     acts: [
       [joinGoal() ? 'Carry on' : 'Play', carryOn, 'go'],
       ...(packs ? [[`Free ${plural(packs, 'pack')}`, openFreePacks]] : []),
@@ -49,5 +53,5 @@ onShow(id => {
 });
 for (const event of ['people', 'saved'])
   E.on(event, () => {
-    if (cur.id === 'hi' && freePacksSaid !== cards.free) go('hi', !!cur.dataset.back);
+    if (currentScreen.id === 'hi' && freePacksSaid !== cards.free) openScreen('hi', !!currentScreen.dataset.back);
   });

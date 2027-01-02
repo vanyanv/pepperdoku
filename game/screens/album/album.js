@@ -10,7 +10,14 @@ import { FAMILY_PACK, PACK_PRICE } from '../../rules/packs/prices.js';
 import { pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { onShow, showScreen } from '../../ui/show-screen.js';
+import { turnPage } from '../../ui/pages.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { calm } from '../../ui/display-mode.js';
+import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onEach } from '../../ui/buttons.js';
+import { $ } from '../../lib/dom.js';
 import { ORDER_HEIGHT, TABS_HEIGHT, gridFor, isGridCurrent } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import {
@@ -30,21 +37,6 @@ import './friend-cards.js';
 import './one-card.js';
 import './pack-contents.js';
 import './wishes.js';
-
-// TEMPORARY: what other screens still import from here. It lies in parts/card/ now.
-export {
-  INK_BY_LOOK as INKS,
-  cardClass as look,
-  cardFace as face,
-  rarityMarks as marks,
-  rarityName as kindOf,
-} from '../../parts/card/card-face.js';
-export { fitTitle as tight } from '../../parts/card/card-title.js';
-export { largeCard as bigCard, lendCardToOpening as lend, wakeInPlace as alive } from '../../parts/card/live-card.js';
-export { shareCard as parcel, sharePack as whole } from '../../parts/card/share-card.js';
-export { askToBuy as wish, missingOfRung as lacking } from '../../parts/card/wish-sheet.js';
-
-const { VIEW, go, home, onShow, show, turnTo } = ui;
 
 /* ---------- where somebody was ---------- */
 const NO_PACK = -1; // the shelf with all of them
@@ -82,8 +74,8 @@ const canBuyPack = () => cards.free || cards.treats >= PACK_PRICE;
 /* ---------- its four faces: each gives { body, note, buttons } and what else is different ---------- */
 // view: { isMissing, grid, left, again }. isMissing: the tab with the places of what nobody found yet
 const usualButtons = () => [
-  canBuyPack() ? ['Open a pack', () => go('packs'), 'go'] : ['Get treats', () => go('treats'), 'go'],
-  ['Use stars', () => go('stars')],
+  canBuyPack() ? ['Open a pack', () => openScreen('packs'), 'go'] : ['Get treats', () => openScreen('treats'), 'go'],
+  ['Use stars', () => openScreen('stars')],
 ];
 
 const nothingYet = () => ({
@@ -122,7 +114,7 @@ function openPack(view) {
     more = [];
   if (share) more.push(['Share', () => share.send()]);
   else if (pages.count < 2 && pack !== EARNED)
-    more.push(['Open a pack', () => go('packs', pack === FAMILY_PACK ? null : pack, () => again())]);
+    more.push(['Open a pack', () => openScreen('packs', pack === FAMILY_PACK ? null : pack, () => again())]);
   const nothing = isMissing ? emptyPage('All yours', ALL_FOUND_POSE) : emptyPage('Not yet', EMPTY_POSE);
   return {
     title: packName(pack),
@@ -171,19 +163,19 @@ function comeBack(screen, tile, { isMissing, again }) {
   const card = pieceById(tile.dataset.id),
     isSameAsBefore = tile.matches('.place') === !cards.own(card.id);
   if (tile.isConnected && isGridCurrent('album') && isSameAsBefore) {
-    show('album', true);
+    showScreen('album', true);
     setTimeout(
       () => {
-        if (ui.cur === screen) tile.focus({ preventScroll: true });
+        if (currentScreen === screen) tile.focus({ preventScroll: true });
       },
-      ui.calm.matches ? 0 : BACK_IN_PLACE,
+      calm.matches ? 0 : BACK_IN_PLACE,
     );
   } else if (!isMissing && place.order !== 'pack') again();
   else {
     const pack = card.pack < 0 ? EARNED : card.pack,
       owned = cardsOf(pack).filter(other => cards.own(other.id));
     startAt('pack', pack, Math.max(0, owned.indexOf(card)));
-    go('album', AS_IT_WAS, false);
+    openScreen('album', AS_IT_WAS, false);
   }
 }
 function listenToCards(screen, view) {
@@ -196,12 +188,12 @@ function listenToCards(screen, view) {
   page.onpointercancel = () => clearTimeout(fetching);
   page.onclick = event => {
     const tile = event.target.closest('[data-id]');
-    if (tile) go('one', tile.dataset.id, () => comeBack(screen, tile, view));
+    if (tile) openScreen('one', tile.dataset.id, () => comeBack(screen, tile, view));
   };
 }
 function listenToTabsAndOrder(screen, { again, isPackOpen }) {
-  ui.onTabs(screen, tab =>
-    turnTo(
+  onTabs(screen, tab =>
+    turnPage(
       () => {
         place.first = 0;
         again(tab === 1);
@@ -210,11 +202,11 @@ function listenToTabsAndOrder(screen, { again, isPackOpen }) {
     ),
   );
   const placeOf = order => ORDERS.findIndex(([id]) => id === order);
-  ui.each(screen, '[data-k]', button => {
+  onEach(screen, '[data-k]', button => {
     const order = button.dataset.k,
       way = placeOf(order) - placeOf(place.order);
     if (!way && !isPackOpen) return;
-    turnTo(
+    turnPage(
       () => {
         startAt(order);
         again();
@@ -222,8 +214,8 @@ function listenToTabsAndOrder(screen, { again, isPackOpen }) {
       Math.sign(way) || -1,
     );
   });
-  ui.each(screen, '[data-pack]', button =>
-    turnTo(() => {
+  onEach(screen, '[data-pack]', button =>
+    turnPage(() => {
       place.pack = +button.dataset.pack;
       place.first = 0;
       again();
@@ -240,9 +232,9 @@ VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
     hasOrder = !isMissing && !isEmpty,
     isByPack = isMissing || place.order === 'pack',
     isPackOpen = isByPack && place.pack >= 0 && !isEmpty && cardsOf(place.pack)?.length > 0,
-    again = (missing = isMissing) => go('album', AS_IT_WAS, missing);
+    again = (missing = isMissing) => openScreen('album', AS_IT_WAS, missing);
   const close = () =>
-    turnTo(() => {
+    turnPage(() => {
       place.pack = NO_PACK;
       place.first = 0;
       again();
@@ -266,12 +258,12 @@ VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
   return {
     ink: isMissing ? 'k' : 'pink',
     cls: isMissing ? 'gone' : '',
-    back: shown.back || (() => home(3)),
+    back: shown.back || (() => goHome(3)),
     title: shown.title || countWords,
     note: shown.note,
     acts: shown.buttons,
     body:
-      ui.tabRow(tabs, isMissing ? 1 : 0, 'Which cards') +
+      tabRow(tabs, isMissing ? 1 : 0, 'Which cards') +
       pageBox(
         shown.ink || (isMissing ? 'char' : 'pink'),
         shown.body,
@@ -297,7 +289,7 @@ const WARM_PRINTER_AFTER = 2600, // ms: nothing moves any more, and the first ca
 onShow(id => {
   if (id !== 'album' || isPrinterWarm() || savesData()) return;
   setTimeout(() => {
-    if (ui.cur.id === 'album' && cards.newest.length) warmPrinter();
+    if (currentScreen.id === 'album' && cards.newest.length) warmPrinter();
   }, WARM_PRINTER_AFTER);
 });
 /** The first cards of the album come while somebody looks at the packs, so that it isn't empty when it opens. They are kept, or the browser may forget them. */
@@ -313,5 +305,5 @@ onShow(id => {
 
 /** Another player's album doesn't linger. */
 E.on('adopt', () => {
-  for (const id of ['album', 'one']) if (ui.cur.id !== id) ui.$('#' + id)?.replaceChildren();
+  for (const id of ['album', 'one']) if (currentScreen.id !== id) $('#' + id)?.replaceChildren();
 });

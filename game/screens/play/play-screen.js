@@ -5,7 +5,9 @@ import { $ } from '../../lib/dom.js';
 import { audio } from '../../sound/game-sounds.js';
 import { E } from '../../state/game.js';
 import { night, onNight } from '../../ui/night-mode.js';
-import * as ui from '../../ui/screens.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { feel } from '../../ui/touch-feel.js';
+import { onResize } from '../../ui/window-size.js';
 import { putClothOn } from '../../board/board-cloth.js';
 import { explains, isLit, plain, read } from '../../board/board-highlight.js';
 import { isHinting, showHint } from '../../board/hint-on-board.js';
@@ -32,6 +34,10 @@ import { closeBoard, openBoard } from './open-board-screen.js';
 import { showRushOver } from './rush-poster.js';
 import { showWon } from './won-poster.js';
 
+// What Settings, the menu and the lesson ask this module for, once it has loaded.
+export { how } from '../../board/how-to-play-sheet.js';
+export { styles } from '../../board/style-sheet.js';
+
 /* By night the same board is in darker cloth. */
 dim(night());
 
@@ -40,7 +46,7 @@ onNight(on => {
   if (view.game) putClothOn();
   else {
     forgetLayout();
-    if (ui.cur.id === 'home') planLayout(50);
+    if (currentScreen.id === 'home') planLayout(50);
   }
 });
 
@@ -64,7 +70,7 @@ E.on('cells', ({ list, why }) => {
   if (why === 'fill') return void setTimeout(() => audio.play('ripple'), 60);
   if (why === 'undo') return showFound();
   view.slipped = false;
-  ui.feel('selection');
+  feel('selection');
   audio.play(list.length > 3 && !view.hand ? 'ripple' : why === 'clear' ? 'untap' : 'tap', {
     step: view.hand?.drawn ? (view.hand.k = Math.min(20, (view.hand.k || 0) + 1)) : 0,
   });
@@ -76,7 +82,7 @@ E.on('found', i => {
   view.slipped = false;
   showFound();
   movePepper('hop');
-  ui.feel('success');
+  feel('success');
   audio.play('place', { step: view.game.found - 1, of: view.size });
   aside(`${squareName(i)}.`);
   noteFound(i);
@@ -104,12 +110,12 @@ E.on('tools', () => {
 }); // a hint covers the tools: their new numbers get a frame of their own
 
 E.on('say', t => {
-  if (view.game && !isDuel() && ui.cur === playScreen && !coached)
+  if (view.game && !isDuel() && currentScreen === playScreen && !coached)
     saySoon(t, true, explains() && t === view.game.said ? 'wrong' : /^(Found her|That’s all)/.test(t) ? 'good' : '');
 });
 
 E.on('second', () => {
-  if (ui.cur === playScreen && !isOver()) showTime();
+  if (currentScreen === playScreen && !isOver()) showTime();
 });
 
 $('#ask').onclick = () => {
@@ -144,7 +150,7 @@ E.on('win', d => {
   if (!view.game) return;
   celebrate();
   say(d.perfect && (d.mode !== 'j' || d.id) ? 'Perfect paws! No mistakes, no hints.' : 'That’s all of them.', true);
-  ui.feel('success');
+  feel('success');
   setTimeout(() => (d.perfect ? audio.finish() : audio.play('win')), 140);
   afterMoment(opensIn(d.perfect ? 1250 : 850), () => showWon(d));
 });
@@ -153,7 +159,7 @@ E.on('win', d => {
 E.on('raced', () => {
   if (!view.game) return;
   celebrate();
-  ui.feel('success');
+  feel('success');
   setTimeout(() => audio.play('win'), 140);
 });
 
@@ -162,7 +168,7 @@ E.on('safe', () => {
   if (!view.game) return;
   celebrate();
   say('That’s all of them.', true);
-  ui.feel('success');
+  feel('success');
   setTimeout(() => audio.play('win'), 140);
   afterMoment(opensIn(850), () => risk.safe());
 });
@@ -187,7 +193,7 @@ E.on('rushend', d => {
   afterMoment(0, () => showRushOver(d));
 });
 
-ui.onResize(() => {
+onResize(() => {
   if (!view.game) return;
   letGo();
   measure();

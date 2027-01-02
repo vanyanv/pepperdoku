@@ -1,7 +1,7 @@
 // A slip costs a heart: it falls down in two halves, and is gone before it comes to the words under it.
 import { $ } from '../lib/dom.js';
 import { clamp } from '../lib/math.js';
-import { HEART } from '../ui/screens.js';
+import { HEART } from '../ui/icons.js';
 import { runSpare, spares } from './board-spares.js';
 import { boxOf } from './places.js';
 

@@ -2,15 +2,14 @@
 import { $, $$ } from '../lib/dom.js';
 import { whenIdle } from '../lib/waiting.js';
 import { E } from '../state/game.js';
-import * as ui from '../ui/screens.js';
+import { moves } from '../ui/motion-slot.js';
+import { onShow } from '../ui/show-screen.js';
 import { forgetPlace, landingNow } from './board-now.js';
 import { app } from './places.js';
 import { cutPatches } from './quilt-patches.js';
 import { BOUNCY, HAS_SPRINGS, withoutSprings } from './springs.js';
 
-const { moves } = ui,
-  /** ms. spread: between the first patch and the last. drop: how long one falls */
-  USUAL = { spread: 120, drop: 260 },
+const USUAL = { spread: 120, drop: 260 },
   QUICK = { spread: 80, drop: 170 },
   FADE = 160;
 
@@ -56,7 +55,7 @@ function watchDrawing() {
   cutAhead();
 }
 watchDrawing();
-ui.onShow(id => {
+onShow(id => {
   watchDrawing();
   if (id === 'home') setTimeout(cutAhead, 900); // the same board again: nothing is drawn, but the patches were used up
 });

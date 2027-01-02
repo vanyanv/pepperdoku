@@ -1,9 +1,9 @@
 // Privacy, the short version.
 import { pageHead } from '../../parts/page-head.js';
 import { people } from '../../state/account/account.js';
-import * as ui from '../../ui/screens.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { pepperInPose } from '../../parts/pepper-pictures.js';
 import { infoPage, openOutside } from './info-pages.js';
-const { VIEW, cat, go } = ui;
 
 const facts = () => [
   ['Your email', 'Only for signing in. Never shown, never sold.'],
@@ -18,13 +18,13 @@ const facts = () => [
   ],
 ];
 
-VIEW.privacy = (back = () => go('settings')) => ({
+VIEW.privacy = (back = () => openScreen('settings')) => ({
   ink: 'leaf',
   cls: 'sign',
   title: 'Privacy',
   note: 'The short version.',
   back,
-  body: `<div class="list plain">${pageHead('I can keep a secret', cat('shy', 84, -30), 'leaf')}${facts()
+  body: `<div class="list plain">${pageHead('I can keep a secret', pepperInPose('shy', 84, -30), 'leaf')}${facts()
     .map(([title, text]) => `<div class="line two2"><span>${title}<small>${text}</small></span></div>`)
     .join('')}${people.api ? infoPage('/privacy', 'The full policy') : ''}</div>`,
   wire: openOutside,

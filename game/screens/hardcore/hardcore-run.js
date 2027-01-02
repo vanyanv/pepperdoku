@@ -5,9 +5,12 @@ import { step } from '../../rules/hardcore-ladder.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { audio } from '../../sound/game-sounds.js';
-import { feel, go, toast } from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { toast } from '../../ui/toast.js';
+import { prelay } from '../../board/layout-ahead.js';
+import { risk } from '../../board/board-slots.js';
 import { canCompete, isOpen, now } from '../../parts/mode-pieces.js';
-import { prelay, risk } from '../../board/board-view.js';
 import { guestDealer } from './guest-dealer.js';
 
 const SLOW_MS = 400, // whoever waits longer is told so
@@ -87,7 +90,7 @@ function goAstray(words) {
   forgetBoard();
   E.quit();
   toast(words, 5000);
-  go('hardcore');
+  openScreen('hardcore');
 }
 
 /** Is the board of these guesses still open, and word for word what was found here? */
@@ -186,11 +189,11 @@ async function findBoard({ startOver, onlyGoOn }) {
   const deals = dealer();
   if (onlyGoOn && !keepStanding(await deals.look()).run) {
     toast('That run has ended.', 4000);
-    go('hardcore');
+    openScreen('hardcore');
     return;
   }
   if (!openBoard(keepStanding(await deals.go(startOver)), deals === guestDealer)) {
-    go('hardcore');
+    openScreen('hardcore');
     return;
   }
   audio.play('star', { step: 1 });

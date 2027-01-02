@@ -3,8 +3,11 @@ import { formatNumber } from '../../lib/numbers.js';
 import { formatClock } from '../../lib/dates.js';
 import { pageHead } from '../../parts/page-head.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-const { VIEW, each, feel, home, topper } = ui;
+import { VIEW, goHome } from '../../ui/open-screen.js';
+import { onEach } from '../../ui/buttons.js';
+import { feel } from '../../ui/touch-feel.js';
+import { pepperOnTop } from '../../parts/pepper-pictures.js';
+import { currentScreen } from '../../ui/current-screen.js';
 
 /** [value in the save, words] */
 const TIERS = [
@@ -27,7 +30,7 @@ function note() {
 }
 function wire(screen) {
   let timer = setTimeout(E.bakeEndless, MAKE_AFTER_OPENING);
-  each(screen, '[data-e]', button => {
+  onEach(screen, '[data-e]', button => {
     const { e: field, v: value } = button.dataset;
     E.S.endless[field] = +value;
     E.save();
@@ -35,7 +38,7 @@ function wire(screen) {
     screen.querySelectorAll(`[data-e=${field}]`).forEach(e => e.setAttribute('aria-checked', e === button));
     screen.querySelector('.slab i').textContent = note();
     clearTimeout(timer);
-    timer = setTimeout(() => ui.cur === screen && E.bakeEndless(), MAKE_AFTER_PICK);
+    timer = setTimeout(() => currentScreen === screen && E.bakeEndless(), MAKE_AFTER_PICK);
   });
 }
 
@@ -46,8 +49,8 @@ VIEW.endless = () => {
     ink: 'pink',
     title: 'Endless',
     note: note(),
-    back: () => home(),
-    body: `<div class="list plain">${pageHead('Endless', topper('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${strip('n', sizes, 'How big')}<h3 class="cap">How hard</h3>${strip('tier', TIERS, 'How hard')}<div class="line"><span>Puzzles solved</span><b>${formatNumber(E.S.endless.won)}</b></div></div>`,
+    back: () => goHome(),
+    body: `<div class="list plain">${pageHead('Endless', pepperOnTop('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${strip('n', sizes, 'How big')}<h3 class="cap">How hard</h3>${strip('tier', TIERS, 'How hard')}<div class="line"><span>Puzzles solved</span><b>${formatNumber(E.S.endless.won)}</b></div></div>`,
     acts: waiting
       ? [
           [`Carry on, ${waiting.n} by ${waiting.n}`, () => E.playEndless(), 'go'],

@@ -4,11 +4,11 @@ import { formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
 import { cardById, outfitOrPlain } from '../../parts/open-player.js';
 import { TITLES } from '../../rules/ranks.js';
-import * as ui from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { PAW } from '../../ui/icons.js';
+import { headAddress, pepperInOutfit, poseAddress } from '../../parts/pepper-pictures.js';
 
-const { INK, PAW, headOf, pep } = ui;
-
-/** The colors of two tabs that have no name in ui/screens.js. */
+/** The colors of two tabs that have no name in start/test-names.js. */
 export const DAYS_INK = '#8fb0ff',
   FRIENDS_INK = '#ff9a80';
 export const PERFECT_MEANS = 'Perfect means no mistake, no hint and no Find Pepper.';
@@ -25,25 +25,25 @@ export const ONLY_YOU = `${LOCK}Only you`;
 
 /** A part of a page with a heading. note: small, beside the heading. */
 export const section = (ink, title, body, note = '', cls = '') =>
-  `<section class="pf-s ${cls}" style="--c:${INK(ink)}"><header><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</header>${body}</section>`;
+  `<section class="pf-s ${cls}" style="--c:${inkColor(ink)}"><header><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</header>${body}</section>`;
 /** A button that leads on. Each page says in its wire what `key` does. */
 export const onward = (key, text) => `<button class="pf-more" data-k="${key}"><span>${text}</span>${NEXT}</button>`;
 /** In place of something that isn't there yet: what it will be, and a way to it. */
 export const notYet = (key, title, text) =>
   `<button class="pf-none" data-k="${key}">${PAW}<span><b>${title}</b>${text}</span></button>`;
 export const bar = (have, all, ink) =>
-  `<div class="pf-bar" aria-hidden="true"><i style="width:${all ? Math.min(100, (have / all) * 100) : 0}%;background:${INK(ink)}"></i></div>`;
+  `<div class="pf-bar" aria-hidden="true"><i style="width:${all ? Math.min(100, (have / all) * 100) : 0}%;background:${inkColor(ink)}"></i></div>`;
 /** One number with its name, on a line of its own. */
 export const line = (title, value, text = '') =>
   `<div class="pf-line"><span><b>${title}</b>${text}</span><strong>${value}</strong></div>`;
 export const face = (outfitId, ink) =>
-  `<span class="pf-face" style="--c:${INK(ink || outfitOrPlain(outfitId).ink)}"><img src="${headOf(outfitId)}" alt="" loading="lazy" decoding="async"></span>`;
+  `<span class="pf-face" style="--c:${inkColor(ink || outfitOrPlain(outfitId).ink)}"><img src="${headAddress(outfitId)}" alt="" loading="lazy" decoding="async"></span>`;
 /** The large name with Pepper in front. name: safe as HTML. */
 export const hero = (name, outfitId) =>
-  `<div class="hero"><span class="fit"><span>${name}</span></span>${pep(outfitId)}</div>`;
+  `<div class="hero"><span class="fit"><span>${name}</span></span>${pepperInOutfit(outfitId)}</div>`;
 /** Something Pepper says. */
 export const quip = (text, cls = '') =>
-  `<section class="pf-quip ${cls}"><img src="${ui.poseOf('wave')}" alt="" loading="lazy" decoding="async"><p>“${text}”</p></section>`;
+  `<section class="pf-quip ${cls}"><img src="${poseAddress('wave')}" alt="" loading="lazy" decoding="async"><p>“${text}”</p></section>`;
 
 /** The three large numbers under a player's name. */
 export function playerFacts(player) {

@@ -2,7 +2,8 @@
 import { counted } from '../../lib/numbers.js';
 import { audio } from '../../sound/game-sounds.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { endPoster } from '../../parts/end-poster.js';
+import { pepperCheering, ABOVE_CHEERING } from '../../parts/pepper-pictures.js';
 import { postcard } from '../../parts/share-picture.js';
 import { wireTreats } from '../../parts/treat-row.js';
 import { earned, offer, signed } from '../../board/after-board.js';
@@ -27,10 +28,10 @@ export function showRushOver(d) {
       title: record ? `New best! ${run}` : run,
       by: signed('Pepper Rush'),
     }));
-  const s = ui.end({
+  const s = endPoster({
     ink: 'marigold',
-    art: ui.cheer(),
-    numb: ui.HIGH,
+    art: pepperCheering(),
+    numb: ABOVE_CHEERING,
     big: d.n,
     word: best ? 'New best!' : t ? 'Time’s up' : d.n ? 'Good run' : 'One more go?',
     note: `${t ? '' : 'A wrong guess ends a rush. '}${counted(d.n, 'board')} done.${best ? (was ? ` Your best before was ${was}.` : '') : most ? ` Your best is ${most}.` : ''}`,

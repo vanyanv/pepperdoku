@@ -1,26 +1,24 @@
 // Every record: the quickest time for each size of board, where every size is a bed, and the rest. The best of them can be shared.
-import { dayInWords } from '../../lib/dates.js';
+import { dayInWords, formatClock } from '../../lib/dates.js';
 import { formatNumber } from '../../lib/numbers.js';
 import { isSignedIn } from '../../parts/open-player.js';
 import { postcard } from '../../parts/share-picture.js';
-import { clock } from '../../rules/points.js';
+import { openScreen, goHome } from '../../ui/open-screen.js';
+import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
 import { levelsOf } from './my-page-sections.js';
 import { line, section } from './page-pieces.js';
 import { BEDS, longestPerfectRun, proudestSize, quickestBySize, quickestDaily, sizeOfBed } from './play-records.js';
-
-const { go, home, tabbed, tabs } = ui;
 
 /** The best records as words and a picture to share, or null when there is nothing yet. */
 function recordsToShare(quickest, run, rush) {
   const size = proudestSize(quickest),
     records = [
       size && {
-        value: clock(quickest[size]),
+        value: formatClock(quickest[size]),
         title: `My fastest ${size} by ${size}`,
-        words: `${size} by ${size} in ${clock(quickest[size])}`,
+        words: `${size} by ${size} in ${formatClock(quickest[size])}`,
       },
       run.count > 1 && {
         value: formatNumber(run.count),
@@ -53,7 +51,7 @@ function recordsToShare(quickest, run, rush) {
 function bedLine(bed, index, quickest) {
   const size = sizeOfBed(index),
     ms = quickest[size];
-  return `<div class="pf-line bed ${ms ? '' : 'no'}"><i aria-hidden="true" style="--s:${22 + index * 4.6}px;--n:${size}"></i><span><b>${bed}</b>${size} by ${size}</span><strong>${ms ? clock(ms) : 'Not yet'}</strong></div>`;
+  return `<div class="pf-line bed ${ms ? '' : 'no'}"><i aria-hidden="true" style="--s:${22 + index * 4.6}px;--n:${size}"></i><span><b>${bed}</b>${size} by ${size}</span><strong>${ms ? formatClock(ms) : 'Not yet'}</strong></div>`;
 }
 function otherRecords(run, daily) {
   const { naps, rush, endless } = E.S;
@@ -68,14 +66,18 @@ function otherRecords(run, daily) {
         run.count ? levelsOf(run) : 'No mistake, no hint, no Find Pepper',
       ),
       line('Best Rush', formatNumber(rush.best), 'Boards before the clock ran out'),
-      line('Fastest Daily', daily ? clock(daily.ms) : '–', daily ? dayInWords(daily.day) : 'One new one every day'),
+      line(
+        'Fastest Daily',
+        daily ? formatClock(daily.ms) : '–',
+        daily ? dayInWords(daily.day) : 'One new one every day',
+      ),
       line('Endless boards', formatNumber(endless.won)),
     ].join(''),
   );
 }
 
 /** The view for go('records'). */
-export function recordsPage(_, back = () => go('who')) {
+export function recordsPage(_, back = () => openScreen('who')) {
   const quickest = quickestBySize(),
     run = longestPerfectRun(),
     share = people.young() ? null : recordsToShare(quickest, run, E.S.rush.best),
@@ -86,13 +88,17 @@ export function recordsPage(_, back = () => go('who')) {
     title: 'Your records',
     back,
     note: 'Only you see this page.',
-    body: tabs('records', [
+    body: tabPanels('records', [
       ['By size', 'pink', `<section class="pf-s beds" style="--c:var(--pink)">${beds}</section>`],
       ['The rest', 'sky', otherRecords(run, quickestDaily())],
     ]),
-    acts: [['Beat one', () => go('endless'), 'go'], ['Rush', () => home(2)], ...(share ? [['Share', share.send]] : [])],
+    acts: [
+      ['Beat one', () => openScreen('endless'), 'go'],
+      ['Rush', () => goHome(2)],
+      ...(share ? [['Share', share.send]] : []),
+    ],
     wire: page => {
-      tabbed(page);
+      wireTabPanels(page);
       share?.ahead(page.querySelector('.acts button:last-child'));
     },
   };

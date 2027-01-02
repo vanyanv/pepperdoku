@@ -4,8 +4,8 @@
 //   hardcore-run.js     the run while it is on, and its guesses on their way to whoever deals: the server,
 //   guest-dealer.js     or this device for whoever has no account
 import { E } from '../../state/game.js';
-import { home } from '../../ui/screens.js';
-import { risk } from '../../board/board-view.js';
+import { goHome } from '../../ui/open-screen.js';
+import { risk } from '../../board/board-slots.js';
 import { showCleared } from './cleared-screen.js';
 import { showFallen } from './fallen-screen.js';
 import { forgetBoard, forgetStanding, isOpeningBoard, leaveBoard } from './hardcore-run.js';
@@ -16,7 +16,7 @@ risk.safe = showCleared;
 risk.fallen = showFallen;
 risk.leave = () => {
   leaveBoard();
-  home(MODES_POSTER);
+  goHome(MODES_POSTER);
 };
 E.on('adopt', () => {
   forgetBoard();

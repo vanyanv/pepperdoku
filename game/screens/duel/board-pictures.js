@@ -1,7 +1,9 @@
 // How a board of each size looks, for choosing one. The real board is only made when both players are in.
 import { DUEL_SIZES } from '../../rules/duel-timing.js';
 import { E } from '../../state/game.js';
-import { LOOKS, choosePrints, patchesOf, printed } from '../../board/board-look.js';
+import { LOOKS } from '../../board/board-inks.js';
+import { choosePrints, patchesOf } from '../../board/board-prints.js';
+import { printed } from '../../board/board-drawing.js';
 import { night } from '../../ui/night-mode.js';
 
 /** One board of each size: a letter for every square, the same letter for the same color. */

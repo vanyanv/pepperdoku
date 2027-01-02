@@ -7,12 +7,12 @@
 //   screens   what openScreen() can open with it. Not the board ('play'), the poster after it ('end') and the opening ('open'):
 //             those are brought to the front by hand, with showScreen()
 
-const board = () => import('../board/board-view.js'),
+const board = () => import('./play/play-screen.js'),
   album = () => import('./album/album.js'),
   signIn = () => import('./account/sign-in-steps.js');
 
 export const ROUTES = {
-  play: { load: board, file: 'board-view', together: [], screens: [] },
+  play: { load: board, file: 'play-screen', together: [], screens: [] },
   shop: {
     load: () => import('./packs/pack-shop.js'),
     file: 'pack-shop',
@@ -36,8 +36,9 @@ export const ROUTES = {
     load: () => import('./friends/friend-requests.js'),
     file: 'friend-requests',
     together: ['table', 'profile', 'album', 'signin'],
-    screens: ['asks', 'seek', 'review'],
+    screens: ['asks', 'seek'],
   },
+  review: { load: () => import('./review/review.js'), file: 'review', together: [], screens: ['review'] },
   table: {
     load: () => import('./leaderboard/leaderboard.js'),
     file: 'leaderboard',
@@ -76,8 +77,8 @@ export const ROUTES = {
   },
   news: { load: () => import('./news/news.js'), file: 'news', together: [], screens: ['news'] },
   menus: {
-    load: () => import('./menu/menu.js'),
-    file: 'menu',
+    load: () => import('./menu-screens.js'),
+    file: 'menu-screens',
     together: [],
     screens: ['levels', 'month', 'endless', 'pictures', 'settings', 'privacy', 'hidden'],
   },

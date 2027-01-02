@@ -2,16 +2,17 @@
 // What stands on it comes ready in words from state/account/reports.js.
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
-import { press } from '../profile/profile.js';
+import { pressButton } from '../../ui/press-button.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
 import { isSecondTap } from '../../ui/ask.js';
-import { VIEW, cur, go } from '../../ui/screens.js';
 import { frames, settled } from '../../ui/settled.js';
 
 const AT_ONCE = 8, // so many pieces are added at a time
   PICTURES_BETWEEN = 7, // and so many pictures are drawn in between
   LEAST_HEIGHT = 120; // about how high a piece is at least
 
-const isHere = () => cur.id === 'review';
+const isHere = () => currentScreen.id === 'review';
 
 /* ---------- the pieces of the page ---------- */
 /** at: where the case is in the page, "part case". */
@@ -33,7 +34,7 @@ async function fetchPage(screen) {
   try {
     const page = await people.review();
     await settled();
-    if (isHere()) go('review', page);
+    if (isHere()) openScreen('review', page);
   } catch (error) {
     if (isHere()) screen.querySelector('.fine').textContent = people.why(error);
   }
@@ -54,7 +55,7 @@ async function judge(act, list, drawnAtOnce) {
     top = [...list.children].findIndex(piece => piece.offsetTop + piece.offsetHeight > scrolled),
     intoIt = scrolled - list.children[top].offsetTop;
   if (!isHere()) return;
-  const newList = go('review', page, top + drawnAtOnce).querySelector('.list');
+  const newList = openScreen('review', page, top + drawnAtOnce).querySelector('.list');
   newList.scrollTop = intoIt + (newList.children[top] || newList.lastChild).offsetTop;
 }
 
@@ -69,7 +70,7 @@ VIEW.review = (page = null, drawnAtOnce = Math.ceil(innerHeight / LEAST_HEIGHT))
     cls: 'sign',
     title: 'Lookout',
     note: 'Who waits for a look, and everybody on the board.',
-    back: () => go('account'),
+    back: () => openScreen('account'),
     body: `<div class="list plain cases">${pieces.splice(0, drawnAtOnce).join('')}</div>`,
     wire: screen => {
       if (!page) {
@@ -84,7 +85,7 @@ VIEW.review = (page = null, drawnAtOnce = Math.ceil(innerHeight / LEAST_HEIGHT))
         const [part, row, number] = button.dataset.at.split(' '),
           act = page.parts[part].list[row].acts[number];
         if (act.twice && !isSecondTap(button, 'Tap again to do it')) return;
-        press(button, () => judge(act, list, drawnAtOnce));
+        pressButton(button, () => judge(act, list, drawnAtOnce));
       };
     },
   };

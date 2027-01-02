@@ -1,7 +1,8 @@
 // A hint on the board: the squares it is about, its words, and the two buttons that take the place of the tools.
 import { $ } from '../lib/dom.js';
 import { audio } from '../sound/game-sounds.js';
-import * as ui from '../ui/screens.js';
+import { currentScreen } from '../ui/current-screen.js';
+import { feel } from '../ui/touch-feel.js';
 import { explains, forget, light, plain } from './board-highlight.js';
 import { playScreen } from './board-markup.js';
 import { isOver, squareName, view } from './board-state.js';
@@ -45,7 +46,7 @@ export function showHint(h) {
       setTimeout(() => {
         if (
           !hinting &&
-          ui.cur === playScreen &&
+          currentScreen === playScreen &&
           !playScreen.inert &&
           (document.activeElement === document.body || bars[0].contains(document.activeElement))
         )
@@ -83,5 +84,5 @@ export function showHint(h) {
     if (hinting) $('#doit').focus({ preventScroll: true });
   }, 60);
   audio.play('hint');
-  ui.feel('light');
+  feel('light');
 }

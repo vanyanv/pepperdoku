@@ -4,7 +4,14 @@ import { formatNumber } from '../../lib/numbers.js';
 import { native } from '../../platform/iphone.js';
 import { audio } from '../../sound/game-sounds.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
+import { app } from '../../ui/app-element.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { endPoster } from '../../parts/end-poster.js';
+import { pepperCheering, ABOVE_CHEERING } from '../../parts/pepper-pictures.js';
+import { fitText, makeRoomForNote } from '../../ui/text-fit.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { moves } from '../../ui/motion-slot.js';
+import { wideWindow } from '../../ui/display-mode.js';
 import { postcard } from '../../parts/share-picture.js';
 import { newsTag, wireNews, wireTreats } from '../../parts/treat-row.js';
 import { earned, offer } from '../../board/after-board.js';
@@ -27,7 +34,7 @@ E.on('timed', day => rewriteTime?.(day));
 
 /** What the big button does for each way to play, and what it says. */
 function nextStep(d, level) {
-  const play = innerWidth < 300 && ui.app.classList.contains('large') ? 'Level' : 'Play level';
+  const play = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level';
   return {
     j: [`${play} ${formatNumber(d.id + 2)}`, () => E.play(d.id + 1)],
     d: [`${play} ${formatNumber(level + 1)}`, () => E.play(level)],
@@ -35,7 +42,7 @@ function nextStep(d, level) {
       'Calendar',
       () => {
         E.quit();
-        ui.go('month');
+        openScreen('month');
       },
     ],
     e: ['Another board', () => E.playEndless(true)],
@@ -47,23 +54,23 @@ function askToJoin(next) {
   if (!isTimeToAsk()) return false;
   E.S.join.lvl = true;
   E.save();
-  ui.go('guard', 'level', next);
+  openScreen('guard', 'level', next);
   return true;
 }
 
 /** The very first win with something in it: there is only one way from here. */
 const showPresentPoster = d =>
-  ui.end({
+  endPoster({
     ink: 'marigold',
-    art: ui.cheer(),
-    numb: ui.HIGH,
+    art: pepperCheering(),
+    numb: ABOVE_CHEERING,
     big: E.S.intro ? 'Yay' : formatClock(d.ms),
     word: 'You did it',
     note: 'She left you something.',
     main: 'See what',
-    go: () => ui.go('gift'),
+    go: () => openScreen('gift'),
     tabs: [],
-    back: () => ui.go('gift'),
+    back: () => openScreen('gift'),
   });
 
 /** The server has added the time away: the poster says it, too. */
@@ -75,20 +82,20 @@ function writeTimeAgain(screen, poster, d, facts) {
     note = screen.querySelector('.slab i'),
     noteWas = note.textContent,
     timeNow = formatClock(facts.time());
-  ui.fit(time, timeNow);
+  fitText(time, timeNow);
   note.textContent = wonNote(d, facts);
   button.setAttribute(
     'aria-label',
     button.getAttribute('aria-label').replace(timeWas, timeNow).replace(noteWas, note.textContent),
   );
   if (usual) usual.textContent = comparedToUsual(facts);
-  ui.roomy(screen);
+  makeRoomForNote(screen);
 }
 
 /** The next level, laid out behind the poster like the first one behind the home screen: once the poster stands still, or while a faster finger is still down. */
 function layOutNextLevel(screen, next) {
   const game = view.game,
-    isHere = () => ui.cur === screen && view.game === game;
+    isHere = () => currentScreen === screen && view.game === game;
   let done = false;
   const layItOut = () => {
     const board = !done && isHere() && playScreen.hidden && E.peek(next);
@@ -103,7 +110,7 @@ function layOutNextLevel(screen, next) {
 /** Once a version, when things went well. Apple decides whether it shows. */
 function askForReview(screen) {
   setTimeout(() => {
-    if (ui.cur !== screen || document.hidden) return;
+    if (currentScreen !== screen || document.hidden) return;
     E.S.set.rated = E.VERSION;
     E.save();
     native.review();
@@ -122,7 +129,7 @@ export function showWon(d) {
     { isDaily, isNewLevel, isBeginner, level } = facts,
     ink = ownInk() === 'marigold' ? 'cobalt' : 'marigold',
     remembered = rememberNews(d);
-  if (!ui.moves.on || !ui.wide.matches) useWholeWindow(false); // else the window stays wide until the next screen: win-moment.js
+  if (!moves.on || !wideWindow.matches) useWholeWindow(false); // else the window stays wide until the next screen: win-moment.js
   if (facts.bringsPresent) return showPresentPoster(d);
 
   const [main, next] = nextStep(d, level),
@@ -136,10 +143,10 @@ export function showWon(d) {
 
   let card = null;
   const picture = () => (card ??= postcard(shareCard(d, ink, facts.isRoundNumber)));
-  const screen = ui.end({
+  const screen = endPoster({
     ink,
-    art: ui.cheer(),
-    numb: ui.HIGH,
+    art: pepperCheering(),
+    numb: ABOVE_CHEERING,
     big: isBeginner ? 'Yay' : formatClock(facts.time()),
     word: headline(d, facts),
     note: wonNote(d, facts),

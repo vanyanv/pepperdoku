@@ -1,13 +1,15 @@
 // All outfits on one screen, in two parts. Hers: large, in full color, and what she wears comes first and is as wide as it takes to fill the last row.
 // Still to find: smaller, on charcoal, only her outline in the outfit's ink.
 import { cards } from '../../state/collection/collection.js';
-import * as ui from '../../ui/screens.js';
+import { inkColor } from '../../ui/app-element.js';
+import { feel } from '../../ui/touch-feel.js';
+import { goHome } from '../../ui/open-screen.js';
+import { onEach } from '../../ui/buttons.js';
 import { hangPictures } from './grid-pictures.js';
 import { openFromGrid } from './grid-zoom.js';
 import { outfitsInOrder } from './outfit-order.js';
 import { hurryPictures } from './outfit-pictures.js';
 
-const { INK, feel, home } = ui;
 const COLUMNS = 120; // of the grid in wardrobe.css: every number of outfits in a row divides it
 
 /** How many stand in a row: for hers and for the ones to find, each [upright, on its side]. */
@@ -21,7 +23,7 @@ function tile(outfit, { isOn, inRow: [upright, onSide], wide = [1, 1] }) {
   const isHers = cards.own(outfit.id),
     [width, widthOnSide] = wide,
     state = isOn ? ', wearing it' : isHers ? ', yours' : ', not found yet';
-  return `<button class="${isHers ? 'own' : 'no'} ${width > 1 ? 'wide' : ''} ${widthOnSide > 1 ? 'wide2' : ''} ${isOn ? 'on' : ''}" data-o="${outfit.id}" ${isHers ? '' : `data-n="${outfit.name}"`} style="--c:${INK(outfit.ink)};--a:${(COLUMNS / upright) * width};--b:${(COLUMNS / onSide) * widthOnSide}" aria-label="${outfit.name}${state}">${isOn ? `<em>Wearing<br>${outfit.name}</em>` : ''}${isHers ? `<small>${outfit.name}</small>` : ''}</button>`;
+  return `<button class="${isHers ? 'own' : 'no'} ${width > 1 ? 'wide' : ''} ${widthOnSide > 1 ? 'wide2' : ''} ${isOn ? 'on' : ''}" data-o="${outfit.id}" ${isHers ? '' : `data-n="${outfit.name}"`} style="--c:${inkColor(outfit.ink)};--a:${(COLUMNS / upright) * width};--b:${(COLUMNS / onSide) * widthOnSide}" aria-label="${outfit.name}${state}">${isOn ? `<em>Wearing<br>${outfit.name}</em>` : ''}${isHers ? `<small>${outfit.name}</small>` : ''}</button>`;
 }
 const heading = (text, count) => `<h2>${text}<b>${count}</b></h2>`;
 
@@ -57,11 +59,11 @@ export function outfitGrid() {
     note: toFind.length
       ? 'Tap one to try it on and see how to get it.'
       : 'She has every single one. Tap one to try it on.',
-    back: () => home(4),
+    back: () => goHome(4),
     body: gridHtml(hers, toFind),
     wire: page => {
       hangPictures(page.querySelector('.suits'));
-      ui.each(page, '[data-o]', button => {
+      onEach(page, '[data-o]', button => {
         feel('light', 1);
         openFromGrid(button);
       });

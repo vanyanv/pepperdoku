@@ -3,7 +3,6 @@
 import { E } from './game.js';
 import { people } from './account/account.js';
 
-export { LEARNING_LEVELS as LEARN } from './help.js';
 /** True while a new player has solved fewer than n levels. */
 export const early = n => E.S.intro && !people.on() && E.S.lvl < n;
 /** After how many levels each page of the home screen comes along, and what the button after that win says. */

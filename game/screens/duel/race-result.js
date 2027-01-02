@@ -5,10 +5,14 @@ import { RUN_WAIT_MS } from '../../rules/duel-timing.js';
 import { RACE_TREATS } from '../../rules/packs/treats.js';
 import { E } from '../../state/game.js';
 import { audio } from '../../sound/game-sounds.js';
-import { HIGH, cheer, end, feel, go, poseOf, posters, still } from '../../ui/screens.js';
+import { ABOVE_CHEERING, pepperCheering, poseAddress, placedPicture } from '../../parts/pepper-pictures.js';
+import { endPoster } from '../../parts/end-poster.js';
+import { feel } from '../../ui/touch-feel.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { refreshHome } from '../../ui/home-slot.js';
+import { earned, offer, signed } from '../../board/after-board.js';
 import { pictureOnDemand } from '../../parts/mode-pieces.js';
 import { wireTreats } from '../../parts/treat-row.js';
-import { earned, offer, signed } from '../../board/board-view.js';
 import { duelState } from './duel-state.js';
 import { canRace, gapInWords, raceTime, recordInWords, roundGap } from './duel-words.js';
 import { challenge, showReady } from './race-start.js';
@@ -29,12 +33,12 @@ function shareOf({ big, title, text, ink = 'marigold', by = '1v1' }) {
 const factsHtml = facts =>
   facts.length ? `<div class="extras">${facts.map(fact => `<span>${fact}</span>`).join('')}</div>` : '';
 
-const WON = () => ({ ink: 'marigold', art: cheer(), numb: HIGH });
+const WON = () => ({ ink: 'marigold', art: pepperCheering(), numb: ABOVE_CHEERING });
 /** Pepper in the yarn. */
 const LOST = () => ({
   ink: 'paper',
-  art: still(
-    poseOf('yarn'),
+  art: placedPicture(
+    poseAddress('yarn'),
     '1100/1086',
     'min(118cqw,60cqh)',
     'calc(50cqw - var(--w)*.526)',
@@ -45,11 +49,17 @@ const LOST = () => ({
 /** Pepper curled up: now it's the friend's turn. */
 const SAVED = () => ({
   ink: 'leaf',
-  art: still(poseOf('curl'), '1/1', 'min(112cqw,56cqh)', 'calc(50cqw - var(--w)*.5)', 'calc(var(--slab) - 6cqw)'),
-  numb: HIGH,
+  art: placedPicture(
+    poseAddress('curl'),
+    '1/1',
+    'min(112cqw,56cqh)',
+    'calc(50cqw - var(--w)*.5)',
+    'calc(var(--slab) - 6cqw)',
+  ),
+  numb: ABOVE_CHEERING,
 });
 
-const toRivals = () => go('rivals');
+const toRivals = () => openScreen('rivals');
 const homeButton = () => ['Home', leaveDuel];
 
 function soundOfEnd(isWon) {
@@ -59,7 +69,7 @@ function soundOfEnd(isWon) {
 
 /** Shows the poster, with everything that hangs on it. again: [words, what it does] of the main button. share: see shareOf, or null. */
 function showPoster(poster, again, share) {
-  const screen = end({ ...poster, main: again[0], go: again[1], back: leaveDuel });
+  const screen = endPoster({ ...poster, main: again[0], go: again[1], back: leaveDuel });
   wireTreats(screen, again);
   if (share) offer(screen, share.picture);
 }
@@ -84,7 +94,7 @@ function showRunSaved(view, friend) {
     ink: 'leaf',
     by: `1v1, ${view.n} by ${view.n}`,
   });
-  const screen = end({
+  const screen = endPoster({
     ...SAVED(),
     big: time,
     word: 'Run saved',
@@ -128,7 +138,7 @@ function showTurnResult(view, friend, found) {
   }
   if (duelState.friendList) {
     updateRunPoster();
-    posters();
+    refreshHome();
   }
   soundOfEnd(isWon);
   const share = shareOfTurn(isWon, raceTime(round.me), gap),

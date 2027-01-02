@@ -1,6 +1,6 @@
 // The four bands of the Modes poster. Each says what the mode is, or how the player is doing there.
 import { WAYS } from '../../parts/mode-list.js';
-import { feel } from '../../ui/screens.js';
+import { feel } from '../../ui/touch-feel.js';
 import { elementsOf, setText } from './poster-elements.js';
 import { fetchOnTouch } from './preload.js';
 

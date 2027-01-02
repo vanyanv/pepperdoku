@@ -5,11 +5,12 @@ import { escapeHtml } from '../../lib/text.js';
 import { openPlayer, wornBy } from '../../parts/open-player.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import * as ui from '../../ui/screens.js';
-import { settled } from '../account/sign-in-steps.js';
+import { onEach } from '../../ui/buttons.js';
+import { openScreen } from '../../ui/open-screen.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { settled } from '../../ui/settled.js';
 import { FRIENDS_INK, face, notYet, section } from './page-pieces.js';
 
-const { each, go } = ui;
 const MOST_SHOWN = 3;
 
 /** The friends you raced most, once state/matches.js has heard about them. */
@@ -46,7 +47,7 @@ export function racesSection() {
 }
 
 E.on('races', async () => {
-  const isOpen = () => ui.cur.id === 'who';
+  const isOpen = () => currentScreen.id === 'who';
   if (!isOpen()) return;
   await settled();
   const old = isOpen() && $('#who .races');
@@ -56,7 +57,7 @@ E.on('races', async () => {
   const fresh = template.content.firstElementChild;
   if (!fresh || fresh.innerHTML === old.innerHTML) return;
   const back = $('#who>.corner').onclick;
-  each(fresh, '[data-n]', button => openPlayer(button.dataset.n, () => go('who', null, back)));
-  each(fresh, '[data-k]', () => go('rivals'));
+  onEach(fresh, '[data-n]', button => openPlayer(button.dataset.n, () => openScreen('who', null, back)));
+  onEach(fresh, '[data-k]', () => openScreen('rivals'));
   old.replaceWith(fresh);
 });

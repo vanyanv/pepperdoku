@@ -1,5 +1,6 @@
 // The end of every opening, also of one that went wrong: pack-shop.js then shows the five cards itself.
-import { hush, rest as restSounds } from '../../../sound/opening-sounds.js';
+import { endRecording } from '../../../sound/recorded-sounds.js';
+import { suspendLiveEngine } from '../../../sound/live-engine.js';
 import { cardsOnTable, forgetCard, keptKeys } from './opening-cards.js';
 import { elements, page, tellShop } from './opening-page.js';
 import { opening } from './opening-state.js';
@@ -12,7 +13,7 @@ function cleanUp() {
   for (const { card } of cardsOnTable()) if (!keptKeys.has(card.key)) forgetCard(card.key);
   for (const card of opening.hand || []) if (!keptKeys.has(card.key)) forgetCard(card.key);
   opening.deck = null;
-  restSounds();
+  suspendLiveEngine();
 }
 
 /** Sounds that go on until somebody stops them */
@@ -27,7 +28,7 @@ export function leave() {
   const run = ++page.run;
   opening.phase = '';
   clearInterval(opening.heartbeat);
-  hush();
+  endRecording();
   for (const name of LASTING_SOUNDS) opening[name]?.stop();
   tellShop('opened');
   setTimeout(() => {

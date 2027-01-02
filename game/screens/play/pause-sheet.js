@@ -2,7 +2,9 @@
 import { $ } from '../../lib/dom.js';
 import { E } from '../../state/game.js';
 import { flipped, night, setNight } from '../../ui/night-mode.js';
-import * as ui from '../../ui/screens.js';
+import { currentScreen } from '../../ui/current-screen.js';
+import { closeSheet, openSheet, sheetRow } from '../../ui/sheet.js';
+import { poseAddress } from '../../parts/pepper-pictures.js';
 import { playScreen } from '../../board/board-markup.js';
 import { duel, risk } from '../../board/board-slots.js';
 import { isDuel, isHardcore, isOver, isRush } from '../../board/board-state.js';
@@ -17,8 +19,8 @@ import { homePoster, leave } from './play-window.js';
 
 /** Pause, or whatever the way back means right now. */
 export function pause() {
-  if (isOver() || ui.cur !== playScreen) return;
-  if (!$('#sheet').hidden) return ui.closeSheet();
+  if (isOver() || currentScreen !== playScreen) return;
+  if (!$('#sheet').hidden) return closeSheet();
   letGo();
   if (isAsking()) {
     dropQuestion();
@@ -39,8 +41,8 @@ function menu() {
       `<button class="row" role="switch" aria-checked="${on}" data-a="${a}"><span>${t}</span><span class="sw"></span></button>`,
     set = E.S.set,
     loud = () => set.sound || set.music;
-  ui.sheet(
-    `<div class="pausing"><h2>${isHardcore() ? 'The clock keeps running' : `${isRush() ? 'Rush' : title()} is paused`}</h2>${isHardcore() ? '<p>It only stands still between two boards.</p>' : ''}${flip('sound', 'Sound', loud())}${flip('night', 'Night mode', night())}${ui.row('look', 'Board style', styleName())}${ui.row('how', 'How to play')}<div class="btns">${isRush() || isHardcore() ? '' : btn('restart', 'Restart')}${btn('home', wayOut(), isRush() ? 'Ends this rush' : isHardcore() ? 'The clock runs on' : 'Your board waits')}${btn('go', 'Keep going', '', 'go')}</div></div>`,
+  openSheet(
+    `<div class="pausing"><h2>${isHardcore() ? 'The clock keeps running' : `${isRush() ? 'Rush' : title()} is paused`}</h2>${isHardcore() ? '<p>It only stands still between two boards.</p>' : ''}${flip('sound', 'Sound', loud())}${flip('night', 'Night mode', night())}${sheetRow('look', 'Board style', styleName())}${sheetRow('how', 'How to play')}<div class="btns">${isRush() || isHardcore() ? '' : btn('restart', 'Restart')}${btn('home', wayOut(), isRush() ? 'Ends this rush' : isHardcore() ? 'The clock runs on' : 'Your board waits')}${btn('go', 'Keep going', '', 'go')}</div></div>`,
     {
       sound: b => {
         if (loud()) {
@@ -62,39 +64,39 @@ function menu() {
         b.setAttribute('aria-checked', night());
       },
       how: () => how(menu),
-      go: ui.closeSheet,
+      go: closeSheet,
       home: () => {
         if (isHardcore()) {
-          ui.closeSheet();
+          closeSheet();
           stopEnd();
           return risk.leave();
         }
         const i = homePoster();
-        ui.closeSheet();
+        closeSheet();
         leave(i);
       },
       restart: () => {
-        ui.sheet(
+        openSheet(
           `<h2 class="ask2">Start this board again?</h2><p>Everything you marked goes. Lives, hints and the time stay as they are.</p><div class="btns">${btn('yes', 'Restart', '', 'erase')}${btn('go', 'Keep going', '', 'go')}</div>`,
           {
             yes: () => {
-              ui.closeSheet();
+              closeSheet();
               E.restart();
             },
-            go: ui.closeSheet,
+            go: closeSheet,
           },
         );
-        $('#sheet .out').innerHTML = `<img src="${ui.poseOf('curl')}" alt="">`;
+        $('#sheet .out').innerHTML = `<img src="${poseAddress('curl')}" alt="">`;
       },
     },
   );
-  $('#sheet .out').innerHTML = `<img src="${ui.poseOf('curl')}" alt="">`;
+  $('#sheet .out').innerHTML = `<img src="${poseAddress('curl')}" alt="">`;
 }
 
 $('#pause').onclick = pause;
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && ui.cur === playScreen && !isOver() && $('#sheet').hidden) {
+  if (document.hidden && currentScreen === playScreen && !isOver() && $('#sheet').hidden) {
     letGo();
     if (!isDuel() && !isHardcore()) menu();
   }
