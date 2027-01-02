@@ -680,9 +680,12 @@ const flows = open => ({
     ok('tapped twice: one film, and it plays', await plays());
     await shut();
     await nap(1300);
+    const isBack = `window.FILM.at(-1)[0]===0&&window.FILM.filter(x=>x[1]).at(-1)[1].paused`;
+    await p.waitForFunction(isBack, null, { timeout: 8000 }).catch(() => {}); // a slow computer needs longer to close the film
     ok(
       'and the card is back after all that',
-      await p.js(`return window.FILM.at(-1)[0]===0&&window.FILM.filter(x=>x[1]).at(-1)[1].paused`),
+      await p.js(`return ${isBack}`),
+      await p.js(`return window.FILM.slice(-6).map(([a,v])=>a+(v?(v.paused?' paused':' plays'):'')).join()`),
     );
     ok('no errors', !p.errs.length, p.errs.join(' | '));
     await p.context().close();

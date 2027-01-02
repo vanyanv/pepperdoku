@@ -547,7 +547,11 @@ export const NEWS = [
         text: 'Clear as many boards as you can in 3 minutes. I’ll time you.',
         open: ['home', POSTER.modes],
       },
-      { name: 'Pet Pepper', text: 'Stroke me on the home screen. Careful with the belly.', open: ['home', POSTER.level] },
+      {
+        name: 'Pet Pepper',
+        text: 'Stroke me on the home screen. Careful with the belly.',
+        open: ['home', POSTER.level],
+      },
       { name: 'Perfect boards', text: 'Find all of me with no misses and no help.', open: ['home', POSTER.level] },
     ],
   },
