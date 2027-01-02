@@ -63,9 +63,7 @@ async function judge(act, list, drawnAtOnce) {
  * drawnAtOnce: how many pieces to draw at once. The rest follows in a moment.
  */
 VIEW.review = (page = null, drawnAtOnce = Math.ceil(innerHeight / LEAST_HEIGHT)) => {
-  const pieces = page
-    ? page.parts.flatMap(partHtml)
-    : ['<p class="fine first" role="status">Fetching the list…</p>'];
+  const pieces = page ? page.parts.flatMap(partHtml) : ['<p class="fine first" role="status">Fetching the list…</p>'];
   return {
     ink: 'violet',
     cls: 'sign',

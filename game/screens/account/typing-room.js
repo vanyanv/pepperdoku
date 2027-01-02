@@ -10,8 +10,7 @@ let last = '0|0';
 function follow() {
   const isTyping = SCREENS.has(cur.id) && viewport && viewport.scale < 1.01,
     below = isTyping ? Math.max(0, Math.round(innerHeight - viewport.height - viewport.offsetTop)) : 0,
-    above =
-      isTyping && below + viewport.offsetTop > KEYBOARD_LEAST ? Math.max(0, Math.round(viewport.offsetTop)) : 0,
+    above = isTyping && below + viewport.offsetTop > KEYBOARD_LEAST ? Math.max(0, Math.round(viewport.offsetTop)) : 0,
     isUp = below + above > KEYBOARD_LEAST,
     now = `${isUp ? below : 0}|${above}`;
   if (now === last) return;
