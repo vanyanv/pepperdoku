@@ -1,6 +1,6 @@
 // The page where the leaderboard is looked after: scores that wait for a look, and every player on it. In words, ready to be shown, without a page in here.
 // Only for the account the server allows, and the server checks that again on every request.
-import { dayInWords } from '../../lib/dates.js';
+import { dayInWords, formatClock } from '../../lib/dates.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { createLine, shareSameCall } from './one-at-a-time.js';
 
@@ -28,12 +28,6 @@ const TROUBLES = {
   look: 'It looks wrong',
   other: 'Something else',
 };
-
-/** Minutes and seconds without hours: 61:05. */
-function clock(ms) {
-  const seconds = Math.floor(ms / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
 
 const isOff = row => row.odd === 'hidden';
 const hasSigns = player => player.signs?.length > 0;
@@ -80,7 +74,7 @@ function howTheyPlay(player) {
 function playerCard(player) {
   const { points, levels, today, typical, size } = player;
   const lately = today ? `, ${formatNumber(today)} in the last day` : '';
-  const pace = typical ? ` Usually ${clock(typical)} a level, boards up to ${size} by ${size}.` : '';
+  const pace = typical ? ` Usually ${formatClock(typical)} a level, boards up to ${size} by ${size}.` : '';
   return card(player, {
     facts: `${counted(points, 'point')}, ${counted(levels, 'level')}${lately}.${pace}${howTheyPlay(player)}`,
     acts: [(player.odd || hasSigns(player)) && putBackOrFine(player), takeOff(player), removeName(player)],
@@ -92,7 +86,7 @@ function dailyCard(time) {
   const slips = time.misses + time.hints + time.finds;
   const how = slips ? `${formatNumber(slips)} slips or hints` : 'no slips';
   return card(time, {
-    facts: `Daily of ${dayInWords(time.day)}: ${clock(time.ms)}, ${how}.`,
+    facts: `Daily of ${dayInWords(time.day)}: ${formatClock(time.ms)}, ${how}.`,
     acts: [putBackOrFine(time), takeOff(time)],
     day: time.day,
   });
@@ -100,7 +94,7 @@ function dailyCard(time) {
 
 const hardcoreCard = run =>
   card(run, {
-    facts: `Hardcore, week of ${dayInWords(run.day)}: ${counted(run.boards, 'board')} in ${clock(run.ms)}.`,
+    facts: `Hardcore, week of ${dayInWords(run.day)}: ${counted(run.boards, 'board')} in ${formatClock(run.ms)}.`,
     acts: [putBackOrFine(run), takeOff(run)],
   });
 
