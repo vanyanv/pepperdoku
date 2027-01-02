@@ -9,6 +9,7 @@ import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
 import { inkColor } from '../../ui/app-element.js';
 import { closeSheet, openSheet } from '../../ui/sheet.js';
+import { share } from '../../ui/share.js';
 import { escapeHtml } from '../../lib/text.js';
 import { openScreen, goHome } from '../../ui/open-screen.js';
 import { headAddress, poseAddress } from '../../parts/pepper-pictures.js';
@@ -61,6 +62,7 @@ function quietButtons(unread) {
     ['pet', 'Pet Pepper'],
     people.on() && ['account', 'Account', escapeHtml(people.me().name)],
     canJoin && ['join', 'Sign up', 'or log in'],
+    !people.young() && ['tell', 'Share the game'],
     install.way() && ['put', 'Home screen', 'Add the game to it'],
   ].filter(Boolean);
 }
@@ -79,6 +81,7 @@ export function menu(unread = 0) {
       ...Object.fromEntries(['news', 'levels', 'month', 'pictures', 'settings', 'account', 'who'].map(to)),
       how: () => loadForPlayer('play').then(board => board?.how(() => menu(unread))),
       join: leave(() => goSignUp()),
+      tell: () => share('Find Pepper with me in PepperDoku.'),
       put: install.open,
       pet: leave(() => {
         goHome(0);
