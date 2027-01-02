@@ -10,26 +10,23 @@ import { MAILS } from '../../site/server/mail/mail-shares.js';
 import { gameApi as board } from '../../site/server/game-api.js';
 import { fits, judge, oddity, wayOf } from '../../site/server/play/judge.js';
 import { answer } from '../../site/server/play/puzzles.js';
-import { solve } from '../../game/rules/board-logic.js';
+import { solve } from '../../game/rules/board-solver.js';
 import { bookOf, earned } from '../../game/rules/old-chests.js';
 import { chests } from '../../site/server/collection/chests.js';
 import {
-  LATE,
-  TRUST,
-  collection,
-  freePacks,
-  giftStep,
+  TREATS_ON_THE_WAY as LATE,
+  UNCHECKED_TREATS_A_DAY as TRUST,
   newJar,
-  packSteps,
-  packsIn,
-  paidBy,
-  pay,
-  starStep,
-} from '../../game/rules/packs.js';
+  mostPaidByLevels as paidBy,
+  payTreats as pay,
+} from '../../game/rules/packs/treats.js';
+import { replayLog as collection } from '../../game/rules/packs/replay.js';
+import { freePacks } from '../../game/rules/packs/prices.js';
+import { giftStep, packSteps, packsInLog as packsIn, starStep } from '../../game/rules/packs/pack-log.js';
 import { madeUp } from '../lib/packs-list.mjs';
 import { pace } from '../../site/server/review/pace.js';
 import { atOnce, inOrder, signs } from '../../site/server/review/signs.js';
-import { colOf } from '../../game/rules/board-logic.js';
+import { answerColumn as colOf } from '../../game/rules/board-logic.js';
 import { neonKeys } from '../../site/server/mail/neon-keys.js';
 import { mailWebhook as mailer } from '../../site/server/mail/webhook.js';
 import { generateKeyPairSync, sign } from 'node:crypto';

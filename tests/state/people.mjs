@@ -162,8 +162,8 @@ if (!isMainThread) {
   for (const n of ['people', 'lapsed', 'toast', 'invite', 'center', 'tools']) E.on(n, d => heard.push([n, d]));
   const { people } = await import(new URL('state/account/account.js', G)),
     { center } = await import(new URL('state/game-center.js', G)),
-    { purse } = await import(new URL('state/collection/purse.js', G)),
-    { LIST } = await import(new URL('data/pieces.js', G));
+    { purseOf } = await import(new URL('state/collection/saved-purse.js', G)),
+    { LIST } = await import(new URL('rules/piece-catalog.js', G));
   const loaded = performance.now();
   E.link?.({ people, cards: null });
   Object.assign(w, {
@@ -186,7 +186,7 @@ if (!isMainThread) {
     },
     fire: (n, on = win) => on.fire(n),
     docFire: n => doc.fire(n),
-    treats: () => purse(E.S, LIST).treats,
+    treats: () => purseOf(E.S, LIST).treats,
     cookie: v => {
       if (v !== undefined) jar = v;
       return jar;
@@ -217,8 +217,8 @@ if (!isMainThread) {
   const { PGlite } = await import(new URL('node_modules/@electric-sql/pglite/dist/index.js', S));
   const { gameApi: board } = await import(new URL('server/game-api.js', S));
   const { accountApi: accounts } = await import(new URL('server/account/account-api.js', S));
-  const { solve } = await import(new URL('rules/board-logic.js', G));
-  const { LIST } = await import(new URL('data/pieces.js', G));
+  const { solve } = await import(new URL('rules/board-solver.js', G));
+  const { LIST } = await import(new URL('rules/piece-catalog.js', G));
   const db = new PGlite();
   await db.exec('create schema neon_auth; create table neon_auth."user" (id uuid primary key)');
   await db.exec(readFileSync(new URL('server/schema.sql', S), 'utf8'));
@@ -229,7 +229,7 @@ if (!isMainThread) {
         v,
       )
     ).rows;
-  const L = JSON.parse(readFileSync(new URL('levels.json', G))),
+  const L = JSON.parse(readFileSync(new URL('data/levels.json', G))),
     levels = L.journey.map(l => String(l.s)),
     ids = {},
     mails = [],
@@ -1038,7 +1038,7 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
             people.packs();
             await pause(300);
           });
-      const { PACKS } = await import(new URL('rules/packs.js', G)),
+      const { PACKS } = await import(new URL('rules/packs/prices.js', G)),
         price = PACKS.find(p => p.open).price;
       let has = 0; // how many things came out of Oda's packs so far. A pack holds five, and some a sixth
       /** Is this what a pack holds? Then it counts. */

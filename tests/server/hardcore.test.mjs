@@ -4,7 +4,9 @@ import { gameApi as board } from '../../site/server/game-api.js';
 import { HARD } from '../../site/server/hardcore/hardcore-guesses.js';
 import { lists } from '../../site/server/leaderboards/lists.js';
 import { step } from '../../game/rules/hardcore-ladder.js';
-import { colOf, grade, solve } from '../../game/rules/board-logic.js';
+import { answerColumn as colOf } from '../../game/rules/board-logic.js';
+import { grade } from '../../game/rules/board-rating.js';
+import { solve } from '../../game/rules/board-solver.js';
 let bad = 0;
 const ok = (n, c, x = '') => {
   if (!c) bad++;

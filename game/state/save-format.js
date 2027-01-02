@@ -1,13 +1,13 @@
 // What a saved game looks like, and how one from another version is read. Nothing in here reads or writes: save.js does.
-import { freshPurse } from './collection/purse.js';
+import { emptyPurse } from './collection/saved-purse.js';
 
 /** What endless may be set to: the size of a board, and how hard it is. */
 export const ENDLESS_SIZES = [6, 7, 8, 9, 10, 11, 12];
-const ENDLESS_TIERS = [2, 3, 4];
+export const ENDLESS_TIERS = [2, 3, 4];
 /** The letters of the boards to pick from in Settings. */
 const LOOKS = 'qedcab';
 /** A list in the save never gets longer than this. */
-export const LONGEST_LIST = 500;
+const LONGEST_LIST = 500;
 
 /**
  * The save of somebody new. The order of the fields is the order in the file: never sort it.
@@ -34,7 +34,7 @@ export const freshSave = () => ({
   rushed: 0,
   fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 },
-  ...freshPurse(),
+  ...emptyPurse(),
   set: {
     sound: true,
     music: false,

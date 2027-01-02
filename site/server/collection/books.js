@@ -6,16 +6,11 @@
 // The next time that player's game asks for anything, the thing is theirs, on every device.
 import { asObject } from '../../../game/lib/checked-values.js';
 import { DAY_MS, utcDay } from '../../../game/lib/dates.js';
-import {
-  believed,
-  freePacks,
-  isPack,
-  joinJars,
-  packSteps,
-  step,
-  stillDone,
-  tidyJar,
-} from '../../../game/rules/packs.js';
+import { believedTreats, joinJars, tidyJar } from '../../../game/rules/packs/treats.js';
+import { freePacks } from '../../../game/rules/packs/prices.js';
+import { isPackStep, packSteps } from '../../../game/rules/packs/pack-log.js';
+import { takeStep } from '../../../game/rules/packs/replay.js';
+import { canStillBeDone } from '../../../game/rules/packs/todays-packs.js';
 import { badRequest, busy, signedOut } from '../lib/errors.js';
 import { isoTime } from '../lib/iso-time.js';
 import { logText } from './merge-saves.js';
@@ -138,16 +133,16 @@ export function books({ sql, now, list, box }) {
       const to = utcDay(now() + 2 * DAY_MS),
         days = joinJars(tidyJar(p.save.jar, { from: JARS, to }), tidyJar(jar, { from: JARS, to })),
         { old, C } = terms(p);
-      if (!stillDone(what)) return tell({ ok: false, why: 'closed' });
+      if (!canStillBeDone(what)) return tell({ ok: false, why: 'closed' });
       // a game that was open since before today's packs
-      if (isPack(what) && b.packs >= mostOpened({ at: p.since, levels: p.levels }, now()))
+      if (isPackStep(what) && b.packs >= mostOpened({ at: p.since, levels: p.levels }, now()))
         return tell({ ok: false, why: 'wait' });
       const was = new Set(Object.keys(b.own)),
-        r = step(
+        r = takeStep(
           b,
           {
             ...C,
-            most: believed({ ...days, was: p.jar.was }, p.levels) - old.spent + old.back,
+            most: believedTreats({ ...days, was: p.jar.was }, p.levels) - old.spent + old.back,
             free: freePacks(p.at),
           },
           what,

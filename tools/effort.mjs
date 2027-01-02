@@ -1,5 +1,6 @@
 // How much work a board is, for the scripts that put levels in order. Nothing in the game itself uses this.
-import { TECHNIQUES, applyStep, nextStep } from '../game/rules/board-logic.js';
+import { TECHNIQUES } from '../game/rules/board-rating.js';
+import { applyStep, nextStep } from '../game/rules/board-hints.js';
 
 /** Solves a board step by step. d: the weight of every deduction it takes, deep: how many of them are "what if" steps. null when reasoning alone doesn't get there. */
 export function work({ n, r, s }) {

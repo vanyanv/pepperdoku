@@ -1,18 +1,14 @@
 // Checks every level and fuzzes the hint engine. Usage: node tests/rules/board-logic.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  TECHNIQUES,
-  applyStep,
-  colOf,
-  countSolutions,
-  generate,
-  grade,
-  nextStep,
-  rng,
-} from '../../game/rules/board-logic.js';
+import { TECHNIQUES, grade } from '../../game/rules/board-rating.js';
+import { applyStep, nextStep } from '../../game/rules/board-hints.js';
+import { answerColumn as colOf } from '../../game/rules/board-logic.js';
+import { countSolutions } from '../../game/rules/board-solver.js';
+import { generate } from '../../game/rules/board-generator.js';
+import { diceFor as rng } from '../../game/rules/board-dice.js';
 
-const { journey, daily } = JSON.parse(readFileSync(new URL('../../game/levels.json', import.meta.url)));
+const { journey, daily } = JSON.parse(readFileSync(new URL('../../game/data/levels.json', import.meta.url)));
 const levels = [...journey, ...daily];
 const usedTechs = {};
 

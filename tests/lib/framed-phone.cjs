@@ -56,7 +56,7 @@ const framedPhone = (webkit, url) => {
     on: (id, within) => sure(`pd.ui.cur.id === '${id}'`, within),
     /** Opens the game with that save on a screen of that size. */
     async open(width, height, save) {
-      await webkit.goto(url + 'levels.json');
+      await webkit.goto(url + 'data/levels.json');
       await webkit.run(
         `localStorage.clear(); localStorage.setItem('pepperdoku1', arguments[0]); document.body.style.margin = 0; document.body.innerHTML = '<iframe id="f" src="' + arguments[3] + '" style="border:0;display:block;width:' + arguments[1] + 'px;height:' + arguments[2] + 'px"></iframe>'`,
         JSON.stringify(save),

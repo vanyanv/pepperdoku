@@ -1,5 +1,6 @@
 // What packs cost today, what they bring, and what treats and stars buy.
 import { PACK_CONTENTS, PACK_LIST } from '../../data/pack-list.js';
+import { FREE_PACKS_END } from '../calendar.js';
 import { FIRST_OUTFIT_KIND, isOutfitKind } from './rarity.js';
 
 /** What every pack costs in treats, and the stars it brings. */
@@ -26,8 +27,7 @@ export const starsFor = piece =>
 /** Treats a repeat gives back, by rung. All of a pack together never give back more than it cost. */
 export const REPEAT_TREATS = [1, 2, 4, 4, 8, 10, 15, 15, 15];
 
+/** What an account made before FREE_PACKS_END gets. */
 export const FREE_PACKS = 10;
-/** Everyone with an account by the end of January 1, 2027 in California gets ten free packs. The time is when the next day begins there. */
-export const FREE_PACKS_UNTIL = Date.UTC(2027, 0, 2, 8);
-/** at: when the account was made. */
-export const freePacks = at => (Number.isFinite(at) && at < FREE_PACKS_UNTIL ? FREE_PACKS : 0);
+/** The free packs of an account. at: when the account was made. */
+export const freePacks = at => (Number.isFinite(at) && at < FREE_PACKS_END ? FREE_PACKS : 0);

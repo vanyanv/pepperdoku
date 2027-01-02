@@ -46,7 +46,7 @@ export function offlineLists({ page, framedPage, icons, rules }) {
     sales = (rules.PACKS || [])
       .map((pack, i) => [
         pack.season || null,
-        [picture(`w${rules.LOOKS?.[i]?.file}`), picture(`back${i}`)].filter(Boolean),
+        [picture(`w${rules.PACK_LOOKS?.[i]?.file}`), picture(`back${i}`)].filter(Boolean),
       ])
       .filter(([, pictures]) => pictures.length);
   return { core, soon, sales };

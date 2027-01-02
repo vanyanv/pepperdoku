@@ -82,10 +82,10 @@ ok(
 ok('a reason comes first', said('d', { why: w.text, added: 120000 }) === `${w.text} 2 minutes added.`);
 
 /* Every level, with none to all but one of its Peppers found, and every wrong square. Checked by other means than why.js uses: */
-const J = read('levels.json'),
+const J = read('data/levels.json'),
   all = [...J.journey, ...J.daily.map(l => ({ ...l, s: l.s }))].filter(l => l?.r && l.s);
-for (const f of fs.readdirSync(at('levels')))
-  for (const v of read('levels/' + f)) {
+for (const f of fs.readdirSync(at('data/levels')))
+  for (const v of read('data/levels/' + f)) {
     const n = Math.floor(Math.sqrt(v.length));
     all.push({ n, r: v.slice(0, n * n), s: v.slice(n * n) });
   }

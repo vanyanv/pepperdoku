@@ -1,8 +1,8 @@
 // What a finished board brings, and what happens when a board is lost.
 import { isBig, isHard } from '../data/hard-levels.js';
-import { WIN_PICTURES } from '../data/win-pictures.js';
+import { JOURNEY_PICTURES } from '../data/journey-pictures.js';
 import { localDay } from '../lib/dates.js';
-import { DAILY as TREATS_OF_A_DAILY } from '../rules/packs.js';
+import { DAILY_TREATS } from '../rules/packs/treats.js';
 import { DAILY as POINTS_OF_A_DAILY, dayPoints, worth } from '../rules/points.js';
 
 const MOST_HELP = 9; // hints, and finds, that can be saved up
@@ -63,7 +63,7 @@ export function createEnding(game) {
     if (id !== progress.lvl) return; // only a first solve pays
     progress.lvl++;
     if (progress.lvl % HINT_EVERY === 0) result.earn = giveHelp(false);
-    const picture = WIN_PICTURES.findIndex(([level]) => level === progress.lvl);
+    const picture = JOURNEY_PICTURES.findIndex(([level]) => level === progress.lvl);
     if (picture >= 0) result.pic = picture;
     result.hard = isHard(id);
     result.big = isBig(id);
@@ -185,7 +185,7 @@ export function createEnding(game) {
       ...game.prices.spent(),
       losses,
       again,
-      seventh: mode === 'd' && result.treats > TREATS_OF_A_DAILY, // the bowl counts every seventh nap, the streak only naps in a row
+      seventh: mode === 'd' && result.treats > DAILY_TREATS, // the bowl counts every seventh nap, the streak only naps in a row
       worth: mode === 'j' ? worth(id) : POINTS_OF_A_DAILY,
       bowl: game.cards.today || 0,
       first: board.slot === 'j',

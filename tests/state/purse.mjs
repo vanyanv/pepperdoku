@@ -1,21 +1,23 @@
 // Treats, stars and packs inside the saved game, without a browser: node tests/state/purse.mjs
 import { bookOf, earned } from '../../game/rules/old-chests.js';
-import { starStep } from '../../game/rules/packs.js';
+import { starStep } from '../../game/rules/packs/pack-log.js';
 import {
-  absorb,
-  act,
-  alone,
-  begin,
-  bowl,
-  dealt,
-  filled,
-  finished,
-  freshPurse,
-  open,
-  packed,
-  pick,
-  purse,
-} from '../../game/state/collection/purse.js';
+  mergeAccount as absorb,
+  takeSeeds as dealt,
+  forAccount as packed,
+} from '../../game/state/collection/purse-sync.js';
+import {
+  doStep as act,
+  useOwnSeed as alone,
+  startJar as begin,
+  treatsOfDay as bowl,
+  hasNextSeed as filled,
+  payBoard as finished,
+  emptyPurse as freshPurse,
+  openPack as open,
+  pickLook as pick,
+  purseOf as purse,
+} from '../../game/state/collection/saved-purse.js';
 import { createCollection } from '../../game/state/collection/create-collection.js';
 import { madeUp } from '../lib/packs-list.mjs';
 let bad = 0;

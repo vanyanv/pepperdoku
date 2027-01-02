@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stalePictures } from '../share/pictures.js';
-import { DAY, things } from '../share/texts.js';
+import { PREVIEW_INKS, things } from '../share/texts.js';
 import { add, fail, hash, withoutPlace } from './output.js';
 import { minified, minifiedStyle } from './scripts.js';
 import { GAME, OWN, SITE } from './settings.js';
@@ -32,7 +32,7 @@ function sharePage({ id, thing, picture, script, style, icons }) {
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
     `<title>${title} · PepperDoku</title>`,
     meta('description', about, 'name'),
-    meta('theme-color', DAY[thing.ink], 'name'),
+    meta('theme-color', PREVIEW_INKS[thing.ink], 'name'),
     meta('og:type', 'website'),
     meta('og:site_name', 'PepperDoku'),
     meta('og:title', title),
@@ -51,7 +51,7 @@ function sharePage({ id, thing, picture, script, style, icons }) {
     `<link rel="icon" type="image/png" sizes="48x48" href="/${icons['favicon-48.png']}">`,
     `<link rel="apple-touch-icon" href="/${icons['apple-touch-180.png']}">`,
     `<style>${style}</style></head>`,
-    `<body style="--ink:${DAY[thing.ink]}"><main><img src="/${picture}" width="1200" height="630" alt="${alt}"><h1>${title}</h1><p>${about}</p><a href="/${inGame}">${thing.kind ? 'See it in the game' : 'Play'}</a></main></body></html>`,
+    `<body style="--ink:${PREVIEW_INKS[thing.ink]}"><main><img src="/${picture}" width="1200" height="630" alt="${alt}"><h1>${title}</h1><p>${about}</p><a href="/${inGame}">${thing.kind ? 'See it in the game' : 'Play'}</a></main></body></html>`,
     '',
   ].join('\n');
 }
@@ -68,7 +68,7 @@ export async function addSharePages({ rules, script, icons }) {
   for (const [id, thing] of all) {
     const from = join(OWN, 'og', id + '.jpg');
     if (!existsSync(from)) fail(`/s/${id} has no picture. Run node og.mjs`);
-    if (rules.kin(rules.item(id) || {})) fail(`${id} is family, and a page would give it away`);
+    if (rules.isFamily(rules.pieceById(id) || {})) fail(`${id} is family, and a page would give it away`);
     const data = withoutPlace(from, readFileSync(from)),
       picture = `s/${id}.jpg?v=${hash(data)}`;
     add(`s/${id}.jpg`, data);

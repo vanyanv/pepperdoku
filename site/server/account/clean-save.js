@@ -1,8 +1,9 @@
 // A saved game from a phone, made safe to keep. Other players' pages are worked out from it, so it holds only what the game itself writes there.
 import { asObject } from '../../../game/lib/checked-values.js';
 import { CHEST_LOG_MOST, HIDDEN_PLAYERS_MOST, SENT_NAME_MOST } from '../../../game/rules/limits.js';
-import { SEED } from '../../../game/rules/old-chests.js';
-import { LONGEST, tidyJar } from '../../../game/rules/packs.js';
+import { SEED } from '../../../game/rules/dice.js';
+import { LONGEST_LOG } from '../../../game/rules/packs/pack-log.js';
+import { tidyJar } from '../../../game/rules/packs/treats.js';
 import { JARS } from '../collection/books.js';
 
 /** The fields this server knows. Any other passes as it is, as long as it is small. */
@@ -37,7 +38,7 @@ function cleanHide(hide) {
   };
 }
 const cleanPacks = packs =>
-  typeof packs?.log === 'string' && packs.log.length <= LONGEST
+  typeof packs?.log === 'string' && packs.log.length <= LONGEST_LOG
     ? { log: packs.log, of: SEED.test(packs.of) ? packs.of : '' }
     : { log: '' };
 const isGoodPrefs = prefs =>

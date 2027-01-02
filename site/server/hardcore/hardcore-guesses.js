@@ -1,5 +1,5 @@
 // Which guesses of a Hardcore run can be true. No database.
-import { colOf } from '../../../game/rules/board-logic.js';
+import { answerColumn } from '../../../game/rules/board-logic.js';
 import { badRun } from '../lib/errors.js';
 
 /** load: milliseconds before the clock starts, for the way to the phone. late: how much later than it says a guess may arrive. pepper: nobody finds one faster than this. runs, asks: a day. */
@@ -24,7 +24,7 @@ export function readGuesses(run, from, moves, t) {
       throw badRun();
     const ms = late && last ? Math.max(m[0], last[0]) : m[0],
       i = m[1],
-      hit = colOf(s, (i / n) | 0) === i % n;
+      hit = answerColumn(s, (i / n) | 0) === i % n;
     if (ms < (last ? last[0] : 0) || ms > t - run.start + 500 || (hit && [...had, ...add].some(h => h[1] === i)))
       throw badRun();
     add.push((last = [ms, i, hit, Math.max(ms, t - run.start - HARD.late)]));

@@ -25,7 +25,7 @@ const { launch } = require('../lib/browser.cjs'),
       await p.waitForFunction(() => E.G && !E.G.won && ui.cur.id === 'play');
       await nap(500);
       await p.evaluate(async k => {
-        const { colOf } = await import(MODULES.logic),
+        const { answerColumn: colOf } = await import(MODULES.logic),
           n = E.G.n,
           l = Array.from({ length: n }, (_, y) => y * n + colOf(E.G.s, y));
         window.last = l.splice(k, 1)[0];
@@ -331,7 +331,7 @@ const { launch } = require('../lib/browser.cjs'),
       await level(p, 7);
       await nap(1800);
       const h = await p.evaluate(async () => {
-        const { colOf } = await import(MODULES.logic),
+        const { answerColumn: colOf } = await import(MODULES.logic),
           top = document.querySelector('#say').getBoundingClientRect().top;
         let low = 0;
         E.guess(colOf(E.G.s, 0) ? 0 : 1, true);

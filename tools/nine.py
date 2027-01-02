@@ -1,7 +1,7 @@
 # Puts the pack "Nine Lives" into the game: python3 tools/nine.py <folder of the pack> [outfits|cards|films ...]     Needs Pillow and ffmpeg.
 # A card of this pack was printed ahead (engine/a in the folder), because each has a frame of its own: game/art/cards/nine-lives/<id>-*.webp are its sheets, game/data/prints-nine-lives.js says how they shine.
-# Its outfits stand in places of their own (game/graphics/outfit-stage.js). Ids: l9_ a card, w9_ an outfit. Afterwards: node tools/print.cjs <ids>, python3 tools/eyes.py, node site/og.mjs.
-import json, os, re, subprocess, sys, importlib.util
+# Its outfits stand in places of their own (game/graphics/outfit-scenes.js). Ids: l9_ a card, w9_ an outfit. Afterwards: node tools/print.cjs <ids>, python3 tools/eyes.py, node site/og.mjs.
+import json, os, subprocess, sys, importlib.util
 import piece_lists
 from multiprocessing import Pool
 from PIL import Image, ImageChops
@@ -12,9 +12,7 @@ SUITS = 'storm glass koi moon diver mech garden clock'.split()
 KIND = {'paper': 0, 'etched': 1, 'life': 4}; SUIT = {'koi': 12, 'moon': 12, 'garden': 12, 'clock': 13, 'diver': 13, 'glass': 14, 'mech': 14, 'storm': 15}  # how rare
 
 
-def cards():
-    js = subprocess.run(['node', '--input-type=module', '-e', "const m=await import('file://'+process.argv[1]);console.log(JSON.stringify(m.CARDS))", os.path.abspath(SRC + 'engine/cards.js')], capture_output=True, text=True, check=True).stdout
-    return json.loads(js)
+def cards(): return piece_lists.exported(SRC + 'engine/cards.js', 'CARDS')
 def new(c): return 'w9_' + c['outfit'] if c['kind'] == 'outfit' else 'l9_' + c['id']
 
 
@@ -34,9 +32,11 @@ def reel(src, i):  # the film, and its sound beside it
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-an', '-vf', 'scale=760:-2', '-c:v', 'libx264', '-crf', '31', '-preset', 'medium', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-f', 'mp4', f'{GAME}art/cards/large/{i}.mp4'], check=True)
 
 
-def eyes(i): e = [float(v) for v in re.search(r'\n  ' + i + r': \{ eyes: \[([^\]]+)', open(GAME + 'graphics/outfit-stage.js').read()).group(1).split(',')]; return (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, abs(e[0] - e[2])
+def eyes(i):  # from its row in outfit-scenes.js: the middle between them, and how far they are apart
+    scene = piece_lists.exported(GAME + 'graphics/outfit-scenes.js', 'SCENES').get(i) or sys.exit(f'{i} has no row in game/graphics/outfit-scenes.js')
+    e = scene['eyes']; return (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, abs(e[0] - e[2])
 def suit(i): return dress('w9_' + i, i, f'{SRC}outfits/{i}.png', f'{SRC}outfits/rooms/{i}.png', f'{SRC}outfits/living/s_{i}', INK[i])
-def dress(o, i, cut, place, live, ink):  # o: its id, i: its name in stage.js, live: the pictures for its place
+def dress(o, i, cut, place, live, ink):  # o: its id, i: its name in outfit-scenes.js, live: the pictures for its place
     a = Image.open(cut).convert('RGBA'); a = a.crop(a.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()); x, y, d = eyes(i); x, y, d = x * a.width, y * a.height, d * a.width
     s = max(130 / d, min(218 / d, 610 / x, 630 / (a.width - x), 594 / y)); im = Image.new('RGBA', (1240, 1560)); im.paste(a.resize((round(a.width * s), round(a.height * s)), Image.LANCZOS), (round(600 - x * s), round(600 - y * s)))  # her eyes where every outfit has them
     if (a.width - x) * s > 640: k = Image.new('L', (1240, 1), 255); [k.putpixel((v, 0), round(255 * min(1, (1236 - v) / 110) if v < 1236 else 0)) for v in range(1126, 1240)]; im.putalpha(ImageChops.multiply(im.getchannel('A'), k.resize((1240, 1560))))  # a very long train fades out

@@ -1,7 +1,14 @@
 // Nothing a player has may get lost on the way from the old game to the new one, or between two copies of it.
-import { absorb, act, begin, freshPurse, open, purse } from '../../game/state/collection/purse.js';
-import { packSteps } from '../../game/rules/packs.js';
-import { LIST } from '../../game/data/pieces.js';
+import { mergeAccount as absorb } from '../../game/state/collection/purse-sync.js';
+import {
+  doStep as act,
+  startJar as begin,
+  emptyPurse as freshPurse,
+  openPack as open,
+  purseOf as purse,
+} from '../../game/state/collection/saved-purse.js';
+import { packSteps } from '../../game/rules/packs/pack-log.js';
+import { LIST } from '../../game/rules/piece-catalog.js';
 let bad = 0;
 const ok = (n, c, x) => {
   if (!c) bad++;

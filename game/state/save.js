@@ -2,12 +2,13 @@
 //
 // A move is written down when the browser has a moment, at most a second or two later. A slip, a win, a pack, leaving a board and going to
 // the background are written at once.
-import { freshPurse } from './collection/purse.js';
+import { STORAGE } from '../config.js';
+import { emptyPurse } from './collection/saved-purse.js';
 import { freshSave, keepUnknownFields, mergeSave, repairSave } from './save-format.js';
 
-const KEY = 'pepperdoku1';
+const KEY = STORAGE.save;
 // A copy of the game from before the packs, still open in another tab, writes the save back without them. So they are kept a second time.
-const SPARE_KEY = KEY + '-packs';
+const SPARE_KEY = STORAGE.savePacks;
 const SPARE_FIELDS = ['jar', 'packs', 'picks'];
 
 // After 15,000 levels the hearts and best times are nearly all of the save, and no move changes them, so their text is kept.
@@ -36,7 +37,7 @@ export function createSave(game) {
     const spare = JSON.parse(localStorage.getItem(SPARE_KEY));
     const { progress } = game;
     if (spare && spare.key === progress.me.key && spare.who === progress.acct.email)
-      for (const name of SPARE_FIELDS) progress[name] = mergeSave(freshPurse()[name], spare[name]);
+      for (const name of SPARE_FIELDS) progress[name] = mergeSave(emptyPurse()[name], spare[name]);
   }
 
   function load() {

@@ -2,18 +2,10 @@
 // Shared links have the ids in them, /s/<id>, so an id stays for ever.
 
 import { cardMedium, outfitPicture, posePicture } from '../../game/art.js';
+import { DAY_INKS } from '../../game/data/inks.js';
 
-/** The posters' inks by day, which a preview has for its background. The game's own are in its styles. */
-export const DAY = {
-  tomato: '#ff5a36',
-  cobalt: '#4f7dff',
-  marigold: '#ffbe14',
-  pink: '#ff8cbe',
-  leaf: '#2fbf6b',
-  violet: '#a578ff',
-  sky: '#8fc7ff',
-  hardcore: '#a578ff',
-};
+/** The color behind each preview, by the name of its ink. */
+export const PREVIEW_INKS = { ...DAY_INKS, hardcore: DAY_INKS.violet };
 /** What can be shared besides cards and outfits: it has its own words. pic: a file of the game. big: the word on it, and sub the line below. title and text: what the preview says. */
 export const FIXED = {
   daily: {
@@ -105,13 +97,13 @@ export const FIXED = {
     text: 'A cat logic puzzle with more than 15,000 levels. Free, and no ads.',
   },
 };
-/** Everything that gets a page and a picture: id -> { ink, pic, card, big, sub, title, text }. rules: what packs.js and data.js export. */
-export function things({ LIST, PRIZES, WINNABLE, LOOKS, RUNGS, kin }) {
+/** Everything that gets a page and a picture: id -> { ink, pic, card, big, sub, title, text }. rules: what the files in SHARED_MODULES (build/names.js) export. */
+export function things({ LIST, PRIZES, PRIZES_CAN_BE_WON, PACK_LOOKS, RUNGS, isFamily }) {
   const all = new Map();
-  for (const c of [...LIST, ...(WINNABLE ? PRIZES : [])])
-    if (!kin(c)) {
+  for (const c of [...LIST, ...(PRIZES_CAN_BE_WON ? PRIZES : [])])
+    if (!isFamily(c)) {
       if (!/^\w+$/.test(c.id) || FIXED[c.id] || all.has(c.id)) throw new Error(`${c.id} can't be the name of a page`);
-      const pack = LOOKS[c.pack],
+      const pack = PACK_LOOKS[c.pack],
         kind = RUNGS[c.rung],
         from = pack
           ? `From the ${pack.name} pack.`

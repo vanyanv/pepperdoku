@@ -2,7 +2,10 @@
 // Finished boards are handed to the real server code (site/server/game-api.js) on a Postgres in memory. Usage: node tests/state/engine.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { colOf, generate, rng, solve } from '../../game/rules/board-logic.js';
+import { answerColumn as colOf } from '../../game/rules/board-logic.js';
+import { generate } from '../../game/rules/board-generator.js';
+import { diceFor as rng } from '../../game/rules/board-dice.js';
+import { solve } from '../../game/rules/board-solver.js';
 import { cellOf } from '../../game/rules/turned-board.js';
 import { levelPoints, worth } from '../../game/rules/points.js';
 
@@ -15,7 +18,7 @@ const ok = (name, c, x) => {
 };
 const GAME = new URL('../../game/', import.meta.url),
   KEY = 'pepperdoku1',
-  J = JSON.parse(readFileSync(new URL('levels.json', GAME)));
+  J = JSON.parse(readFileSync(new URL('data/levels.json', GAME)));
 
 /* ---------- the server, before the clock is swapped ---------- */
 let server = null,
@@ -964,7 +967,7 @@ const lose = async E => {
       E.total() === J.journey.length + 15000,
   );
   await until(E.play());
-  const v = JSON.parse(readFileSync(new URL(`levels/${Math.floor((500 - J.journey.length) / 500)}.json`, GAME)))[
+  const v = JSON.parse(readFileSync(new URL(`data/levels/${Math.floor((500 - J.journey.length) / 500)}.json`, GAME)))[
     (500 - J.journey.length) % 500
   ];
   ok('a level from a pack', E.G.r === v.slice(0, E.G.n ** 2) && E.levelInfo(500).n === E.G.n);

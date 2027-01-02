@@ -2,13 +2,13 @@
 //
 // This file only puts the parts together. Each part is a function that gets `game` and finds the others in it:
 //   save.js, save-owners.js  the saved game          open-board.js, board-loading.js  opening, keeping and leaving a board
-//   levels.js, board-maker.js  where boards come from     moves.js, clock.js, help.js, prices.js, perfect-paws.js  playing it
+//   levels.js, board-maker.js  where boards come from     moves.js, clock.js, help.js, help-prices.js, perfect-paws.js  playing it
 //   daily.js, endless.js, rush.js, matches.js  ways to play       ending.js  what a finished board brings
 // A part may be called only once all of them are there, so none of them calls another while it is being made.
 import '../platform/iphone.js'; // the iPhone app may put a newer save back, and that has to happen before save.load() below
 import { VERSION } from '../config.js';
 import { isBig, isHard } from '../data/hard-levels.js';
-import { WIN_PICTURES } from '../data/win-pictures.js';
+import { JOURNEY_PICTURES } from '../data/journey-pictures.js';
 import { localDay } from '../lib/dates.js';
 import { worth } from '../rules/points.js';
 import { clash, why } from '../rules/wrong-guess-reasons.js';
@@ -25,7 +25,7 @@ import { createMatches } from './matches.js';
 import { createMoves } from './moves.js';
 import { createBoards } from './open-board.js';
 import { createPerfectPaws } from './perfect-paws.js';
-import { createPrices } from './prices.js';
+import { createPrices } from './help-prices.js';
 import { createRush } from './rush.js';
 import { ENDLESS_SIZES, freshSave } from './save-format.js';
 import { createSaveOwners } from './save-owners.js';
@@ -198,7 +198,7 @@ function createGame() {
     mend: daily.mend,
 
     VERSION,
-    PICS: WIN_PICTURES,
+    PICS: JOURNEY_PICTURES,
     SIZES: ENDLESS_SIZES,
   };
 }

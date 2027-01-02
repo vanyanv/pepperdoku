@@ -1,5 +1,7 @@
 // What a day of playing pays in treats, and the jar they are kept in. The server works out with this file what a phone may say it earned.
 import { isBig, isHard } from '../../data/hard-levels.js';
+import { asCount, asObject } from '../../lib/checked-values.js';
+import { isDay } from '../../lib/dates.js';
 
 /** What a player starts with. */
 export const WELCOME_TREATS = 15;
@@ -24,14 +26,6 @@ const MODE_TREATS = {
 };
 
 const sum = numbers => numbers.reduce((total, n) => total + n, 0);
-const wholeUpTo = (value, most) => (Number.isFinite(value) && value > 0 ? Math.min(Math.floor(value), most) : 0);
-const asObject = value => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
-/** Is this a day that exists, written the one way the game writes it: 2027-02-01? */
-export const isDayKey = text => {
-  const time = /^\d{4}-\d\d-\d\d$/.test(text) ? Date.parse(text) : NaN;
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === text;
-};
-
 /**
  * A player's jar: { was, days }. was: the treats earned before these rules, which stay.
  * days: for each day [levels, treats from everything but the daily, 1 if the daily was finished, and if there are any, the treats that count towards MODE_TREATS_A_DAY].
@@ -99,14 +93,14 @@ export function tidyJar(jar, { was = Infinity, from = '', to = '9999' } = {}) {
   const given = asObject(jar),
     days = {};
   for (const [key, day] of Object.entries(asObject(given.days))) {
-    if (!isDayKey(key) || key < from || key > to || !Array.isArray(day)) continue;
-    const levels = wholeUpTo(day[0], 5000),
-      treats = wholeUpTo(day[1], MODE_TREATS_A_DAY + BIG_TREATS * levels),
+    if (!isDay(key) || key < from || key > to || !Array.isArray(day)) continue;
+    const levels = asCount(day[0], 5000),
+      treats = asCount(day[1], MODE_TREATS_A_DAY + BIG_TREATS * levels),
       daily = day[2] === 1 ? 1 : 0,
-      forModes = wholeUpTo(day[3], MODE_TREATS_A_DAY);
+      forModes = asCount(day[3], MODE_TREATS_A_DAY);
     if (levels || treats || daily) days[key] = forModes ? [levels, treats, daily, forModes] : [levels, treats, daily];
   }
-  return { was: Math.min(wholeUpTo(given.was, 1e7), was), days };
+  return { was: Math.min(asCount(given.was, 1e7), was), days };
 }
 /** Two jars of one player, from two devices: for each day the better one counts. */
 export function joinJars(a, b) {

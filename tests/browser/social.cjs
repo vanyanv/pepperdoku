@@ -439,7 +439,7 @@ const SCREENS = {
   winlevel: {
     on: 1,
     crew: 1,
-    do: `const {colOf}=await import(MODULES.logic); await people.standings('best',true); await E.play(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
+    do: `const { answerColumn: colOf }=await import(MODULES.logic); await people.standings('best',true); await E.play(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
     wait: '#end:not([hidden])',
   },
   over: { on: 1, crew: 1, do: `await ui.go('table'); await nap(1100); q('[data-last]').click(); await nap(300)` },
@@ -494,7 +494,7 @@ const SCREENS = {
   month: { ...go('month') },
   dayend: {
     on: 1,
-    do: `const {colOf}=await import(MODULES.logic); const d=E.dayKey(); delete E.S.daily[d]; await E.playDaily(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
+    do: `const { answerColumn: colOf }=await import(MODULES.logic); const d=E.dayKey(); delete E.S.daily[d]; await E.playDaily(); for(let i=0;i<60&&(!E.G||ui.cur.id!=='play');i++)await nap(50); await nap(500); const g=E.G; for(let y=0;y<g.n;y++){E.guess(y*g.n+colOf(g.s,y),false,true);await nap(60)}`,
     wait: '#end:not([hidden])',
   },
   put: {
@@ -1200,7 +1200,7 @@ async function flows(open) {
   ok(
     'every card says its name, the family too',
     await p.js(
-      `const { item } = await import(MODULES.data), l = [...document.querySelectorAll('#theirs [data-id]')]; return l.length > 0 && l.every(e => e.getAttribute('aria-label').startsWith(item(e.dataset.id).name))`,
+      `const { pieceById: item } = await import(MODULES.data), l = [...document.querySelectorAll('#theirs [data-id]')]; return l.length > 0 && l.every(e => e.getAttribute('aria-label').startsWith(item(e.dataset.id).name))`,
     ),
   );
   await p.locator('#theirs [role=tab]', { hasText: 'New to you' }).click();

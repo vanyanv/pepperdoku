@@ -94,7 +94,7 @@ const WORDS = 'button,.slab b,.slab i,#word,.says,#score,.rec,.tag,.lane b,small
       save: { ...signedIn(base, A), duel: { n: 6, tier: 0 } },
       player: A,
     });
-    await webkit.goto(stand.url + 'levels.json');
+    await webkit.goto(stand.url + 'data/levels.json');
     /* signs in by itself: the driver can't set this cookie */
     B.rev = await webkit.wait(
       `const post = b => fetch('/api/account', { method: 'POST', body: JSON.stringify({ email: args[0], over13: true, ...b }) }).then(r => r.json());

@@ -6,7 +6,7 @@
 // 1.3 times the work of an ordinary 8 by 8 at level 201 to 1.8 at 2,000 and 2 at 5,000, and stay there. Only the hard ones need a "what if" step.
 // Every other wave has a gentle 11 by 11, and from level 500 on every fifth one ends on a 12 by 12, a Big quilt.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { countSolutions } from '../../game/rules/board-logic.js';
+import { countSolutions } from '../../game/rules/board-solver.js';
 import { isBig } from '../../game/data/hard-levels.js';
 import { effort, work } from '../effort.mjs';
 const PACKS = +process.env.PACKS || 30,
@@ -45,7 +45,7 @@ const fits = ({ n, r, s }) => {
     c.every((x, y) => x < n && (!y || Math.abs(x - c[y - 1]) > 1))
   );
 }; // the stored answer is that one answer
-const old = JSON.parse(readFileSync(new URL('../../game/levels.json', import.meta.url))),
+const old = JSON.parse(readFileSync(new URL('../../game/data/levels.json', import.meta.url))),
   seen = new Set([...old.journey, ...old.daily].map(shape)),
   all = [];
 let twins = 0;
@@ -172,7 +172,7 @@ for (let w = 0; w < WANT / 10; w++)
     last.pop();
     out.push({ ...p, kind });
   }
-const dir = new URL('../../game/levels/', import.meta.url);
+const dir = new URL('../../game/data/levels/', import.meta.url);
 mkdirSync(dir, { recursive: true });
 for (let k = 0; k < PACKS; k++)
   writeFileSync(new URL(k + '.json', dir), JSON.stringify(out.slice(k * PACK, k * PACK + PACK).map(p => p.r + p.s)));

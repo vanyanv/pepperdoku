@@ -1,5 +1,5 @@
 // What the game asks before it opens something: the seeds for its next packs and chests. An account's packs are opened by the server, see books.js.
-import { packsIn } from '../../../game/rules/packs.js';
+import { packsInLog } from '../../../game/rules/packs/pack-log.js';
 
 /** box: chests(). own: books(). guests: see players/guests.js. */
 export const collectionActions = ({ box, own, guests }) => ({
@@ -17,7 +17,7 @@ export const collectionActions = ({ box, own, guests }) => ({
     let [d, l] = await Promise.all([box.deal(pid, log), own.look(pid)]);
     if (!l.ready) l = await own.look(pid);
     // its secret was only made just now
-    if (packsIn(l.log) > packsIn(log)) d = await box.deal(pid, l.log);
+    if (packsInLog(l.log) > packsInLog(log)) d = await box.deal(pid, l.log);
     return { ...d, log: l.log, more: l.more }; // an account's packs are written down here, so the phone gets the log, too
   },
 });

@@ -7,8 +7,11 @@
 // On the website the seeds come from the server, one for every ten chests: chest number `from` is the first one with a seed
 // from `keys`. The chests before it, and every chest of a game without a server, use the book's own seed.
 // Treats aren't stored either: they follow from the levels, dailies, quilts and rushes already in the save.
-import { dice, hasServerSeeds, seedFor, SEED } from './dice.js';
-import { WELCOME_TREATS, isDayKey } from './packs/treats.js';
+import { asCount } from '../lib/checked-values.js';
+import { dayNumber, isDay } from '../lib/dates.js';
+import { SEED, dice, seedFor } from './dice.js';
+import { CHEST_LOG_MOST } from './limits.js';
+import { WELCOME_TREATS } from './packs/treats.js';
 
 export { SEED, PACKS_PER_SEED as BATCH, hasServerSeeds as hasSeeds, newSeed } from './dice.js'; // temporary: import them from dice.js
 
@@ -29,9 +32,6 @@ const ODDS = [0.7, 0.25, 0.05],
   SHINY = 0.05;
 const RARE = 1,
   LEGENDARY = 2; // places in the lists above
-/** No log of chests is longer. */
-export const LONGEST_CHEST_LOG = 60000;
-
 // Every card is one of the game's own Pepper loops in front of a still scene (cards/<id>.webp).
 // x, w: left and width, b: bottom, all in % of the scene. flip: she faces the other way.
 // An edition that is out never changes, or chests opened long ago would hold other cards.
@@ -149,7 +149,7 @@ export const chestsIn = log => stepsOf(log).filter(step => byEdition[step]).leng
 export function bookOf({ seed, log, from, keys } = {}, most = Infinity, blank = () => false) {
   const terms = { seed, from, keys },
     book = emptyBook();
-  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > LONGEST_CHEST_LOG)
+  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > CHEST_LOG_MOST)
     return book;
   let i = 0;
   for (const step of stepsOf(log)) {
@@ -169,8 +169,7 @@ export const take = (book, terms, step) => takeStep(book, typeof terms === 'stri
 export const DAILY = 10,
   WEEK = 15;
 const valuesOf = object => (object && typeof object === 'object' ? Object.values(object) : []),
-  whole = value => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0),
-  upToThree = value => Math.min(3, whole(value));
+  upToThree = value => asCount(value, 3);
 const fullWeeks = days => {
   let run = 0,
     weeks = 0;
@@ -183,8 +182,8 @@ const fullWeeks = days => {
 /** Treats earned: what was left of the three at the end of each level, more for dailies and full weeks, two per endless quilt and one per rush board. */
 export function earned({ stars, daily, late, won, rushed }) {
   const days = Object.keys(daily && typeof daily === 'object' ? daily : {})
-    .filter(isDayKey)
-    .map(key => Date.parse(key) / 864e5)
+    .filter(isDay)
+    .map(dayNumber)
     .sort((a, b) => a - b);
   return (
     WELCOME_TREATS +
@@ -192,8 +191,8 @@ export function earned({ stars, daily, late, won, rushed }) {
     days.length * DAILY +
     fullWeeks(days) * WEEK +
     valuesOf(late).reduce((sum, day) => sum + upToThree(day?.stars), 0) +
-    whole(won) * 2 +
-    whole(rushed)
+    asCount(won) * 2 +
+    asCount(rushed)
   );
 }
 /** The favorite, as stored: a card's id, with "*" for its shiny one. Empty when the book doesn't have it. */

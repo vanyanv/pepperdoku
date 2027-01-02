@@ -16,8 +16,8 @@ const { mountOwned } = await import('../game/graphics/owned-card.js'),
   { makeLayers } = await import('../game/graphics/card-layers.js'),
   { softenOutfit } = await import('../game/graphics/outfit-glow.js'),
   { stage } = await import('../game/screens/packs/opening/pack-model.js'),
-  { OWNED, owned } = await import('../game/data/card-prints.js'),
-  { LIST, PRIZES, PLAIN, item } = await import('../game/data/pieces.js');
+  { PRINTED_IDS: OWNED, paintedCard: owned } = await import('../game/rules/printed-cards.js'),
+  { LIST, PRIZES, JUST_PEPPER: PLAIN, pieceById: item } = await import('../game/rules/piece-catalog.js');
 
 const STORE = new URL('golden-graphics.json', import.meta.url),
   mode = process.argv[2],

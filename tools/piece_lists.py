@@ -3,7 +3,7 @@
 The order of PIECES is for good. What players own is worked out again from a log that names things by their place in it, and by the pack they came out in
 and their kind. So add_pieces() only ever adds at the end, and never changes a row that is there. To correct a name, change it in the list by hand.
 """
-import json, os, re, sys
+import json, os, subprocess, sys
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../game/data/')
 LINES = os.path.join(DATA, '../lines.json')
@@ -21,6 +21,15 @@ SIN_HEAD = '''// How the cards of "The Sin Pack" shine, one row each. They were 
 // Written by tools/sin.py.'''
 
 
+def exported(module, name):
+    """What a script exports under this name, as plain data. It is asked, never searched for: a script may be written and formatted in any way.
+    module: its path. Only for scripts that work without a page, like those in game/data."""
+    ask = "const m = await import('file://' + process.argv[1]); if (!(process.argv[2] in m)) throw Error('no ' + process.argv[2]); console.log(JSON.stringify(m[process.argv[2]]))"
+    out = subprocess.run(['node', '--input-type=module', '-e', ask, os.path.abspath(module), name], capture_output=True, text=True)
+    if out.returncode: sys.exit(f'{module} has no {name} that can be read: {out.stderr.strip()[-400:]}')
+    return json.loads(out.stdout)
+
+
 def tight(row): return json.dumps(row, ensure_ascii=False, separators=(',', ':'))
 def loose(row): return json.dumps(row, ensure_ascii=False)
 
@@ -35,11 +44,7 @@ def write(file, head, lists, text=tight):
     os.replace(path + '.tmp', path)
 
 
-def read(file, name):
-    with open(os.path.join(DATA, file), encoding='utf-8') as f: text = f.read()
-    found = re.search(rf'^export const {name} = \[\n(.*?)^\];', text, re.M | re.S)
-    if not found: sys.exit(f'{file} has no list called {name}')
-    return [json.loads(line.strip().rstrip(',')) for line in found.group(1).splitlines()]
+def read(file, name): return exported(os.path.join(DATA, file), name)
 
 
 def joined(known, given):

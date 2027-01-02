@@ -40,7 +40,7 @@ const save = JSON.stringify({
     for (const text of TEXTS)
       for (const [w, h] of SIZES) {
         const at = `${w}x${h}${text > 1 ? ' large text' : ''}`;
-        await webkit.goto(web.url + 'levels.json');
+        await webkit.goto(web.url + 'data/levels.json');
         await run(
           `localStorage.clear(); localStorage.pepperdoku1 = args[0]; document.documentElement.style.background = '#777'; document.body.style.margin = 0; document.body.innerHTML = '<iframe id="f" style="border:0;display:block;width:' + args[1] + 'px;height:' + args[2] + 'px"></iframe>'; await new Promise(r => { const f = document.getElementById('f'); f.onload = r; f.src = '/'; });`,
           save,

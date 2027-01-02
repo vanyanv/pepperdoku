@@ -1,6 +1,6 @@
 // The week's rhythm of the dailies from the server. In a file of its own, so the home screen can say what today brings before the puzzle is dealt.
-/** The day the rhythm starts from, as a day number: a Monday. */
-const FIRST_DAY = Date.UTC(2026, 0, 5) / 864e5;
+import { daysSinceFirst } from './calendar.js';
+
 /** From Monday to Sunday: [size, kind of clue]. */
 const WEEK = [
   [7, 2],
@@ -17,7 +17,7 @@ const FOUR_WEEKS = 28,
   JUMBO = { on: 13, board: [10, 2] };
 /** Size and kind of clue of a day, by its day number: [size, kind]. */
 export const plan = day => {
-  const i = day - FIRST_DAY;
+  const i = daysSinceFirst(day);
   if (i % FOUR_WEEKS === JUMBO.on) return JUMBO.board;
   if (i % FOUR_WEEKS === TINY.on) return TINY.board;
   return WEEK[i % 7];

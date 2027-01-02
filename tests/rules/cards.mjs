@@ -11,11 +11,11 @@ import {
   earned,
   favourite,
   makeStep,
-  newSeed,
   onSale,
   setOf,
   take,
 } from '../../game/rules/old-chests.js';
+import { newSeed } from '../../game/rules/dice.js';
 let bad = 0;
 const ok = (n, c, x = '') => {
     if (!c) bad++;

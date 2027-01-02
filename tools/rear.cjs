@@ -12,8 +12,7 @@ try {
   ({ chromium } = require('/opt/node22/lib/node_modules/playwright'));
 }
 const root = path.join(__dirname, '..'),
-  src = fs.readFileSync(root + '/game/screens/packs/opening/opening.js', 'utf8'),
-  PACKS = [...src.matchAll(/\['([^']+)', '(\w+)', '#\w{6}', '#\w{6}', \[/g)].map(m => [m[1], m[2]]),
+  front = file => `/game/screens/packs/opening/a/w${file}.webp`,
   want = process.argv.slice(2).map(Number);
 const srv = http
   .createServer((q, r) =>
@@ -23,6 +22,7 @@ const srv = http
     }),
   )
   .listen(0, async () => {
+    const { PACK_LIST } = await import(pathToFileURL(root + '/game/data/pack-list.js'));
     const u = `http://127.0.0.1:${srv.address().port}`,
       b = await chromium.launch(),
       p = await b.newPage();
@@ -33,16 +33,17 @@ const srv = http
       }),
     );
     await p.goto(u + '/x');
-    for (const [i, [name, file]] of PACKS.entries()) {
+    for (const [i, { name, file }] of PACK_LIST.entries()) {
       if (want.length && !want.includes(i)) continue;
+      if (!fs.existsSync(root + front(file))) continue; // the family is in every pack and has none of its own
       const s = await p.evaluate(
-        async ([i, name, file]) => {
+        async ([i, name, front]) => {
           const pic = async p => {
               const r = await fetch(p);
               if (!r.ok) throw Error(p);
               return createImageBitmap(await r.blob());
             },
-            img = await pic(`/game/screens/packs/opening/a/w${file}.webp`),
+            img = await pic(front),
             back = await pic(`/game/screens/packs/opening/a/back${i}.webp`);
           await document.fonts.load('800 38px Anybody');
           await document.fonts.load('600 25px Anybody');
@@ -102,7 +103,7 @@ const srv = http
           x.fillText(`PepperDoku, ${name}`, w / 2, h * 0.885);
           return c.toDataURL('image/png').split(',')[1];
         },
-        [i, name, file],
+        [i, name, front(file)],
       );
       execFileSync(
         'python3',

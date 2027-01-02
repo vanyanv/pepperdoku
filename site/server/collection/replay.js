@@ -1,7 +1,9 @@
 // Goes through the log of a player's packs, step by step, and finds out what they own and where it came from.
 import { asObject } from '../../../game/lib/checked-values.js';
 import { utcDay } from '../../../game/lib/dates.js';
-import { empty, giftStep, isPack, packSteps, step } from '../../../game/rules/packs.js';
+import { emptyBook } from '../../../game/rules/packs/book.js';
+import { giftStep, isPackStep, packSteps } from '../../../game/rules/packs/pack-log.js';
+import { takeStep } from '../../../game/rules/packs/replay.js';
 import { inChristmasSeason, isFestivePack, lastPlace } from './christmas.js';
 import { logText } from './merge-saves.js';
 import { mostOpened, packSeed } from './seeds.js';
@@ -9,7 +11,7 @@ import { mostOpened, packSeed } from './seeds.js';
 /** box: chests() of the same server. p: a player, as read() in books.js gives them. */
 export function replays({ now, list, box }) {
   const byId = new Map(list.map(t => [t.id, t]));
-  /** What the steps are followed with. old: the book of old chests. had: what was in it. C: the rules for step(). */
+  /** What the steps are followed with. old: the book of old chests. had: what was in it. C: the rules for takeStep(). */
   const terms = p => {
     const old = box.shown(p, Infinity);
     return {
@@ -21,13 +23,13 @@ export function replays({ now, list, box }) {
   /** Follows a log as far as it can be, and tells where each thing came from. Treats are not looked at: whatever was opened stays. */
   function follow(p, log) {
     const { C, had } = terms(p),
-      b = empty(had),
+      b = emptyBook(had),
       how = new Map(had.map(id => [id, 'chest'])),
       most = mostOpened({ at: p.since, levels: p.levels }, now()),
       done = [];
     for (const s of packSteps(log)) {
-      if (isPack(s) && b.packs >= most) break;
-      const r = step(b, C, s);
+      if (isPackStep(s) && b.packs >= most) break;
+      const r = takeStep(b, C, s);
       if (!r) break;
       done.push(s);
       for (const t of r.got ? r.got.map(g => g.item) : [r.made || r.given])

@@ -1,6 +1,5 @@
 // Pepper's titles, and how a streak is counted. No page or browser in here, because the server uses the same rules.
 import { DAY_MS, utcDay } from '../lib/dates.js';
-
 import { counted, formatNumber } from '../lib/numbers.js';
 
 /** Titles go by perfect boards, levels and dailies, so they can only go up. pose is Pepper's animation, f the colour of her patch. */

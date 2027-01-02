@@ -1,6 +1,6 @@
 // The levels: where they come from, and what is known about each. The first 200 and the old dailies are in one file, the others in packs of 500.
 
-const PACK_COUNT = 30; // levels/0.json to levels/29.json
+const PACK_COUNT = 30; // data/levels/0.json to 29.json
 const PACK_SIZE = 500;
 const AHEAD = 60; // so many levels before a pack is needed it is fetched, so playing offline carries on
 const NO_ANSWER = 12000; // ms until a connection that says nothing is given up
@@ -27,7 +27,7 @@ export function createLevels(game) {
   const ready = () =>
     first
       ? Promise.resolve(true)
-      : (loading ??= getJson('levels.json')
+      : (loading ??= getJson('data/levels.json')
           .then(file => {
             first = file;
             return true;
@@ -48,7 +48,7 @@ export function createLevels(game) {
     if (!asked.has(number))
       asked.set(
         number,
-        getJson('levels/' + number + '.json')
+        getJson('data/levels/' + number + '.json')
           .then(levels => {
             here.set(number, levels);
             return levels;

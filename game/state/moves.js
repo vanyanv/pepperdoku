@@ -1,5 +1,6 @@
 // What a player does on the board: crosses, maybes, guesses and Undo.
 import { CROSS, EMPTY, MAYBE, PEPPER, isHome, rulesOut, touches } from '../rules/board-logic.js';
+import { MOVES_KEPT } from '../rules/limits.js';
 import { RULES, afterSlip, stuckFor } from '../rules/modes.js';
 import { cellOf } from '../rules/turned-board.js';
 import { why } from '../rules/wrong-guess-reasons.js';
@@ -7,7 +8,6 @@ import { why } from '../rules/wrong-guess-reasons.js';
 const HUSH = 300; // ms after a slip in which a single tap doesn't guess
 const BEFORE_LOSING = 750; // ms the last slip is looked at before the board is lost
 const MOST_UNDO = 300; // steps
-const LOG_FULL = 590; // moves. The server turns down a log of more than 600, see judge() in board.js
 const now = () => performance.now();
 
 export function createMoves(game) {
@@ -57,7 +57,7 @@ export function createMoves(game) {
   /** Writes a move down. The leaderboard replays these to check a time. */
   function log(...move) {
     const { board } = game;
-    if ((board.mode !== 'd' && board.mode !== 'j') || !board.log || board.log.length >= LOG_FULL) return;
+    if ((board.mode !== 'd' && board.mode !== 'j') || !board.log || board.log.length >= MOVES_KEPT) return;
     board.log.push([Math.floor(game.clock.elapsed()), ...move]);
     if (board.mode === 'd' && !game.progress.daily[board.id]) game.people.tell(board.id, board.log);
     if (board.mode === 'j' && board.id < game.levels.total()) game.people.watch(board.id);

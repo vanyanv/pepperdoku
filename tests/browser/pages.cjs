@@ -40,7 +40,7 @@ const save = {
       p.evaluate(async c => {
         const ui = await import(MODULES.ui),
           { E } = await import(MODULES.engine),
-          { LIST, ALBUM, item, kin } = await import(MODULES.data),
+          { LIST, ALBUM_PAGES: ALBUM, pieceById: item, isFamily: kin } = await import(MODULES.data),
           { cards } = await import(MODULES.collection),
           nap = t => new Promise(r => setTimeout(r, t)),
           q = s => document.querySelector(s),

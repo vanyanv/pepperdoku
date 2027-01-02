@@ -3,7 +3,7 @@
 //
 // Comments and white space may change freely. Everything else is frozen by tests/golden-graphics.mjs.
 import { hexOf } from '../lib/colors.js';
-import { item } from '../data/pieces.js';
+import { pieceById } from '../rules/piece-catalog.js';
 import { SCENES } from './outfit-scenes.js';
 import { outfitShader } from './outfit-shader.js';
 
@@ -55,6 +55,6 @@ function oldScene(piece) {
 export function sceneOf(id) {
   const own = SCENES[id.replace(/^w9_/, '')];
   if (own) return own;
-  const piece = item(id);
+  const piece = pieceById(id);
   return piece ? oldScene(piece) : null;
 }

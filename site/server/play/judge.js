@@ -2,7 +2,7 @@
 // A log is a list of moves: [milliseconds since the start, 'p', square] for a guess, [milliseconds, 'h'] for a hint, [milliseconds, 'f'] for Find Pepper.
 import { MINUTE_MS } from '../../../game/lib/dates.js';
 import { relativeSpread } from '../../../game/lib/math.js';
-import { colOf } from '../../../game/rules/board-logic.js';
+import { answerColumn } from '../../../game/rules/board-logic.js';
 import { MOVES_MOST } from '../../../game/rules/limits.js';
 import { penalty } from '../../../game/rules/points.js';
 import { Refuse, badRun } from '../lib/errors.js';
@@ -39,7 +39,7 @@ export function judge(sol, ms, log, wall, floor = 500, day = '') {
     else if (e[1] === 'f') finds++;
     else if (e[1] === 'p' && Number.isInteger(e[2]) && e[2] >= 0 && e[2] < n * n) {
       const row = Math.floor(e[2] / n);
-      if (colOf(sol, row) === e[2] % n) {
+      if (answerColumn(sol, row) === e[2] % n) {
         if (!found.size) first = e[0];
         found.add(row);
       } else misses++;
@@ -70,7 +70,8 @@ export const isSameMove = (a, b) => a[0] === b[0] && a[1] === b[1] && (a[2] ?? n
 export function oddity({ sol, ms, log, total, seen, others = [] }) {
   const n = sol.length,
     at = new Map();
-  for (const [t, k, c] of log) if (k === 'p' && colOf(sol, Math.floor(c / n)) === c % n && !at.has(c)) at.set(c, t);
+  for (const [t, k, c] of log)
+    if (k === 'p' && answerColumn(sol, Math.floor(c / n)) === c % n && !at.has(c)) at.set(c, t);
   if (seen < log.length / 2) return 'unseen';
   if (ms < 1000 * n) return 'fast';
   const T = [...at.values()],
@@ -88,7 +89,7 @@ export function wayOf(sol, log) {
     if (k === 'p') {
       const y = Math.floor(c / n),
         x = c % n;
-      if (colOf(sol, y) === x) {
+      if (answerColumn(sol, y) === x) {
         at.delete(y);
         at.set(y, [t, y, x]);
       }

@@ -31,10 +31,6 @@ export const rulesOut = (n, patches, a, b) =>
 /** The patch letters as numbers from 0, which the solver counts with. */
 export const patchNumbers = letters => Uint8Array.from(letters, letter => letter.charCodeAt(0) - 97);
 
-/* ---------- temporary: everything that used to be in this file, until all of its users import from the right one ---------- */
+/* ---------- temporary, until their last users import from the right place ---------- */
 export { answerColumn as colOf };
-export { diceFor as rng } from './board-dice.js';
-export { countSolutions, solve } from './board-solver.js';
-export { TECHNIQUES, grade } from './board-rating.js';
-export { applyStep, nextStep } from './board-hints.js';
-export { generate } from './board-generator.js';
+export { solve } from './board-solver.js';

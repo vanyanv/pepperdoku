@@ -1,5 +1,6 @@
 // The lists of one day's puzzle, by time.
-import { DEAR, FIND, HINT, SLIP, penalty } from '../../../game/rules/points.js';
+import { HELP_COSTS_MORE_FROM } from '../../../game/rules/calendar.js';
+import { FIND, HINT, SLIP, penalty } from '../../../game/rules/points.js';
 import { part } from '../lib/sql-parts.js';
 import { cutList, friendsList, placeRows, ringWith, withMe } from './places.js';
 
@@ -33,8 +34,8 @@ export function dayLists({ sql, shared, top, all }) {
     },
     /** One day's list, by time. */
     async day({ pid, day }) {
-      const slip = day >= DEAR ? HINT : SLIP,
-        find = day >= DEAR ? FIND : SLIP;
+      const slip = day >= HELP_COSTS_MORE_FROM ? HINT : SLIP,
+        find = day >= HELP_COSTS_MORE_FROM ? FIND : SLIP;
       const get = only =>
         sql`select s.pid, p.name, s.total, extract(epoch from s.at)::float8 as at, ${slip}::int * (s.misses + s.hints) + ${find}::int * s.finds as slips, s.odd is not null or p.odd is not distinct from 'hidden' as held from scores s join players p on p.pid = s.pid where s.day = ${day}::date and s.pid = ${only}`;
       const crowd = await shared(

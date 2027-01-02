@@ -24,7 +24,7 @@ import piece_lists
 
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../game/'); LOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cards.lock.json')
 VERSION = 1  # one more makes every picture again
-PACK = ['Snowed In', 'Christmas', 'The Day After', 'Classic', 'Deluxe', 'World Tour', 'Make Believe']
+PACKS = piece_lists.exported(GAME + 'data/pack-list.js', 'PACK_LIST')[:7]; PACK = [p['name'] for p in PACKS]  # the packs this script made
 SUIT = {'Regular': 10, 'Rare': 11, 'Super rare': 12, 'Legendary': 13, 'Ultra rare': 14, 'Mega rare': 15}
 INKS = {'tomato': (255, 90, 54), 'cobalt': (79, 125, 255), 'marigold': (255, 190, 20), 'pink': (255, 140, 190), 'leaf': (47, 191, 107)}
 INK = dict(zip('none bow knit icedragon astronaut mermaid frostqueen bee witch pirate hero strawberry polar ballerina cowgirl raincoat pyjamas detective bandana'.split(),
@@ -126,7 +126,7 @@ def main():
     for n in range(len(PACK)):
         b = f'{GAME}screens/packs/opening/a/back{n}.webp'
         if os.path.exists(b): save(Image.open(b).convert('RGBA').resize((240, 336), Image.LANCZOS), f'{GAME}art/cards/small/back{n}.webp', 78)
-    for n in 'snow xmas after classic deluxe tour dream'.split():
+    for n in [p['file'] for p in PACKS]:
         w = Image.open(f'{GAME}screens/packs/opening/a/w{n}.webp').convert('RGBA'); save(w.resize((260, round(260 * w.height / w.width)), Image.LANCZOS), f'{GAME}art/cards/small/w{n}.webp', 78)
 
     piece_lists.add_pieces(list(items.values()), list(earned.values()))

@@ -3,23 +3,8 @@
 import { localDay } from '../lib/dates.js';
 import { generate } from '../rules/board-generator.js';
 import { BONUS, RUSH } from '../rules/modes.js';
+import { RUSH_LADDER } from '../rules/rush-ladder.js';
 
-/** [size, kind of clue] of each board of a run. After the last one it goes on like that. */
-const STEPS = [
-  [5, 1],
-  [5, 2],
-  [6, 1],
-  [6, 2],
-  [7, 2],
-  [7, 3],
-  [8, 2],
-  [8, 3],
-  [8, 3],
-  [8, 4],
-  [8, 4],
-  [9, 3],
-  [9, 4],
-];
 const AHEAD = 3; // boards made before they are needed
 const LONGEST_WAIT = 3000; // ms. A worker that never answers can't hold up a run
 const BETWEEN_BOARDS = 400; // ms
@@ -32,7 +17,7 @@ export function createRush(game) {
   let starting = null; // a second tap on Start waits for the first
 
   async function makeBoardFor(place) {
-    const [n, tier] = STEPS[Math.min(place, STEPS.length - 1)];
+    const [n, tier] = RUSH_LADDER[Math.min(place, RUSH_LADDER.length - 1)];
     const wanted = { n, tier, seed: 'rush' + Math.random() };
     let timer = 0;
     try {

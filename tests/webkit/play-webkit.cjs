@@ -16,7 +16,7 @@ const paths = require('../paths.cjs'),
     top(`const w = document.getElementById('f').contentWindow, d = w.document, E = w.E, ui = w.ui; ${body}`, ...args);
   const phone = async (W, H, big) => {
     // the window can't be as narrow as a phone, so the game runs in a frame of a phone's size
-    await webkit.goto(web.url + 'levels.json');
+    await webkit.goto(web.url + 'data/levels.json');
     await top(
       `localStorage.clear(); localStorage.setItem('pepperdoku1', arguments[0]); document.body.style.margin = 0; document.body.innerHTML = '<iframe id="f" style="border:0;display:block;width:' + arguments[1] + 'px;height:' + arguments[2] + 'px"></iframe>'; const f = document.getElementById('f'); window.errs = []; f.onload = () => { f.contentWindow.addEventListener('error', e => { if (e.message) errs.push(e.message); }); f.contentWindow.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); }; f.src = arguments[3];`,
       save({ lvl: 9000, set: { fill: false, near: false } }),

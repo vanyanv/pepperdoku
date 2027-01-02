@@ -1,7 +1,7 @@
 // Writes levels.json: { journey: [200 levels], daily: [420 levels] }. Usage: node build-levels.mjs
 // Deterministic: the same code always writes the same file.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { generate } from '../../game/rules/board-logic.js';
+import { generate } from '../../game/rules/board-generator.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const lerp = (points, x) => {
@@ -174,7 +174,7 @@ const levels = plans.map(([n, tier, target]) => {
 
 // The second choice for levels 50 to 200. It comes last, so every other level and daily stays what it was.
 const waves = Array.from({ length: UNTIL - FROM + 1 }, (_, i) => ({ L: FROM + i, ...wavePlan(FROM + i) }));
-const packs = new URL('../../game/levels/', import.meta.url);
+const packs = new URL('../../game/data/levels/', import.meta.url);
 for (const f of existsSync(packs) ? readdirSync(packs) : [])
   for (const v of JSON.parse(readFileSync(new URL(f, packs)))) {
     const n = Math.floor(Math.sqrt(v.length));
@@ -202,6 +202,6 @@ for (const { L, n, tiers, target } of waves) {
   levels[L - 1] = { n, r, s, t, d };
 }
 
-const file = new URL('../../game/levels.json', import.meta.url);
+const file = new URL('../../game/data/levels.json', import.meta.url);
 writeFileSync(file, JSON.stringify({ journey: levels.slice(0, 200), daily: levels.slice(200) }));
 console.log(`Wrote ${levels.length} levels in ${(performance.now() / 1000).toFixed(1)} s`);

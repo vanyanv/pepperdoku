@@ -1,7 +1,7 @@
 // node tools/print.cjs [id ...] : takes the pictures of the printed cards, with the game's own card engine (game/graphics/owned-card.js).
 //   game/art/cards/small/<id>.webp    300 x 420  the album and every other small card; an outfit's card is art/cards/small/c_<id>.webp, for art/cards/small/o_<id>.webp is the outfit alone
 //   game/art/cards/medium/<id>.webp    480 x 672  what a pack held, a card that is on its way, and the picture to share; an outfit's is art/cards/medium/o_<id>.webp
-// No ids: all of them, and `back`, the back of every card. Do it again after a change to a painting, current.js, print.js, owned.js, foil.js or lines.json, and then `node site/og.mjs`.
+// No ids: all of them, and `back`, the back of every card. Do it again after a change to a painting, data/prints-*.js, card-print.js, owned-card.js, foil-card.js or lines.json, and then `node site/og.mjs`.
 // PART=1/3 takes a third of them. Needs Playwright and Python with Pillow.
 const fs = require('fs'),
   path = require('path'),
@@ -37,10 +37,10 @@ const srv = http.createServer((q, r) => {
 });
 srv.listen(0, async () => {
   const u = `http://127.0.0.1:${srv.address().port}`,
-    { OWNED } = await import(pathToFileURL(game + '/data/card-prints.js')),
-    { item } = await import(pathToFileURL(game + '/data/pieces.js')),
+    { PRINTED_IDS } = await import(pathToFileURL(game + '/rules/printed-cards.js')),
+    { pieceById } = await import(pathToFileURL(game + '/rules/piece-catalog.js')),
     [k, n] = (process.env.PART || '1/1').split('/').map(Number),
-    all = (want.length ? want : [...OWNED, 'back']).filter((_, i) => i % n === k - 1);
+    all = (want.length ? want : [...PRINTED_IDS, 'back']).filter((_, i) => i % n === k - 1);
   let bad = 0;
   const b = await chromium.launch({
       args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
@@ -79,7 +79,7 @@ srv.listen(0, async () => {
       continue;
     }
     const f = `${tmp}/${id}.png`,
-      o = item(id)?.outfit;
+      o = pieceById(id)?.outfit;
     fs.writeFileSync(f, Buffer.from(s.split(',')[1], 'base64'));
     await run('python3', [
       '-c',

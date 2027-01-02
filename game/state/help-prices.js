@@ -1,4 +1,5 @@
 // What help and wrong guesses cost on this board: points of a level, or time of the daily. So the price is on the button before it is pressed.
+import { counted } from '../lib/numbers.js';
 import { levelPoints, penalty } from '../rules/points.js';
 import { RULES, inWords } from '../rules/modes.js';
 
@@ -44,7 +45,7 @@ export function createPrices(game) {
     if (bringsPoints()) {
       const lost = levelPoints(id, before) - levelPoints(id, after);
       if (!lost) return null;
-      const words = `${lost} ${lost === 1 ? 'point' : 'points'}`;
+      const words = counted(lost, 'point');
       return { short: `−${words}`, long: `costs ${words}` };
     }
     if (mode === 'd' && isTimed(id)) {

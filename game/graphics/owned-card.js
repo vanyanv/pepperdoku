@@ -3,10 +3,8 @@
 // It loads <id>-b.webp, <id>-f.webp where she is cut out (outfits: o_<id>-…), and <depth><id>.webp (2 KB). The print is drawn (card-print.js),
 // the etching is worked out by the chip (card-etching.js).
 import { wait } from '../lib/waiting.js';
-import { owned } from '../data/card-prints.js';
-import { NINE } from '../data/nine-lives-prints.js';
-import { item } from '../data/pieces.js';
-import { SIN } from '../data/sin-pack-prints.js';
+import { NINE_LIVES, SIN_PACK, paintedCard } from '../rules/printed-cards.js';
+import { pieceById } from '../rules/piece-catalog.js';
 import { DEPTH_FOLDER, LARGE_FOLDER, NINE_LIVES_FOLDER, SIN_PACK_FOLDER } from '../art.js';
 import { wakeCardChip } from './card-chip.js';
 import { drawDepth, drawEtching, etchingTools, sendSheet } from './card-etching.js';
@@ -90,13 +88,14 @@ export function mountOwned(
   id,
   { pics = LARGE_FOLDER, depth = DEPTH_FOLDER, lines = {}, font, dots = 1, pause = () => wait(0), ...rest } = {},
 ) {
-  const ahead = NINE.get(id) || SIN.get(id);
-  if (ahead) return mountCard(canvas, ahead, { ...rest, assets: SIN.has(id) ? SIN_PACK_FOLDER : NINE_LIVES_FOLDER });
-  const card = owned(id, lines[id] || '');
+  const ahead = NINE_LIVES.get(id) || SIN_PACK.get(id);
+  if (ahead)
+    return mountCard(canvas, ahead, { ...rest, assets: SIN_PACK.has(id) ? SIN_PACK_FOLDER : NINE_LIVES_FOLDER });
+  const card = paintedCard(id, lines[id] || '');
   if (!card) throw Error('no such card: ' + id);
   const [room, her = room] = card.place;
   card.font = font;
-  card.living = living(item(id));
+  card.living = living(pieceById(id));
   card.pic = placeOf(room);
   card.her = placeOf(her);
   return mountCard(canvas, card, { ...rest, source: picturesOf(card, { pics, depth, dots, pause }) });

@@ -1,50 +1,52 @@
 // The rules for five-card packs, without a browser: node tests/rules/packs.mjs
-import { newSeed } from '../../game/rules/old-chests.js';
+import { newSeed } from '../../game/rules/dice.js';
 import {
-  AGAIN,
-  BY,
-  CHOOSE,
-  FIFTH,
-  FOURTH,
-  GOLD,
-  GOLDEN,
+  REPEAT_TREATS as AGAIN,
+  CARD_STARS as CHOOSE,
   PACKS,
-  RUNGS,
-  empty,
-  openStep,
-  packAt,
-  starStep,
   starsFor,
-  stillDone,
-  KIND,
-  LATE,
-  MAKING,
-  OLD,
-  REPEAT,
-  STARS,
-  SURE,
-  TRUST,
-  believed,
-  collection,
-  earnedIn,
   freePacks,
-  inSeason,
+} from '../../game/rules/packs/prices.js';
+import {
+  LEGENDARY_WITHIN as BY,
+  FIFTH_CARD_ODDS as FIFTH,
+  FOURTH_CARD_ODDS as FOURTH,
+  GOLDEN_ODDS as GOLD,
+  GOLDEN_ONE_IN as GOLDEN,
+  openStep,
+  canStillBeDone as stillDone,
+} from '../../game/rules/packs/todays-packs.js';
+import { RUNGS, KIND_NAMES as KIND, OUTFIT_WITHIN as SURE } from '../../game/rules/packs/rarity.js';
+import { emptyBook as empty } from '../../game/rules/packs/book.js';
+import { packOfStep as packAt, replayLog as collection, takeStep as step } from '../../game/rules/packs/replay.js';
+import { starStep, packSteps, packsInLog as packsIn } from '../../game/rules/packs/pack-log.js';
+import {
+  TREATS_ON_THE_WAY as LATE,
+  UNCHECKED_TREATS_A_DAY as TRUST,
+  believedTreats as believed,
+  treatsIn as earnedIn,
   joinJars,
-  makingStep,
   newJar,
-  odds,
-  oldStep,
-  packOf,
-  packSteps,
-  packsIn,
-  paidBy,
-  pay,
-  oldStar,
-  step,
+  mostPaidByLevels as paidBy,
+  payTreats as pay,
   tidyJar,
-} from '../../game/rules/packs.js';
+} from '../../game/rules/packs/treats.js';
+import {
+  TREATS_TO_MAKE as MAKING,
+  OLD_PACKS as OLD,
+  OLD_REPEAT_TREATS as REPEAT,
+  OLD_STARS as STARS,
+  inSeason,
+  oldPackOf as packOf,
+} from '../../game/rules/packs/old-pack-list.js';
+import {
+  makingStep,
+  oldOdds as odds,
+  oldPackStep as oldStep,
+  oldStarStep as oldStar,
+} from '../../game/rules/packs/old-dealing.js';
 import { madeUp } from '../lib/packs-list.mjs';
-import { LIST } from '../../game/data/pieces.js';
+import { LIST } from '../../game/rules/piece-catalog.js';
 import { isBig, isHard } from '../../game/data/hard-levels.js';
 import { createHash } from 'node:crypto';
 let bad = 0;

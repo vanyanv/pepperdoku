@@ -15,9 +15,11 @@ const PLACES = {
   ui: ['/ui/screens.js', '/ui.js'],
   collection: ['/state/collection/collection.js', '/collection.js'],
   account: ['/state/account/account.js', '/account.js'],
-  data: ['/data/pieces.js', '/data.js'],
+  data: ['/rules/piece-catalog.js', '/data/pieces.js', '/data.js'],
   packs: ['/rules/packs.js', '/packs.js'],
   logic: ['/rules/board-logic.js', '/logic.js'],
+  solver: ['/rules/board-solver.js', '/rules/board-logic.js', '/logic.js'],
+  generator: ['/rules/board-generator.js', '/rules/board-logic.js', '/logic.js'],
   points: ['/rules/points.js', '/points.js'],
   modes: ['/parts/mode-list.js', '/modes.js'],
   table: ['/screens/leaderboard/leaderboard.js', '/table.js'],
@@ -27,7 +29,7 @@ const PLACES = {
   oldChests: ['/rules/old-chests.js', '/cards.js'],
   boardAnswers: ['/board/board-answers.js', '/answers.js'],
   config: ['/config.js'],
-  levels: ['/levels.json'],
+  levels: ['/data/levels.json', '/levels.json'],
 };
 /** The address of one module below the game folder, '/engine.js'. Says so when none of its places exists. */
 const url = (name, game = GAME) => {

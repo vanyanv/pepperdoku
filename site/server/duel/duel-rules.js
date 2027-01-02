@@ -12,7 +12,7 @@ import {
   RUN_WAIT_MS,
 } from '../../../game/rules/duel-timing.js';
 import { DAY_MS, HOUR_MS } from '../../../game/lib/dates.js';
-import { colOf } from '../../../game/rules/board-logic.js';
+import { answerColumn } from '../../../game/rules/board-logic.js';
 import { Refuse, badRequest, badRun } from '../lib/errors.js';
 import { newBoard } from '../lib/new-board.js';
 import { needNickname } from '../lib/guards.js';
@@ -104,7 +104,7 @@ export function checkGuesses(had, from, moves, n, s, start, t) {
       throw badRun();
     const [at, i] = m,
       y = (i / n) | 0,
-      hit = colOf(s, y) === i % n;
+      hit = answerColumn(s, y) === i % n;
     if (
       at < (last ? last[0] + (last[2] ? 0 : RACE.stuck - 150) : 0) ||
       at > t - start + 500 ||

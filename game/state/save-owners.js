@@ -1,6 +1,7 @@
 // Whose save this is: what stays and what goes when a player signs out, comes back, or erases everything.
 import { localDay } from '../lib/dates.js';
-import { LONGEST_LIST, freshSave } from './save-format.js';
+import { HIDDEN_PLAYERS_MOST } from '../rules/limits.js';
+import { freshSave } from './save-format.js';
 
 const MOST_LEFT_BEHIND = 5; // players whose uncounted progress waits here
 const FREE_HELP = 5; // what somebody new has of hints and finds
@@ -52,7 +53,7 @@ export function createSaveOwners(game) {
     if (hidden) {
       if (Array.isArray(hidden.blocked)) {
         const names = hidden.blocked.filter(name => typeof name === 'string');
-        progress.blocked = [...new Set([...progress.blocked, ...names])].slice(-LONGEST_LIST);
+        progress.blocked = [...new Set([...progress.blocked, ...names])].slice(-HIDDEN_PLAYERS_MOST);
       }
       progress.shut = { ...progress.shut, ...hidden.shut };
       delete progress.hid[who];

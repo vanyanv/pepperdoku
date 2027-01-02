@@ -2,7 +2,8 @@
 import { createDatabase } from './database.mjs';
 import { gameApi as board } from '../../site/server/game-api.js';
 import { RACE } from '../../site/server/duel/duel-rules.js';
-import { colOf, solve } from '../../game/rules/board-logic.js';
+import { answerColumn as colOf } from '../../game/rules/board-logic.js';
+import { solve } from '../../game/rules/board-solver.js';
 let bad = 0;
 const ok = (n, c, x = '') => {
   if (!c) bad++;

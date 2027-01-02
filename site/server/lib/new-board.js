@@ -1,5 +1,5 @@
 // Boards that the server makes itself.
-import { generate } from '../../../game/rules/board-logic.js';
+import { generate } from '../../../game/rules/board-generator.js';
 import { randomHex } from './secrets.js';
 
 /**

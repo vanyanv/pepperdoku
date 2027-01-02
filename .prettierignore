@@ -11,8 +11,8 @@ game/data/prints-nine-lives.js
 game/data/prints-sin-pack.js
 game/data/pepper-eyes.js
 game/data/hard-levels.js
-game/levels.json
-game/levels
+game/data/levels.json
+game/data/levels
 site/server/before.json
 site/src/og
 site/src/icons/made-from.json

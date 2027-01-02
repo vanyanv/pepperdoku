@@ -6,11 +6,11 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as packs from '../game/rules/packs.js';
-import * as data from '../game/data/pieces.js';
+import { RUNGS } from '../game/rules/packs/rarity.js';
+import * as catalog from '../game/rules/piece-catalog.js';
 import { draw } from './share/draw.js';
 import { JPG, LETTERS, PICTURES, readNote, stalePictures, stamper, writeNote } from './share/pictures.js';
-import { DAY, things } from './share/texts.js';
+import { PREVIEW_INKS, things } from './share/texts.js';
 
 const GAME = fileURLToPath(new URL('../game', import.meta.url)),
   file = id => join(PICTURES, id + '.jpg'),
@@ -33,14 +33,14 @@ async function make(ids, all, done) {
     throw new Error('The letters did not load');
   for (const id of ids) {
     const thing = all.get(id),
-      png = await page.evaluate(draw, { ...thing, ink: DAY[thing.ink], src: inline(thing.pic, 'image/webp') });
+      png = await page.evaluate(draw, { ...thing, ink: PREVIEW_INKS[thing.ink], src: inline(thing.pic, 'image/webp') });
     execFileSync('convert', ['png:-', ...JPG, file(id)], { input: Buffer.from(png, 'base64') });
     done(id);
   }
   await browser.close();
 }
 
-const all = things({ ...packs, ...data }),
+const all = things({ ...catalog, RUNGS }),
   stamp = stamper(GAME),
   made = process.env.ALL ? {} : readNote(),
   todo = process.env.ALL ? [...all.keys()] : stalePictures(all, GAME);

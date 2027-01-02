@@ -1,18 +1,20 @@
 // The rules of every way to play, in one place: how many lives, whether there is help, what a wrong guess costs, and the words that say so.
 // The engine plays by this table and the screens read their words from it, so what a mode says is what it does. A new mode is one more entry in RULES.
+import { MINUTE_MS } from '../lib/dates.js';
+import { counted } from '../lib/numbers.js';
+import { capitalize } from '../lib/text.js';
 import { FIND, HINT } from './points.js';
 
 /** Rush: how long a run is, in milliseconds. */
 export const RUSH = 180000;
 /** And what a cleared board adds. */
 export const BONUS = 5000;
-const count = (n, one) => `${n} ${n === 1 ? one : one + 's'}`;
 /** A price in time, in words: "2 minutes", or short, for a button: "2 min". */
 export const inWords = (ms, short) => {
   const seconds = ms / 1000,
     minutes = seconds / 60;
-  if (seconds < 60) return short ? `${seconds} s` : count(seconds, 'second');
-  return short ? `${minutes} min` : count(minutes, 'minute');
+  if (seconds < 60) return short ? `${seconds} s` : counted(seconds, 'second');
+  return short ? `${minutes} min` : counted(minutes, 'minute');
 };
 
 /** 1v1: how long the first wrong guess of a round leaves you stuck, in milliseconds, by how hard the board is: 2 easy, 3 medium, 4 hard. The second one costs twice that, and every one after it three times.
@@ -57,7 +59,7 @@ export const RULES = {
     cost: timed => (timed ? `a life and ${inWords(HINT)}` : 'a life'),
     how: timed =>
       timed
-        ? `A wrong guess costs one of your three lives and ${inWords(HINT)}. A hint costs ${inWords(HINT)}, too, and Find Pepper ${FIND / 60000}.`
+        ? `A wrong guess costs one of your three lives and ${inWords(HINT)}. A hint costs ${inWords(HINT)}, too, and Find Pepper ${FIND / MINUTE_MS}.`
         : LIVES.how(),
   },
   x: {
@@ -98,8 +100,7 @@ export const ANYWHERE =
 export function afterSlip(mode, { why, lost, hints, added }) {
   const { over, help } = RULES[mode];
   if (lost) return `${why || 'Not here.'} ${over}`;
-  if (added)
-    return `${why || 'Not here, and that was a guess.'} ${inWords(added)[0].toUpperCase()}${inWords(added).slice(1)} added.`;
+  if (added) return `${why || 'Not here, and that was a guess.'} ${capitalize(inWords(added))} added.`;
   return (
     why ||
     (help && hints
@@ -111,6 +112,6 @@ export function afterSlip(mode, { why, lost, hints, added }) {
 export function tagOf(mode, left, stuck = 0) {
   const { lives } = RULES[mode];
   if (!lives) return `Mistake. ${inWords(stuck)}`;
-  if (left > 0) return `Mistake. ${left} ${left === 1 ? 'life' : 'lives'} left`;
+  if (left > 0) return `Mistake. ${counted(left, 'life', 'lives')} left`;
   return `Mistake. ${lives > 1 ? 'No lives left' : 'The run is over'}`;
 }

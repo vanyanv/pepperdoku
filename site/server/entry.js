@@ -2,8 +2,8 @@
 // What goes in here is real: the database, the mail, the clock. The tests put the same parts together with their own.
 import { neon } from '@neondatabase/serverless';
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
-import levels from '../../game/levels.json';
-import { LIST } from '../../game/data/pieces.js'; // what the packs hold
+import levels from '../../game/data/levels.json';
+import { LIST } from '../../game/rules/piece-catalog.js'; // what the packs hold
 import { LEVELS_WATCHED_FROM, SERVER_DEALS_FROM } from '../../game/rules/calendar.js';
 import before from './before.json';
 import journey from 'answers'; // every level's answer, put together by site/build/server.js

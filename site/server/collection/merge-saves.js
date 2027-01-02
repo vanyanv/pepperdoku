@@ -1,7 +1,8 @@
 // Two saved games of one player, the best of both: nothing that was reached is ever taken back.
 // The same fields are compared in the database by read() in books.js, and by absorb() on the phone. A new field of the saved game belongs in all three.
 import { asObject } from '../../../game/lib/checked-values.js';
-import { joinJars, packSteps, tidyJar } from '../../../game/rules/packs.js';
+import { joinJars, tidyJar } from '../../../game/rules/packs/treats.js';
+import { packSteps } from '../../../game/rules/packs/pack-log.js';
 
 /** The log of the packs, without anything that is no step. Empty for what is no text. */
 export const logText = value => (typeof value === 'string' ? packSteps(value).join('') : '');

@@ -22,7 +22,7 @@ let part = '';
 /** A check, under the name of the journey it belongs to. */
 const ok = (what, right, more) => check(`${part}: ${what}`, right, more);
 const LV = JSON.parse(fs.readFileSync(paths.file('levels'))),
-  FAR = JSON.parse(fs.readFileSync(path.join(paths.GAME, 'levels/0.json')));
+  FAR = JSON.parse(fs.readFileSync(path.join(path.dirname(paths.file('levels')), 'levels/0.json')));
 const level = i => {
     if (i < LV.journey.length) {
       const l = LV.journey[i];
@@ -425,7 +425,7 @@ async function lesson(p) {
 /* ---------- somebody who has played the live version for months ---------- */
 async function veteran(email, name) {
   const { bookOf } = await import(paths.file('oldChests')),
-    { solve } = await import(paths.file('logic'));
+    { solve } = await import(paths.file('solver'));
   void solve;
   let seed;
   for (let k = 1; ; k++) {
@@ -691,7 +691,7 @@ const GO = {
     await p.tab(1);
     await p.tap('.p-daily');
     await p.until('play');
-    const { solve } = await import(paths.file('logic')),
+    const { solve } = await import(paths.file('solver')),
       k = day(),
       d = (await p.sv()).dealt[k];
     await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1250);
@@ -1574,7 +1574,7 @@ const GO = {
     await nap(900);
     await p.look('daily-offline');
     if ((await p.cur()) === 'play') {
-      const { solve } = await import(paths.file('logic'));
+      const { solve } = await import(paths.file('solver'));
       const d = (await p.sv()).dealt?.[day()];
       if (d) await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1100);
     } else
@@ -1843,7 +1843,7 @@ const GO = {
     const h = await has(),
       x = (await p.sv()).packs.log,
       y = (await o.sv()).packs.log,
-      { item } = await import(paths.file('data')),
+      { pieceById: item } = await import(paths.file('data')),
       suits = (await sql(`select item, n from owned where pid = ${q(P.pid)}`))
         .filter(r => item(r.item).outfit)
         .reduce((all, r) => all + r.n, 0);

@@ -182,10 +182,6 @@ function patchLetters(patch) {
 
 /**
  * Make a puzzle with exactly one solution that needs no guessing.
-import { answerText } from './board-logic.js';
-import { grade } from './board-rating.js';
-import { searchForRivals } from './board-solver.js';
-import { diceFor, shuffled } from './board-dice.js';
  * tier (1..4, optional): the hardest technique it should need. Tier 1 is only possible for n <= 6,
  * because it needs a one-square patch to get started; larger boards treat it as 2.
  * Same arguments, same puzzle. If the exact tier does not turn up in `tries` attempts,

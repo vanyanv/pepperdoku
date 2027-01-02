@@ -1,6 +1,6 @@
 // Every level from 201 on: one answer, reachable by reasoning alone, in waves of ten that rise slowly. PART=0..3 checks a quarter of them.
 import { readFileSync } from 'node:fs';
-import { countSolutions } from '../../game/rules/board-logic.js';
+import { countSolutions } from '../../game/rules/board-solver.js';
 import { isBig, isHard } from '../../game/data/hard-levels.js';
 import { effort, work } from '../../tools/effort.mjs';
 let bad = 0;
@@ -9,10 +9,10 @@ const ok = (what, yes, more = '') => {
   console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : JSON.stringify(more));
 };
 const read = f => JSON.parse(readFileSync(new URL('../../' + f, import.meta.url))),
-  J = read('game/levels.json'),
+  J = read('game/data/levels.json'),
   FIRST = J.journey.length,
   part = process.env.PART;
-const all = Array.from({ length: 30 }, (_, k) => read(`game/levels/${k}.json`))
+const all = Array.from({ length: 30 }, (_, k) => read(`game/data/levels/${k}.json`))
     .flat()
     .map((v, k) => {
       const n = Math.floor(Math.sqrt(v.length));

@@ -53,7 +53,14 @@ const STORED = {
   turned12: 'a0628165446b',
 };
 const game = (given, own) => import(given ? pathToFileURL(resolve(given)) : new URL(own, import.meta.url));
-const L = await game(process.argv[2], '../game/rules/board-logic.js'),
+/** The puzzle's rules lie in five files. An older arrangement has them all in the one module that is given. */
+const puzzle = async () => {
+  const [{ diceFor: rng }, { answerColumn: colOf }, solver, rating, hints, generator] = await Promise.all(
+    ['dice', 'logic', 'solver', 'rating', 'hints', 'generator'].map(part => import(`../game/rules/board-${part}.js`)),
+  );
+  return { rng, colOf, ...solver, ...rating, ...hints, ...generator };
+};
+const L = process.argv[2] ? await game(process.argv[2]) : await puzzle(),
   { cellOf, turned } = await game(process.argv[3], '../game/rules/turned-board.js');
 
 let bad = 0;

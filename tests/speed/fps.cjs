@@ -172,9 +172,9 @@ const answer = (u, b) => {
 /* A friend who is asleep: the player's run against r20, on one board. */
 let QUILT,
   run = null;
-const quilt = import(paths.file('logic')).then(l => {
+const quilt = import(paths.file('generator')).then(l => {
   const q = l.generate({ n: 8, tier: 3, seed: 'fps', tries: 300 });
-  QUILT = { r: q.r, spots: Array.from({ length: 8 }, (_, y) => y * 8 + l.colOf(String(q.s), y)) };
+  QUILT = { r: q.r, spots: Array.from({ length: 8 }, (_, y) => y * 8 + parseInt(String(q.s)[y], 36)) };
 });
 const alone = b => {
   if (b.do === 'runleave') run = { start: Date.now() + 4500, trail: [] };

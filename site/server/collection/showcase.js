@@ -2,10 +2,18 @@
 // the seeds and the log, so it can only hold what a seed and enough treats would have given.
 import { asCount, asObject } from '../../../game/lib/checked-values.js';
 import { DAY_MS, utcDay } from '../../../game/lib/dates.js';
-import { item } from '../../../game/data/pieces.js';
+import { pieceById } from '../../../game/rules/piece-catalog.js';
 import { CHEST_LOG_MOST } from '../../../game/rules/limits.js';
 import { bookOf, chestsIn, earned, favourite, stepsOf } from '../../../game/rules/old-chests.js';
-import { LATE, TRUST, believed, collection, freePacks, paidBy, tidyJar } from '../../../game/rules/packs.js';
+import {
+  TREATS_ON_THE_WAY,
+  UNCHECKED_TREATS_A_DAY,
+  believedTreats,
+  mostPaidByLevels,
+  tidyJar,
+} from '../../../game/rules/packs/treats.js';
+import { replayLog } from '../../../game/rules/packs/replay.js';
+import { freePacks } from '../../../game/rules/packs/prices.js';
 import { SEALED, inChristmasSeason, isFestiveChest, isFestivePack } from './christmas.js';
 import { chestSeed, packSeed } from './seeds.js';
 
@@ -37,12 +45,12 @@ export function showcases({ now, list }) {
   function found({ pid, luck, kept, jar, save, at, snow, levels = 0 }, old, cap = Infinity) {
     const P = asObject(save.packs),
       had = [...Object.keys(old.own), ...Object.keys(old.shiny)];
-    if (!luck || !jar) return collection({ list, had, log: '' });
-    const treats = believed(
+    if (!luck || !jar) return replayLog({ list, had, log: '' });
+    const treats = believedTreats(
       tidyJar({ ...asObject(save.jar), was: jar.was }, { from: jar.from, to: utcDay(now() + DAY_MS) }),
       levels,
     ); // a day that has not begun anywhere pays nothing
-    return collection({
+    return replayLog({
       list,
       had,
       seed: '',
@@ -83,8 +91,15 @@ export function showcases({ now, list }) {
       naps: asCount(a.save.naps, 2000 + 12 * a.levels + 2000 * days),
       rush: asCount(a.save.rushBest, 60),
     };
-    if (!list.length || !a.jar) return all; // Five-card packs, once there is a list of what they hold. Playing by their rules, a day pays up to 30 for the daily and what believed() takes for the rest
-    const { own, steps } = found(a, old, 150 + LATE + Math.max(3 * a.levels, paidBy(a.levels)) + (TRUST + 30) * days),
+    if (!list.length || !a.jar) return all; // Five-card packs, once there is a list of what they hold. Playing by their rules, a day pays up to 30 for the daily and what believedTreats() takes for the rest
+    const { own, steps } = found(
+        a,
+        old,
+        150 +
+          TREATS_ON_THE_WAY +
+          Math.max(3 * a.levels, mostPaidByLevels(a.levels)) +
+          (UNCHECKED_TREATS_A_DAY + 30) * days,
+      ),
       picks = asObject(a.save.picks),
       owns = (id, outfit) => Object.hasOwn(own, id) && list.some(t => t.id === id && t.kind > 9 === outfit),
       card = chosenCards(picks.card, own, owns);
@@ -93,7 +108,7 @@ export function showcases({ now, list }) {
       steps,
       found: own,
       // whoever looks after the game may try every outfit
-      wear: (a.boss && item(picks.wear)?.outfit) || owns(picks.wear, true) ? picks.wear : '',
+      wear: (a.boss && pieceById(picks.wear)?.outfit) || owns(picks.wear, true) ? picks.wear : '',
       card,
       head: card.split(' ')[0] || liked,
     };

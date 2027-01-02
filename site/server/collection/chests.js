@@ -3,8 +3,11 @@
 import { asObject } from '../../../game/lib/checked-values.js';
 import { DAY_MS, utcDay } from '../../../game/lib/dates.js';
 import { CHEST_LOG_MOST } from '../../../game/rules/limits.js';
-import { SEED, chestsIn, earned, stepsOf } from '../../../game/rules/old-chests.js';
-import { LONGEST, freePacks, packSteps, packsIn, tidyJar } from '../../../game/rules/packs.js';
+import { SEED } from '../../../game/rules/dice.js';
+import { chestsIn, earned, stepsOf } from '../../../game/rules/old-chests.js';
+import { LONGEST_LOG, packSteps, packsInLog } from '../../../game/rules/packs/pack-log.js';
+import { freePacks } from '../../../game/rules/packs/prices.js';
+import { tidyJar } from '../../../game/rules/packs/treats.js';
 import { isoTime } from '../lib/iso-time.js';
 import { randomHex } from '../lib/secrets.js';
 import { SEALED, inChristmasSeason, isFestiveChest, isFestivePack, lastPlace } from './christmas.js';
@@ -22,7 +25,7 @@ const takenOver = (seed, log, most) =>
   typeof seed === 'string' && SEED.test(seed) && typeof log === 'string' && log.length <= CHEST_LOG_MOST
     ? stepsOf(log).slice(0, most).join('')
     : '';
-const logOf = value => (typeof value === 'string' && value.length <= LONGEST ? value : '');
+const logOf = value => (typeof value === 'string' && value.length <= LONGEST_LOG ? value : '');
 
 /** list: everything the five-card packs hold, see game/rules/packs.js. */
 export function chests({ sql, now, list = [] }) {
@@ -84,7 +87,7 @@ export function chests({ sql, now, list = [] }) {
     return {
       ok: true,
       ready: !p.uid || !!p.jar,
-      keys: Array.from({ length: batchesFor(packsIn(log), p, now()) }, (_, k) => packSeed(p, k)),
+      keys: Array.from({ length: batchesFor(packsInLog(log), p, now()) }, (_, k) => packSeed(p, k)),
       free: p.uid ? freePacks(p.made) : 0,
       ...(p.jar && { was: p.jar.was }),
     };

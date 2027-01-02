@@ -1,6 +1,7 @@
 // The leaderboards in the shape they had before "v=2" in the question: for older copies of the game, and in the answer to a finished daily.
 import { DAY_MS } from '../../../game/lib/dates.js';
-import { DEAR, FIND, HINT, SLIP } from '../../../game/rules/points.js';
+import { HELP_COSTS_MORE_FROM } from '../../../game/rules/calendar.js';
+import { FIND, HINT, SLIP } from '../../../game/rules/points.js';
 import { dayOfNumber, numberOfDay } from '../lib/iso-time.js';
 import { Refuse } from '../lib/errors.js';
 
@@ -55,7 +56,7 @@ export function oldAnswers({ sql, now, tops, favourites, thisWeek }) {
     const from = span !== 'day' ? tops.monday(d) : day,
       to = span !== 'day' ? dayOfNumber(numberOfDay(from) + 6) : day,
       rows = await sql`
-      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, round(sum(case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end) / 20000)::int as helps, max(s.at) as at, bool_or(s.odd is not null or p.odd = 'hidden') as held
+      with t as (select s.pid, p.name, count(*)::int as days, sum(s.total)::int as total, round(sum(case when s.day >= ${HELP_COSTS_MORE_FROM}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end) / 20000)::int as helps, max(s.at) as at, bool_or(s.odd is not null or p.odd = 'hidden') as held
                  from scores s join players p on p.pid = s.pid where s.day between ${from}::date and ${to}::date and (${ring}::jsonb is null or p.pid in (select value from jsonb_array_elements_text(${ring}::jsonb))) and (p.name is not null and s.odd is null and p.odd is distinct from 'hidden' or p.pid = ${pid}) group by s.pid, p.name),
            r as (select *, row_number() over (order by days desc, total, at)::int as rank, count(*) over ()::int as of from t)
       select rank, of, pid, name, days, total, helps, held, pid = ${pid} as me from r where rank <= ${ring ? ALL : 50}::int or pid = ${pid} order by rank`;

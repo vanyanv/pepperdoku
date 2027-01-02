@@ -18,15 +18,15 @@ const sql = async (s, ...v) =>
       v,
     )
   ).rows;
-const { LIST } = await import(new URL('data/pieces.js', G));
+const { LIST } = await import(new URL('rules/piece-catalog.js', G));
 let ahead = 0;
 const now = () => Date.now() + ahead;
-const L = JSON.parse(readFileSync(new URL('levels.json', G))),
+const L = JSON.parse(readFileSync(new URL('data/levels.json', G))),
   days = L.daily.map(d => String(d.s)),
   levels = L.journey.map(l => String(l.s)),
   ids = {};
-for (let k = 0; existsSync(new URL(`levels/${k}.json`, G)); k++)
-  for (const v of JSON.parse(readFileSync(new URL(`levels/${k}.json`, G)))) {
+for (let k = 0; existsSync(new URL(`data/levels/${k}.json`, G)); k++)
+  for (const v of JSON.parse(readFileSync(new URL(`data/levels/${k}.json`, G)))) {
     const n = Math.floor(Math.sqrt(v.length));
     levels.push(v.slice(n * n));
   }

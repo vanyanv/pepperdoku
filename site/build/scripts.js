@@ -71,6 +71,7 @@ const OPTIONS = {
   format: 'esm',
   target: 'es2022',
   legalComments: 'none',
+  charset: 'utf8', // ’ as it is, not as \u2019: scripts that are modules or workers are always read as UTF-8
   logLevel: 'warning',
   plugins: [plugin],
 };

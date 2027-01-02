@@ -1,6 +1,7 @@
 // What a guest did before signing in moves to the account: times, guesses, packs, reports and the nickname. The account's own always win.
 // Each step is written so that it can't count twice, or land in two accounts when somebody signs in on two devices at once.
-import { DEAR, FIND, HINT, SLIP } from '../../../game/rules/points.js';
+import { HELP_COSTS_MORE_FROM } from '../../../game/rules/calendar.js';
+import { FIND, HINT, SLIP } from '../../../game/rules/points.js';
 import { keptBatches } from '../collection/seeds.js';
 import { guestId } from '../lib/hash.js';
 import { hasMark, playedKey } from '../lib/marks.js';
@@ -13,7 +14,7 @@ async function moveDailies(sql, { salt, email, dev, pid }) {
       await sql`delete from scores where pid = ${dev} and day = ${day}::date`;
   // moved in one step, so it can't land in two accounts. If the account had already opened that day, the time runs from then
   await sql`with o as (delete from runs where pid = ${dev} returning *), s as (delete from scores where pid = ${dev} returning *), moved as (insert into runs (pid, day, at, turn, trail) select ${pid}, day, at, turn, trail from o on conflict do nothing) insert into scores (pid, day, ms, misses, hints, finds, total, at, odd, way)
-                  select ${pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + case when s.day >= ${DEAR}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at, s.odd, s.way from s left join runs r on r.pid = ${pid} and r.day = s.day left join o on o.day = s.day
+                  select ${pid}, s.day, s.ms, s.misses, s.hints, s.finds, case when r.at < o.at then greatest(s.total, s.ms + case when s.day >= ${HELP_COSTS_MORE_FROM}::date then ${HINT}::int * (s.misses + s.hints) + ${FIND}::int * s.finds else ${SLIP}::int * (s.misses + s.hints + s.finds) end + least(300000, greatest(0, extract(epoch from s.at - r.at) * 1000 - s.ms - 10000))::int) else s.total end, s.at, s.odd, s.way from s left join runs r on r.pid = ${pid} and r.day = s.day left join o on o.day = s.day
                   where r.at is null or r.at = o.at or jsonb_array_length(r.trail) = 0 on conflict do nothing`; // guesses the account already made that day stand: a fresh start as a guest can't replace them
 }
 /** The chests and packs a guest opened move along, once in an account's life and only if it had none. body: of the request. Older pages don't say how many packs that were. */

@@ -11,8 +11,8 @@ const FROM = 19,
   AROUND = 5; // the first levels are for learning: nothing is called hard before level 20
 const read = f => JSON.parse(readFileSync(new URL('../game/' + f, import.meta.url)));
 const all = [
-  ...read('levels.json').journey,
-  ...Array.from({ length: 30 }, (_, k) => read(`levels/${k}.json`))
+  ...read('data/levels.json').journey,
+  ...Array.from({ length: 30 }, (_, k) => read(`data/levels/${k}.json`))
     .flat()
     .map(v => {
       const n = Math.floor(Math.sqrt(v.length));

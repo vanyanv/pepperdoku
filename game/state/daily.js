@@ -2,11 +2,11 @@
 import { dayNumber, localDay } from '../lib/dates.js';
 import { isHome } from '../rules/board-logic.js';
 import { solve } from '../rules/board-solver.js';
+import { dailyPlace } from '../rules/calendar.js';
 import { plan } from '../rules/daily-rhythm.js';
 import { running } from '../rules/ranks.js';
 import { nextTurn } from '../rules/turned-board.js';
 
-const FIRST_DAY = '2026-01-05'; // a Monday, the easiest day
 const MOST_DEALT = 40; // dailies from the server that are kept
 
 /**
@@ -42,11 +42,10 @@ function boardFromMoves({ n, s, trail }) {
 }
 
 export function createDaily(game) {
-  /** Before the server dealt the dailies, they came from a list, over and over. The server picks the same way: answer() in board.js. */
+  /** Before the server dealt the dailies, they came from a list, over and over. The server picks the same way, in site/server/play/puzzles.js. */
   function oldDaily(day) {
     const list = game.levels.oldDailies();
-    const { length } = list;
-    return list[(((dayNumber(day) - dayNumber(FIRST_DAY)) % length) + length) % length];
+    return list[dailyPlace(day, list.length)];
   }
 
   /** The board of a day. The server's are kept once dealt, so a started day also plays offline. */

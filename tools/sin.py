@@ -1,7 +1,7 @@
 # Puts "The Sin Pack" into the game: python3 tools/sin.py <folder of the pack> [cards|films|outfits|rows ...]     Needs Pillow and ffmpeg. Works as nine.py does, which it uses.
-# The folder: pack.json, frame/cards.js and frame/baked (sheets), films/master, outfits (cut-outs), rooms, living (tools for that: see stage.js), pack (the back of a card).
+# The folder: pack.json, frame/cards.js and frame/baked (sheets), films/master, outfits (cut-outs), rooms, living (tools for that: see outfit-stage.js), pack (the back of a card).
 # Afterwards: node tools/print.cjs <ids>, python3 tools/eyes.py, node site/og.mjs.
-import json, os, re, subprocess, sys, importlib.util
+import json, os, sys, importlib.util
 import piece_lists
 from multiprocessing import Pool
 from PIL import Image
@@ -29,8 +29,7 @@ def main():
         if 'films' in do: p.map(film, [c['id'] for c in pack if c.get('film')])
         if 'outfits' in do: p.map(suit, INK)
     if 'rows' in do:
-        js = subprocess.run(['node', '--input-type=module', '-e', "const m=await import('file://'+process.argv[1]);console.log(JSON.stringify(m.CARDS))", os.path.abspath(SRC + 'frame/cards.js')], capture_output=True, text=True, check=True).stdout
-        how = {c['id'][3:]: c for c in json.loads(js) if c['id'].startswith('sn-')}; tidy = lambda s: s.replace("'", '’'); lines, shine, rows = {}, [], []
+        how = {c['id'][3:]: c for c in piece_lists.exported(SRC + 'frame/cards.js', 'CARDS') if c['id'].startswith('sn-')}; tidy = lambda s: s.replace("'", '’'); lines, shine, rows = {}, [], []
         for c in sorted(pack, key=lambda c: c['no']):
             i = c['id']; h = how[i[4:]]; lines[i] = tidy(c['line']); shine.append({'id': i, **{k: v for k, v in h.items() if k in ('kind', 'no', 'of', 'ink', 'nink', 'foil', 'nfoil', 'see', 'tune', 'at', 'edge', 'lift', 'rare', 'cy', 'stamp', 'body', 'deep', 'shape', 'num', 'core', 'hole', 'step', 'set')}})
             rows.append([i, tidy(c['name']), 8, SUIT[c['kind']], 0, INK[i]] if c['type'] == 'outfit' else [i, tidy(c['name']), 8, KIND[c['kind']], 0, 'v' if c.get('film') else 'd'])
