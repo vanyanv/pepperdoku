@@ -1,5 +1,7 @@
 // The page where the leaderboard is looked after: scores that wait for a look, and every player on it. In words, ready to be shown, without a page in here.
 // Only for the account the server allows, and the server checks that again on every request.
+import { shareSameCall } from './one-at-a-time.js';
+
 const WHY = {
   fast: 'Played faster than people can',
   even: 'Every move at the same pace',
@@ -23,7 +25,8 @@ const num = n => (n || 0).toLocaleString('en-US'),
 
 /** review() and judge(act) both answer { at, parts: [{ title, none, list: [{ name, odd, why, signs, facts, acts }] }] }.
  *  odd: '' or 'odd' or 'off', for how it looks. none: what to say when the list is empty. acts: [{ text, act, id, day, run, twice }], any of them goes to judge(). twice: takes something away, so ask once more. */
-export function createReview({ board, twice }) {
+export function createReview({ calls }) {
+  const { board } = calls;
   const card = (r, odd, facts, acts, signs = []) => ({
     name: r.name || 'No nickname',
     odd: !odd ? '' : odd === 'hidden' ? 'off' : 'odd',
@@ -138,7 +141,7 @@ export function createReview({ board, twice }) {
   };
   return {
     review: async () => page(await board({ do: 'review' })),
-    judge: twice('judge', async ({ id, act, day, run, name }) => {
+    judge: shareSameCall(async ({ id, act, day, run, name }) => {
       const go = line
         .then(() =>
           board({ do: 'judge', id, act, seen, ...(day && { day }), ...(run && { run }), ...(name && { name }) }),
