@@ -9,6 +9,9 @@ import { ENDLESS_SIZES } from '../save-format.js';
 const SWITCHES = ['fill', 'near', 'picked', 'look', 'own', 'large', 'clock', 'only'];
 const ENDLESS_TIERS = [2, 3, 4];
 
+const NIGHTS = ['on', 'off', 'phone'];
+const knowsNight = save => save.acct.mine.prefs.includes('"night"');
+
 /** The picks as the account keeps them. Compared as text, so the order of the fields has to stay: another order looks like a new pick. */
 const picksOf = save => ({
   ...Object.fromEntries(SWITCHES.map(name => [name, save.set[name]])),
@@ -19,8 +22,14 @@ const picksOf = save => ({
   tier: save.endless.tier,
   dn: save.duel.n,
   dt: save.duel.tier,
+  // from the first pick on, for the same reason. Without one a phone goes by its own setting
+  ...((save.set.night !== 'phone' || knowsNight(save)) && { night: save.set.night }),
 });
 const hiddenOf = save => ({ names: save.blocked, ids: { ...save.shut } });
+
+/** Night mode came along later than the rest: the first time it is noted, the pick itself may be old, so it may not win from a newer one of another phone. */
+const isOnlyNight = (was, { night, ...others }) =>
+  night !== undefined && !was.includes('"night"') && was === JSON.stringify(others);
 
 /** Notes when something was picked, and tells whether the account has to hear of it. What was picked before this was kept has no time, so anything the account knows comes first. */
 export function noted(save, now = Date.now()) {
@@ -32,7 +41,7 @@ export function noted(save, now = Date.now()) {
   ]) {
     const text = JSON.stringify(value);
     if (mine[name] === text) continue;
-    mine[name + 'At'] = mine[name] ? now : 1;
+    mine[name + 'At'] = !mine[name] ? 1 : isOnlyNight(mine[name], value) ? mine[name + 'At'] + 1 : now;
     mine[name] = text;
     news = true;
   }
@@ -57,6 +66,7 @@ function takePicks(save, picks) {
   if (ENDLESS_TIERS.includes(picks.tier)) save.endless.tier = picks.tier;
   if (DUEL_SIZES.includes(picks.dn)) save.duel.n = picks.dn;
   if (DUEL_TIERS.includes(picks.dt)) save.duel.tier = picks.dt;
+  if (NIGHTS.includes(picks.night)) save.set.night = picks.night;
 }
 
 /** both: some were hidden here before the account knew of any, so both lists count. */

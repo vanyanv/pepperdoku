@@ -168,6 +168,7 @@ if (!isMainThread) {
   E.link?.({ people, cards: null });
   Object.assign(w, {
     E,
+    GAME_FOLDER: G.href,
     people,
     center,
     heard,
@@ -1166,6 +1167,33 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
         await pause(1900);
       });
       await d.run(() => people.refresh());
+      ok(
+        'a phone that follows its system says nothing about night mode',
+        (await d.run(() => E.S.set.night === 'phone' && !E.S.acct.mine.prefs.includes('night'))) &&
+          (await f.run(() => E.S.set.night === 'phone')),
+      );
+      const nightOn = (from, to, night) =>
+        from
+          .run(async night => {
+            E.S.set.night = night;
+            people.changed(0);
+            await pause(900);
+          }, night)
+          .then(() => to.run(() => people.refresh().then(() => E.S.set.night)));
+      ok('night mode goes along once it is picked', (await nightOn(f, d, 'on')) === 'on');
+      ok('so does Auto, picked after that', (await nightOn(d, f, 'phone')) === 'phone');
+      const first = await d.run(async () => {
+        const { noted } = await import(new URL('state/account/synced-settings.js', GAME_FOLDER)),
+          save = structuredClone(E.S);
+        save.acct.mine.prefs = save.acct.mine.prefs.replace(/,"night":"[a-z]+"/, '');
+        save.acct.mine.prefsAt = 5000;
+        save.set.night = 'on';
+        noted(save, 9000);
+        return save.acct.mine.prefsAt;
+      });
+      ok('a pick from before it went along doesn’t win from a newer one', first === 5001, first);
+      // one more save may still follow from what came in just now
+      await d.run(() => people.refresh().then(() => pause(2000)));
       ok('the newest pick counts', await d.run(() => E.S.set.look === 'c' && !people.hiddenNames().length));
       const calm = await d.run(async () => {
         await pause(1500);
@@ -1176,6 +1204,36 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
         return sent.filter(s => s === 'sync').length;
       });
       ok('and nothing goes round and round', !calm, calm);
+    }
+
+    /* ---------- the first steps and an account ---------- */
+    {
+      const learner = await device(),
+        steps = d =>
+          d.run(async () => {
+            const { early, page } = await import(new URL('state/first-steps.js', GAME_FOLDER));
+            return [early(5), page('daily'), page('friends')];
+          });
+      await learner.run(() => {
+        E.S.intro = true;
+        E.S.lvl = 3;
+      });
+      await signUp(learner, 'Learner');
+      ok(
+        'the lessons go on after signing up',
+        (await steps(learner)).join() === 'true,false,false',
+        await steps(learner),
+      );
+      await learner.run(() => {
+        E.S.acct.asks = 1;
+      });
+      ok('but who asks to be a friend isn’t kept waiting', (await steps(learner))[2]);
+      const again = await device();
+      await again.run(() => {
+        E.S.intro = true;
+      });
+      await signUp(again, 'Learner');
+      ok('who signs in to an account they have sees everything', (await steps(again)).join() === 'false,true,true');
     }
 
     /* ---------- reports and the review page ---------- */
