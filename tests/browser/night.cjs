@@ -18,6 +18,8 @@ const EXTRA = {
     'play',
     2200,
   ],
+  'asks, you asked': [`ui.go('asks','sent')`, 'asks'],
+  'asks, friends': [`ui.go('asks','friends')`, 'asks'],
   'table today': [`ui.go('table','day','friends')`, 'table'],
   'table everyone': [`ui.go('table','best','all')`, 'table'],
   'how it counts': [`ui.go('how')`, 'how'],

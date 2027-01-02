@@ -173,6 +173,13 @@
   min-width: max-content;
   padding: 0 8px;
 }
+/* three of them: something new in front */
+.p-friends .twin > :first-child:not([hidden]) ~ button,
+.p-friends .twin > :first-child {
+  padding: 0 5px;
+  font-size: min(calc(18px * var(--tx)), 21px, 5cqw);
+  font-stretch: 72%;
+}
 .heads {
   position: absolute;
   left: 10px;

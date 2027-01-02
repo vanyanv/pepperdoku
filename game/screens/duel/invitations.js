@@ -6,13 +6,14 @@ import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { audio } from '../../sound/game-sounds.js';
 import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
+import { sinceTouch } from '../../ui/last-touch.js';
 import { feel } from '../../ui/touch-feel.js';
 import { pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { toast } from '../../ui/toast.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 import { boardInWords, outfitOf, timeToGo } from './duel-words.js';
-import { sinceTouch, waitHere } from './look-schedule.js';
+import { waitHere } from './look-schedule.js';
 import { beginRace } from './race.js';
 import { serverRace } from './race-calls.js';
 import { showReady } from './race-start.js';
@@ -132,18 +133,4 @@ export function offerRun({ friends }) {
     { ink: 'leaf' },
   );
   announce(friend);
-}
-
-/* ---------- somebody has said yes ---------- */
-/** Tells about a new friend since the list of friends was read. Never over a board: then it waits. */
-export function greetNewFriends({ friends }) {
-  const known = people.known();
-  if (!known || isOpen('play') || friends.length <= people.me().pals) return;
-  const friend = friends.find(friend => known.sent.includes(friend.name));
-  people.pals().then(
-    () => {
-      if (friend) toast(`You and ${friend.name} are friends now.`, 4500);
-    },
-    () => {},
-  );
 }

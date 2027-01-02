@@ -3,7 +3,8 @@ import { AWAKE_MS } from '../../rules/duel-timing.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { currentScreen } from '../../ui/current-screen.js';
-import { canCompete, isOpen, now } from '../../parts/mode-pieces.js';
+import { sinceTouch } from '../../ui/last-touch.js';
+import { canCompete, isOpen } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 
 /** Everywhere else: an invitation is there within ten seconds, because whoever looks at their cards is awake, too. */
@@ -13,19 +14,8 @@ const WAIT_ON = { rivals: 4000, versus: 4000, end: 4000, open: 0, haul: 0 };
 const WAIT_WHILE_ASKED = 3000,
   WAIT_WHILE_FRIEND_RACES = 5000;
 
-let touchedAt = now(),
-  timer = 0,
+let timer = 0,
   look = () => {};
-
-addEventListener(
-  'pointerdown',
-  () => {
-    touchedAt = now();
-  },
-  { capture: true, passive: true },
-);
-/** How long ago the last finger came down. */
-export const sinceTouch = () => now() - touchedAt;
 
 /** A level or an endless board can wait for a race, because it stops and is kept. A daily and a rush can't. */
 const canBoardWait = () => E.G && !E.R && /^[je]$/.test(E.G.mode) && !E.G.won && !E.G.lost && E.S.lvl > 2;

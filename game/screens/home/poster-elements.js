@@ -26,7 +26,7 @@ function posterHtml(poster) {
   if (poster.id === 'modes')
     return `${start}<div class="hit">${inside}</div><div class="bands">${WAYS.map(bandHtml).join('')}</div></div>`;
   if (poster.duo)
-    return `${start}<button class="hit">${inside}</button><div class="twin">${poster.duo.map(([words, , cls = '']) => `<button class="${cls}">${words}</button>`).join('')}</div></div>`;
+    return `${start}<button class="hit">${inside}</button><div class="twin">${poster.duo.map(([words, , cls = '']) => `<button class="${cls}">${typeof words === 'string' ? words : ''}</button>`).join('')}</div></div>`;
   if (poster.hasTreats) return `${start}<button class="hit">${inside}</button><span class="slot"></span></div>`;
   return `<button${start.slice('<div'.length)}${inside}</button>`;
 }

@@ -24,9 +24,9 @@ const START = Date.parse('2026-12-16T12:00:00Z'),
 
 /* ================= a device ================= */
 if (!isMainThread) {
-  const { app, metas, disk = {}, hash = '', age } = workerData,
+  const { app, metas, disk = {}, hash = '', age, cookie = '' } = workerData,
     w = globalThis;
-  let jar = '',
+  let jar = cookie,
     skew = 0;
   const RealDate = Date,
     wait = setTimeout;
@@ -133,6 +133,7 @@ if (!isMainThread) {
     if (mode === 'off') throw new TypeError('Failed to fetch');
     if (mode === 'hang') return new Promise((_, no) => o.signal.addEventListener('abort', () => no(o.signal.reason)));
     if (mode === 'html') return new Response('<html>Welcome to the hotel</html>', { status: 200 });
+    if (mode === '400') return new Response('{"error":"What?"}', { status: 400 });
     if (mode === '503') return new Response('{"error":"Pepper’s server is napping. Try again soon."}', { status: 503 });
     underway++;
     const r = await real(`http://localhost:${workerData.port}/${path.replace(/^https?:\/\/[^/]+\//, '')}`, {
@@ -161,6 +162,7 @@ if (!isMainThread) {
   const heard = [];
   for (const n of ['people', 'lapsed', 'toast', 'invite', 'center', 'tools']) E.on(n, d => heard.push([n, d]));
   const { people } = await import(new URL('state/account/account.js', G)),
+    { news } = await import(new URL('state/account/friend-news.js', G)),
     { center } = await import(new URL('state/game-center.js', G)),
     { purseOf } = await import(new URL('state/collection/saved-purse.js', G)),
     { LIST } = await import(new URL('rules/piece-catalog.js', G));
@@ -169,6 +171,7 @@ if (!isMainThread) {
   Object.assign(w, {
     E,
     people,
+    news,
     center,
     heard,
     sent,
@@ -623,13 +626,15 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
     ok('yes', p.friends[0].name === 'Mia' && p.friends[0].points > 0 && !p.asks.length, p);
     ok('the count too', await b.run(() => people.me().pals === 1 && people.me().asks === 0));
     await a.run(() => {
-      heard.length = 0;
       E.G = null;
-      return people.refresh();
+      skip(61000);
+      return news.look();
     });
     ok(
-      'good news for the one who asked',
-      (await a.run(() => heard)).some(([n, d]) => n === 'toast' && /new friend/.test(d.text)),
+      'good news for the one who asked, with the name',
+      (await a.run(() => news.untold().yes)).join() === 'Leo' &&
+        (await a.run(() => news.isFresh('Leo'))) &&
+        !(await b.run(() => news.untold().yes)).length,
     );
     const c = await adult('Olive');
     await play(c, 0);
@@ -715,6 +720,116 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
     p = await a.run(() => people.ask('Leo'));
     await b.run(() => people.pals());
     ok('but can be asked', (await b.run(() => people.answer('Mia', true))).friends.length === 1);
+    /* ---------- what is new among friends, and a no that can be undone ---------- */
+    {
+      const fig = await adult('Fig'),
+        gil = await adult('Gil'),
+        ivo = await adult('Ivo');
+      await fig.run(() => people.pals());
+      const asked = () => fig.run(() => sent.filter(what => what === 'asks').length);
+      await gil.run(() => people.ask('Fig'));
+      await fig.run(() => {
+        skip(61000);
+        return news.look();
+      });
+      ok(
+        'somebody asks: the game hears of it by itself',
+        (await fig.run(() => news.untold().asks)).join() === 'Gil' && (await fig.run(() => people.me().asks)) === 1,
+      );
+      const before = await asked();
+      await fig.run(() => news.look());
+      ok('the server is asked once a minute at most', before > 0 && (await asked()) === before);
+      await fig.run(() => news.told('asks'));
+      await ivo.run(() => people.ask('Fig'));
+      await fig.run(() => {
+        skip(61000);
+        return news.look();
+      });
+      ok('each is told once', (await fig.run(() => news.untold().asks)).join() === 'Ivo');
+      await gil.run(() => people.pals());
+
+      // no, and undone
+      await fig.run(() => people.refuse('Gil'));
+      const now = await fig.run(() => ({ ...people.known(), wears: 0, count: people.me().asks }));
+      ok(
+        'a no stays in its place until the page is left',
+        now.requests.join() === 'Gil,Ivo' &&
+          now.refused.join() === 'Gil' &&
+          now.asks.join() === 'Ivo' &&
+          now.count === 1,
+        now,
+      );
+      await fig.run(() => people.refresh());
+      const waits = async name =>
+        (
+          await sql`select 1 from friends f join players p on p.pid = f.a join players q on q.pid = f.b where p.name = ${name} and q.name = 'Fig' and f.state = 'asked'`
+        ).length === 1;
+      ok('the server has not heard it yet', await waits('Gil'));
+      await fig.run(() => people.takeNoBack('Gil'));
+      await fig.run(() => people.leavePage());
+      await fig.run(() => pause(200));
+      ok('undone: still a request', (await waits('Gil')) && (await fig.run(() => people.known().asks.length)) === 2);
+      await fig.run(() => people.refuse('Ivo'));
+      await fig.run(() => people.leavePage());
+      ok('left: now it is a no', await steady(async () => !(await waits('Ivo'))));
+      ok('and nobody is told', (await ivo.run(() => people.pals())).sent.join() === 'Fig');
+      await fig.run(() => people.refuse('Gil'));
+      const closed = () => ({ disk: Object.fromEntries(store), cookie: cookie() }),
+        phone = await fig.run(closed);
+      await fig.stop();
+      const fig2 = await device(phone);
+      await fig2.run(() => people.refresh());
+      ok('the game was closed: the no is sent after the next start', await steady(async () => !(await waits('Gil'))));
+      ok('and the list is empty', !(await fig2.run(() => people.pals())).asks.length);
+
+      // taken back
+      const back = await gil.run(async () => {
+        await people.ask('Ivo');
+        const { canTakeBack } = people.known();
+        return { canTakeBack, ...(await people.takeBack('Ivo')) };
+      });
+      ok('taken back', back.canTakeBack && back.sent.join() === 'Fig', back);
+      ok('as if nobody had asked', !(await ivo.run(() => people.pals())).asks.length);
+
+      // the friend says yes while the game is closed
+      await fig2.run(() => people.ask('Ivo'));
+      const later = await fig2.run(closed);
+      await fig2.stop();
+      await ivo.run(() => people.pals());
+      await ivo.run(() => people.answer('Fig', true));
+      const fig3 = await device(later);
+      await fig3.run(() => people.refresh());
+      await fig3.run(() => people.pals());
+      ok('a yes from while the game was closed', (await fig3.run(() => news.untold().yes)).join() === 'Ivo');
+      await fig3.run(() => news.told('yes'));
+      ok(
+        'told once, and new in the list until it is seen',
+        await fig3.run(() => !news.untold().yes.length && news.isFresh('Ivo')),
+      );
+      await fig3.run(() => news.seen(['Ivo']));
+      ok('then it is like the others', !(await fig3.run(() => news.isFresh('Ivo'))));
+
+      // hidden and asked again
+      await fig3.run(() => {
+        people.hide('Ivo');
+        return pause(300);
+      });
+      await fig3.run(() => people.ask('Ivo'));
+      ok('who is asked isn’t hidden any more', !(await fig3.run(() => people.hiddenNames())).length);
+
+      // a server from before this
+      const calls = await fig3.run(async () => {
+        net('400', '"asks"');
+        skip(61000);
+        await news.look();
+        skip(61000);
+        await news.look();
+        net('ok');
+        return sent.filter(what => what === 'asks').length;
+      });
+      ok('an older server is asked once and no more', calls === 1, calls);
+      for (const d of [gil, ivo, fig3]) await d.stop();
+    }
     // hiding
     await a.run(() => {
       people.hide('Leo');

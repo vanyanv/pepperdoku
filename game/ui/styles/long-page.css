@@ -233,11 +233,6 @@
 .snug .page > .pg {
   background: none;
 }
-.snug .page.page > .rqs {
-  flex: 1 1 0;
-  min-height: 0;
-  padding: 0;
-}
 @container (max-height:740px) {
   .snug :is(.pf-tab, .page) > .line {
     min-height: 52px;

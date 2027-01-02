@@ -29,7 +29,7 @@ export const headOfPlayer = player => headAddress(player.me ? cards.wear : wornB
 function playerRow(player, { spoken, bar = '', small, big, last }) {
   const name = escapeHtml(player.name),
     rank = player.rank ? formatNumber(player.rank) : '';
-  return `<li class="${player.me ? 'me' : ''}"><button data-n="${name}" aria-label="${rank && `${rank}. `}${name}${player.me ? ', you' : ''}, ${spoken}"><span><i class="n ${player.rank > 999 ? 'far' : ''}">${rank}</i><img src="${headOfPlayer(player)}" alt="" loading="lazy" decoding="async"><span class="mid"><b>${name}</b>${bar}<small>${small}</small></span><em>${big}</em>${last}</span></button></li>`;
+  return `<li class="${player.me ? 'me' : ''}"><button data-n="${name}" aria-label="${rank && `${rank}. `}${name}${player.me ? ', you' : ''}, ${spoken}"><span><i class="n ${player.rank > 999 ? 'far' : ''}">${rank}</i><img src="${headOfPlayer(player)}" alt="" loading="lazy" decoding="async"><span class="mid"><b>${name}${player.me ? ' <i class="you">You</i>' : ''}</b>${bar}<small>${small}</small></span><em>${big}</em>${last}</span></button></li>`;
 }
 /** Hardcore: the best run of this week, and the longest ever. */
 function runRow(player) {

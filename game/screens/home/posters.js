@@ -6,7 +6,7 @@
 //   art                  HTML of its picture. What is in it depends on the player, see poster-pictures.js
 //   go(playFrom)         what a tap on the poster does. playFrom(start) starts a board and shows on the button that it waits, see play-button.js
 //   press                function: the words on its one large button. Or
-//   duo                  two buttons: [words, what it does, class, question whether it is there]
+//   duo                  two or three buttons: [words or what gives them, what it does, class, question whether it is there]
 //   hasTreats            the row of treats can stand on it
 import { goSignUp } from '../../parts/go-sign-up.js';
 import { DAILY_TREATS } from '../../rules/packs/treats.js';
@@ -88,9 +88,15 @@ function outfitsNote() {
 
 /* ---------- Friends ---------- */
 const canDuel = () => people.duels && !people.young();
+/** What goes before everything else: [the words on the green button, what it opens], or null. */
+function friendsNews() {
+  const asks = people.on() ? people.me().asks : 0;
+  if (asks) return [counted(asks, 'request'), () => openScreen('asks')];
+  return lastWeek() ? ['Last week', () => openScreen('over', lastWeek())] : null;
+}
 function friendsWord() {
   if (!people.on()) return people.duels && !people.api ? '1v1' : 'Race';
-  if (people.run && !lastWeek()) return people.run.big;
+  if (people.run && !friendsNews()) return people.run.big;
   const friends = people.me().pals,
     place = thisWeek()?.at;
   return friends > 0 ? (place ? nth(place) : friends) : 'Hi';
@@ -103,7 +109,9 @@ function raceNote(race) {
   return race.up ? `${apart(race.up, race.me)} behind ${race.up.name} this week.` : 'You lead this week.';
 }
 function friendsNote() {
-  const isOn = people.on();
+  const isOn = people.on(),
+    { asks, pals } = people.me();
+  if (isOn && asks) return `${counted(asks, 'player')} ${asks === 1 ? 'wants' : 'want'} to be friends.`;
   if (lastWeek()) return 'Last week is over. Tap to see how you did.';
   if (people.run && isOn) return people.run.note;
   if (people.awake && isOn) return `${people.awake} is awake. Tap 1v1 to race them.`;
@@ -112,8 +120,6 @@ function friendsNote() {
     if (people.young()) return TOO_YOUNG;
     return people.api ? 'Sign up for the leaderboard and races with friends.' : 'You need a connection for this one.';
   }
-  const { asks, pals } = people.me();
-  if (asks) return `${counted(asks, 'player')} ${asks === 1 ? 'wants' : 'want'} to be friends.`;
   if (pals < 1) return 'Send your link and race each other every week.';
   return raceNote(thisWeek());
 }
@@ -123,10 +129,11 @@ const signUp = () =>
     () => goHome(FRIENDS_POSTER),
   );
 function openFriends() {
-  if (lastWeek()) return openScreen('over', lastWeek());
+  const news = friendsNews();
+  if (news) return news[1]();
   // a race that waits is what the poster is about, and nothing else is there without a server
   if (people.duels && ((people.run && people.on()) || !people.api)) return openScreen('rivals');
-  if (people.on()) return openScreen('table');
+  if (people.on()) return openScreen('asks');
   if (people.young()) return toast(TOO_YOUNG);
   return people.api ? signUp() : toast(NEEDS_CONNECTION);
 }
@@ -204,8 +211,9 @@ export const POSTERS = [
     big: friendsWord,
     word: () => 'Friends',
     note: friendsNote,
-    // the poster opens the leaderboard, too, and 1v1 while a race waits there
+    // the poster opens what its words are about: requests, last week, a race that waits, and the page with the friends otherwise
     duo: [
+      [() => friendsNews()?.[0] || '', () => friendsNews()?.[1](), 'go', () => !!friendsNews()],
       ['Leaderboard', () => (people.api ? openScreen('table') : toast(NEEDS_CONNECTION)), 'go'],
       ['1v1', () => openScreen('rivals'), '', canDuel],
     ],

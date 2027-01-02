@@ -273,7 +273,7 @@
   .rq.wide {
     background-image: var(--sh);
   }
-  .rq button {
+  .rq > button:not(.name) {
     border: 3px solid var(--rule);
   }
   :root .rq,
