@@ -1,15 +1,8 @@
 // What makes the poster move: the light on her clothes (graphics/poster-light.js), and Pepper in the place her outfit belongs to (graphics/outfit-stage.js).
 // Both are fetched when nothing else is going on, so nobody waits for them later. This file only loads them and remembers the light that is on.
 
-/** A script that is fetched once. When that fails, the next one who asks tries again. */
-function loadOnce(load) {
-  let loading = null;
-  return () =>
-    (loading ||= load().catch(e => {
-      loading = null;
-      throw e;
-    }));
-}
+import { loadOnce } from '../../lib/load-once.js';
+
 export const loadPosterLight = loadOnce(() => import('../../graphics/poster-light.js')),
   loadStage = loadOnce(() => import('../../graphics/outfit-stage.js'));
 

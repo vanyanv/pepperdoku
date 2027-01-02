@@ -18,6 +18,7 @@
 //   'chosen'   settings came from the account               'tools'    a level earns points now, so help has its price
 import { E } from '../game.js';
 import { META } from '../../config.js';
+import { loadOnce } from '../../lib/load-once.js';
 import { native } from '../../platform/iphone.js';
 import { createAccountNews } from './account-news.js';
 import { createAgeQuestion } from './age-question.js';
@@ -31,7 +32,6 @@ import { createLeaderboards } from './leaderboards.js';
 import { createLevelPoints } from './level-points.js';
 import { createOwnAccount } from './own-account.js';
 import { createPacksOnServer } from './packs-on-server.js';
-import { createReview } from './reports.js';
 import { createSaveSync } from './save-sync.js';
 import { createSendReports } from './send-reports.js';
 import { createServerCalls } from './server-calls.js';
@@ -64,7 +64,8 @@ function createParts() {
   account.signIn = createSignIn(account);
   account.leaderboards = createLeaderboards(account);
   account.sendReports = createSendReports(account);
-  account.review = createReview(account);
+  // only the account that looks after the leaderboard ever needs it
+  account.loadReview = loadOnce(async () => (await import('./reports.js')).createReview(account));
   return account;
 }
 
@@ -106,7 +107,7 @@ function listen(account) {
 function createPeople() {
   const account = createParts();
   const { session, calls, ownAccount, ageQuestion, hiddenPlayers, friends, friendLink, daily, levelPoints } = account,
-    { saveSync, chestSeeds, packs, accountNews, signIn, leaderboards, sendReports, review } = account;
+    { saveSync, chestSeeds, packs, accountNews, signIn, leaderboards, sendReports, loadReview } = account;
   if (session.isThere) listen(account);
 
   return {
@@ -176,8 +177,8 @@ function createPeople() {
     /* something is wrong, and looking after it */
     report: (name, what) => sendReports.reportPlayer(name, what),
     trouble: sendReports.reportTrouble,
-    review: review.review,
-    judge: review.judge,
+    review: async () => (await loadReview()).review(),
+    judge: async act => (await loadReview()).judge(act),
 
     /* what the engine tells and asks while somebody plays, see game.js */
     dealt: daily.isDealt,
