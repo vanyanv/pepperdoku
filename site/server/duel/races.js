@@ -4,7 +4,7 @@
 import { DAY_MS } from '../../../game/lib/dates.js';
 import { Refuse } from '../lib/errors.js';
 import { newId } from '../lib/secrets.js';
-import { LOOK, RACERS_ARE_FRIENDS } from '../lib/sql-parts.js';
+import { LOOK, RACERS_ARE_FRIENDS, part } from '../lib/sql-parts.js';
 import { friendsOf, isAwake } from './awake.js';
 import {
   RACE,
@@ -23,6 +23,8 @@ const SAYS = ['meow', 'hiss'];
 
 /** viewRace: see race-view.js. countRace(pid): one more race asked for today, or a refusal. */
 export function createRaces({ sql, now, stamp, salt, viewRace, countRace }) {
+  /** An open ask ends. One that nobody came back to was missed, see wasMissed. */
+  const noOrMissed = t => part`state = 'no', why = case when at < ${stamp(t - RACE.ask)}::timestamptz then 'late' end`;
   /** A race, with what the other one is called and wears, and whether the two are friends right now. A race lasts only as long as that. */
   const one = async (id, pid) => {
     const [r] =
@@ -121,7 +123,7 @@ export function createRaces({ sql, now, stamp, salt, viewRace, countRace }) {
     if (begun)
       await Promise.all([
         // one race at a time, for both: their open asks end, and so does a race that began before this one
-        sql`update races set state = 'no', why = case when at < ${stamp(t - RACE.ask)}::timestamptz then 'late' end where a in (${r.a}, ${r.b}) and state = 'asked'`,
+        sql`update races set ${noOrMissed(t)} where a in (${r.a}, ${r.b}) and state = 'asked'`,
         sql`update races set state = 'done', won = case when a = ${r.a} or a = ${r.b} and b <> ${r.a} then 'b' else 'a' end, why = 'left', boards = '[]' where state = 'on' and (a in (${r.a}, ${r.b}) or b in (${r.a}, ${r.b})) and (start, id) < (${stamp(t + RACE.count + RACE.load)}::timestamptz, ${r.id}::text)`,
       ]);
     return viewRace(await one(r.id, pid), 'b');
@@ -144,7 +146,7 @@ export function createRaces({ sql, now, stamp, salt, viewRace, countRace }) {
         if (busy) throw new Refuse(`${p.name} is in a race right now.`);
         await countRace(pid);
         await Promise.all([
-          sql`update races set state = 'no', why = case when at < ${stamp(now() - RACE.ask)}::timestamptz then 'late' end where a = ${pid} and state = 'asked'`, // one that nobody came back to was missed
+          sql`update races set ${noOrMissed(now())} where a = ${pid} and state = 'asked'`,
           sql`update players set calm = null where pid = ${pid} and calm is not null`,
         ]);
         const [r] =

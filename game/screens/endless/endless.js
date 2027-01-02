@@ -1,4 +1,5 @@
 // Endless: a new board of the size and kind you like.
+import { POSTER } from '../../data/numbered-places.js';
 import { formatNumber } from '../../lib/numbers.js';
 import { formatClock } from '../../lib/dates.js';
 import { pageHead } from '../../parts/page-head.js';
@@ -90,7 +91,7 @@ VIEW.endless = () => {
     ink: 'pink',
     title: 'Endless',
     note: note(),
-    start: () => goHome(2),
+    start: () => goHome(POSTER.modes),
     body: `<div class="list plain">${pageHead('Endless', pepperOnTop('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${strip('n', sizes, 'How big')}<h3 class="cap">How hard</h3>${strip('tier', TIERS, 'How hard')}<div class="line"><span>Puzzles solved</span><b>${formatNumber(E.S.endless.won)}</b></div></div>`,
     acts: buttons(),
     wire,

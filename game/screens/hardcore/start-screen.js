@@ -1,4 +1,5 @@
 // The page before a run: the rules, how the run that waits stands, and the buttons.
+import { POSTER } from '../../data/numbered-places.js';
 import { $ } from '../../lib/dom.js';
 import { escapeHtml } from '../../lib/text.js';
 import { counted } from '../../lib/numbers.js';
@@ -22,8 +23,6 @@ import {
 } from './hardcore-run.js';
 import { runInWords, weekEndInWords } from './hardcore-words.js';
 
-/** Hardcore lives on this poster of the home screen. */
-export const MODES_POSTER = 2;
 /** The list of this week's runs. */
 export const leaderboardButton = ['Leaderboard', () => openScreen('table', 'hard')];
 
@@ -139,7 +138,7 @@ VIEW.hardcore = () => {
     cls: 'sign hcp',
     title,
     note: escapeHtml(note),
-    start: () => goHome(MODES_POSTER),
+    start: () => goHome(POSTER.modes),
     acts: buttons,
     body: `<div class="list"><div class="acchead" style="--c:var(--hardcore)"><span class="fit"><span>One life</span></span>${pepperInPose('sit', 104, -20)}</div>${RULES.map(ruleHtml).join('')}</div>`,
     wire: () => {

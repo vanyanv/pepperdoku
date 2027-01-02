@@ -12,6 +12,11 @@ The element the whole game is in, and the names of its colors. Nothing is above 
 - `pager` — The row of posters on the home screen.
 - `inkColor(ink)` — A color as CSS understands it. ink: the name of one in tokens.css ('tomato'), or a color that is ready to use ('#8fb0ff', 'var(--k)').
 
+### ui/ask.js
+Questions before something that is hard to take back.
+- `askFirst(title, text, yes, no, act, look = '')` — A question with one answer that takes a moment. What goes wrong is said in the sheet, which stays. title, text: HTML. yes, no: the words on the buttons. act: what "yes" does; it closes the sheet itself, or opens another screen. look: a class for the button that does it, 'sure' for what can't be taken back
+- `isSecondTap(button, words, label = button)` — For a button that takes something away: the first tap only changes its words, the second one counts. True at the second.
+
 ### ui/behind-sheet.js
 What a sheet does to the page behind it: nothing there can be reached, and the window around the game goes dark.
 - `updateBehindSheet()` — After a sheet came or went. Only the screen under it is inert; one that is away is hidden, which is enough. Changing it styles every element in it anew, so that is never done while a finger waits.
@@ -60,8 +65,8 @@ The small drawings that screens share, as HTML. A drawing that only one screen h
 - `sevenNaps(found)` — The seven naps of the daily, `found` of them in color.
 
 ### ui/last-touch.js
-When the player last touched the game. Who has put the phone away needn't be asked for, and the server neither.
-- `sinceTouch()` — How many milliseconds ago.
+When somebody last touched the screen: a game that lies open unused needn't ask the server for anything.
+- `sinceTouch()` — How many milliseconds ago the last finger came down.
 
 ### ui/letter-widths.js
 How wide every letter of the game's font is, so text can be fitted by arithmetic, without asking the page.
@@ -92,7 +97,7 @@ Screens by name: opening one, going back, going home. Every screen but home, the
 - `toPageBefore(start)` — To the page this one was opened from, past the forms and presents in between. start: see `start` above.
 - `goBack()` — What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to.
 - `startTrip()` — Another screen opens by hand: whatever is still loading may not open over it any more.
-- `goHome(poster)` — The posters. poster: that one, 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. Without it, the one that was there.
+- `goHome(poster)` — The posters. poster: that one, from POSTER in data/numbered-places.js. Without it, the one that was there.
 - `openScreen(id, ...args)` — Opens VIEW[id](...args) and returns its section. When its module is still on the way it returns a promise of that. Null when there is nothing to show.
 - `focusTitle(title)` — Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it.
 
@@ -103,6 +108,12 @@ Pages instead of a long list: what is on a screen fits it, and arrows or a finge
 - `pageButtons(page, pages, openPage, ...between)` — The buttons of a page that is one of several: an arrow at each side, and what else there is between them. Only `between` when there is one page. page: counts from 0. openPage(page) opens another one
 - `swipePages(screen, page, pages, openPage)` — The same by swiping over the page, the element .pg.
 - `pageInWords(page, pages)` — " Page 2 of 5.", for the end of a note. Nothing when there is one page.
+
+### ui/press-button.js
+A button that asks the server for something: quiet while it waits, and a mistake is said at the top of the screen.
+- `sayError(error)` — Says in words what went wrong, for anything a request threw.
+- `isOff(button)` — Whether the button takes no taps just now.
+- `pressButton(button, work)` — Runs `work` for a button that was pressed. Another press does nothing until it is over.
 
 ### ui/pressed-look.js
 The look of a pressed button, class .down, in the very frame the finger lands: :active comes up to a tenth of a second later on a touch screen, or not at all after a quick tap.
@@ -119,6 +130,11 @@ Modules that the home screen doesn't need, loaded when somebody asks for them by
 - `loadModule(name)` — The module with this name in routes.js, loaded once. Rejects when it can't be reached, and the next call tries again.
 - `homeSaysItWaits()` — Play on home says by itself that it waits: see board() in home.js.
 - `loadForPlayer(name)` — loadModule() for something a player pressed: says so when it takes long or fails, and then resolves to null.
+
+### ui/settled.js
+When a new screen lies still. What a server answers waits for that: new rows in a page that still slides make it stutter.
+- `frames(count)` — Resolves after `count` more pictures have been drawn, and at the start of the one after them.
+- `settled()` — Resolves when the screen and everything on it lies still, and the one under it is away.
 
 ### ui/share-links.js
 Addresses that players send each other.
@@ -165,6 +181,7 @@ A finger that goes sideways, and what it brings.
 
 ### ui/tabs.js
 One row of tabs on top says what this is about, a second row (.seg) only orders it, and what is under them fits the screen. Two kinds. tabRow() and onTabs(): a tap opens the screen anew. tabPanels() and wireTabPanels(): every panel is in the page from the start, and a tap only shows one.
+- `tabsHeight()` — How high a row of tabs is, in px: --tab in styles/tabs.css.
 - `tabRow(tabs, open, label)` — tabs: [name, ink, count]. The open one has the color of what is under it. label: what they are about, for screen readers
 - `onTabs(inside, openTab)` — openTab(i) after a tap on another tab, or the arrow keys.
 - `rememberTab(key, i)` — Which tab is open the next time tabPanels(key) is made.

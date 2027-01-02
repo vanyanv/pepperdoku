@@ -1,4 +1,5 @@
 // What a friend has: all their cards, the ones that are new to the player, and their outfits. A tick: the player has it, too.
+import { POSTER } from '../../data/numbered-places.js';
 import { outfitTile } from '../../art.js';
 import { cardTile, ownedTick } from '../../parts/card/card-face.js';
 import { CARDS, CARDS_BY_PACK, OUTFITS, PRIZE_CARDS, rarestFirst } from '../../parts/card/card-lists.js';
@@ -8,9 +9,9 @@ import { cards } from '../../state/collection/collection.js';
 import { inkColor } from '../../ui/app-element.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
 import { turnPage } from '../../ui/pages.js';
-import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onTabs, tabRow, tabsHeight } from '../../ui/tabs.js';
 import { onEach } from '../../ui/buttons.js';
-import { ORDER_HEIGHT, TABS_HEIGHT, gridFor } from './card-grid.js';
+import { ORDER_HEIGHT, gridFor } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import {
   EARNED,
@@ -89,7 +90,7 @@ function listenToTabsAndOrder(screen, { tabs, open, place, isPackOpen, again }) 
  * person: from theirs() in friend-requests.js, with `has`. tab: one of TAB, or true for the cards that are new to the player.
  * place: the order, the open pack (-1: the shelf) and the first card on the page
  */
-VIEW.theirs = (person, back = () => goHome(5), tab = TAB.ALL, place = START) => {
+VIEW.theirs = (person, back = () => goHome(POSTER.friends), tab = TAB.ALL, place = START) => {
   const things = sortThings(person),
     tabs = tabsFor(things);
   tab = +tab;
@@ -108,7 +109,7 @@ VIEW.theirs = (person, back = () => goHome(5), tab = TAB.ALL, place = START) => 
   else if (isPackOpen) pieces = things.inPack(place.pack);
   const name = escapeHtml(person.name),
     grid = gridFor('theirs', {
-      above: () => TABS_HEIGHT() + (hasOrder ? ORDER_HEIGHT() : 0),
+      above: () => tabsHeight() + (hasOrder ? ORDER_HEIGHT() : 0),
       isSmall: hasOrder && !isByPack,
       rebuild: () => again(),
     }),

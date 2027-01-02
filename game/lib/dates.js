@@ -34,6 +34,8 @@ export function dayInWords(day, options = { month: 'long', day: 'numeric' }) {
   if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }));
   return isNaN(noon) ? 'Invalid Date' : formatters.get(key).format(noon);
 }
+/** The same where there is little room: "Dec 24". */
+export const shortDay = day => dayInWords(day, { month: 'short', day: 'numeric' });
 
 /** How many days a month has. month: 1 to 12. */
 export const daysInMonth = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();

@@ -1,5 +1,6 @@
 // The one piece of news after a solved board: a new page, a place gained, a new picture, a best time, another way to play.
 // Only the first one on the list is told. A picture and a best time wait for the next win when something else came first.
+import { POSTER } from '../../data/numbered-places.js';
 import { formatClock } from '../../lib/dates.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { nth } from '../../rules/ranks.js';
@@ -17,8 +18,6 @@ import { leave } from './play-window.js';
 import { canJoin } from '../../parts/join.js';
 
 const LEADERBOARD = 'Leaderboard';
-/** Which poster of the home screen a new page is on. */
-const POSTER_OF_PAGE = { daily: 1, outfits: 4, friends: 5 };
 
 /** A place gained among your friends with these points. Counted here, the server says the same a moment later. */
 function placeGained(d) {
@@ -79,7 +78,7 @@ export function wonNews(d, facts, { waiting, place }) {
     facts.isBeginner && !newPage
       ? null
       : news([
-          newPage && [newPage[0], leaveTo(() => goHome(POSTER_OF_PAGE[newPage[1]]))],
+          newPage && [newPage[0], leaveTo(() => goHome(POSTER[newPage[1]]))],
           place && [place, leaveTo(() => openScreen('table'))],
           mend && [`Mend your streak: ${mend.days} days`, leaveTo(() => openScreen('month'))], // only today
           hasFriendsToday && [LEADERBOARD, leaveTo(() => openScreen('table', 'day'))],

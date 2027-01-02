@@ -4,9 +4,8 @@ import { currentScreen } from '../../ui/current-screen.js';
 import { scaled } from '../../ui/text-size.js';
 import { onResize } from '../../ui/window-size.js';
 
-/** What lies above the cards. The same heights are in ui/styles/pages.css and belong together: the tabs, and the buttons for the order. */
-export const TABS_HEIGHT = () => scaled(16) + 40,
-  ORDER_HEIGHT = () => Math.max(48, scaled(17) * 1.3) + 5;
+/** The buttons for the order, above the cards. The same height is in ui/styles/pages.css. */
+export const ORDER_HEIGHT = () => Math.max(48, scaled(17) * 1.3) + 5;
 
 const EDGES = 20, // px around a page, and between two cards. Also in pages.css
   GAP = 8,

@@ -1,6 +1,7 @@
 // The leaderboard: this week, today, Hardcore and all time, among friends or everyone.
 // The parts: what is open (-choice), the words (-words), the rows (-rows), the buttons (-buttons), sharing (-share), and fetching it (-loading).
 // Nicknames come from other players: they go through escapeHtml() or textContent, always.
+import { POSTER } from '../../data/numbered-places.js';
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
@@ -35,8 +36,7 @@ import { standing } from './leaderboard-words.js';
 import './how-it-counts.js';
 import './last-week-page.js';
 
-const INKS = { day: 'sky', hard: 'hardcore' },
-  FRIENDS_POSTER = 5; // on the home screen
+const INKS = { day: 'sky', hard: 'hardcore' };
 const isHere = () => currentScreen.id === 'table';
 
 /* ---------- the page ---------- */
@@ -92,7 +92,7 @@ VIEW.table = (when, side) => {
     cls: `list-on ${isFriends ? 'pals' : ''}`,
     title,
     note,
-    start: () => goHome(FRIENDS_POSTER),
+    start: () => goHome(POSTER.friends),
     // the width of the last column is there from the start: the names are fitted before wire()
     body: `<div class="table">${people.young() ? '' : sideTabs(isFriends)}${spanTabs()}<ol tabindex="-1" ${letters ? `style="--nc:${letters}"` : ''}>${html}</ol></div>`,
     acts,

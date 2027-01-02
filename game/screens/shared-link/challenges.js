@@ -73,7 +73,7 @@ function daily({ day, seconds }) {
     title: seconds ? 'Beat that?' : 'Your turn',
     what,
     then: seconds ? 'Can you beat it?' : 'How fast are you?',
-    acts: [[isBegun ? 'Keep playing' : playIt, () => (isToday ? E.playDaily() : E.playLate(day)), 'go']],
+    acts: [[isBegun ? 'Keep playing' : playIt, () => E.playDay(day), 'go']],
   };
 }
 

@@ -1,4 +1,5 @@
 // How a run ended: how far it came, and the last board with the wrong guess and where she really was.
+import { POSTER } from '../../data/numbered-places.js';
 import { escapeHtml } from '../../lib/text.js';
 import { plural } from '../../lib/numbers.js';
 import { answerColumn } from '../../rules/board-logic.js';
@@ -14,7 +15,7 @@ import { audio } from '../../sound/game-sounds.js';
 import { canCompete, isOpen, signUpButton } from '../../parts/mode-pieces.js';
 import { knownStanding, leaveBoard, playedBoard, sendGuesses, startNewRun } from './hardcore-run.js';
 import { runInWords, shareOfRun } from './hardcore-words.js';
-import { MODES_POSTER, leaderboardButton } from './start-screen.js';
+import { leaderboardButton } from './start-screen.js';
 
 const FOUND = 2; // in the engine's list of squares
 
@@ -84,7 +85,7 @@ function fallenButtons(run, share, asksToSignUp) {
   if (share) buttons.push(['Share', () => share.send(run.ms)]);
   if (asksToSignUp) buttons.push(signUpButton('hardcore'));
   else if (people.api && !people.young()) buttons.push(leaderboardButton);
-  if (!share) buttons.push(['Home', () => goHome(MODES_POSTER)]);
+  if (!share) buttons.push(['Home', () => goHome(POSTER.modes)]);
   return buttons;
 }
 
@@ -106,7 +107,7 @@ VIEW.fallen = run => {
     once: true,
     title: 'The run is over',
     note: escapeHtml(run.reason),
-    back: () => goHome(MODES_POSTER),
+    back: () => goHome(POSTER.modes),
     acts: fallenButtons(run, share, asksToSignUp),
     body:
       `<div class="sum"><b class="k">${boards}</b><div><b>${howFar}</b><p role="status">${resultInWords(run)}${invitation}</p></div></div>` +

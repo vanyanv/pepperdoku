@@ -1,4 +1,5 @@
 // Pepper's free packs: the first one of a new player, and those that everybody with an account gets.
+import { POSTER } from '../../data/numbered-places.js';
 import { outfitPicture } from '../../art.js';
 import { numberWord } from '../../lib/numbers.js';
 import { cards } from '../../state/collection/collection.js';
@@ -8,14 +9,13 @@ import { VIEW, openScreen, goHome, isOnTrail, toPageBefore } from '../../ui/open
 import { toast } from '../../ui/toast.js';
 import { loadForPlayer, loadModule } from '../../ui/screen-loader.js';
 
-const FIRST_PACK_BEFORE = 8, // levels: until then the pack is the present of the first steps, opened right here
-  CARDS_POSTER = 3;
+const FIRST_PACK_BEFORE = 8; // levels: until then the pack is the present of the first steps, opened right here
 
 VIEW.gift = () => {
   const isFirst = early(FIRST_PACK_BEFORE) && !cards.free, // an account's free packs are for any pack
     packs = cards.free || (isFirst && cards.can(0) ? 1 : 0);
   if (!packs) {
-    goHome(CARDS_POSTER);
+    goHome(POSTER.cards);
     return null;
   }
   const many = packs > 1;
@@ -31,7 +31,7 @@ VIEW.gift = () => {
         : 'A free pack. Go on, open it.',
     back: () => {
       if (isOnTrail('news')) return toPageBefore();
-      goHome(CARDS_POSTER);
+      goHome(POSTER.cards);
       const where = page('cards') ? 'here' : `for you. Cards come after level ${PAGES.cards[0]}`;
       toast(`Your free ${many ? 'packs are' : 'pack is'} waiting ${where}.`);
     },

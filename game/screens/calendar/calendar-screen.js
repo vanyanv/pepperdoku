@@ -1,5 +1,6 @@
 // The daily calendar: every daily so far, also the ones that were missed.
-import { blanksBeforeMonth, dayInWords, daysInMonth, formatClock, localDay } from '../../lib/dates.js';
+import { POSTER } from '../../data/numbered-places.js';
+import { blanksBeforeMonth, dayInWords, daysInMonth, formatClock, localDay, shortDay } from '../../lib/dates.js';
 import { formatNumber, counted } from '../../lib/numbers.js';
 import { postcard } from '../../parts/share-picture.js';
 import { FIRST_DAY } from '../../rules/calendar.js';
@@ -72,7 +73,7 @@ function body(month, today, mend) {
     blanks = count => '<span class="f"></span>'.repeat(count),
     squares = Array.from({ length }, (_, i) => square(dayOf(year, number, i + 1), today, mend)).join('');
   const hint = mend
-    ? `<button class="mendit" data-day="${mend.day}">Play ${dayInWords(mend.day, { month: 'short', day: 'numeric' })} to get ${mend.days} days in a row</button>`
+    ? `<button class="mendit" data-day="${mend.day}">Play ${shortDay(mend.day)} to get ${mend.days} days in a row</button>`
     : '<p>Tap any day to play it</p>';
   return `<span class="fit ${weeks}"><span>${streak ? counted(streak, 'day') : 'Hello'}</span></span><div class="cal ${weeks}"><div class="turn">${arrow(-1, 'The month before', 'M21 4L9 16l12 12', month <= monthOf(FIRST_DAY))}${hint}${arrow(1, 'The next month', 'M11 4l12 12-12 12', month >= monthOf(today))}</div>${[...'MTWTFSS'].map(letter => `<i aria-hidden="true">${letter}</i>`).join('')}${blanks(before)}${squares}${blanks(after)}</div>`;
 }
@@ -104,11 +105,8 @@ function wire(screen, month) {
   // on a small screen the month scrolls
   if (todaysSquare) calendar.scrollTop = todaysSquare.offsetTop + todaysSquare.offsetHeight - calendar.clientHeight;
   onEach(screen, '[data-day]', button => {
-    const { day } = button.dataset;
     feel('light', 1);
-    if (day === E.dayKey())
-      E.playDaily(); // midnight may have passed since the page was opened
-    else E.playLate(day);
+    E.playDay(button.dataset.day);
   });
   onEach(screen, '[data-go]', button => {
     if (button.getAttribute('aria-disabled')) return;
@@ -134,7 +132,7 @@ VIEW.month = month => {
     ink: 'cobalt',
     title: `${dayInWords(shown + '-01', { month: 'long' })}${year === today.slice(0, 4) ? '' : ` ${year}`}`,
     cls: 'month',
-    start: () => goHome(1),
+    start: () => goHome(POSTER.daily),
     note: `${sevenNaps(inRow)}<span>${inRow === 7 ? 'All 7 done: 60 treats' : `${7 - inRow} more days for 60 treats`}</span>`,
     body: body(shown, today, E.mend()),
     acts: buttons(today),

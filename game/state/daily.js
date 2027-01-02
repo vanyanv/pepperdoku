@@ -114,6 +114,9 @@ export function createDaily(game) {
     return game.boards.start('l', day, board, game.boards.keptFor('l', day, board, 'l'));
   }
 
+  /** Any day, from a calendar or a link: today's puzzle, or a missed one. */
+  const playDay = day => (day === localDay() ? playToday() : playMissed(day));
+
   const row = () => running(dayNumber(localDay()), game.progress.daily, game.progress.late);
   const streak = () => row().days;
   /** A missed day that would join the streak again when it is found in the calendar: { day, days }, or null. */
@@ -128,5 +131,5 @@ export function createDaily(game) {
     return !!people.api && !people.young() && !progress.daily[day] && !progress.late[day];
   }
 
-  return { peekToday, today, playToday, playMissed, streak, mend, clockGoesOn };
+  return { peekToday, today, playToday, playMissed, playDay, streak, mend, clockGoesOn };
 }

@@ -1,4 +1,5 @@
 // One outfit up close: she wears it, in the place it belongs to, with all the others in a row below.
+import { POSTER } from '../../data/numbered-places.js';
 import { wait } from '../../lib/waiting.js';
 import { cards } from '../../state/collection/collection.js';
 import { feel } from '../../ui/touch-feel.js';
@@ -20,7 +21,6 @@ import { createStageHost } from './stage-host.js';
 
 const COMES_UP = 720, // milliseconds until a page that comes from below, and what is on it, lie still
   OTHERS_LATER = 900, // milliseconds until the light of the other outfits is made ready
-  OUTFITS_POSTER = 4, // its place on the home screen
   AROUND = 20; // in a long wardrobe: outfits to each side whose light is made ready
 
 /**
@@ -147,7 +147,7 @@ export function outfitPage(wantedId, now = '') {
     title: offer.title,
     note: offer.note,
     back: isFirstPage ? undefined : () => backToGrid(open ? open.id : id),
-    start: () => goHome(OUTFITS_POSTER),
+    start: () => goHome(POSTER.outfits),
     body,
     acts: offer.acts.map(([label, run, cls]) => [label, () => run(open), cls]),
     wire: page => {

@@ -1,4 +1,5 @@
 // One card, or one outfit as a card: large, and what can be done with it. One that is missing says how to get it.
+import { ALBUM } from '../../data/numbered-places.js';
 import { largeEmptyPlace, rarityMarks, rarityName, whereFound } from '../../parts/card/card-face.js';
 import { CARDS, OUTFITS, PRIZE_CARDS } from '../../parts/card/card-lists.js';
 import { fitTitle } from '../../parts/card/card-title.js';
@@ -162,7 +163,7 @@ VIEW.one = (id, back, list, owner) => {
     again = () => open(id);
   if (owner) return theirCard(piece, { name: owner.name, about: aboutPiece(piece), walk, back, again });
   if (isOwned) cards.look(id);
-  const corner = back || (() => (outfit ? openScreen('wardrobe', id) : openScreen('album', -1, !isOwned))),
+  const corner = back || (() => (outfit ? openScreen('wardrobe', id) : openScreen('album', ALBUM.asItWas, !isOwned))),
     way = { back: corner, walk, again, list };
   if (outfit) return (isOwned ? ownedOutfit : missingOutfit)(piece, way);
   return (isOwned ? ownedCard : missingCard)(piece, way);
