@@ -91,7 +91,8 @@ function mergeLogs(packs, theirs) {
   const log = typeof theirs?.log === 'string' ? theirs.log : '',
     of = firstSeed(theirs?.of),
     mine = packs.log,
-    sameSeeds = of === firstSeed(packs.keys);
+    sameSeeds = of === firstSeed(packs.keys),
+    isOtherPlayers = !!of && !!packs.keys && !sameSeeds; // the same steps with other seeds bring other cards
   if (!log || log === mine) return false;
   if (sameSeeds && packSteps(mine).length > packSteps(log).length) return !mine.startsWith(log);
   packs.log = log;
@@ -99,7 +100,7 @@ function mergeLogs(packs, theirs) {
     packs.keys = '';
     packs.seed = '';
   }
-  return !!mine && !log.startsWith(mine);
+  return !!mine && (isOtherPlayers || !log.startsWith(mine));
 }
 
 /** Brings in what the account has, as forAccount() wrote it. Answers true when packs opened here are gone. */
