@@ -284,8 +284,12 @@ const flows = open => ({
     await until(p, 'haul').catch(() => {});
     ok('back shows the cards', (await cur(p)) === 'haul');
     await p.js(`ui.home(0)`);
-    await nap(400);
-    ok('the frame is gone when nobody shops', await p.js(`return !q('#open iframe')`));
+    // without a graphics chip a card that is just being drawn takes over a second, and the frame goes after it
+    const isGone = await p.waitForSelector('#open iframe', { state: 'detached', timeout: 5000 }).then(
+      () => true,
+      () => false,
+    );
+    ok('the frame is gone when nobody shops', isGone);
     await p.reload();
     await nap(500);
     ok('kept after a reload', (await p.js(`return E.S.packs.log`)) === 'j0j0');
