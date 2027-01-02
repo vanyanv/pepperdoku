@@ -21,6 +21,8 @@ function noteSent(acct, sent) {
 export function createSaveSync(account) {
   const { session, calls } = account;
   let timer = 0;
+  /** Was a save sent whose answer never came? It is known after a start, too, when the game was closed meanwhile. */
+  const hasUnanswered = () => Object.keys(E.S.acct.sent).length > 0;
 
   function takeAnswer(acct, sent, answer) {
     acct.rev = answer.rev;
@@ -39,6 +41,7 @@ export function createSaveSync(account) {
   /** Sends the saved game until the account has it. */
   const sync = oneAtATime(
     async () => {
+      if (hasUnanswered()) E.S.acct.dirty = true;
       for (let round = 0; round < ROUNDS && session.isOn() && E.S.acct.dirty; round++) {
         const { acct } = E.S,
           sent = { ...forAccountSave(E.S), tag: 't' + Math.random().toString(36).slice(2) };
@@ -61,6 +64,8 @@ export function createSaveSync(account) {
 
   return {
     sync,
+    /** While a saved game is on its way, the server may not know everything in it yet. */
+    isOnItsWay: () => E.S.acct.dirty || !!sync.running || hasUnanswered(),
     /** Something was played, picked or opened: the account hears of it in a moment. */
     progressChanged(after = SOON) {
       account.chestSeeds.askIfNeeded();

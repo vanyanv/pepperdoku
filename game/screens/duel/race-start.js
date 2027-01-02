@@ -5,7 +5,7 @@ import { openScreen } from '../../ui/open-screen.js';
 import { toast } from '../../ui/toast.js';
 import { isOpen } from '../../parts/mode-pieces.js';
 import { chosenBoard } from './board-choice.js';
-import { duelState, friendRow } from './duel-state.js';
+import { duelState, friendInRace } from './duel-state.js';
 import { lookIn } from './look-schedule.js';
 import { practice } from './practice-race.js';
 import { beginRace } from './race.js';
@@ -37,7 +37,7 @@ export function showReady(friend, run = usualWay(friend)) {
 
 /** Nobody answered: the friend can still have their turn later, unless a run waits for them already. */
 export function offerLaterRace(race) {
-  const friend = friendRow(race.them.id) || race.friend || race.them;
+  const friend = friendInRace(race);
   if (friend.mine) {
     toast(`${friend.name} didn’t hear Pepper. Try again later.`, 4500);
     openScreen('rivals');

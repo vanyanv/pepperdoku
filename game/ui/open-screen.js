@@ -58,8 +58,8 @@ export const nowShows = (id, ...args) => {
   const page = trail.find(page => page.id === id);
   if (page) page.args = args;
 };
-/** To the page this one was opened from. start: see `start` above. */
-function toPageBefore(start) {
+/** To the page this one was opened from, past the forms and presents in between. start: see `start` above. */
+export function toPageBefore(start) {
   const page = trail.findLast(({ isPassing }) => !isPassing);
   if (page) openScreen(page.id, ...page.args);
   else if (beganAtHome || !start) goHome();
@@ -92,7 +92,7 @@ export const startTrip = () => {
   trip++;
 };
 
-/** The posters. poster: that one, 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. Without it, the one that was there. */
+/** The posters. poster: that one, from POSTER in data/numbered-places.js. Without it, the one that was there. */
 export const goHome = poster => {
   startTrip();
   showHome(poster);

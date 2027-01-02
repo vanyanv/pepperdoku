@@ -245,8 +245,10 @@
   height: 26px;
   background: var(--k) var(--tick) center/18px no-repeat;
 }
-.suits .on.wide.long::after {
-  content: none;
+/* beside her stand the words, so there the tick is on her side */
+.suits .on.wide::after {
+  left: 0;
+  right: auto;
 }
 .suits .on:not(.wide)::before,
 .suits strong {
@@ -324,8 +326,18 @@
   }
 }
 @container (max-width:300px) {
-  .suits small {
-    font-size: 13px;
+  #wardrobe .suits {
+    grid-template-rows: none;
+    align-content: start;
+  }
+  #wardrobe .suits button {
+    height: 84px;
+  }
+  #wardrobe .suits .no {
+    grid-column: span 30;
+  }
+  #wardrobe .suits .own small {
+    letter-spacing: -0.045em;
   }
 }
 @container (min-aspect-ratio:1/1) {
@@ -362,6 +374,7 @@
   .suits .wide2 em {
     display: block;
     font-size: 16px;
+    font-stretch: 54%;
   }
   .suits h2 {
     font-size: 17px;
@@ -390,7 +403,18 @@
   #wardrobe .suits .wide2 {
     grid-column: span 40;
   }
+  #wardrobe .suits .wide2 em {
+    font-size: 15px;
+    font-stretch: 50%;
+  }
   #wardrobe .suits small {
+    font-stretch: 50%;
+  }
+}
+/* and the smallest: half of her place is hardly wider than the word */
+@media (max-width: 720px) and (min-aspect-ratio: 1/1) {
+  #wardrobe .suits em {
+    right: 0;
     font-stretch: 50%;
   }
 }

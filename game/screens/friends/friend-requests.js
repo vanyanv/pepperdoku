@@ -1,5 +1,6 @@
 // The Friends page, with a tab each for who asks, whom this player has asked, and all friends from A to Z. One load of this file brings everything about friends along.
 // Nicknames come from other players: they go through escapeHtml() or textContent, always.
+import { POSTER } from '../../data/numbered-places.js';
 import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
@@ -7,7 +8,7 @@ import { people } from '../../state/account/account.js';
 import { news } from '../../state/account/friend-news.js';
 import { E } from '../../state/game.js';
 import { pressButton } from '../../ui/press-button.js';
-import { openPlayer, wornBy } from '../../parts/open-player.js';
+import { notWaiting, openPlayer, wornBy } from '../../parts/open-player.js';
 import { $ } from '../../lib/dom.js';
 import { inkColor } from '../../ui/app-element.js';
 import { VIEW, goHome, openScreen } from '../../ui/open-screen.js';
@@ -18,7 +19,7 @@ import { headAddress, pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { scaled } from '../../ui/text-size.js';
 import { onResize } from '../../ui/window-size.js';
 import { onShow } from '../../ui/show-screen.js';
-import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onTabs, tabRow, tabsHeight } from '../../ui/tabs.js';
 import { toast } from '../../ui/toast.js';
 import { feel } from '../../ui/touch-feel.js';
 import { inviteFriend } from '../../parts/invite-friend.js';
@@ -31,11 +32,10 @@ export { watch } from './friend-watch.js';
 export { inviteFriend } from '../../parts/invite-friend.js';
 
 const INKS = ['marigold', 'cobalt', 'pink', 'leaf', 'tomato', 'sky', 'violet'], // one after another
-  FRESH_MS = 15000, // a list that is younger isn't asked for again
-  FRIENDS_POSTER = 5;
+  FRESH_MS = 15000; // a list that is younger isn't asked for again
 
 const isHere = () => currentScreen.id === 'asks',
-  toPoster = () => goHome(FRIENDS_POSTER),
+  toPoster = () => goHome(POSTER.friends),
   again = () => openScreen('asks');
 let pickedTab = null, // 'asks', 'sent' or 'friends'. Until it is known who asks there is none
   goBack, // where the corner leads, when that isn't the page before
@@ -72,9 +72,8 @@ onResize(() => {
 });
 
 /* ---------- the rows ---------- */
-/** How high the tabs are, the line below the rows, and a row. The same sizes as .halves, .line and .rq in the styles. */
-const tabsHeight = () => 40 + scaled(16),
-  lineHeight = () => Math.max(64, scaled(19) * 2.3 + 16),
+/** How high the line below the rows is, and a row. The same sizes as .line and .rq in the styles. */
+const lineHeight = () => Math.max(64, scaled(19) * 2.3 + 16),
   rowHeight = () => Math.max(74, scaled(62));
 function rowsThatFit() {
   const [, height] = roomOnScreen(tabsHeight() + lineHeight());
@@ -177,7 +176,7 @@ const sayYes = (button, name) =>
   change(
     button,
     () => people.answer(name, true),
-    () => toast(`${name} is your friend now.`),
+    () => toast(people.is(name) === 'friend' ? `${name} is your friend now.` : notWaiting(name)),
   );
 /** A no goes out when the page is left: until then it can be undone. */
 function sayNo(name, isNo) {

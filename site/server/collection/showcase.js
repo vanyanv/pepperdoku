@@ -15,11 +15,10 @@ import {
 import { replayLog } from '../../../game/rules/packs/replay.js';
 import { freePacks } from '../../../game/rules/packs/prices.js';
 import { hiddenPlayersIn } from '../friends/hidden-from.js';
+import { SHOWN } from '../lib/sql-parts.js';
 import { SEALED, inChristmasSeason, isFestiveChest, isFestivePack } from './christmas.js';
 import { chestSeed, packSeed } from './seeds.js';
 
-/** Goes up when the rules for what others see change, so it is worked out again. */
-const SHOWN = 2;
 /** Books from before 1.15 made their own seed. They are taken over as they are until this day, and stay as they are for good. */
 export const TAKEOVER = '2027-01-10';
 

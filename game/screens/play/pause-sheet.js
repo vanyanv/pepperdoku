@@ -7,7 +7,8 @@ import { E } from '../../state/game.js';
 import { flipped, night, setNight } from '../../ui/night-mode.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { goHome, openScreen } from '../../ui/open-screen.js';
-import { closeSheet, openSheet, sheetRow } from '../../ui/sheet.js';
+import { loadForPlayer, moduleOfScreen } from '../../ui/screen-loader.js';
+import { closeSheet, isSheetOpen, openSheet, sheetRow } from '../../ui/sheet.js';
 import { showScreen } from '../../ui/show-screen.js';
 import { poseAddress } from '../../parts/pepper-pictures.js';
 import { playScreen, timeEl } from '../../board/board-markup.js';
@@ -42,7 +43,9 @@ const SETTINGS_BOARD_TAB = 1;
 /** Settings over the paused board, and back to it. The board stays as it is; whoever goes home from there leaves it, as always. */
 async function moreSettings() {
   const game = E.G;
-  if (!(await openScreen('settings', () => backToBoard(game), SETTINGS_BOARD_TAB))) return;
+  if (!(await loadForPlayer(moduleOfScreen('settings')))) return;
+  if (!isSheetOpen() || E.G !== game) return; // it took a while, and the player has gone on
+  openScreen('settings', () => backToBoard(game), SETTINGS_BOARD_TAB);
   E.pause(); // closing the sheet had let the clock run
 }
 function backToBoard(game) {

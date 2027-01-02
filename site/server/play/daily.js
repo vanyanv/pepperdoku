@@ -19,9 +19,9 @@ const MOVES = 1500,
 
 /**
  * since: from this day on the server deals the puzzle and hears every guess. days: gives the answers of the days before.
- * leaderboard: the answers of the leaderboards. guests: see players/guests.js.
+ * leaderboard: the answers of the leaderboards. hidden: see friends/hidden-from.js. guests: see players/guests.js.
  */
-export function daily({ sql, salt, now, stamp, limit, since, days, guests, leaderboard }) {
+export function daily({ sql, salt, now, stamp, limit, since, days, guests, leaderboard, hidden }) {
   const { puzzleOf, puzzle } = createPuzzles({ sql }),
     { runOf, follow } = dailyRuns({ sql, now }),
     isDealt = day => day >= since,
@@ -35,7 +35,10 @@ export function daily({ sql, salt, now, stamp, limit, since, days, guests, leade
   /** The answer to a finished daily: the list, and the player's own time with everything that was added to it, so the game can show the same one. */
   const timed = async (day, pid) => {
     const [list, [mine]] = await Promise.all([
-      leaderboard.answer(day, 'day', pid).then(answer => leaderboard.seenBy(answer, pid)),
+      leaderboard
+        .answer(day, 'day', pid)
+        .then(answer => hidden.withoutHiders(answer, pid))
+        .then(answer => leaderboard.seenBy(answer, pid)),
       sql`select total from scores where pid = ${pid} and day = ${day}::date`,
     ]);
     return { ok: true, ...list, ...(mine && { total: mine.total }) };

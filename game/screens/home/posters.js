@@ -8,6 +8,7 @@
 //   press                function: the words on its one large button
 //   duo                  more buttons, two or three without `press`: [words or what gives them, what it does, class, question whether it is there]
 //   hasRow               a row can stand on it: of treats, or about a missed day
+import { POSTER } from '../../data/numbered-places.js';
 import { goSignUp } from '../../parts/go-sign-up.js';
 import { DAILY_TREATS } from '../../rules/packs/treats.js';
 import { PACK_PRICE } from '../../rules/packs/prices.js';
@@ -24,7 +25,6 @@ import { toast } from '../../ui/toast.js';
 
 const NEEDS_CONNECTION = 'That needs a connection.',
   TOO_YOUNG = 'Friends come later. Everything else is yours.';
-const FRIENDS_POSTER = 5;
 
 /** The color of the first poster goes with what she wears. */
 export const inkOfOutfit = () => cards.ink || 'marigold';
@@ -65,7 +65,8 @@ function dailyNote() {
   const days = E.streak(),
     streak = days ? (days === 1 ? 'Day one. ' : 'Days in a row. ') : '';
   if (isDailyDone()) return `${streak}Done for today. A new one comes tomorrow.`;
-  return streak + (hasBegunDaily() ? 'You have begun today’s, and its clock keeps running.' : todaysBoard());
+  if (!hasBegunDaily()) return streak + todaysBoard();
+  return `${streak}${E.clockGoesOn(E.dayKey()) ? 'You have begun today’s, and its clock keeps running.' : 'Today’s is waiting for you.'}`;
 }
 
 /* ---------- Cards and Outfits ---------- */
@@ -126,7 +127,7 @@ function friendsNote() {
 const signUp = () =>
   goSignUp(
     () => openScreen('table'),
-    () => goHome(FRIENDS_POSTER),
+    () => goHome(POSTER.friends),
   );
 function openFriends() {
   const news = friendsNews();

@@ -1,4 +1,5 @@
 // Your own page.
+import { ALBUM } from '../../data/numbered-places.js';
 import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
@@ -44,7 +45,7 @@ const waysOn = again => ({
   asks: () => openScreen('asks', 'asks', again),
   friends: () => openScreen('asks', 'friends', again),
   album: () => openScreen('album'),
-  shelf: () => openScreen('album', -4),
+  shelf: () => openScreen('album', ALBUM.forShelf),
   wardrobe: () => openScreen('wardrobe'),
   rivals: () => openScreen('rivals'),
   account: () => openScreen('account'),

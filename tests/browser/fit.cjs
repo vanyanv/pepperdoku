@@ -30,6 +30,7 @@ const PROTO_ROUTES =
 const GAME_ROUTES = {
   hard: 'ui.go("table", "hard")',
   ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`home${i}`, `ui.home(${i})`])),
+  home5: 'people.refresh().then(() => ui.home(5))', // with the button for the requests
   play: 'E.play(0)',
   big: '(E.S.lvl = 4321, E.play(4321))',
   quilt: '(E.S.lvl = 4549, E.play(4549))',
@@ -250,6 +251,9 @@ function look() {
       seen.set(n, b);
       continue;
     }
+    const own = e.closest('button')?.getBoundingClientRect();
+    if (own && !big && (b.left < own.left - 2 || b.right > own.right + 2) && once(n, 'wide'))
+      say('wider than its button', t, `${Math.round(Math.max(own.left - b.left, b.right - own.right))} px`);
     if (b.height && !big && once(n, 'broken'))
       for (const m of n.data.matchAll(/[\p{L}\d]{2,}/gu)) {
         const g = document.createRange();
@@ -304,9 +308,14 @@ function look() {
     const b = e.getBoundingClientRect(),
       label = e.closest('label')?.getBoundingClientRect(),
       big = label || b;
-    const week = e.closest('.cal')?.clientWidth || 999,
-      least = week < 330 ? week / 7 - 4 : 43.5;
-    /* seven days side by side can't each have 44 px there */ if (big.width < least || big.height < 43.5)
+    const days = e.closest('.cal, .pf-paws'),
+      week = days?.clientWidth || 999,
+      isPaw = !!days?.matches('.pf-paws'),
+      least = isPaw ? 34 : week < 330 ? week / 7 - 4 : 43.5;
+    /* seven days side by side can't each have 44 px there, and the paws of a profile are a second way to the calendar: as large as its page lets them */ if (
+      big.width < least ||
+      big.height < (isPaw ? 24 : 43.5)
+    )
       say('small target', e, `${Math.round(big.width)} x ${Math.round(big.height)}`);
     const k = 5,
       spots = [

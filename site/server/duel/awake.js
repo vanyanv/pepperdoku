@@ -31,8 +31,8 @@ export const awakeActions = ({ sql, now, stamp, salt, favourites, running, viewR
         left join (select case when a = ${pid} then b else a end as pid, count(*) filter (where (won = 'a') = (a = ${pid}))::int as won, count(*) filter (where (won = 'a') <> (a = ${pid}))::int as lost from races where (a = ${pid} or b = ${pid}) and state = 'done' and won is not null group by 1) s on s.pid = p.pid
         where f.state = 'yes' and (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`,
         sql`select r.*, true as pals, p.name as their_name, p.levels as their_levels, ${LOOK} as their_shown from races r join players p on p.pid = r.a left join accounts a on a.pid = p.pid where r.b = ${pid} and r.state = 'asked' and r.at > ${stamp(t - RACE.ask)}::timestamptz and ${RACERS_ARE_FRIENDS} order by r.at desc limit 1`,
-        // the last thing between this player and each friend: their ask, or a race of the two
-        sql`select distinct on (pid) * from (select case when a = ${pid} then b else a end as pid, b = ${pid} as to_me, at, seen_a, state, why from races where (a = ${pid} or b = ${pid}) and at > ${stamp(t - DAY_MS)}::timestamptz and (b = ${pid} or state in ('on', 'done'))) r order by pid, at desc`,
+        // the last thing between this player and each friend: their ask, or a race of the two. An ask that was a slip doesn't count, so it can't hide an earlier one that was missed
+        sql`select distinct on (pid) * from (select case when a = ${pid} then b else a end as pid, b = ${pid} as to_me, at, state, why from races where (a = ${pid} or b = ${pid}) and at > ${stamp(t - DAY_MS)}::timestamptz and (b = ${pid} or state in ('on', 'done')) and (state <> 'no' or why is distinct from 'left' or extract(epoch from seen_a - at) * 1000 >= ${RACE.slip}::int)) r order by pid, at desc`,
         me,
         waiting(
           pid,

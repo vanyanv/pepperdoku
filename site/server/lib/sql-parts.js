@@ -40,6 +40,8 @@ export const oneOf = list => part`(select value from jsonb_array_elements_text($
 /** The same for whole numbers. */
 export const oneOfNumbers = list =>
   part`(select value::int from jsonb_array_elements_text(${JSON.stringify(list)}::jsonb))`;
+/** Goes up when the rules for what others see change (collection/showcase.js), so it is worked out again. */
+export const SHOWN = 3;
 /** What others see of a player (accounts a), without the long lists that only the player's own page needs. */
 export const LOOK = part`a.shown - 'own' - 'shiny' - 'found' - 'hides'`;
 /** The other one of a friendship (friends f). */

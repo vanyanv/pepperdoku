@@ -2,7 +2,7 @@
 import { goSignUp } from '../../parts/go-sign-up.js';
 import { planReminder } from '../../state/plan-reminder.js';
 import { LOOKS } from '../../board/board-inks.js';
-import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { VIEW, openScreen, goHome, nowShows } from '../../ui/open-screen.js';
 import { pepperInPose, pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
 import { onEach } from '../../ui/buttons.js';
@@ -259,6 +259,7 @@ VIEW.settings = (back, tab) => {
       ['Help', 'leaf', helpTab()],
     ]),
     wire: screen => {
+      nowShows('settings', back); // whoever comes back finds the tab they left
       wireTabPanels(screen);
       wireRows(screen);
       wireChoices(screen);

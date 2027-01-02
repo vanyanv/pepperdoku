@@ -127,7 +127,7 @@ const save = {
     await swipe(70, 330);
     ok('and to the right turns back', (await at(p, 'album')) === 1);
     await swipe(70, 330);
-    ok('nothing before the first', (await at(p, 'album')) === 1);
+    ok('nothing before the first', (await at(p, 'album')) === 1, `${await at(p, 'album')} ${p.url()}`);
     ok('a swipe opens no card', (await p.js(`return ui.cur.id`)) === 'album');
     await p.focus('#album .acts .ar:last-child');
     await p.keyboard.press('Enter');

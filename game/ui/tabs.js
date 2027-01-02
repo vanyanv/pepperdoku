@@ -5,7 +5,11 @@ import { inkColor } from './app-element.js';
 import { onShow } from './show-screen.js';
 import { glideIn, onSwipe } from './swipe.js';
 import { fitText } from './text-fit.js';
+import { scaled } from './text-size.js';
 import { feel } from './touch-feel.js';
+
+/** How high a row of tabs is, in px: --tab in styles/tabs.css. */
+export const tabsHeight = () => 40 + scaled(16);
 
 /** tabs: [name, ink, count]. The open one has the color of what is under it. label: what they are about, for screen readers */
 export const tabRow = (tabs, open, label) =>

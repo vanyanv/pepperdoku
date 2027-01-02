@@ -1,5 +1,5 @@
 // The row on the Daily poster while a missed day can still save the days in a row: which day it is, and a button that opens it.
-import { dayInWords } from '../../lib/dates.js';
+import { shortDay } from '../../lib/dates.js';
 import { E } from '../../state/game.js';
 import { page } from '../../state/first-steps.js';
 import { feel } from '../../ui/touch-feel.js';
@@ -23,7 +23,7 @@ export function showMend() {
     slot.innerHTML = '';
     return true;
   }
-  const day = dayInWords(mend.day, { month: 'short', day: 'numeric' });
+  const day = shortDay(mend.day);
   slot.innerHTML = `<span class="treats mend"><small>You missed ${day}. Play it to get back to ${mend.days} days in a row.</small><button class="btn small${isTodayDone ? ' go' : ''}">Play ${day}</button></span>`;
   slot.querySelector('button').onclick = () => {
     feel('light', 1);

@@ -34,8 +34,6 @@ export const pawCalendar = (days, today) =>
 /** A day that wasn't found yet opens its puzzle, as in the calendar. */
 export const wirePaws = page =>
   onEach(page, '.pf-paws [data-day]', button => {
-    const { day } = button.dataset;
     feel('light', 1);
-    if (day === E.dayKey()) E.playDaily();
-    else E.playLate(day);
+    E.playDay(button.dataset.day);
   });

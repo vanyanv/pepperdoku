@@ -70,7 +70,7 @@ function gainsInWords(d, facts) {
 
 /** What comes next of the treats, and why there were fewer or none. */
 function treatsInWords(d, { isDaily, isNewLevel, treats }) {
-  if (isDaily && d.seventh) return `Seven daily puzzles! That brings ${SEVENTH_DAILY_TREATS} extra treats.`;
+  if (isDaily && d.seventh) return `${SEVENTH_DAILY_TREATS} of the treats are for your seventh daily puzzle.`;
   if (isDaily && treats)
     return `${counted(7 - (dailiesIn() % 7), 'more daily puzzle')} for ${SEVENTH_DAILY_TREATS} extra treats.`;
   if (isNewLevel && treats && early(BEGINNER_LEVELS)) return 'Treats open card packs.';

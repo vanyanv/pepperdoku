@@ -93,7 +93,8 @@ export function createSignIn(account) {
     E.S.dealt = {};
     daily.forgetMoves();
     levelPoints.forgetOpened();
-    E.S.lessons = E.S.intro && !!answer.isNew; // before the screens hear of the account
+    // Before the screens hear of the account. One without a saved game is new, too: the answer to the first code may have been lost
+    E.S.lessons = E.S.intro && (!!answer.isNew || !answer.save || E.S.lessons);
     account.accountNews.moveIn(answer);
     return { isNew: answer.isNew || !answer.name, name: answer.name || '', ...(isOther && { other: true }) };
   }

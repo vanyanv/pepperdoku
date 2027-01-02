@@ -8,7 +8,7 @@ import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
 import { formStep } from '../../parts/form-step.js';
 import { canJoin, hasAskedToday, join } from '../../parts/join.js';
-import { VIEW, openScreen, goHome, setBack } from '../../ui/open-screen.js';
+import { VIEW, openScreen, goHome, setBack, toPageBefore } from '../../ui/open-screen.js';
 import { pepperInPose, pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { loadModule } from '../../ui/screen-loader.js';
 
@@ -49,6 +49,7 @@ const showCard = (screen, id) =>
 VIEW.guard = (what = 'level', next) => {
   const isPiece = typeof what === 'object',
     done = () => (next ? next() : goHome(isPiece ? 3 : 0)),
+    notNow = next || (() => toPageBefore(done)), // the News lead here, too
     present = presentForJoining(),
     offer = present ? ` Join by ${dayInWords(present.lastDay)} and get ${present.packs} free packs.` : '',
     picture = isPiece && (what.outfit ? pepperInOutfit(what.id) : '<div class="deal" data-card></div>');
@@ -64,11 +65,11 @@ VIEW.guard = (what = 'level', next) => {
       ? `<span class="fit rword"><span>A rare me!</span></span>${picture}`
       : formStep('All yours', pepperInPose('box', 112, -4, 48), whatYouHaveHtml()),
     acts: [
-      ['Sign up', () => join(done, done), 'go'],
-      ['Not now', done],
+      ['Sign up', () => join(done, notNow), 'go'],
+      ['Not now', notNow],
     ],
     wire: screen => {
-      setBack('guard', done);
+      setBack('guard', notNow);
       if (isPiece) showCard(screen, what.id);
     },
   };

@@ -20,6 +20,7 @@ export function createChestSeeds(account) {
   const ask = oneAtATime(
     async () => {
       if (!session.isThere) return;
+      if (session.hasLapsed() && hasServerSeeds(E.S.cards)) return; // a guest's seeds would change what was in the account's chests
       const book = E.S.cards,
         who = E.S.acct.email;
       const answer = await calls.board({ do: 'chest', seed: book.seed, log: book.log, own: !hasServerSeeds(book) });

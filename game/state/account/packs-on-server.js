@@ -50,6 +50,7 @@ export function createPacksOnServer(account) {
   const ask = oneAtATime(
     async () => {
       if (!session.isThere || !E.S.jar?.on) return;
+      if (session.hasLapsed() && askedFor === nowFor(E.S.acct.email, E.S.packs.log)) return; // the answer would be the same
       // the first time, the server writes down the treats so far from the account's saved game, so that has to be up to date
       if (session.isOn() && E.S.acct.dirty && !E.S.packs.keys) {
         await saveSync.sync();
@@ -58,17 +59,19 @@ export function createPacksOnServer(account) {
       const save = E.S,
         who = save.acct.email,
         { log } = save.packs,
-        // while a saved game is on its way the server may not know of the packs in it yet, so its log takes nothing away
-        isOnItsWay = () => save.acct.dirty || !!saveSync.sync.running,
-        wasOnItsWay = isOnItsWay(),
+        wasOnItsWay = saveSync.isOnItsWay(), // then the server's log takes nothing away: it may not have the packs in that saved game yet
         answer = await calls.board({ do: 'packs', log: log.slice(0, LOG_SENT) });
       if (E.S !== save || save.acct.email !== who) return;
+      if (session.hasLapsed() && log && !save.packs.keys.startsWith(answer.keys?.[0])) {
+        askedFor = nowFor(who, log); // a guest's seeds: with them the account's packs would be gone until its player signs in again
+        return;
+      }
       const content = () => JSON.stringify([save.packs, save.jar.was]),
         before = content(),
         taken = takeSeeds(save, answer);
       if (!taken) return;
       if (taken === 'anew') sayTwoPlaces();
-      if (session.isOn()) takeCollection(answer, save.packs.log === log && !wasOnItsWay && !isOnItsWay());
+      if (session.isOn()) takeCollection(answer, save.packs.log === log && !wasOnItsWay && !saveSync.isOnItsWay());
       if (answer.ready) askedFor = nowFor(who, log);
       if (content() === before) return; // only something new is worth saving, or asking and saving would go round and round
       E.saveNow();

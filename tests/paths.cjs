@@ -15,6 +15,7 @@ const PLACES = {
   ui: ['/start/test-names.js', '/ui.js'],
   collection: ['/state/collection/collection.js', '/collection.js'],
   account: ['/state/account/account.js', '/account.js'],
+  places: ['/data/numbered-places.js'],
   data: ['/rules/piece-catalog.js', '/data/pieces.js', '/data.js'],
   packs: ['/rules/packs.js', '/packs.js'], // only older copies of the game: see lib/pack-rules.cjs
   packReplay: ['/rules/packs/replay.js'],

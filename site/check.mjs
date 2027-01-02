@@ -306,7 +306,7 @@ async function links(browser, s) {
     told = made.flatMap(n => {
       const t = /\.(html|js)$/.test(n) ? readFileSync(join(DIST, 's', n), 'utf8') : '';
       return hidden
-        .filter(c => n.startsWith(c.id + '.') || new RegExp(`\\b${c.id}\\b`).test(t) || t.includes(c.name))
+        .filter(c => n.startsWith(c.id + '.') || new RegExp(`[/"'\`]${c.id}[."'\`]`).test(t) || t.includes(c.name)) // the id as an address or a word of its own in code: "sun" also stands in sentences
         .map(c => `${n} tells of ${c.id}`);
     });
   ok(

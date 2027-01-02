@@ -48,6 +48,7 @@ A screen registers a function in `VIEW` (`ui/open-screen.js`) that returns its c
 | One rule, one file, and the test imports that file | "May she ask you to sign up?" was written twice, and the test checked the copy nobody used |
 | A helper leaves the screen it was born in once a second screen needs it | General helpers lived in the sign-in screen, so other screens depended on signing in |
 | A name says what it is | Files had names like `hear.js` and `feel.js`, and the same helper was written again because nobody found the first one |
+| A number that two screens use gets a name in `data/` | The place of the Friends poster was written down in five files, as plain numbers in more, and the album was opened with `-4` |
 | At most 420 lines for a script and 520 for a style sheet | One file reached 2,491 lines |
 | A missing file stops the build | One missing file switched off all movement, and only a warning said so |
 | At most 210 KB of scripts at the start | One careless import, or cutting files into too many pieces, makes the first visit slower |

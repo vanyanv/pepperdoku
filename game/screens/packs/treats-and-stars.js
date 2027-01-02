@@ -1,4 +1,5 @@
 // Two pages: Treats, what playing pays, and Stars, what they buy.
+import { POSTER } from '../../data/numbered-places.js';
 import { E } from '../../state/game.js';
 import { cards } from '../../state/collection/collection.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
@@ -26,8 +27,7 @@ import { nextLevel, packsForTreats } from './pack-words.js';
 import { STAR_ICON } from './treats-counter.js';
 
 /* ---------- treats ---------- */
-const MODES_POSTER = 2,
-  HARD_WITHIN = 500; // levels: there is always a hard one among so many
+const HARD_WITHIN = 500; // levels: there is always a hard one among so many
 
 /** How full today's bowl is. */
 const bowl = (today, most) =>
@@ -53,12 +53,12 @@ function waysToEarn() {
       'Every 7th daily',
       ...once('daily', `${7 - toGo} of 7. It’s fine to miss a day`, () => openScreen('month')),
     ],
-    [1, 'Any level', `2 for ${PERFECT_LEVELS_A_DAY} perfect ones a day`, () => E.play()],
+    [1, 'Any level', `2 if perfect, the first ${PERFECT_LEVELS_A_DAY} a day`, () => E.play()],
     [HARD_TREATS, 'Hard level', `Big levels pay ${BIG_TREATS}`, showHardLevel],
     [
       '1 to 5',
       'Endless, Rush and more',
-      ...once('modes', today >= most ? 'That’s all for today' : `Up to ${most} a day`, () => goHome(MODES_POSTER)),
+      ...once('modes', today >= most ? 'That’s all for today' : `Up to ${most} a day`, () => goHome(POSTER.modes)),
       bowl(today, most),
     ],
     ['1 to 15', 'A card you already have', 'It turns into treats', () => openScreen('packs')],

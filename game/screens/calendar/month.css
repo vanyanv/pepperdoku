@@ -114,6 +114,10 @@
   border: solid currentColor;
   border-width: 0 5px;
 }
+.cal .h.m::before {
+  right: 10px;
+  bottom: 11px;
+}
 .cal > button:is(:active, .down) {
   background: var(--paper);
 }

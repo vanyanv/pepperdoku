@@ -1,5 +1,5 @@
 // What stands around the board: its name, the clock, the lives, how many are found, which tool is on, and what help is left.
-import { dayInWords, formatClock } from '../lib/dates.js';
+import { formatClock, shortDay } from '../lib/dates.js';
 import { $ } from '../lib/dom.js';
 import { counted, formatNumber } from '../lib/numbers.js';
 import { RULES } from '../rules/modes.js';
@@ -22,7 +22,7 @@ export const title = () =>
     : {
         j: () => `Level ${formatNumber(view.game.id + 1)}`,
         d: () => 'Daily',
-        l: () => dayInWords(view.game.id, { month: 'short', day: 'numeric' }), // the long name doesn't fit beside the clock
+        l: () => shortDay(view.game.id), // the long name doesn't fit beside the clock
         e: () => `${view.size} by ${view.size}`,
         v: () => duel.title || `Round ${view.game.id}`,
         h: () => `Board ${boardsCleared() + 1}`,
@@ -49,6 +49,7 @@ export function hideWhatComesLater() {
     t = !!E.teaching && E.G === view.game;
   playScreen.classList.toggle('taught', t);
   $('#ask').hidden = !isFirstDaily() && (!j || t || !early(TOOLS.clock[0]));
+  nameEl.classList.toggle('asks', !$('#ask').hidden);
   lesson.hideButton();
   toolButtons[1].hidden = j && early(TOOLS.maybe[0]);
   playScreen.classList.toggle('nofind', j && early(TOOLS.find[0]));
@@ -175,8 +176,8 @@ export function showTime(force) {
 /** Help and wrong guesses cost time here: on today's daily, the first time. */
 export const costsTime = () => view.game.mode === 'd' && people.api && !E.S.daily[view.game.id];
 
-/** Does leaving the board not stop its clock? The server adds the time away to a daily that counts, 5 minutes at most, and a hardcore board never stops. */
-export const clockGoesOn = () => isHardcore() || (costsTime() && !people.young() && !E.S.late[view.game.id]);
+/** Does leaving the board not stop its clock? That of a daily that counts goes on, and a hardcore board never stops. */
+export const clockGoesOn = () => isHardcore() || (view.game.mode === 'd' && E.clockGoesOn(view.game.id));
 
 /** What they cost goes on the clock at once, where everybody can see it. */
 export const showCost = () => {

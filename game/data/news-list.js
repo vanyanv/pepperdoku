@@ -3,7 +3,7 @@
 // For a new version add an entry on top:
 //   v         the version
 //   items     its lines: { name, text, open, feature }
-//     open      what a tap opens: a screen and what go() gives it, ['home', HOME.daily] for a page of the home screen, or ['tour']
+//     open      what a tap opens: a screen and what go() gives it, ['home', POSTER.daily] for a page of the home screen, or ['tour']
 //     openForGuests   the same for somebody without an account, where that is another place
 //     feature   what the line is about, when not everybody has that: a name from FEATURES in state/news-read.js. Who may have a feature (age, account) is decided
 //               there, never here. Without it everybody reads the line
@@ -12,8 +12,8 @@
 //   tease     a screen that shows itself once to players who have read the last letter. In that letter it is one more line
 // Without a letter a version only shows up in the list. This file loads with the News page, never at the start.
 
-/** The pages of the home screen, by their places. */
-const HOME = { level: 0, daily: 1, modes: 2, friends: 5 };
+import { ALBUM, POSTER } from './numbered-places.js';
+
 /** The tabs of Settings. */
 const SETTINGS = { look: 0, board: 1, help: 3 };
 
@@ -101,7 +101,7 @@ export const NEWS = [
       {
         name: 'Cards up close',
         text: 'Bigger, in a dark room, so they really shine. Tap Watch to see a card’s film.',
-        open: ['album', -2],
+        open: ['album', ALBUM.newest],
       },
     ],
   },
@@ -111,17 +111,17 @@ export const NEWS = [
       {
         name: 'I tell you why',
         text: 'A wrong guess now says what gave it away, and it stays there until you tap again.',
-        open: ['home', HOME.level],
+        open: ['home', POSTER.level],
       },
       {
         name: 'Win, and play on',
         text: 'Your treats fill a row. When it’s full, open a pack right there and go on to the next level.',
-        open: ['home', HOME.level],
+        open: ['home', POSTER.level],
       },
       {
         name: 'Easier to find your way',
         text: 'The bright green button is always the next thing to do. The Menu has pictures now.',
-        open: ['home', HOME.level],
+        open: ['home', POSTER.level],
       },
     ],
   },
@@ -141,7 +141,7 @@ export const NEWS = [
       {
         name: 'All your cards',
         text: 'Every one you have in one place, the newest or the rarest first.',
-        open: ['album', -2],
+        open: ['album', ALBUM.newest],
       },
     ],
   },
@@ -162,7 +162,7 @@ export const NEWS = [
       {
         name: 'All my cards, made new',
         text: 'New frames for all, new paintings for the rare ones. Tilt one and watch it shine.',
-        open: ['album', -2],
+        open: ['album', ALBUM.newest],
       },
       {
         name: 'Outfits that move',
@@ -177,7 +177,7 @@ export const NEWS = [
       {
         name: 'One Menu button',
         text: 'News, Settings and How to play are together under Menu now.',
-        open: ['home', HOME.level],
+        open: ['home', POSTER.level],
       },
     ],
   },
@@ -187,12 +187,12 @@ export const NEWS = [
       {
         name: 'Show me off',
         text: 'Share a card or an outfit, and my picture goes along. The link opens the very same one.',
-        open: ['album', -2],
+        open: ['album', ALBUM.newest],
       },
       {
         name: 'Beat my time?',
         text: 'Share your daily puzzle, and your friend lands on the same board with your time to beat.',
-        open: ['home', HOME.daily],
+        open: ['home', POSTER.daily],
       },
     ],
   },
@@ -203,7 +203,7 @@ export const NEWS = [
         feature: 'leaderboard',
         name: 'Leaderboard, one tap',
         text: 'It has its own button now, on the Friends page.',
-        open: ['home', HOME.friends],
+        open: ['home', POSTER.friends],
       },
     ],
   },
@@ -239,7 +239,7 @@ export const NEWS = [
       {
         name: 'A shelf for my packs',
         text: 'My cards has every pack on one screen. Open one to see what you have, or what’s missing.',
-        open: ['album', -3],
+        open: ['album', ALBUM.packs],
       },
     ],
   },
@@ -265,7 +265,7 @@ export const NEWS = [
       {
         name: 'More ways to find me',
         text: 'Rush{and the others} share one page now. Look for Modes at the bottom.',
-        open: ['home', HOME.modes],
+        open: ['home', POSTER.modes],
       },
     ],
   },
@@ -393,7 +393,7 @@ export const NEWS = [
       {
         name: 'Big quilts',
         text: '12 by 12, every fifty levels from level 500 on. Each one pays 12 treats.',
-        open: ['home', HOME.level],
+        open: ['home', POSTER.level],
       },
       {
         name: 'Hard levels pay 5 treats',
@@ -455,7 +455,7 @@ export const NEWS = [
       {
         name: 'I can’t sit still',
         text: 'I blink, I breathe, I watch your finger. The quilt sews itself together, too.',
-        open: ['home', HOME.level],
+        open: ['home', POSTER.level],
       },
     ],
   },
@@ -524,7 +524,7 @@ export const NEWS = [
       {
         name: 'Points need a connection',
         text: 'From December 29, open a level online and it earns points. Offline I’m still there, just not counting.',
-        open: ['home', HOME.level],
+        open: ['home', POSTER.level],
       },
     ],
   },
@@ -535,7 +535,7 @@ export const NEWS = [
   {
     v: '1.9.0',
     items: [
-      { name: 'Levels 50 to 200', text: 'Small boards, then big ones, up to 11 by 11.', open: ['home', HOME.level] },
+      { name: 'Levels 50 to 200', text: 'Small boards, then big ones, up to 11 by 11.', open: ['home', POSTER.level] },
     ],
   },
   { v: '1.7.0', items: [{ name: 'Pepper cards', text: 'Treats open packs with cards of me.', open: ['album'] }] },
@@ -545,10 +545,14 @@ export const NEWS = [
       {
         name: 'Pepper Rush',
         text: 'Clear as many boards as you can in 3 minutes. I’ll time you.',
-        open: ['home', HOME.modes],
+        open: ['home', POSTER.modes],
       },
-      { name: 'Pet Pepper', text: 'Stroke me on the home screen. Careful with the belly.', open: ['home', HOME.level] },
-      { name: 'Perfect boards', text: 'Find all of me with no misses and no help.', open: ['home', HOME.level] },
+      {
+        name: 'Pet Pepper',
+        text: 'Stroke me on the home screen. Careful with the belly.',
+        open: ['home', POSTER.level],
+      },
+      { name: 'Perfect boards', text: 'Find all of me with no misses and no help.', open: ['home', POSTER.level] },
     ],
   },
 ];

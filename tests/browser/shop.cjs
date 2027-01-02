@@ -703,9 +703,12 @@ const flows = open => ({
     ok('tapped twice: one film, and it plays', await plays());
     await shut();
     await nap(1300);
+    const isBack = `window.FILM.at(-1)[0]===0&&window.FILM.filter(x=>x[1]).at(-1)[1].paused`;
+    await p.waitForFunction(isBack, null, { timeout: 40000 }).catch(() => {}); // without a graphics chip the film fades for many seconds
     ok(
       'and the card is back after all that',
-      await p.js(`return window.FILM.at(-1)[0]===0&&window.FILM.filter(x=>x[1]).at(-1)[1].paused`),
+      await p.js(`return ${isBack}`),
+      await p.js(`return window.FILM.slice(-6).map(([a,v])=>a+(v?(v.paused?' paused':' plays'):'')).join()`),
     );
     ok('no errors', !p.errs.length, p.errs.join(' | '));
     await p.context().close();
@@ -890,6 +893,14 @@ const flows = open => ({
     const p = await open(),
       tags = () => p.js(`return qa('#album .kard>strong').length`),
       title = () => p.js(`return q('#one .slab b').textContent`),
+      /** A card's own page is open. Says where it got stuck instead of clicking on a page that isn't there. */
+      isOpen = async from => {
+        const there = await p
+          .waitForFunction(() => document.querySelector('#one:not([hidden])'), null, { timeout: 20000 })
+          .catch(() => null);
+        if (!there) throw Error(`no card opened from ${from}, still on ${await cur(p)}`);
+        await nap(900);
+      },
       next = async () => {
         await p.click('#one .acts button:text-is("Next")');
         await nap(900);
@@ -904,7 +915,7 @@ const flows = open => ({
     const names = await p.js(`return qa('#haul .kard').map(e=>e.getAttribute('aria-label').split(', ')[0])`),
       seen = [];
     await p.click('#haul .kard');
-    await nap(900);
+    await isOpen('the haul');
     for (let i = 0; i < 5; i++) {
       seen.push(await title());
       await next();
@@ -933,20 +944,46 @@ const flows = open => ({
       `const l=qa('#album .kard'),i=l.findIndex(e=>e.querySelector('strong'));l[i].id='firstnew';return l.slice(i).map(e=>item(e.dataset.id).name)`,
     );
     await p.click('#firstnew');
-    await nap(900);
+    await isOpen('the album');
     const from = await title();
     await next();
     ok('Next follows the album', from === first && (await title()) === second, [from, await title()].join());
     await p.js(`ui.goBack()`);
     await nap(700);
     ok('the album hears of it', (await cur(p)) === 'album' && (await tags()) === left - 2);
-    await p.js(`ui.go('album',0,true)`);
+    await p.js(`for(let i=0;i<60;i++)cards.open(3);ui.go('album',0,true)`);
     await nap(900);
     const gaps = await p.js(`return qa('#album [data-id]').map(e=>item(e.dataset.id).name)`);
     await p.click('#album [data-id]');
     await nap(900);
     await next();
     ok('and the missing ones', (await title()) === gaps[1], [await title(), gaps[1]].join());
+    const bought = await p.js(
+      `const id=LIST.find(t=>t.name===q('#one .slab b').textContent).id;qa('#one .acts button').find(b=>/stars/.test(b.textContent)).click();await nap(400);q('#sheet [data-a=y]').click();return id`,
+    );
+    await nap(900);
+    await p.js(`ui.goBack()`);
+    await nap(700);
+    ok(
+      'one that was bought on the way is no longer missing',
+      await p.js(`return cards.own('${bought}')>0&&ui.cur.id==='album'&&!q('#album [data-id="${bought}"]')`),
+    );
+    await p.js(`ui.go('inside',0)`);
+    await nap(700);
+    const mine = await p.js(
+      `return LIST.filter(t=>!t.outfit&&cards.own(t.id)&&(t.pack===0||kin(t))).sort((a,b)=>a.rung-b.rung).map(t=>t.name)`,
+    );
+    await p.js(
+      `for(let i=q('#inside .pg-strip').children.length;i>1;i--){ui.cur.move(1);await nap(500)}const mine=()=>qa('#inside .pg-leaf:not([inert]) .kard:not(.gray)');for(let i=0;i<9&&!mine().length;i++){ui.cur.move(-1);await nap(500)}mine().at(-1).click()`,
+    );
+    await isOpen('inside the pack');
+    const began = await title();
+    await next();
+    ok(
+      'Next stays in the pack that was looked into, and begins again after its last card',
+      began === mine.at(-1) && (await title()) === mine[0],
+      [began, await title(), ...mine].join(),
+    );
     ok('no errors', !p.errs.length, p.errs.join());
     await p.context().close();
   },
@@ -1024,6 +1061,12 @@ const flows = open => ({
           `return qa('.suits [data-o]').filter(e=>{const n=[...e.querySelectorAll('small,em b')].find(x=>x.offsetWidth);return !n||n.scrollWidth>n.clientWidth||n.getBoundingClientRect().bottom>e.getBoundingClientRect().bottom+1}).map(e=>e.dataset.o)`,
         );
         ok(`${W}x${H}: every name in full, ${who}`, !bad.length, bad.join());
+        ok(
+          `${W}x${H}: the tick isn’t on the words, ${who}`,
+          await s.js(
+            `const e=q('.suits .on'),w=e.querySelector('em'),c=getComputedStyle(e,'::after');return !w.offsetWidth||parseFloat(c.left)+parseFloat(c.width)<=w.offsetLeft`,
+          ),
+        );
       }
       await s.context().close();
     }

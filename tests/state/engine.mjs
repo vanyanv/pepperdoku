@@ -1033,6 +1033,20 @@ const lose = async E => {
   await finish(E);
   ok('another late day mends nothing', !t.got('win')[1].mended);
 }
+{
+  const begun = { id: '2026-12-23', st: '012'.padEnd(64, '0'), treats: 3, ms: 5000 },
+    { E } = await open({ lvl: 5, cur: { d: begun } });
+  ok(
+    'yesterday’s daily is half done in the calendar before today’s was opened',
+    E.isHalfDone('l', '2026-12-23') && !E.isHalfDone('d', '2026-12-24') && !E.isHalfDone('l', '2026-12-22'),
+  );
+  ok('without a server the clock of a daily stops', !E.clockGoesOn('2026-12-24'));
+  let isYoung = false;
+  E.link({ people: { api: true, young: () => isYoung } });
+  const isOn = E.clockGoesOn('2026-12-24');
+  isYoung = true;
+  ok('with one it goes on, but not for a child', isOn && !E.clockGoesOn('2026-12-24'));
+}
 
 /* ---------- the daily, on the phone's own list ---------- */
 {

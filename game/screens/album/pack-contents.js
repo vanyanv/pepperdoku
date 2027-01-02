@@ -30,8 +30,9 @@ VIEW.inside = (pack, back = () => openScreen('packs', pack)) => {
   if (lastSeen.pack !== pack) lastSeen = { pack, first: 0 };
   const again = () => openScreen('inside', pack, back),
     { name, ink } = PACK_LOOKS[pack];
+  const pieces = contentsOf(pack);
   const pages = new CardPages({
-    pieces: contentsOf(pack),
+    pieces,
     grid: gridFor('inside', { isSmall: true, rebuild: again }),
     tile: tileOf,
     first: lastSeen.first,
@@ -53,7 +54,8 @@ VIEW.inside = (pack, back = () => openScreen('packs', pack)) => {
         const card = pieceById(event.target.closest('[data-id]')?.dataset.id);
         if (!card) return;
         if (cards.own(card.id)) {
-          openScreen('one', card.id, again);
+          const list = pieces.filter(piece => cards.own(piece.id)).map(piece => piece.id);
+          openScreen('one', card.id, again, list);
           return;
         }
         feel('light', 1);

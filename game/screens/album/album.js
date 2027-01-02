@@ -1,4 +1,5 @@
 // The album: every card the player has, page by page or pack by pack, and the empty places for the rest.
+import { ALBUM, POSTER } from '../../data/numbered-places.js';
 import { cardSmall } from '../../art.js';
 import { fetchLargePictures } from '../../parts/card/next-card.js';
 import { cardTile, emptyPlace } from '../../parts/card/card-face.js';
@@ -15,10 +16,10 @@ import { onShow, showScreen } from '../../ui/show-screen.js';
 import { turnPage } from '../../ui/pages.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { calm } from '../../ui/display-mode.js';
-import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onTabs, tabRow, tabsHeight } from '../../ui/tabs.js';
 import { onEach } from '../../ui/buttons.js';
 import { $ } from '../../lib/dom.js';
-import { ORDER_HEIGHT, TABS_HEIGHT, gridFor, isGridCurrent } from './card-grid.js';
+import { ORDER_HEIGHT, gridFor, isGridCurrent } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import {
   ALL_FOUND_POSE,
@@ -51,17 +52,12 @@ onShow(id => {
     isForShelf = false;
   }
 });
-/** What go('album', …) is given: a pack to open, or one of these. */
-const AS_IT_WAS = -1,
-  NEWEST = -2,
-  PACKS = -3,
-  FOR_SHELF = -4; // the newest, and how a card comes on the shelf
 let isForShelf = false;
 function enter(at) {
   if (at >= 0) startAt('pack', at);
-  else if (at === PACKS) startAt('pack');
-  else if (at === NEWEST || at === FOR_SHELF) startAt('new');
-  if (at !== AS_IT_WAS) isForShelf = at === FOR_SHELF;
+  else if (at === ALBUM.packs) startAt('pack');
+  else if (at === ALBUM.newest || at === ALBUM.forShelf) startAt('new');
+  if (at !== ALBUM.asItWas) isForShelf = at === ALBUM.forShelf;
 }
 
 /* ---------- what is in it ---------- */
@@ -166,14 +162,16 @@ const HEAD_START = 50, // ms the finger is down: a head start for the large pict
   BACK_IN_PLACE = 280; // ms until a card that was put back lies in its place
 let fetching = 0;
 
-/** Back from a card: the page as it was, or where that card lies now. tile: what was tapped */
-function comeBack(screen, tile, { isMissing, again }) {
+/** Back from a card: the page as it was, or where that card lies now. tile: what was tapped. found: how many cards there were then */
+function comeBack(screen, tile, found, { isMissing, again }) {
   // what was looked at in between is no longer new
   for (const tag of screen.querySelectorAll('.kard > strong'))
     if (!cards.isNew(tag.parentNode.dataset.id)) tag.remove();
   const card = pieceById(tile.dataset.id),
     isSameAsBefore = tile.matches('.place') === !cards.own(card.id);
-  if (tile.isConnected && isGridCurrent('album') && isSameAsBefore) {
+  if (isSameAsBefore && cards.found !== found)
+    again(); // another one was found in between, by way of "Next"
+  else if (tile.isConnected && isGridCurrent('album') && isSameAsBefore) {
     showScreen('album', true);
     setTimeout(
       () => {
@@ -186,7 +184,7 @@ function comeBack(screen, tile, { isMissing, again }) {
     const pack = card.pack < 0 ? EARNED : card.pack,
       owned = cardsOf(pack).filter(other => cards.own(other.id));
     startAt('pack', pack, Math.max(0, owned.indexOf(card)));
-    openScreen('album', AS_IT_WAS, false);
+    openScreen('album', ALBUM.asItWas, false);
   }
 }
 function listenToCards(screen, view, pages) {
@@ -200,8 +198,9 @@ function listenToCards(screen, view, pages) {
   page.onclick = event => {
     const tile = event.target.closest('[data-id]');
     if (!tile) return;
-    const list = pages.pieces.map(piece => piece.id);
-    openScreen('one', tile.dataset.id, () => comeBack(screen, tile, view), list);
+    const list = pages.pieces.map(piece => piece.id),
+      { found } = cards;
+    openScreen('one', tile.dataset.id, () => comeBack(screen, tile, found, view), list);
   };
 }
 function listenToTabsAndOrder(screen, { again, isPackOpen }) {
@@ -236,8 +235,8 @@ function listenToTabsAndOrder(screen, { again, isPackOpen }) {
   );
 }
 
-/** at: the pack to open, or AS_IT_WAS, NEWEST, PACKS, FOR_SHELF. isMissing: what is missing instead of what is there */
-VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
+/** at: the pack to open, or one of ALBUM. isMissing: what is missing instead of what is there */
+VIEW.album = (at = ALBUM.asItWas, isMissing = false) => {
   enter(at);
   const { have, all } = cards.set(),
     left = all - have,
@@ -245,7 +244,7 @@ VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
     hasOrder = !isMissing && !isEmpty,
     isByPack = isMissing || place.order === 'pack',
     isPackOpen = isByPack && place.pack >= 0 && !isEmpty && cardsOf(place.pack)?.length > 0,
-    again = (missing = isMissing) => openScreen('album', AS_IT_WAS, missing);
+    again = (missing = isMissing) => openScreen('album', ALBUM.asItWas, missing);
   const close = () =>
     turnPage(() => {
       place.pack = NO_PACK;
@@ -253,7 +252,7 @@ VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
       again();
     }, -1);
   const grid = gridFor('album', {
-      above: () => TABS_HEIGHT() + (hasOrder ? ORDER_HEIGHT() : 0),
+      above: () => tabsHeight() + (hasOrder ? ORDER_HEIGHT() : 0),
       isSmall: hasOrder && !isByPack,
       rebuild: () => again(),
     }),
@@ -272,7 +271,7 @@ VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
     ink: isMissing ? 'k' : 'pink',
     cls: isMissing ? 'gone' : '',
     back: shown.back,
-    start: () => goHome(3),
+    start: () => goHome(POSTER.cards),
     title: shown.title || countWords,
     note: shown.note,
     acts: shown.buttons,

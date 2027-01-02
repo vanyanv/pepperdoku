@@ -95,8 +95,8 @@ const isLive = race => !race.run && !race.isPractice;
 /** How many seconds until somebody who was heard of so many ms ago has lost. Both sides count the same. */
 const secondsLeft = ms => Math.max(0, Math.ceil((LOST_MS - ms) / 1000));
 
-/** To the one who lost the connection. */
-function cutOffWords(race) {
+/** To the one who lost the connection. Also said before the board is there: see tick in race.js. */
+export function cutOffWords(race) {
   if (!isLive(race)) return 'Your connection is gone. Trying again…';
   const seconds = secondsLeft(now() - race.reachedAt);
   return seconds ? `Your connection is gone. ${seconds} s to get back.` : 'Too long without a connection.';

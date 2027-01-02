@@ -56,9 +56,7 @@ const askToHide = (name, back) =>
 
 /** The sheet behind More. back: where to go once they are no friend any more. */
 export function askWhatToDo(name, isFriend, back) {
-  const forFriends = isFriend
-    ? sheetRow('near', 'Leaderboard', 'You and your friends') + sheetRow('drop', 'Remove', 'As a friend')
-    : '';
+  const forFriends = isFriend ? sheetRow('near', 'Leaderboard') + sheetRow('drop', 'Remove', 'As a friend') : '';
   openSheet(
     `<h2 class="ask2">${escapeHtml(name)}</h2>${forFriends}${sheetRow('rep', 'Report')}${sheetRow('hide', 'Hide', 'For both of you')}${sheetRow('n', 'Never mind', '', 'quiet')}`,
     {
