@@ -1,313 +1,210 @@
-// What all motion is made of: springs, and one canvas for whatever flies. Only transforms and opacity are moved, so the browser runs it by itself.
-// The rule for everything in here: what a tap asked for is on the screen first. Motion plays on top of it, takes no taps, and the next tap ends it.
-import { randomBetween } from '../lib/random.js';
-import { $ } from '../lib/dom.js';
+// Springs, and the ways to move something: animate() for one thing, timeline() for everything of one moment.
+// The rule for all of motion/: what a tap asked for is on the screen first. Motion plays on top of it, takes no taps, and the next tap ends it.
+// Only transforms and opacity are moved, so the browser does it by itself and the page has nothing to do meanwhile.
 import { mix } from '../lib/math.js';
-import { moves } from '../ui/screens.js';
-export const app = $('#app'),
-  html = document.documentElement;
-export const box = e => {
-  const a = app.getBoundingClientRect(),
-    r = e.getBoundingClientRect();
-  return {
-    x: r.left - a.left,
-    y: r.top - a.top,
-    w: r.width,
-    h: r.height,
-    cx: r.left - a.left + r.width / 2,
-    cy: r.top - a.top + r.height / 2,
-  };
-};
-export const later = (fn, ms) => setTimeout(fn, ms);
 
-/* ---------- springs, written out as CSS easings, so the browser runs them by itself ---------- */
-const spring = (z, w = 1) => {
-  const p = [];
-  for (let i = 0; i <= 32; i++) {
-    const t = (i / 32) * 5.2 * w,
-      d = Math.sqrt(1 - z * z);
-    p.push(
-      i === 32
-        ? 1
-        : +(1 - Math.exp(-z * t * 1.6) * (Math.cos(d * t * 1.6) + (z / d) * Math.sin(d * t * 1.6))).toFixed(4),
+/* ---------- springs, written out as CSS curves ---------- */
+const POINTS = 32;
+/** damping: below 1, and the smaller it is the more it swings. length: how long it takes to rest */
+function springCurve(damping, length = 1) {
+  const swing = Math.sqrt(1 - damping * damping),
+    points = [];
+  for (let i = 0; i < POINTS; i++) {
+    const t = (i / POINTS) * 5.2 * length,
+      left = Math.exp(-damping * t * 1.6),
+      wave = Math.cos(swing * t * 1.6) + (damping / swing) * Math.sin(swing * t * 1.6);
+    points.push(+(1 - left * wave).toFixed(4));
+  }
+  return `linear(${[...points, 1].join(',')})`;
+}
+/** Browsers before 2023 don't know linear(...): they get a curve that is close. */
+export const HAS_SPRINGS = CSS.supports('transition-timing-function', 'linear(0,1)');
+export const SOFT = HAS_SPRINGS ? springCurve(0.72) : 'cubic-bezier(.2,1.3,.4,1)';
+export const BOUNCY = HAS_SPRINGS ? springCurve(0.46, 1.15) : 'cubic-bezier(.2,1.7,.4,1)';
+const isSpring = curve => /^linear\(/.test(curve);
+/** The numbers of a spring: where it is after equal steps of time. */
+const pointsOf = curve => curve.slice('linear('.length, -1).split(',').map(Number);
+/** When a spring has gone this much of its way (0 to 1), as a part of its time. */
+export function springReaches(part) {
+  const points = isSpring(SOFT) ? pointsOf(SOFT) : [0, 0.6, 1],
+    i = points.findIndex(point => point >= part);
+  return (i - (points[i] - part) / (points[i] - points[i - 1])) / (points.length - 1);
+}
+
+/* ---------- springs in Safari ----------
+   It can't hand linear(...) to the part of it that moves things by itself: the page has to do it, and an iPhone shows what the page does at 60 pictures
+   a second, not at 120. So there a spring is written into the frames, point by point, and the browser runs those alone. In CSS, where frames can't
+   be written, it gets the nearest curve. window.pdSafari = true does the same in Chrome: tests/speed/glide.cjs looks whether everything here keeps to it. */
+const WRITES_SPRINGS_OUT = HAS_SPRINGS && !!(window.GestureEvent || window.pdSafari),
+  NEAREST_CURVE = 'cubic-bezier(.2,1.5,.4,1)', // for two values that aren't written alike
+  NUMBER = /-?(?:\d*\.)?\d+(?:e-?\d+)?/g;
+
+document.documentElement.style.setProperty('--soft', WRITES_SPRINGS_OUT ? 'cubic-bezier(.3,1.25,.5,1)' : SOFT);
+document.documentElement.style.setProperty('--bouncy', WRITES_SPRINGS_OUT ? 'cubic-bezier(.2,1.7,.4,1)' : BOUNCY);
+
+/** What `none` means next to another transform: the same functions, doing nothing. */
+const atRest = transform =>
+  transform.replace(
+    /([a-zA-Z]+)\(([^)]*)\)/g,
+    (_, name, values) => `${name}(${values.replace(NUMBER, /^scale/.test(name) ? 1 : 0)})`,
+  );
+
+/** What stands between two numbers, when both values have the same there. A bare 0 takes the unit of the other one. Null when they differ. */
+function sameText(here, there, zeroHere, zeroThere) {
+  if (here === there) return here;
+  if (zeroHere && there.endsWith(here)) return there;
+  if (zeroThere && here.endsWith(there)) return here;
+  return null;
+}
+/** The value `part` of the way between two, or null when they aren't written alike. */
+function between(from, to, part) {
+  let first = String(from),
+    second = String(to);
+  if (first === 'none') first = atRest(second);
+  else if (second === 'none') second = atRest(first);
+  const firstNumbers = first.match(NUMBER) || [],
+    secondNumbers = second.match(NUMBER) || [];
+  if (!firstNumbers.length || firstNumbers.length !== secondNumbers.length) return null;
+  const firstTexts = first.split(NUMBER),
+    secondTexts = second.split(NUMBER);
+  let result = '';
+  for (let i = 0; i < firstTexts.length; i++) {
+    const text = sameText(
+      firstTexts[i],
+      secondTexts[i],
+      i > 0 && +firstNumbers[i - 1] === 0,
+      i > 0 && +secondNumbers[i - 1] === 0,
     );
+    if (text == null) return null;
+    result += text;
+    if (i < firstNumbers.length) result += +mix(+firstNumbers[i], +secondNumbers[i], part).toFixed(4);
   }
-  return `linear(${p.join(',')})`;
-};
-export const OK = CSS.supports('transition-timing-function', 'linear(0,1)'),
-  SOFT = OK ? spring(0.72) : 'cubic-bezier(.2,1.3,.4,1)',
-  BOUNCY = OK ? spring(0.46, 1.15) : 'cubic-bezier(.2,1.7,.4,1)',
-  OUT = 'cubic-bezier(.2,.8,.2,1)';
-/** Safari can't hand linear(...) to the part of it that moves things by itself: the page has to do it, and an iPhone shows what the page does at 60 pictures a second, not at 120. So there a spring is written into the frames, point by point, and the browser runs those alone.
-    In CSS, where frames can't be written, it gets the nearest curve. window.pdSafari = true does the same in Chrome, for tests. */
-const PLAIN = OK && !!(window.GestureEvent || window.pdSafari),
-  NUM = /-?(?:\d*\.)?\d+(?:e-?\d+)?/g,
-  curve = new Map(),
-  points = e => {
-    if (!curve.has(e)) curve.set(e, e.slice(7, -1).split(',').map(Number));
-    return curve.get(e);
-  };
-/** The value k of the way from a to b, or null when the two aren't written alike. A bare 0 takes the unit of the other one. */
-const rest = f =>
-    f.replace(/([a-zA-Z]+)\(([^)]*)\)/g, (_, n, v) => `${n}(${v.replace(NUM, /^scale/.test(n) ? 1 : 0)})`),
-  between = (a, b, k) => {
-    a = String(a);
-    b = String(b);
-    if (a === 'none') a = rest(b);
-    else if (b === 'none') b = rest(a);
-    const x = a.match(NUM) || [],
-      y = b.match(NUM) || [];
-    if (!x.length || x.length !== y.length) return null;
-    const p = a.split(NUM),
-      q = b.split(NUM);
-    let out = '';
-    for (let i = 0; i < p.length; i++) {
-      const same =
-        p[i] === q[i]
-          ? p[i]
-          : i && +x[i - 1] === 0 && q[i].endsWith(p[i])
-            ? q[i]
-            : i && +y[i - 1] === 0 && p[i].endsWith(q[i])
-              ? p[i]
-              : null;
-      if (same == null) return null;
-      out += same + (i < x.length ? +mix(+x[i], +y[i], k).toFixed(4) : '');
-    }
-    return out;
-  };
-/** Frames with springs in them, as frames without. Every property goes its own way, from the frame that names it to the next one that does. */
-export const plain = frames => {
-  if (!PLAIN || !frames.some(f => /^linear\(/.test(f.easing))) return frames;
-  const n = frames.length,
-    at = frames.map((f, i) => f.offset ?? i / (n - 1)),
-    out = [];
-  for (const p of new Set(frames.flatMap(Object.keys))) {
-    if (/^(offset|easing|composite)$/.test(p)) continue;
-    const l = frames.map((f, i) => [f, at[i]]).filter(([f]) => p in f);
-    l.forEach(([f, o], i) => {
-      const [z, e] = l[i + 1] || [],
-        c = z && /^linear\(/.test(f.easing) && points(f.easing),
-        v = c && c.map(k => between(f[p], z[p], k));
-      if (!c || v.includes(null))
-        return out.push({ offset: o, [p]: f[p], easing: c ? 'cubic-bezier(.2,1.5,.4,1)' : f.easing || 'linear' });
-      v.slice(0, -1).forEach((x, j) =>
-        out.push({ offset: o + ((e - o) * j) / (v.length - 1), [p]: x, easing: 'linear' }),
-      );
-    });
-  }
-  return out.sort((a, b) => a.offset - b.offset);
-};
-html.style.setProperty('--soft', PLAIN ? 'cubic-bezier(.3,1.25,.5,1)' : SOFT);
-html.style.setProperty('--bouncy', PLAIN ? 'cubic-bezier(.2,1.7,.4,1)' : BOUNCY);
-/** Chrome moves an <svg> by itself only when it is told with `transform`. With translate, rotate or scale the page has to do it, in every frame. */
-const whole = f => {
-  const { translate: t, rotate: r, scale: s, ...o } = f,
-    l = v => v.trim().split(/\s+/).join(',');
-  return t || r || s
-    ? { ...o, transform: `translate(${l(t || '0 0')}) rotate(${r || '0deg'}) scale(${l(s || '1')})` }
-    : f;
-};
-/** While an animation waits for its delay, and again when it ends, the browser asks the page for a frame. So the wait is written into the animation as its first stretch, and those of one moment end together, in steps of a tenth of a second. */
-const late = (f, ms, easing, delay, end = 0) => {
-  const all = Math.max(end, Math.ceil((ms + delay) / 100) * 100),
-    to = (delay + ms) / all;
-  return [
-    [
-      { ...f[0], easing: 'linear' },
-      { ...f[0], offset: delay / all, easing },
-      { ...f[1], offset: to },
-      ...(to < 1 ? [f[1]] : []),
-    ],
-    all,
-  ];
-};
-export const go = (e, frames, duration, easing = SOFT, delay = 0, o = {}) => {
-  if (!e) return;
-  if (e.ownerSVGElement === null) frames = frames.map(whole);
-  if (frames.length === 2 && !o.fill && frames.every(f => f.offset == null && !f.easing)) {
-    [frames, duration] = late(frames, duration, easing, delay, o.end);
-    /* o.end: when everything around it ends too */ delay = 0;
-    easing = 'linear';
-  }
-  if (PLAIN && frames.length === 2 && /^linear\(/.test(easing)) {
-    frames = [{ ...frames[0], easing }, frames[1]];
-    easing = 'linear';
-  }
-  return e.animate(plain(frames), { duration, easing, delay, fill: 'backwards', ...o });
-};
-/** Everything of one moment, by the clock: every frame says at which millisecond it is, and all of them last T. So the page has one start and one end, and nothing to do in between. It stands at its first frame until somebody plays it. */
-export const hold = (e, T, frames) => {
-  const l = [
-      ...(frames[0].at ? [{ ...frames[0], at: 0, easing: 'linear' }] : []),
-      ...frames,
-      ...(frames.at(-1).at < T ? [{ ...frames.at(-1), at: T }] : []),
-    ].map(({ at, ...f }) => ({ ...f, offset: Math.min(1, at / T) })),
-    a = e.animate(plain(e.ownerSVGElement === null ? l.map(whole) : l), { duration: T, fill: 'backwards' });
-  a.pause();
-  return a;
-};
+  return result;
+}
 
-/* ---------- one canvas for what flies now and then ---------- */
-export const fx = (() => {
-  const c = Object.assign(document.createElement('canvas'), { id: 'fx' }),
-    g = c.getContext('2d');
-  let live = [],
-    raf = 0,
-    half = false,
-    W = 0,
-    H = 0,
-    d = 1;
-  c.hidden = true;
-  app.append(c);
-  const tick = now => {
-    if (!fx.chip && (half = !half)) {
-      raf = requestAnimationFrame(tick);
-      return;
-    }
-    g.setTransform(d, 0, 0, d, 0, 0);
-    g.clearRect(0, 0, W, H);
-    live = live.filter(p => {
-      const k = (now - p.t) / p.ms;
-      if (k >= 1) {
-        p.end?.();
-        return false;
-      }
-      if (k >= 0) {
-        g.save();
-        p.draw(g, k, now);
-        g.restore();
-      }
-      return true;
+/** Frames with springs in them, as frames without, where the browser needs that. Each property goes its own way, from a frame that names it to the next one that does. */
+export function withoutSprings(frames) {
+  if (!WRITES_SPRINGS_OUT || !frames.some(frame => isSpring(frame.easing))) return frames;
+  const offsets = frames.map((frame, i) => frame.offset ?? i / (frames.length - 1)),
+    written = [];
+  for (const property of new Set(frames.flatMap(Object.keys))) {
+    if (/^(offset|easing|composite)$/.test(property)) continue;
+    const stops = frames.map((frame, i) => ({ frame, offset: offsets[i] })).filter(({ frame }) => property in frame);
+    stops.forEach((stop, i) => written.push(...writeOut(property, stop, stops[i + 1])));
+  }
+  return written.sort((a, b) => a.offset - b.offset);
+}
+/** The frames of one property from one stop up to the next. */
+function writeOut(property, { frame, offset }, next) {
+  const value = frame[property],
+    hasSpring = next && isSpring(frame.easing),
+    steps = hasSpring && pointsOf(frame.easing).map(part => between(value, next.frame[property], part));
+  if (!steps || steps.includes(null))
+    return [{ offset, [property]: value, easing: hasSpring ? NEAREST_CURVE : frame.easing || 'linear' }];
+  return steps.slice(0, -1).map((step, i) => ({
+    offset: offset + ((next.offset - offset) * i) / (steps.length - 1),
+    [property]: step,
+    easing: 'linear',
+  }));
+}
+
+/* ---------- moving ---------- */
+/** Chrome moves an <svg> by itself only when it is told with `transform`. With translate, rotate or scale the page has to do it, in every frame. */
+function asTransform(frame) {
+  const { translate, rotate, scale, ...others } = frame;
+  if (!translate && !rotate && !scale) return frame;
+  const list = values => values.trim().split(/\s+/).join(',');
+  return {
+    ...others,
+    transform: `translate(${list(translate || '0 0')}) rotate(${rotate || '0deg'}) scale(${list(scale || '1')})`,
+  };
+}
+const isDrawing = element => element.ownerSVGElement === null;
+const framesFor = (element, frames) => (isDrawing(element) ? frames.map(asTransform) : frames);
+
+/**
+ * While an animation waits for its delay, and again when it ends, the browser asks the page for a frame. So the wait is written into the animation as its
+ * first stretch, and those of one moment end together, in steps of a tenth of a second.
+ */
+function withDelayInside([first, last], duration, easing, delay, end) {
+  const all = Math.max(end, Math.ceil((duration + delay) / 100) * 100),
+    arrived = (delay + duration) / all,
+    frames = [
+      { ...first, easing: 'linear' },
+      { ...first, offset: delay / all, easing },
+      { ...last, offset: arrived },
+    ];
+  if (arrived < 1) frames.push(last);
+  return { frames, all };
+}
+
+/**
+ * Moves something. Two frames without offsets end up to 100 ms later than they say, see above: what hangs on the exact end uses element.animate().
+ * @param {Element | null | undefined} element   nothing happens without one
+ * @param {Keyframe[]} frames
+ * @param {number} duration    ms
+ * @param {string} [easing]    SOFT, BOUNCY, one of EASE or any CSS curve
+ * @param {number} [delay]     ms
+ * @param {KeyframeAnimationOptions & { end?: number }} [options]   end: when everything around it ends, too, in ms from now
+ * @returns {Animation | undefined}
+ */
+export function animate(element, frames, duration, easing = SOFT, delay = 0, { end = 0, ...options } = {}) {
+  if (!element) return undefined;
+  let keyframes = framesFor(element, frames);
+  const isPlainPair =
+    keyframes.length === 2 && !options.fill && keyframes.every(frame => frame.offset == null && !frame.easing);
+  if (isPlainPair) {
+    const inside = withDelayInside(keyframes, duration, easing, delay, end);
+    return element.animate(withoutSprings(inside.frames), {
+      duration: inside.all,
+      easing: 'linear',
+      delay: 0,
+      fill: 'backwards',
+      ...options,
     });
-    if (live.length) raf = requestAnimationFrame(tick);
-    else {
-      raf = 0;
-      c.hidden = true;
-    }
-  };
-  return {
-    chip: false,
-    /* set by living-pepper.js: without a graphics chip every picture of the canvas is copied by the page, so it has fewer dots and every second picture */ add(
-      ms,
-      draw,
-      delay = 0,
-      end,
-    ) {
-      if (!moves.on) return;
-      if (!raf) {
-        W = app.clientWidth;
-        H = app.clientHeight;
-        d = fx.chip ? Math.min(1.5, devicePixelRatio || 1) : 1;
-        c.width = W * d;
-        c.height = H * d;
-        c.hidden = false;
-        raf = requestAnimationFrame(tick);
-      }
-      live.push({ t: performance.now() + delay, ms, draw, end });
-    },
-    clear() {
-      live = [];
-      loose?.stop();
-    },
-  };
-})();
-export const HEART = new Path2D('M14 25L3 13V7l4-4h4l3 3 3-3h4l4 4v6z'),
-  STAR = 'M10 0l3 7h7l-5 5 2 8-7-5-7 5 2-8-5-5h7z';
-/** Little shapes thrown out of points, inside `host`. Each is a thing of its own that the browser moves by itself, so a hundred of them cost the page one start and one end.
-    add() can happen long before, while nothing else is going on; play() then only sets them off. T: how long all of it lasts. */
-const AT = [0, 0.15, 0.3, 0.45, 0.65, 0.82, 1],
-  drawn = new Map(),
-  shaped = (d, c) => {
-    const k = d + c;
-    if (!drawn.has(k))
-      drawn.set(
-        k,
-        `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 24 24"><path d="${d}" fill="${c}" stroke="#0f0d0e" stroke-width="3" paint-order="stroke"/></svg>`)}")`,
-      );
-    return drawn.get(k);
-  };
-export function thrower(host) {
-  const b = document.createElement('div'),
-    all = [];
-  b.className = 'scraps';
-  b.inert = true;
-  b.hidden = true;
-  let on = [],
-    set = [];
-  const stop = () => {
-    const l = on;
-    on = [];
-    set = [];
-    b.hidden = true;
-    l.forEach(a => a.cancel());
-  };
-  return {
-    stop,
-    get full() {
-      return set.length;
-    },
-    add(
-      x,
-      y,
-      T,
-      {
-        n = 10,
-        colors = ['#fff'],
-        size = 9,
-        far = 70,
-        d,
-        up = 0,
-        ms = 520,
-        fall = 0,
-        wait = 0,
-        turn = 0 /* of a step: for a ring made in pieces */,
-      } = {},
-    ) {
-      if (on.length) stop();
-      if (!b.isConnected) host().append(b);
-      b.hidden = false;
-      for (let i = 0; i < n; i++) {
-        const a = ((i + turn + randomBetween(-0.3, 0.3)) / n) * 6.283,
-          r = far * randomBetween(0.6, 1.1),
-          s = randomBetween(0.7, 1.25),
-          spin = randomBetween(-5, 5),
-          vx = Math.cos(a) * r,
-          vy = Math.sin(a) * r - up * randomBetween(0.5, 1),
-          last = Math.min(ms * randomBetween(0.8, 1.15), T - wait),
-          e = (all[set.length] ||= b.appendChild(document.createElement('i'))),
-          c = colors[i % colors.length];
-        e.style.cssText =
-          `width:${size}px;height:${size}px;margin:${-size / 2}px;` +
-          (d ? `background:${shaped(d, c)};outline:0` : `background:${c}`);
-        const at = k => {
-            const o = 1 - (1 - k) ** 3,
-              z = s * (k < 0.15 ? k / 0.15 : k > 0.65 ? (1 - k) / 0.35 : 1);
-            return {
-              transform: `translate(${(x + vx * o).toFixed(1)}px,${(y + vy * o + fall * k * k).toFixed(1)}px) rotate(${(spin * k).toFixed(2)}rad) scale(${Math.max(0.01, z).toFixed(3)})`,
-              offset: Math.min(1, (wait + k * last) / T),
-            };
-          },
-          l = AT.map(at);
-        if (wait) l.unshift({ ...l[0], offset: 0 });
-        if (l.at(-1).offset < 1) l.push({ ...l.at(-1), offset: 1 });
-        set.push(new Animation(new KeyframeEffect(e, l, { duration: T }), document.timeline));
-      }
-    },
-    play() {
-      if (!set.length) return;
-      on = set;
-      set = [];
-      for (const a of on) a.play();
-      on[0].onfinish = stop;
-    },
-  };
+  }
+  let overall = easing;
+  if (WRITES_SPRINGS_OUT && keyframes.length === 2 && isSpring(easing)) {
+    keyframes = [{ ...keyframes[0], easing }, keyframes[1]];
+    overall = 'linear';
+  }
+  return element.animate(withoutSprings(keyframes), {
+    duration,
+    easing: overall,
+    delay,
+    fill: 'backwards',
+    ...options,
+  });
 }
-/** The same at once, over whatever is there. */
-let loose = null;
-export function burst(x, y, o) {
-  if (!moves.on) return;
-  loose ||= thrower(() => app);
-  loose.stop();
-  loose.add(x, y, (o.ms || 520) * 1.15, o);
-  loose.play();
+
+/**
+ * Everything of one moment goes by one clock: every frame says at which millisecond it is (`at`), and all of them last `duration`.
+ * So the page has one start and one end, and nothing to do in between. It stands at its first frame until somebody calls play().
+ * @returns {Animation}
+ */
+export function timeline(element, duration, frames) {
+  const stops = [...frames];
+  if (frames[0].at) stops.unshift({ ...frames[0], at: 0, easing: 'linear' });
+  if (frames.at(-1).at < duration) stops.push({ ...frames.at(-1), at: duration });
+  const keyframes = stops.map(({ at, ...frame }) => ({ ...frame, offset: Math.min(1, at / duration) })),
+    animation = element.animate(withoutSprings(framesFor(element, keyframes)), { duration, fill: 'backwards' });
+  animation.pause();
+  return animation;
 }
+
+/** What moves again before it is done starts over. Two movements of one kind on one thing and the browser can't do either by itself: the page has to, in every frame. */
+const latest = new WeakMap();
+export function restart(element, ...how) {
+  if (!element) return undefined;
+  latest.get(element)?.cancel();
+  const animation = animate(element, ...how);
+  latest.set(element, animation);
+  return animation;
+}
+export const isLatest = (element, animation) => latest.get(element) === animation;
+
+/** Something comes to its place from somewhere else. from: a value for translate. how: duration, easing, delay and options, as for animate(). */
+export const slideIn = (element, from, ...how) => animate(element, [{ translate: from }, { translate: '0 0' }], ...how);
+
+/** Something comes to its size from another one. from: a value for scale. how: as for animate(). */
+export const growIn = (element, from, ...how) => animate(element, [{ scale: from }, { scale: '1' }], ...how);

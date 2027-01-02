@@ -1,55 +1,66 @@
 // Everything that moves in the everyday game. main.js fetches this once the first screen stands, so it costs the start nothing.
 // The screens know it only through ui.moves: while `on` is false, before this file is here or for somebody who asked for less motion, they do without.
-//   living-pepper.js   Pepper breathes, blinks, looks where you touch, dozes off          screen-changes.js  from screen to screen, swipes, tabs
-//   board-motion.js    the board: quilt, crosses, Pepper found, a slip, all found          poster-motion.js   the poster after a board, outfits, sheets
-//   win-moment.js  the win: the last Pepper's square opens into the poster, and treats fill their row (moment.css)
-//   springs.js   springs, and the canvas for what flies                              motion.css what moves by itself
-//   collection-motion.js    the album, one card, the wardrobe: what you own is a treat to go through
-import { $$ } from '../lib/dom.js';
+//   Tools      springs.js, easings.js, places.js, flying-bits.js, sky-canvas.js
+//   Pepper     living-pepper.js: breathes, blinks, looks where you touch. pepper-sleep.js: dozes off
+//   Screens    screen-changes.js: how one becomes the next
+//   The board  board-motion.js: quilt, crosses, Pepper found, a slip, all found. message-strip-motion.js: the line over it
+//   The win    win-moment.js: the last Pepper's square opens into the poster. poster-motion.js: every other poster after a board. treats-motion.js: the row of treats
+//   One screen home-motion.js, album-motion.js, card-motion.js, wardrobe-motion.js, sheet-motion.js
+//   card-film.js, a film that fills the screen, is loaded by the screens that show one
+//   motion.css, effects.css: what moves by itself, and how the things made here look
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
-import { awake, mine, rig } from './living-pepper.js';
-import { enter, home, settle } from './screen-changes.js';
-import { hop, land } from './board-motion.js';
-import { MAKE, opening } from './win-moment.js';
-import { dress, ended, sheet } from './poster-motion.js';
-import { fx } from './springs.js';
-import { toss } from './collection-motion.js';
+import './board-motion.js';
+import { tossCard } from './card-motion.js';
+import { clearSky } from './flying-bits.js';
+import { hop } from './heads-motion.js';
+import { clearDepth, rememberLevel } from './home-motion.js';
+import { land } from './landing.js';
+import { rig } from './living-pepper.js';
+import './message-strip-motion.js';
+import { settle } from './passing-changes.js';
+import { awake } from './pepper-sleep.js';
+import { posterArrives } from './poster-motion.js';
+import { enter } from './screen-changes.js';
+import { sheetRises } from './sheet-motion.js';
+import { showOutfit } from './wardrobe-motion.js';
+import { opening, POSTER_MADE } from './win-moment.js';
+
 const { calm, moves } = ui;
 
+// Short names: the screens call them through ui.moves.
 Object.assign(moves, {
   enter,
   land,
   hop,
-  win: MAKE,
+  win: POSTER_MADE,
   opening,
-  ended,
-  dress,
-  sheet,
-  set,
-  toss,
+  ended: posterArrives,
+  dress: showOutfit,
+  sheet: sheetRises,
+  set: setMotion,
+  toss: tossCard,
   rest: rig.stop,
-  wake: () => rig.mount(mine()),
+  wake: rig.mountFront,
 });
+
 /** On, or off with nothing left behind. */
-function set(on = !calm.matches) {
-  moves.on = on;
-  document.documentElement.classList.toggle('mx', on);
-  if (on) {
-    home();
-    rig.mount(mine());
+function setMotion(isOn = !calm.matches) {
+  moves.on = isOn;
+  document.documentElement.classList.toggle('mx', isOn);
+  if (isOn) {
+    rememberLevel();
+    rig.mountFront();
     awake();
   } else {
     settle();
     rig.stop();
-    fx.clear();
-    $$('#pager .fit,#pager .slab>*').forEach(e => {
-      e.style.translate = '';
-    });
+    clearSky();
+    clearDepth();
   }
 }
 E.on('start', () => {
-  if (moves.on && ui.cur.id === 'play') queueMicrotask(() => rig.mount(mine()));
+  if (moves.on && ui.cur.id === 'play') queueMicrotask(rig.mountFront);
 });
-calm.addEventListener?.('change', () => set());
-set();
+calm.addEventListener?.('change', () => setMotion());
+setMotion();
