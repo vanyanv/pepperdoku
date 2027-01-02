@@ -20,7 +20,7 @@ const CHECKS = {
   'tests/server/hardcore.test.mjs': 57,
   'tests/rules/packs.mjs': 102,
   'tests/rules/board-logic.mjs': 5,
-  'tests/state/engine.mjs': 212,
+  'tests/state/engine.mjs': 215,
   'tests/server/query-batches.test.mjs': 12,
   'tests/golden-boards.mjs': 42,
   'tests/rules/cards.mjs': 31,

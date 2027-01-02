@@ -197,6 +197,7 @@ function createGame() {
     today: daily.today,
     streak: daily.streak,
     mend: daily.mend,
+    clockGoesOn: daily.clockGoesOn,
 
     VERSION,
     PICS: JOURNEY_PICTURES,

@@ -65,7 +65,8 @@ function dailyNote() {
   const days = E.streak(),
     streak = days ? (days === 1 ? 'Day one. ' : 'Days in a row. ') : '';
   if (isDailyDone()) return `${streak}Done for today. A new one comes tomorrow.`;
-  return streak + (hasBegunDaily() ? 'You have begun today’s, and its clock keeps running.' : todaysBoard());
+  if (!hasBegunDaily()) return streak + todaysBoard();
+  return `${streak}${E.clockGoesOn(E.dayKey()) ? 'You have begun today’s, and its clock keeps running.' : 'Today’s is waiting for you.'}`;
 }
 
 /* ---------- Cards and Outfits ---------- */

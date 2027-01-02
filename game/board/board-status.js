@@ -175,8 +175,8 @@ export function showTime(force) {
 /** Help and wrong guesses cost time here: on today's daily, the first time. */
 export const costsTime = () => view.game.mode === 'd' && people.api && !E.S.daily[view.game.id];
 
-/** Does leaving the board not stop its clock? The server adds the time away to a daily that counts, 5 minutes at most, and a hardcore board never stops. */
-export const clockGoesOn = () => isHardcore() || (costsTime() && !people.young() && !E.S.late[view.game.id]);
+/** Does leaving the board not stop its clock? That of a daily that counts goes on, and a hardcore board never stops. */
+export const clockGoesOn = () => isHardcore() || (view.game.mode === 'd' && E.clockGoesOn(view.game.id));
 
 /** What they cost goes on the clock at once, where everybody can see it. */
 export const showCost = () => {
