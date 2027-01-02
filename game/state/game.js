@@ -143,6 +143,7 @@ function createGame() {
     play: boards.playLevel,
     playDaily: daily.playToday,
     playLate: daily.playMissed,
+    playDay: daily.playDay,
     playEndless: endless.play,
     bakeEndless: endless.makeEarly,
     rush: rush.begin,
