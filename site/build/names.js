@@ -35,7 +35,7 @@ export const OFFLINE_FIRST = [
   ...['none', 'none2', 'bow', 'bow-h', 'none-h'].map(n => `fit/${n}.webp`),
   ...['sit', 'sit2', 'curl', 'run', 'run2'].map(n => `b/b-${n}.webp`),
 ];
-/** And those of the next minutes: the other posters, the poster after a board, and what a pack plays. */
+/** And those of the next minutes: the other posters, the poster after a board, and what a pack plays. The packs themselves: offline.js */
 export const OFFLINE_SOON = [
   ...['party', 'yarn', 'box', 'wave'].map(n => `b/b-${n}.webp`),
   ...['wsnow', 'astronaut', 'frostqueen', 'pirate', 'bee'].map(n => `fit/${n}.webp`),
@@ -43,5 +43,3 @@ export const OFFLINE_SOON = [
   't/globe.webp',
   'open/a/tune.mp3',
 ];
-/** And the small packs of the shop's grid */
-export const OFFLINE_SOON_PACKS = /^open\/a\/s\w+\.webp$/;
