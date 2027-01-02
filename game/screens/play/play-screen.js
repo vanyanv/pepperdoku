@@ -11,6 +11,10 @@ import { explains, isLit, light, plain, read } from '../../board/board-highlight
 import { isHinting, showHint } from '../../board/hint-on-board.js';
 import { dim } from '../../board/board-look.js';
 import { playScreen } from '../../board/board-markup.js';
+/* These work by themselves: nobody asks them for anything. */
+import '../../board/board-keys.js';
+import '../../board/board-strip.js';
+import '../../board/board-tools.js';
 import { noteFound } from '../../board/board-moves.js';
 import { loadEarly, move, winnerPicture } from '../../board/board-pepper.js';
 import { showSlip } from '../../board/board-slips.js';
