@@ -7,7 +7,7 @@ import { DAY_INKS, OPENING_INKS } from '../../data/inks.js';
 import { $ } from '../../lib/dom.js';
 import { FIRST_OUTFIT_KIND } from '../../rules/packs/rarity.js';
 import { PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
-import { rarityName } from '../../parts/card/card-face.js';
+import { palmPicture, rarityName } from '../../parts/card/card-face.js';
 import { lendCardToOpening } from '../../parts/card/live-card.js';
 import { inkColor, app } from '../../ui/app-element.js';
 import { onResize } from '../../ui/window-size.js';
@@ -118,6 +118,7 @@ export function pieceForFrame({ id }) {
     return {
       id: 'f_' + id,
       name,
+      face: fullAddress(palmPicture(piece)),
       r: 7, // says "outfit" in there
       o: piece.kind - FIRST_OUTFIT_KIND,
       rung,
@@ -131,6 +132,7 @@ export function pieceForFrame({ id }) {
   return {
     id,
     name,
+    face: fullAddress(palmPicture(piece)),
     r: piece.kind,
     rung,
     kind: rarityName(piece),

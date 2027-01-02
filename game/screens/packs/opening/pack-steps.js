@@ -3,7 +3,7 @@ import { clamp, mix } from '../../../lib/math.js';
 import { handSounds } from '../../../sound/opening-sounds.js';
 import { DIM_LAMP, showCard } from './deck-steps.js';
 import { startsFaceDown } from './great-card.js';
-import { fitCard } from './opening-cards.js';
+import { fitCard, takePrint } from './opening-cards.js';
 import { leave } from './opening-end.js';
 import { between, ease, part, spring } from './opening-movement.js';
 import { glowOf, rarityOf } from './opening-packs.js';
@@ -11,6 +11,7 @@ import { buzz, elements, page } from './opening-page.js';
 import { opening, view } from './opening-state.js';
 import { burst, flash, say, setButtons, shake, showHint, tintLights } from './opening-words.js';
 import { showNineEyes } from './nine-eyes.js';
+import { wait } from '../../../lib/waiting.js';
 import { inTime } from './quiet-work.js';
 
 const WHITE = [1, 1, 1],
@@ -134,6 +135,27 @@ function layOnTable(item, place, count) {
   return item;
 }
 
+const PRINT_WITHIN = 260, // ms after the tear: nobody sees the difference, because the light is still bright
+  GIVE_UP = 9000; // ms. Then the five cards are shown without all of this
+
+/** The print of a card if it is made in time, otherwise its picture, and the print when it comes. */
+async function cardInTime(picture, place) {
+  const print = opening.prints[place],
+    early = await Promise.race([print.catch(() => null), wait(PRINT_WITHIN)]);
+  if (early) return early;
+  const item = await Promise.any([picture, print]);
+  if (!item.isPicture) return item;
+  const { run } = page;
+  print.then(
+    made => run === page.run && !item.gone && takePrint(item, made),
+    error => {
+      console.warn('opening: ' + (error?.message || error));
+      if (run === page.run && item.isFaceDown) leave(); // it can't be turned over without
+    },
+  );
+  return item;
+}
+
 async function tearOff() {
   if (opening.phase !== 'pack') return;
   const { run } = page,
@@ -157,7 +179,7 @@ async function tearOff() {
   burst(page.isCalm ? 0 : 22, 420, { k: 'dot', dir: -1.57, spread: 2.6, add: 1, sz: 40, box, col: light }, bag.x, y);
   let items;
   try {
-    items = await inTime(opening.ready, 9000);
+    items = await inTime(Promise.all(opening.pictures.map(cardInTime)), GIVE_UP);
   } catch (error) {
     console.warn('opening: ' + (error?.message || error));
     return run === page.run && leave();
@@ -170,6 +192,25 @@ async function tearOff() {
     opening.bag = null;
     showCard(0);
   }
+}
+
+const BEAT = { from: 0.35, every: 0.9 }; // seconds
+/** The cards are not drawn yet. Something wants out, so the torn bag never just hangs there. */
+function beatWhileEmpty(bag, seconds) {
+  const since = Math.max(0, opening.time - BEAT.from),
+    strength = Math.min(1, since * 2),
+    beat = since % BEAT.every,
+    kick = Math.exp(-beat * 5) * strength;
+  bag.hot = 0.8 + 0.2 * Math.sin(opening.now / 70) + kick * 0.35;
+  bag.rz = Math.sin(opening.now / 24) * 0.035 * kick;
+  bag.ry = bag.turn + Math.sin(since * 1.7) * 0.16 * strength;
+  bag.rx = Math.sin(since * 1.3) * 0.07 * strength;
+  opening.lamp = 0.7 + kick * 0.3;
+  if (since === 0 || beat >= seconds || page.isCalm) return;
+  const col = mixParts(opening.glow, WHITE, 0.3),
+    box = [bag.w * 0.36, 6];
+  buzz(8);
+  burst(10, 380, { k: 'spark', dir: -1.57, spread: 1.8, add: 1, sz: 30, g: 60, box, col }, bag.x, bag.y - bag.h * SEAM);
 }
 
 const RISE_SECONDS = 0.62;
@@ -191,7 +232,7 @@ export function riseFrame(seconds) {
   opening.darkness = 0.95;
   opening.lamp = 0.7;
   if (opening.cardsFrom == null) {
-    bag.hot = 0.85 + 0.15 * Math.sin(opening.now / 70); // the cards are not there yet
+    beatWhileEmpty(bag, seconds);
     return;
   }
   const since = time - opening.cardsFrom;
