@@ -8,6 +8,7 @@ import { Refuse, playerGone } from '../lib/errors.js';
 import { needNickname } from '../lib/guards.js';
 import { pairId } from '../lib/hash.js';
 import { LOOK, friendOf } from '../lib/sql-parts.js';
+import { countFriends } from './friend-counts.js';
 import { friendLinks } from './friend-links.js';
 import { refusedRequests } from './refused-requests.js';
 
@@ -15,8 +16,8 @@ import { refusedRequests } from './refused-requests.js';
 const MOST = 100,
   ASKS = 30;
 
-/** favourites: see players/player-page.js. Returns ring, for the friends' leaderboard, and the actions. */
-export function friends({ sql, now, stamp, limit, favourites, salt, single }) {
+/** favourites: see players/player-page.js. hidden: see hidden-from.js. Returns ring, for the friends' leaderboard, and the actions. */
+export function friends({ sql, now, stamp, limit, favourites, salt, single, hidden }) {
   const links = friendLinks({ sql, limit }),
     refused = refusedRequests({ sql, now, salt });
   /** A player and all their friends, as the leaderboard wants them. */
@@ -33,7 +34,8 @@ export function friends({ sql, now, stamp, limit, favourites, salt, single }) {
       throw new Refuse('Type a nickname first.');
     const l = await playersCalled(sql, name),
       p = l.find(p => p.name === name) || l[0];
-    if (!p) throw new Refuse('Pepper doesn’t know anybody by that name. Check how it’s spelled.', 404);
+    if (!p || (await hidden.isHiddenFrom(me, p.pid)))
+      throw new Refuse('Pepper doesn’t know anybody by that name. Check how it’s spelled.', 404);
     if (p.pid === me) throw new Refuse('That’s you! Pepper likes you too.');
     return p;
   }
@@ -74,12 +76,19 @@ export function friends({ sql, now, stamp, limit, favourites, salt, single }) {
       asks = all.filter(f => f.state === 'asked' && !f.mine),
       fav = await favourites([...yes, ...asks.slice(0, 50)]); // the first screens of requests are enough to dress
     // a no looks like still waiting, and after a month either is gone from the list
-    const sent = all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY_MS);
+    const waiting = all.filter(f => f.state !== 'yes' && f.mine && f.at > now() - 30 * DAY_MS),
+      hiders = await hidden.hidersOf(
+        pid,
+        waiting.map(f => f.pid),
+      ),
+      sent = waiting.filter(f => !hiders.has(f.pid));
     return {
       ok: true,
       ids: Object.fromEntries([...yes, ...asks, ...sent].map(f => [f.name, pairId(salt, pid, f.pid)])),
       ...open,
-      friends: yes.map(({ name, levels, points }) => ({ name, levels, points, ...fav.get(name) })),
+      takeback: true, // this server knows that action. The game has no button for it otherwise
+      // mine: this player asked, and the other one said yes
+      friends: yes.map(({ name, levels, points, mine }) => ({ name, levels, points, mine, ...fav.get(name) })),
       asks: asks.map(f => f.name),
       wears: Object.fromEntries(asks.map(f => [f.name, fav.get(f.name)?.wear]).filter(a => a[1])),
       sent: sent.map(f => f.name),
@@ -109,9 +118,19 @@ export function friends({ sql, now, stamp, limit, favourites, salt, single }) {
     await refused.forget(pid, p.pid);
     return { ...(await list(pid)), name: p.name, now: yes };
   }
+  /** Whose link is this? For somebody its owner has hidden, it is nobody's. pid: who opened it, when they have an account. */
+  async function linkOwner(code, pid) {
+    const p = await links.byCode(code);
+    if (await hidden.isHiddenFrom(pid, p.pid)) throw links.gone();
+    return p;
+  }
   return {
     ring,
     actions: {
+      /** How many ask, and how many friends there are. For a game that looks now and then whether there is something new. */
+      async asks({ account }) {
+        return { ok: true, ...(await countFriends(sql, needNickname(account).pid)) };
+      },
       async friends({ account }) {
         return list(needNickname(account).pid);
       },
@@ -123,7 +142,7 @@ export function friends({ sql, now, stamp, limit, favourites, salt, single }) {
       async inviter({ account, code }, req) {
         // whose link is this? Also asked before signing up
         await limit(req, 'friend:look', 10 * MINUTE_MS, 30);
-        const p = await links.byCode(code),
+        const p = await linkOwner(code, account?.pid),
           already =
             account &&
             (
@@ -141,7 +160,7 @@ export function friends({ sql, now, stamp, limit, favourites, salt, single }) {
       async befriend({ account, code }) {
         // a link can end up anywhere, so opening it only asks. Its owner still has to say yes
         const { pid } = needNickname(account),
-          p = await links.byCode(code);
+          p = await linkOwner(code, pid);
         if (p.pid === pid) throw new Refuse('That’s your own link. Send it to a friend.');
         return request(account, p);
       },
@@ -192,6 +211,13 @@ export function friends({ sql, now, stamp, limit, favourites, salt, single }) {
         const done =
           await sql`update friends set state = 'no', a = ${p.pid}, b = ${pid}, at = 'epoch' where state = 'yes' and (a = ${pid} and b = ${p.pid} or a = ${p.pid} and b = ${pid}) or state = 'asked' and a = ${pid} and b = ${p.pid} returning 1 as ok`;
         if (done.length) await refused.remember(pid, p.pid);
+        return list(pid);
+      },
+      async takeback({ account, name, id }) {
+        // as if this player had never asked: both can ask again. When the other one had said no, that stays, and this player only stops waiting. They don't learn which it was
+        const { pid } = needNickname(account),
+          p = await mine(name, id, pid);
+        await sql`with gone as (delete from friends where a = ${pid} and b = ${p.pid} and state = 'asked') update friends set at = 'epoch' where a = ${pid} and b = ${p.pid} and state = 'no'`;
         return list(pid);
       },
     },

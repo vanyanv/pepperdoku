@@ -37,6 +37,7 @@ const as = async (me, o) => {
 };
 let r = await as('p1', { do: 'rivals' });
 ok('only friends are listed', r.friends.length === 1 && r.friends[0].name === 'Zoe' && !r.friends[0].awake, r);
+ok('and how many more want to be friends', r.asks === 1, r);
 const zoe = r.friends[0].id;
 ok('nobody signed out', (await as('', { do: 'rivals' })).s !== 200);
 ok('asleep: can’t be asked', /asleep/.test((await as('p1', { do: 'raceask', id: zoe, n: 8, tier: 3 })).error));

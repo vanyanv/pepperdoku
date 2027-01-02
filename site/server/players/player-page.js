@@ -5,12 +5,12 @@ import { Refuse, playerGone } from '../lib/errors.js';
 import { LOOK, oneOf } from '../lib/sql-parts.js';
 import { howSolved } from './scores.js';
 
-/** tops: the leaderboards. box: chests() of this server. hasDuels: is 1v1 switched on? */
-export function playerPages({ sql, tops, box, hasDuels }) {
+/** tops: the leaderboards. box: chests() of this server. hasDuels: is 1v1 switched on? hidden: see friends/hidden-from.js. */
+export function playerPages({ sql, tops, box, hasDuels, hidden }) {
   /** What others see of a player, see showcase() in chests.js. It is worked out when the game is saved and kept. Only when that is too long ago, the parts of the saved game it needs are read again. */
   async function renew(pid) {
     const [a] =
-      await sql`select p.pid, p.levels, p.luck, p.old, p.steps, p.snow, p.kept, p.jar, a.rev, a.boss, (select jsonb_object_agg(k, a.save->k) from unnest(array['jar', 'packs', 'picks', 'cards', 'stars', 'daily', 'late', 'won', 'rushed', 'naps', 'rushBest']) k) as save, extract(epoch from a.at)::float8 * 1000 as at, extract(epoch from p.at)::float8 * 1000 as since from players p join accounts a on a.pid = p.pid where p.pid = ${pid}`;
+      await sql`select p.pid, p.levels, p.luck, p.old, p.steps, p.snow, p.kept, p.jar, a.rev, a.boss, (select jsonb_object_agg(k, a.save->k) from unnest(array['jar', 'packs', 'picks', 'cards', 'stars', 'daily', 'late', 'won', 'rushed', 'naps', 'rushBest', 'hide']) k) as save, extract(epoch from a.at)::float8 * 1000 as at, extract(epoch from p.at)::float8 * 1000 as since from players p join accounts a on a.pid = p.pid where p.pid = ${pid}`;
     if (!a) return {};
     let s;
     try {
@@ -26,7 +26,7 @@ export function playerPages({ sql, tops, box, hasDuels }) {
     if (typeof name !== 'string' || !name || name.length > SENT_NAME_MOST) throw new Refuse('bad name');
     const [a] =
       await sql`select p.pid, p.name, p.closed, case when p.odd is null then p.points else 0 end as points, p.levels, a.shown, exists (select 1 from friends f where f.state = 'yes' and (f.a = p.pid and f.b = ${pid} or f.a = ${pid} and f.b = p.pid)) as pals from players p join accounts a on a.pid = p.pid where p.name = ${name}`;
-    if (!a) throw playerGone();
+    if (!a || (await hidden.isHiddenFrom(pid, a.pid))) throw playerGone();
     const me = a.pid === pid,
       near = me ? as !== 'anybody' : a.pals,
       { own, shiny, fav, naps, rush, found, wear, card } = box.stale(a.shown, a.levels) ? await renew(a.pid) : a.shown;

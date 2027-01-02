@@ -20,23 +20,27 @@ export const awakeActions = ({ sql, now, stamp, salt, favourites, running, viewR
     const pid = racer(account),
       t = now(),
       me =
-        sql`update players set here = ${stamp()}::timestamptz where pid = ${pid} returning calm > ${stamp()}::timestamptz as calm`.then(
-          ([p]) => !!p?.calm,
+        sql`update players set here = ${stamp()}::timestamptz where pid = ${pid} returning calm > ${stamp()}::timestamptz as calm, (select count(*)::int from friends f join players q on q.pid = f.a where f.b = ${pid} and f.state = 'asked' and q.name is not null) as asks`.then(
+          ([p]) => p,
         );
-    const [rows, [ask], calm, { by, news, on }, busy] = await Promise.all([
+    const [rows, [ask], mine, { by, news, on }, busy] = await Promise.all([
         sql`select p.pid, p.name, p.levels, ${LOOK} as shown, p.here, p.calm > ${stamp()}::timestamptz as calm, coalesce(s.won, 0) as won, coalesce(s.lost, 0) as lost from friends f join players p on p.pid = ${friendOf(pid)} left join accounts a on a.pid = p.pid
         left join (select case when a = ${pid} then b else a end as pid, count(*) filter (where (won = 'a') = (a = ${pid}))::int as won, count(*) filter (where (won = 'a') <> (a = ${pid}))::int as lost from races where (a = ${pid} or b = ${pid}) and state = 'done' and won is not null group by 1) s on s.pid = p.pid
         where f.state = 'yes' and (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`,
         sql`select r.*, true as pals, p.name as their_name, p.levels as their_levels, ${LOOK} as their_shown from races r join players p on p.pid = r.a left join accounts a on a.pid = p.pid where r.b = ${pid} and r.state = 'asked' and r.at > ${stamp(t - RACE.ask)}::timestamptz and ${RACERS_ARE_FRIENDS} order by r.at desc limit 1`,
         me,
-        waiting(pid, me),
+        waiting(
+          pid,
+          me.then(p => !!p?.calm),
+        ),
         running(pid),
       ]),
       look = await favourites(rows),
       nameOf = new Map(rows.map(p => [p.pid, p]));
     return {
       ok: true,
-      calm,
+      calm: !!mine?.calm,
+      asks: mine?.asks || 0, // who wants to be friends, so the game needs no question of its own for that
       on: busy || on,
       news: news
         .filter(n => nameOf.has(n.pid))

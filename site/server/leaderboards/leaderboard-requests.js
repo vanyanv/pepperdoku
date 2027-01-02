@@ -8,9 +8,9 @@ import { guestId } from '../lib/hash.js';
 const spanOf = q => (['best', 'week', 'all', 'last', 'hard'].includes(q) ? q : 'day');
 /**
  * keep: how long, in milliseconds, a list may be shown again to players without an account before it's made anew.
- * session: who is signed in on a request. ring: a player's friends. cardbook: see players/player-page.js.
+ * session: who is signed in on a request. ring: a player's friends. cardbook: see players/player-page.js. hidden: see friends/hidden-from.js.
  */
-export function leaderboardRequests({ now, limit, keep, session, leaderboard, ring, cardbook }) {
+export function leaderboardRequests({ now, limit, keep, session, leaderboard, ring, cardbook, hidden }) {
   const kept = new Map();
   /** What the game gets when it asks for a leaderboard or a page. */
   return async req => {
@@ -34,7 +34,11 @@ export function leaderboardRequests({ now, limit, keep, session, leaderboard, ri
       mine = key ? guestId(key) : '',
       had = same && kept.get(same);
     if (had && had.at > now() - keep) return leaderboard.seenBy(had.j, mine);
-    const list = async (pid, ring) => leaderboard.seenBy(await leaderboard.answer(day, what, pid, ring, v2), pid);
+    const list = async (pid, ring) => {
+      const answer = await leaderboard.answer(day, what, pid, ring, v2);
+      // whoever hides a friend isn't one any more, and a guest can't be hidden
+      return leaderboard.seenBy(a && !ring ? await hidden.withoutHiders(answer, pid) : answer, pid);
+    };
     const [a] = await Promise.all([
       same ? null : session(req),
       limit(req, 'read', MINUTE_MS, 90).then(() => book && limit(req, 'book', HOUR_MS, 300)),

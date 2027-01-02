@@ -1810,6 +1810,101 @@ ok(
     ok('and it can be turned back', (await ask({ do: 'shy', on: false }, J)).shy === false);
     await as({ do: 'delete' }, J);
   }
+  {
+    // taking a request back
+    const asker = { c: undefined };
+    ip = '41.0.5.1';
+    await as({ do: 'enter', email: 'eve@pals.example', otp: '123456' }, asker);
+    await as({ do: 'name', name: 'Eve' }, asker);
+    r = await ask({ do: 'ask', name: 'Dan' }, asker);
+    const id = r.ids.Dan;
+    ok('the game hears that a request can be taken back', r.takeback === true && r.sent.join() === 'Dan', r);
+    ok('and how many ask, without the whole list', (await ask({ do: 'asks' }, Dan)).asks === 1);
+    ok('which nobody hears without an account', (await ask({ do: 'asks' })).s === 401);
+    r = await ask({ do: 'takeback', name: 'Dan', id }, asker);
+    ok('a request taken back is gone for both', !r.sent.length && (await me(Dan)).asks === 0, r);
+    r = await ask({ do: 'ask', name: 'Eve' }, Dan);
+    ok('and the other one can ask then', !r.now && (await me(asker)).asks === 1, r);
+    await ask({ do: 'answer', name: 'Dan', yes: false }, asker);
+    r = await ask({ do: 'takeback', name: 'Eve' }, Dan);
+    ok('taken back after a no, it looks the same', r.s === 200 && !r.sent.includes('Eve'), r);
+    await ask({ do: 'ask', name: 'Eve' }, Dan);
+    ok('and the no still holds', (await me(asker)).asks === 0);
+    r = await ask({ do: 'ask', name: 'Dan' }, asker);
+    r = await ask({ do: 'answer', name: 'Eve', yes: true }, Dan);
+    ok(
+      'a friend comes with who had asked',
+      r.friends.find(f => f.name === 'Eve').mine === false &&
+        (await ask({ do: 'friends' }, asker)).friends[0].mine === true,
+      r,
+    );
+    r = await ask({ do: 'takeback', name: 'Dan' }, asker);
+    ok('a friend can’t be taken back by mistake', r.friends.length === 1, r);
+
+    // hiding, for both
+    const page = async (name, j) => {
+        const answer = await b.GET(
+          new Request('http://x/api/board?book=' + encodeURIComponent(name), {
+            headers: { 'x-forwarded-for': '41.0.6.1', cookie: j.c },
+          }),
+        );
+        return { s: answer.status, ...(await answer.json()) };
+      },
+      said = ({ s, error }) => `${s} ${error}`,
+      code = (await ask({ do: 'invite' }, asker)).code,
+      danForEve = (await ask({ do: 'friends' }, asker)).ids.Dan,
+      everyone = () => see('span=all&v=2', Dan),
+      hide = async hidden => {
+        const { rev } = await me(asker);
+        return as({ do: 'sync', rev, save: { lvl: 3, hide: hidden } }, asker);
+      };
+    await sql`insert into solves (pid, lvl, points, ms) select pid, 900, ${worth(900)}, 60000 from players where name in ('Eve', 'Dan')`;
+    await sql`insert into solves (pid, lvl, points, ms) select pid, 901, ${worth(901)}, 60000 from players where name = 'Eve'`;
+    const before = await everyone(),
+      place = l => l.rows.find(row => row.me).rank;
+    ok('before, both are on the list', before.rows.some(row => row.name === 'Eve') && place(before) > 1, before);
+    await ask({ do: 'unfriend', name: 'Dan' }, asker);
+    r = await hide({ at: 5, names: ['Dan'], ids: { [danForEve]: 'Dan' } });
+    ok('the account knows who is hidden', r.ok, r);
+    ok(
+      'the page of whoever hid you is like nobody’s',
+      said(await page('Eve', Dan)) === said(await page('Nobody', Dan)),
+    );
+    ok(
+      'neither does their nickname find them',
+      said(await ask({ do: 'ask', name: 'eve' }, Dan)) === said(await ask({ do: 'ask', name: 'Nobody' }, Dan)),
+    );
+    ok(
+      'nor their link',
+      said(await ask({ do: 'inviter', code }, Dan)) === said(await ask({ do: 'inviter', code: 'aaaaaaaaaa' }, Dan)) &&
+        said(await ask({ do: 'befriend', code }, Dan)) === said(await ask({ do: 'befriend', code: 'aaaaaaaaaa' }, Dan)),
+    );
+    const after = await everyone();
+    ok(
+      'they are on no list, and there is no gap',
+      !after.rows.some(row => row.name === 'Eve') &&
+        place(after) === place(before) - 1 &&
+        after.me.rank === before.me.rank - 1 &&
+        after.of === before.of - 1,
+      after,
+    );
+    ok('an older game gets the same', !(await see('span=best', Dan)).rows.some(row => row.name === 'Eve'));
+    ok('nobody else notices', (await page('Eve', Ben)).name === 'Eve');
+    ok('and nobody is told who is hidden', !JSON.stringify(await page('Eve', Ben)).includes(danForEve));
+    await sql`update accounts set shown = null where pid = (select pid from players where name = 'Eve')`;
+    await page('Eve', Ben); // worked out again from the saved game
+    ok('also when the page was worked out again', (await page('Eve', Dan)).s === 404);
+    await hide({ at: 6, names: ['Dan'], ids: {} });
+    ok('hidden only by nickname counts, too', (await page('Eve', Dan)).s === 404);
+    await hide({ at: 7, names: [], ids: {} });
+    ok('shown again, they are there again', (await page('Eve', Dan)).name === 'Eve');
+    await ask({ do: 'ask', name: 'Eve' }, Ben);
+    await hide({ at: 8, names: ['Ben'], ids: {} });
+    ok('a request to them waits no more', !(await ask({ do: 'friends' }, Ben)).sent.includes('Eve'));
+    await as({ do: 'delete' }, asker);
+    await sql`delete from solves where lvl >= 900`;
+    await sql`delete from friends where state = 'no' and (a in (select pid from players where name = 'Dan') or b in (select pid from players where name = 'Dan'))`;
+  }
   await sql`update players set odd = 'fast' where name = 'Cat'`;
   ok(
     'a score on hold stays hidden from friends',
