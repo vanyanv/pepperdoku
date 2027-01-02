@@ -215,8 +215,8 @@ if (!isMainThread) {
   /* ================= the server ================= */
   const { createServer } = await import('node:http');
   const { PGlite } = await import(new URL('node_modules/@electric-sql/pglite/dist/index.js', S));
-  const { board } = await import(new URL('server/board.js', S));
-  const { accounts } = await import(new URL('server/account.js', S));
+  const { gameApi: board } = await import(new URL('server/game-api.js', S));
+  const { accountApi: accounts } = await import(new URL('server/account/account-api.js', S));
   const { solve } = await import(new URL('rules/board-logic.js', G));
   const { LIST } = await import(new URL('data/pieces.js', G));
   const db = new PGlite();

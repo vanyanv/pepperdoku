@@ -1,5 +1,5 @@
 // The rules without a page: game/state/game.js in Node, with stand-ins for storage, fetch, Worker, the page's visibility and the clock.
-// Finished boards are handed to the real server code (site/server/board.js) on a Postgres in memory. Usage: node tests/state/engine.mjs
+// Finished boards are handed to the real server code (site/server/game-api.js) on a Postgres in memory. Usage: node tests/state/engine.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { colOf, generate, rng, solve } from '../../game/rules/board-logic.js';
@@ -34,11 +34,11 @@ try {
         v,
       )
     ).rows;
-  server = await import(process.env.BOARD || '../../site/server/board.js');
+  server = await import('../../site/server/game-api.js');
 } catch (e) {
   console.log("no database here, so only the server's own judge is used:", e.message);
 }
-const { judge, oddity } = server ?? (await import('../../site/server/board.js'));
+const { judge, oddity } = await import('../../site/server/play/judge.js');
 
 /* ---------- a clock that only moves when told ---------- */
 const flush = async () => {
@@ -1136,7 +1136,7 @@ const lose = async E => {
 if (server) {
   const day = '2026-12-27';
   shift = 3 * 864e5;
-  const b = server.board({
+  const b = server.gameApi({
       sql,
       days: async () => J.daily.map(d => String(d.s)),
       now: () => Date.now(),
