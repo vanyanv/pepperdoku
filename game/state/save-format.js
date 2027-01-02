@@ -59,7 +59,7 @@ export const freshSave = () => ({
     center: { on: false, who: '', done: [], points: 0, rush: 0 },
   },
   duel: { n: 8, tier: 3 },
-  hard: { run: {}, sent: {}, week: {}, ever: {}, best: 0, wait: false },
+  hard: { run: {}, sent: {}, week: {}, ever: {}, best: 0, wait: false, open: false },
   naps: 0,
   hints: 5,
   finds: 5,

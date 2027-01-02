@@ -98,6 +98,22 @@ const PARTS = {
     await nap(400);
     await p.look('pause');
     ok('no way to restart', !/Restart/.test(await p.textContent('#panel')));
+    ok(
+      'Pause says that the clock runs, and nothing waits',
+      /The clock keeps running/.test(await p.textContent('#panel')) &&
+        !/paused|waits/.test(await p.textContent('#panel')),
+      await p.textContent('#panel'),
+    );
+    await p.tap('#panel [data-a=more]');
+    await p.until('settings');
+    await nap(500);
+    await p.goBack();
+    await p.until('play');
+    await nap(500);
+    ok(
+      'More settings comes back to the board',
+      (await p.found()) === 1 && /The clock keeps running/.test(await p.textContent('#panel')),
+    );
     await p.keyboard.press('Escape');
     await nap(400);
     await p.reload();
@@ -111,8 +127,25 @@ const PARTS = {
       /Board 1 is open/.test(await p.textContent('#hardcore .slab')),
       await p.textContent('#hardcore .slab'),
     );
+    await p.evaluate(() => pd.ui.home(2));
+    await nap(700);
+    ok(
+      'Modes says so, too',
+      /Your clock is running/.test(await p.textContent('.bd.hard')),
+      await p.textContent('.bd.hard'),
+    );
+    await p.evaluate(() => pd.ui.go('hardcore'));
+    await p.until('hardcore');
+    await nap(500);
     await p.press('Carry on');
     await p.on2(0);
+    await p.tap('#lives');
+    await nap(200);
+    ok(
+      'the heart says what it means',
+      /^1 life left\. One wrong guess ends the run\./.test(await p.textContent('#msg')),
+      await p.textContent('#msg'),
+    );
     ok('what was found is still there', (await p.found()) === 1);
     await p.win(1);
     await p.until('end');
