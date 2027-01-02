@@ -160,17 +160,30 @@
 .pay {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-height: calc(28px + 38px * var(--tx));
-  padding: 8px 16px;
+  padding: 8px 12px 8px 16px;
   border-bottom: var(--thin) solid var(--k);
+}
+button.pay {
+  width: 100%;
+  text-align: left;
+}
+.pay > svg {
+  flex: none;
+  width: 12px;
+  height: 18px;
+}
+.pay:is(:active, .down) {
+  background: var(--k);
+  color: var(--paper);
 }
 .pay:last-child {
   border-bottom: 0;
 }
 .pay > b {
   flex: none;
-  width: calc(76px + 24px * var(--tx));
+  width: calc(62px + 24px * var(--tx));
   font-weight: 900;
   font-size: min(calc(var(--t4) * var(--tx)), var(--t5));
   line-height: 1;
@@ -183,7 +196,7 @@
   font-weight: 900;
   font-size: min(calc(var(--t3) * var(--tx)), 32px);
   line-height: 1.12;
-  font-stretch: 84%;
+  font-stretch: 78%;
   overflow-wrap: break-word;
 }
 .pay small {

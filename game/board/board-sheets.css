@@ -66,6 +66,14 @@
 #panel .about {
   min-height: calc(74px * var(--tx));
 }
+/* the two tabs of How to play stand under its title */
+#panel .halves {
+  position: static;
+  height: var(--tab);
+  --tab: calc(36px + 12px * var(--tx));
+  --st: 0px;
+  margin-bottom: 12px;
+}
 .rules {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -100,7 +108,7 @@
   background-image: var(--xw);
 }
 
-/* Pause: four lines, then what leaves the board, then the way back to it */
+/* Pause: five lines, then what leaves the board, then the way back to it */
 .pausing .row:not(.go) {
   min-height: 50px;
   font-size: min(calc(25px * var(--tx)), 32px);
@@ -129,7 +137,28 @@
 .huge .pausing .btn {
   white-space: normal;
 }
+@media (max-height: 600px) {
+  .pausing .row:not(.go) {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  #panel .pausing h2 {
+    padding-bottom: 4px;
+  }
+  #panel .pausing p {
+    padding-bottom: 8px;
+    line-height: 1.2;
+  }
+  .pausing .btns {
+    gap: 10px;
+    padding-top: 8px;
+  }
+}
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #panel .pausing p {
+    font-size: min(calc(15px * var(--tx)), 20px);
+    font-stretch: 76%;
+  }
   .pausing .btns {
     flex-wrap: nowrap;
   }

@@ -16,13 +16,13 @@ export function wear(id) {
   afterPaint(pepperChangedClothes); // home and the board change behind the poster, after it has been drawn
   const outfit = pieceById(id),
     share = id !== 'none' && shareCard(id),
-    says = id === 'none' ? 'Just Pepper, as she is.' : `${outfit.name} is on.`;
+    says = id === 'none' ? 'She wears no outfit now.' : `${outfit.name} is on.`;
   const poster = endPoster({
     ink: outfit.ink,
     big: 'Ta-da',
     art: pepperCheering(0),
     numb: ABOVE_CHEERING,
-    word: 'All dressed',
+    word: id === 'none' ? 'Just Pepper' : 'All dressed',
     main: 'Show me',
     note: `${says}${people.on?.() ? ' Your friends see it too.' : ''}`,
     go: () => goHome(0),

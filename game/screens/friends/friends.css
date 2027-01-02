@@ -12,18 +12,28 @@
 .rq {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
   width: 100%;
   min-height: 0;
-  max-height: 112px;
-  padding: 0 10px 0 6px;
+  max-height: max(112px, 84px * var(--tx));
+  padding-right: 10px;
   background: var(--c);
   border-bottom: 4px solid var(--k);
   overflow: hidden;
 }
-.rqs .hero ~ .rq {
-  min-height: 72px;
+.rq .name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 6px;
+  text-align: left;
+}
+.rq .name:is(:active, .down) {
+  background: var(--press);
+  color: #fff;
 }
 .rq img {
   width: min(88px, 22cqw);
@@ -40,20 +50,43 @@
   font-stretch: 78%;
   overflow-wrap: anywhere;
 }
-.rq button {
+.rq small {
+  display: block;
+  margin-top: 3px;
+  font-size: min(calc(15px * var(--tx)), 20px);
+  line-height: 1.15;
+  font-weight: 700;
+  font-stretch: 84%;
+  overflow-wrap: normal;
+}
+.rq > button:not(.name) {
   flex: none;
-  width: 66px;
+  align-self: center;
+  min-width: 66px;
+  padding: 0 8px;
   height: min(54px, 100% - 12px);
   min-height: 44px;
   background: var(--quiet);
   color: var(--paper);
   font-weight: 900;
   font-size: 19px;
+  font-stretch: 84%;
   text-align: center;
   border: 3px solid var(--k);
 }
-.rq button:is(:active, .down) {
+.rq > button:not(.name):is(:active, .down) {
   background: var(--press);
+}
+/* a friend who wasn't in the list the last time */
+.rq .new {
+  flex: none;
+  align-self: center;
+  padding: 5px 10px;
+  background: var(--k);
+  color: var(--paper);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 17px;
 }
 .rq.wide img {
   width: min(88px, 12cqw);
@@ -66,28 +99,23 @@
   .rq img {
     width: 46px;
   }
-  .rq button {
-    width: 54px;
+  .rq > button:not(.name) {
+    min-width: 54px;
   }
 }
 @media (max-width: 300px) {
-  .rq.wide {
+  .rq.wide .name {
     padding-left: 12px;
   }
   .rq.wide img {
     display: none;
   }
 }
-.rq.off {
-  padding-left: 16px;
-}
-.rq small {
+.rqs + .line {
   flex: none;
-  max-width: 55%;
-  font-size: calc(15px * var(--tx));
-  line-height: 1.15;
-  font-weight: 700;
-  text-align: right;
+  background: var(--paper);
+  border-top: 0;
+  border-bottom: 0;
 }
 
 /* The lookout */

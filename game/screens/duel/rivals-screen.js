@@ -16,7 +16,7 @@ import { makeRoomForNote } from '../../ui/text-fit.js';
 import { toast } from '../../ui/toast.js';
 import { canCompete, isOpen, signUpButton } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
-import { canRace, outfitOf, recordInWords, timeToGo } from './duel-words.js';
+import { canRace, isFree, outfitOf, recordInWords, timeToGo, wantedToday } from './duel-words.js';
 import { BOTS } from './practice-race.js';
 import { showReady } from './race-start.js';
 import { addFriend, hasNoFriends, setCalm, showMore, showRules } from './rivals-sheets.js';
@@ -33,12 +33,21 @@ const everyone = () => {
 };
 
 /** Awake, or there is something to tell or to do about them. */
-const isUp = friend => !friend.bot && (friend.awake || friend.theirs || friend.racing || endedRuns.has(friend.id));
+const isUp = friend =>
+  !friend.bot &&
+  (friend.awake ||
+    friend.theirs ||
+    friend.racing ||
+    friend.busy ||
+    endedRuns.has(friend.id) ||
+    (wantedToday(friend) && canRace(friend)));
 
-/** What needs the player comes first: a run to beat, then one that has ended. */
+/** What needs the player comes first: a run to beat, then one that has ended, then somebody who wanted to race. Who is in a race comes last. */
 function urgency(friend) {
   if (friend.theirs) return 0;
-  return endedRuns.has(friend.id) ? 1 : 2;
+  if (endedRuns.has(friend.id)) return 1;
+  if (friend.busy) return 4;
+  return wantedToday(friend) ? 2 : 3;
 }
 
 /** The tabs: [{ name, ink, count, rows }]. Without friends there is only practice. */
@@ -62,6 +71,8 @@ function rowWords(friend) {
   if (ended) return ended;
   if (friend.theirs) return `Left you a race. ${timeToGo(friend.theirs.left)}.`;
   if (friend.racing) return 'Racing now. You’re next.';
+  if (friend.busy) return 'In a race right now.';
+  if (wantedToday(friend) && canRace(friend)) return 'Wanted to race you.';
   if (friend.awake) return recordInWords(friend).trim();
   return friend.mine ? `Your run waits. ${timeToGo(friend.mine)}.` : `Asleep.${recordInWords(friend)}`;
 }
@@ -89,8 +100,12 @@ function openTab(tabs) {
 const tabsHeight = tabs => (tabs.length > 1 ? 40 + scaled(16) : 0);
 const countRowsThatFit = tabs => Math.max(1, Math.floor(roomOnScreen(tabsHeight(tabs))[1] / scaled(98)));
 
-const emptyHtml = () =>
-  `<p class="pg-says">${pickedTab === 0 ? 'Nobody is awake right now. You can race them asleep, too.' : 'Nobody else is asleep.'}</p>`;
+function emptyHtml() {
+  let words = 'Nobody else is asleep.';
+  if (pickedTab === 0)
+    words = `Nobody is awake right now.${everyone().some(friend => !friend.bot && canRace(friend)) ? ' You can race them asleep, too.' : ''}`;
+  return `<p class="pg-says">${words}</p>`;
+}
 const heroHtml = pose =>
   `<div class="hero"><span class="fit"><span>1v1</span></span>${pepperInPose(pose, 112, 0, 50)}</div>`;
 
@@ -128,6 +143,15 @@ function layOut() {
   };
 }
 
+/** What the friends can be raced for right now, in words that are true for all of them. */
+function friendsNote(friends) {
+  const free = friends.filter(canRace),
+    isAnyBusy = friends.some(friend => friend.busy || friend.racing);
+  if (!free.length) return isAnyBusy ? 'Nobody is free right now.' : 'Your run is in. Now it’s their turn.';
+  if (free.length < friends.length) return 'Race whoever has a Race button.';
+  return friends.some(isFree) ? 'Awake or asleep, everyone can race.' : 'All asleep. Race now, their turn comes later.';
+}
+
 /** What Pepper says in the slab. */
 function noteWords(isPracticeTab) {
   const list = duelState.friendList;
@@ -141,10 +165,7 @@ function noteWords(isPracticeTab) {
   if (list.calm) return 'You said no 1v1s today, so you look asleep.';
   const waiting = list.friends.find(friend => friend.theirs);
   if (waiting) return `${escapeHtml(waiting.name)} raced while you were away.`;
-  if (list.friends.some(friend => friend.awake)) return 'Awake or asleep, everyone can race.';
-  return list.friends.length
-    ? 'All asleep. Race now, their turn comes later.'
-    : 'Add a friend first, or practice with Pepper.';
+  return list.friends.length ? friendsNote(list.friends) : 'Add a friend first, or practice with Pepper.';
 }
 
 /** Changes those words, and keeps the page number behind them. */
@@ -193,12 +214,10 @@ function pick(friend) {
     showReady(friend);
     return;
   }
-  toast(
-    friend.racing
-      ? `${friend.name} is on the board right now. You’re next.`
-      : `Your run is waiting for ${friend.name}. ${timeToGo(friend.mine)}.`,
-    4000,
-  );
+  let why = `Your run is waiting for ${friend.name}. ${timeToGo(friend.mine)}.`;
+  if (friend.racing) why = `${friend.name} is on the board right now. You’re next.`;
+  else if (friend.busy) why = `${friend.name} is in a race right now. Try again in a few minutes.`;
+  toast(why, 4000);
 }
 
 /* ---------- the screen ---------- */
@@ -235,7 +254,7 @@ VIEW.rivals = name => {
     cls: 'sign snug',
     title: canCompete() && !isPracticeTab ? 'Race a friend' : 'Race Pepper',
     note: noteWords(isPracticeTab) + pageInWords(page, pages),
-    back: leaveRivals,
+    start: leaveRivals,
     body: layout.html,
     acts: pageButtons(page, pages, turnPage, ...rivalsButtons()),
     wire: screen => {

@@ -102,6 +102,18 @@
   inset: 3px;
   border: 4px dashed var(--k);
 }
+/* half done: the two bars of a pause */
+.cal .h::before {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 6px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 15px;
+  border: solid currentColor;
+  border-width: 0 5px;
+}
 .cal > button:is(:active, .down) {
   background: var(--paper);
 }
@@ -130,11 +142,18 @@
 .turn button:not([aria-disabled]):is(:active, .down) {
   background: var(--press);
 }
-.turn p {
+.turn .mendit {
+  flex: 1;
+  width: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.turn :is(p, .mendit) {
   font-stretch: 78%;
   font-size: min(calc(16px * var(--tx)), 20px);
   font-weight: 800;
   text-align: center;
+  text-wrap: balance;
   line-height: 1.1;
 }
 .month .fit {
@@ -161,7 +180,7 @@
 .month .slab .seven i.on {
   border-color: var(--marigold);
 }
-.huge .turn p {
+.huge .turn :is(p, .mendit) {
   font-stretch: 62%;
 }
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {

@@ -1,10 +1,14 @@
 // The first steps of a new player: what waits, and until when. Everything here counts solved levels, and only for somebody who started with this:
-// `intro` in the save is set by the first Hello. Whoever played before, signs in or finishes the last step sees everything.
+// `intro` in the save is set by the first Hello. Whoever played before, comes back to an account they have or finishes the last step sees everything.
+// `lessons` says that the account on this phone was made during the first steps: those go on, by level, as they do without an account.
 import { E } from './game.js';
 import { people } from './account/account.js';
 
+const isNew = () => E.S.intro && (E.S.lessons || !people.on());
 /** True while a new player has solved fewer than n levels. */
-export const early = n => E.S.intro && !people.on() && E.S.lvl < n;
+export const early = n => isNew() && E.S.lvl < n;
+/** Friends, or somebody who asks to be one: their page can't wait for a level then. */
+const hasCompany = () => people.on() && (E.S.acct.pals > 0 || E.S.acct.asks > 0);
 /** After how many levels each page of the home screen comes along, and what the button after that win says. */
 export const PAGES = {
   level: [0],
@@ -15,10 +19,10 @@ export const PAGES = {
   modes: [12],
 };
 /** Has the player come to this page of the home screen? */
-export const page = id => !early(PAGES[id]?.[0] ?? 0);
+export const page = id => !early(PAGES[id]?.[0] ?? 0) || (id === 'friends' && hasCompany());
 /** The page that came with this win: [words, id], or nothing. Modes brings itself up, see meet() in mode-list.js, and the cards come as a present. */
 export const fresh = () => {
-  if (!E.S.intro || people.on()) return null;
+  if (!isNew()) return null;
   const id = Object.keys(PAGES).find(name => PAGES[name][0] === E.S.lvl && PAGES[name][1]);
   return id ? [PAGES[id][1], id] : null;
 };

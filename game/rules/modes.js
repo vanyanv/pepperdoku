@@ -34,6 +34,7 @@ export const stuckAfter = (hits, tier) =>
  *   crosses  the squares around a found Pepper cross themselves off, for whoever has that on
  *   cost     (timed, slips, tier) => what a wrong guess costs, after "A wrong one costs". timed: help and slips add to the time on this board.
  *            slips, tier: the wrong guesses so far and how hard the board is, for a price that grows
+ *   atZero   what happens when no life is left, for whoever taps the hearts
  *   over     what is said when the last life is gone
  *   how      (timed) => what is special about it, for "How to play"
  */
@@ -43,6 +44,7 @@ const LIVES = {
   help: true,
   crosses: true,
   cost: () => 'a life',
+  atZero: 'With none left, you start this board again with three.',
   over: 'No lives left.',
   how: () => 'A wrong guess costs one of your three lives.',
 };
@@ -52,7 +54,7 @@ export const GROWS = `A wrong guess leaves you stuck: for ${inWords(STUCK[2])} o
 export const RULES = {
   j: LIVES, // a level
   l: LIVES, // a missed day
-  e: LIVES, // endless
+  e: { ...LIVES, atZero: 'With none left, you get a new board.' }, // endless
   d: {
     ...LIVES,
     name: 'the Daily',
@@ -68,6 +70,7 @@ export const RULES = {
     help: false,
     crosses: true,
     cost: () => 'the run',
+    atZero: 'One wrong guess ends the run.',
     over: 'That ends the run.',
     how: () =>
       `Clear as many boards as you can in ${inWords(RUSH)}. Each one adds ${inWords(BONUS)}. One wrong guess ends the run, and there are no hints.`,
@@ -78,6 +81,7 @@ export const RULES = {
     help: false,
     crosses: false,
     cost: () => 'the run',
+    atZero: 'One wrong guess ends the run.',
     over: 'That ends the run.',
     how: () =>
       'I ask once more before it counts, and one wrong guess ends the run. There are no hints and no automatic crosses.',

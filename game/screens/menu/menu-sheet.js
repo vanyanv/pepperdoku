@@ -8,11 +8,11 @@ import { people } from '../../state/account/account.js';
 import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
 import { inkColor } from '../../ui/app-element.js';
-import { closeSheet, openSheet } from '../../ui/sheet.js';
+import { closeSheet, openSheet, sheetHead } from '../../ui/sheet.js';
+import { share } from '../../ui/share.js';
 import { escapeHtml } from '../../lib/text.js';
 import { openScreen, goHome } from '../../ui/open-screen.js';
 import { headAddress, poseAddress } from '../../parts/pepper-pictures.js';
-import { CLOSE } from '../../ui/icons.js';
 import { loadForPlayer } from '../../ui/screen-loader.js';
 
 const NEWS_FROM = 12; // the same level as the dot on the menu button, see menu-button.js
@@ -61,6 +61,7 @@ function quietButtons(unread) {
     ['pet', 'Pet Pepper'],
     people.on() && ['account', 'Account', escapeHtml(people.me().name)],
     canJoin && ['join', 'Sign up', 'or log in'],
+    !people.young() && ['tell', 'Share the game'],
     install.way() && ['put', 'Home screen', 'Add the game to it'],
   ].filter(Boolean);
 }
@@ -73,12 +74,13 @@ export function menu(unread = 0) {
     },
     to = id => [id, leave(() => openScreen(id))];
   openSheet(
-    `<div class="menu"><div class="mtop"><h2>Menu</h2><button class="x" data-a="close" aria-label="Close">${CLOSE}</button></div><div class="tiles">${tiles().map(tile).join('')}</div>
+    `<div class="menu">${sheetHead('Menu')}<div class="tiles">${tiles().map(tile).join('')}</div>
     <div class="quiets">${quietButtons(unread).map(quiet).join('')}</div></div>`,
     {
       ...Object.fromEntries(['news', 'levels', 'month', 'pictures', 'settings', 'account', 'who'].map(to)),
       how: () => loadForPlayer('play').then(board => board?.how(() => menu(unread))),
       join: leave(() => goSignUp()),
+      tell: () => share('Find Pepper with me in PepperDoku.'),
       put: install.open,
       pet: leave(() => {
         goHome(0);

@@ -25,7 +25,8 @@ const lookButton = (as, text) => `<button class="pf-more" data-as="${as}"><span>
 
 /** known: what the server said about your friends and your page, or nothing yet. */
 function everyoneTab(known) {
-  const list = listSection(
+  const off = known ? '' : 'aria-disabled="true"',
+    list = listSection(
       'sky',
       'Everyone sees',
       [
@@ -40,9 +41,15 @@ function everyoneTab(known) {
       !!known?.closed,
       'Only friends can open my page',
       'Others only see you on the leaderboards.',
-      `${known ? '' : 'aria-disabled="true"'} data-closed`,
+      `${off} data-closed`,
+    ),
+    shySwitch = pageSwitch(
+      !!known?.shy,
+      'Only people with my link can ask',
+      'Nobody else can ask to be your friend.',
+      `${off} data-shy`,
     );
-  return list + closedSwitch;
+  return list + closedSwitch + shySwitch;
 }
 const friendsTab = () =>
   listSection(
@@ -61,20 +68,21 @@ const onlyYouTab = () =>
   ]);
 
 /** Your own page the way a friend or anybody else gets it, from the server. */
-const lookAs = (button, as) =>
+const lookAs = (button, as, again) =>
   pressButton(button, async () => {
     const player = playerFromServer(await people.book(E.S.me.name, as));
-    if (isOpen()) openScreen('who', { ...player, as }, () => openScreen('sees'));
+    if (isOpen()) openScreen('who', { ...player, as }, again);
   });
-const turnClosed = button =>
+/** The two switches. save(isOn) tells the server. */
+const turn = (button, save) =>
   pressButton(button, async () => {
-    const isClosed = button.getAttribute('aria-checked') !== 'true';
-    setSwitch(button, isClosed);
+    const isOn = button.getAttribute('aria-checked') !== 'true';
+    setSwitch(button, isOn);
     feel('selection', 1);
     try {
-      await people.setClosed(isClosed);
+      await save(isOn);
     } catch (error) {
-      setSwitch(button, !isClosed);
+      setSwitch(button, !isOn);
       throw error;
     }
   });
@@ -86,21 +94,19 @@ async function askHowItStands(page) {
     if (isOpen()) toast(people.why(error), 4000);
     return;
   }
-  const button = isOpen() && page.querySelector('[data-closed]');
-  if (!button) return;
-  setSwitch(button, !!people.known()?.closed);
-  button.removeAttribute('aria-disabled');
+  const known = people.known();
+  if (!isOpen() || !known) return;
+  for (const name of ['closed', 'shy']) {
+    const button = page.querySelector(`[data-${name}]`);
+    setSwitch(button, known[name]);
+    button.removeAttribute('aria-disabled');
+  }
 }
 
 /** The view for go('sees'). Only for players with an account: the others are asked to sign up. */
 export function whoSeesWhat(back = () => openScreen('who')) {
   if (!isSignedIn()) {
-    setTimeout(() =>
-      join(
-        () => openScreen('sees'),
-        () => openScreen('who'),
-      ),
-    );
+    setTimeout(() => join(() => openScreen('sees', back), back));
     return null;
   }
   const known = people.known();
@@ -118,8 +124,9 @@ export function whoSeesWhat(back = () => openScreen('who')) {
     acts: [['Done', back]],
     wire: page => {
       wireTabPanels(page);
-      onEach(page, '[data-as]', button => lookAs(button, button.dataset.as));
-      onEach(page, '[data-closed]', turnClosed);
+      onEach(page, '[data-as]', button => lookAs(button, button.dataset.as, () => openScreen('sees', back)));
+      onEach(page, '[data-closed]', button => turn(button, people.setClosed));
+      onEach(page, '[data-shy]', button => turn(button, people.setShy));
       if (!known) askHowItStands(page);
     },
   };

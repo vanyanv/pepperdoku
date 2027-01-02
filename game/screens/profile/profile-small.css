@@ -126,6 +126,32 @@
     padding-bottom: 0;
   }
 }
+@container (max-height:700px) {
+  .pals header,
+  .pf-switch small {
+    display: none;
+  }
+  #app:not(.large) .pf-switch b {
+    font-size: 17px;
+    font-stretch: 72%;
+  }
+  #sees .pf-switch {
+    min-height: 50px;
+    padding-block: 5px;
+  }
+  #sees .pf-more {
+    min-height: 46px;
+    margin-top: 6px;
+  }
+  .pf-s.rows,
+  .pf-s.races {
+    padding-block: 7px;
+  }
+  .pf-list li {
+    min-height: 36px;
+    padding-block: 3px;
+  }
+}
 @container (max-height:600px) {
   .pf-facts b {
     font-size: 30px;

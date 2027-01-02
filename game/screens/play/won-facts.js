@@ -4,6 +4,7 @@ import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { early, fresh } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
+import { LEARNING_LEVELS } from '../../state/help.js';
 import { isLevelAskDue } from '../../parts/join.js';
 import { countedRun } from './share-texts.js';
 
@@ -43,6 +44,10 @@ export function wonFacts(d) {
     /** The page of the home screen that came with this win: [words, id] */
     newPage: isNewLevel && fresh(),
     treats: d.treats || 0,
+    /** Does this board count on the leaderboard, for somebody who has heard of points? */
+    countsPoints: d.counts && !people.young() && !early(LEARNING_LEVELS),
+    /** Hints and finds it brought. While hints don't run out nobody needs to hear of more. */
+    gifts: early(LEARNING_LEVELS) ? { hints: 0, finds: 0 } : d.gifts,
     asksToJoin: isNewLevel && isLevelAskDue(),
     isRoundNumber: isNewLevel && level % ROUND_LEVELS === 0 && d.id === level - 1,
     streak: isDaily ? E.streak() : 0,

@@ -20,15 +20,6 @@ export function waitingName(email) {
 export function createAccountNews(account) {
   const { session, calls, ownAccount, hiddenPlayers, daily, levelPoints, saveSync, chestSeeds } = account;
 
-  /** Somebody said yes. Never in the middle of a game, so then it waits. */
-  function takeFriendCount(count) {
-    const { acct } = E.S;
-    if (acct.pals >= 0 && count > acct.pals) {
-      if (E.G || E.R) return;
-      E.emit('toast', { text: 'You have a new friend! See who under Friends.', ms: 4500 });
-    }
-    acct.pals = count;
-  }
   /** What they did here after the account had signed them out. */
   function takeWaiting(email) {
     const left = E.unpark(waitingName(email));
@@ -49,9 +40,9 @@ export function createAccountNews(account) {
       rank: answer.rank,
       days: answer.days,
       best: answer.best || 0,
-      asks: answer.asks || 0,
+      asks: Math.max(0, (answer.asks || 0) - acct.noes.length),
+      pals: answer.pals || 0,
     });
-    takeFriendCount(answer.pals || 0);
     if (answer.how) acct.how = answer.how;
     acct.perfect = answer.perfect || 0;
     E.S.me.name = answer.name || '';

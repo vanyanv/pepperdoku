@@ -1,4 +1,4 @@
-// The way from one board to the next: the treat row, the one piece of news, Pause, the way back after a pack, and Play while it waits.
+// The way from one board to the next: what a win brought, the treat row, the one piece of news, Pause, the way back after a pack, and Play while it waits.
 // node tests/browser/journey.cjs
 const paths = require('../paths.cjs'),
   { launch } = require('../lib/browser.cjs'),
@@ -11,7 +11,8 @@ const paths = require('../paths.cjs'),
 (async () => {
   const web = await serve(),
     b = await launch();
-  const phone = async (lvl, treats, o = {}) => {
+  /** o: more of the save. napping: points and the daily as with a server, one that is never there. */
+  const phone = async (lvl, treats, o = {}, napping) => {
     const p = await openPhone(b, web.url, {
       save: save({
         lvl,
@@ -22,6 +23,7 @@ const paths = require('../paths.cjs'),
         packs: { seed: 'abcdef0123456789', keys: '', free: 0, log: '', more: '' },
         ...o,
       }),
+      napping,
       settle: [400, 0],
       context: { reducedMotion: 'reduce' },
     });
@@ -247,6 +249,198 @@ const paths = require('../paths.cjs'),
       await marks(),
     );
     await p.done('Pause');
+    /* ---------- the phone's back, Settings and the hearts ---------- */
+    p = await phone(
+      40,
+      0,
+      { hints: 6, finds: 4, rush: { best: 6, runs: 3 }, endless: { n: 8, tier: 2, won: 2 } },
+      true,
+    );
+    const where = () => p.evaluate(() => ui.cur.id),
+      sheet = () => p.evaluate(() => (document.querySelector('#sheet').hidden ? '' : panel.innerText)),
+      back = async () => {
+        await p.goBack();
+        await nap(1100);
+      },
+      onBoard = async (go, arg) => {
+        await p.evaluate(go, arg);
+        await p.waitForFunction(() => E.G && ui.cur.id === 'play', null, { timeout: 9000 });
+        await nap(1000);
+      },
+      hearts = async () => {
+        await p.tap('#lives');
+        await nap(300);
+        return p.innerText('#msg');
+      },
+      board = () => p.evaluate(() => [...E.G.st].join('')),
+      wrong = () =>
+        p.evaluate(() => {
+          const g = E.G;
+          E.guess(
+            [...g.st.keys()].find(i => !g.bad[i] && g.st[i] !== 2 && parseInt(g.s[(i / g.n) | 0], 36) !== i % g.n),
+            false,
+            true,
+          );
+        });
+    await onBoard(() => E.play(40));
+    await wrong();
+    await nap(1500);
+    let t = await hearts();
+    ok('the hearts say what is left, and what happens then', /^2 lives left\. With none left, you start/.test(t), t);
+    await p.evaluate(() => [0, 1, 2, 3].forEach(i => E.G.st[i] || E.cross(i)));
+    const marked = await board();
+    await back();
+    t = await sheet();
+    ok('back on a board is Pause', /is paused/.test(t) && (await where()) === 'play', t);
+    ok('which says how much help there is', /You have 6 hints and 4 finds\./.test(t), t);
+    await p.tap('[data-a=more]');
+    await p.waitForFunction(() => ui.cur.id === 'settings', null, { timeout: 9000 });
+    await nap(900);
+    const stood = await p.evaluate(() => E.elapsed());
+    ok(
+      'More settings opens the page at Board',
+      (await p.innerText('#settings [role=tab][aria-selected=true]')) === 'Board',
+      await p.innerText('#settings'),
+    );
+    await nap(1000);
+    ok('where the clock stands still', (await p.evaluate(() => E.elapsed())) === stood);
+    await back();
+    ok(
+      'and back from there is the same board, paused',
+      (await where()) === 'play' && /is paused/.test(await sheet()) && (await board()) === marked,
+      [await where(), await sheet()],
+    );
+    await back();
+    ok(
+      'back once more goes home, and the board waits',
+      (await where()) === 'home' && (await p.evaluate(() => E.S.cur.j?.st.replace('3', '1'))) === marked, // 3: a cross of a wrong guess
+      await where(),
+    );
+    await onBoard(() => E.playDaily());
+    await back();
+    t = await sheet();
+    ok(
+      'the daily’s clock keeps running, and Pause says so',
+      /The clock keeps running/.test(t) && /5 minutes at most/.test(t) && !/paused|waits/.test(t),
+      t,
+    );
+    await back();
+    await onBoard(() => E.rush());
+    t = await hearts();
+    ok('Rush has other words for its heart', /One wrong guess ends the run\./.test(t), t);
+    await back();
+    await back();
+    ok('and back twice doesn’t end a rush', (await where()) === 'play' && (await p.evaluate(() => !!E.R)));
+    await wrong();
+    await p.waitForFunction(() => ui.cur.id === 'end', null, { timeout: 9000 });
+    await nap(900);
+    t = await p.evaluate(() => [
+      document.querySelectorAll('#end .lastb svg').length,
+      document.querySelector('#end .lastb p')?.innerText,
+      document.querySelector('#end .poster').getAttribute('aria-label'),
+    ]);
+    ok('a rush ends with the board of the wrong guess', t[0] === 1 && !!t[1] && /Your last guess: row/.test(t[2]), t);
+    /* ---------- Endless ---------- */
+    await onBoard(() => E.playEndless(true));
+    t = await hearts();
+    ok('Endless has another end, too', /With none left, you get a new board\./.test(t), t);
+    await p.evaluate(() => E.cross([...E.G.st.keys()].find(i => !E.G.st[i])));
+    const waits = await p.evaluate(() => E.G.id);
+    const endless = async () => {
+        await p.evaluate(() => ui.home(2));
+        await nap(900);
+        await p.evaluate(() => ui.go('endless'));
+        await p.waitForFunction(() => ui.cur.id === 'endless', null, { timeout: 9000 });
+        await nap(700);
+      },
+      lime = () => p.locator('#endless .acts .go').allInnerTexts();
+    await endless();
+    ok('the board that waits is the main button', (await lime()).join() === 'Carry on, 8 by 8', await lime());
+    await p.tap('#endless [data-e=n][data-v="6"]');
+    await nap(300);
+    ok('until another size is picked', (await lime()).join() === 'New 6 by 6', await lime());
+    await p.tap('#endless [data-e=n][data-v="8"]');
+    await p.tap('#endless [data-e=tier][aria-checked=false]');
+    await nap(300);
+    ok('or another kind', (await lime()).join() === 'New 8 by 8', await lime());
+    await p.tap('#endless .acts .go');
+    await nap(500);
+    t = await sheet();
+    ok('a new one asks first', /Your 8 by 8 isn’t finished/.test(t), t);
+    await p.tap('#sheet [data-a=n]');
+    await nap(400);
+    ok('Keep keeps it', (await p.evaluate(() => E.S.cur.e?.id)) === waits && (await where()) === 'endless');
+    await p.tap('#endless .acts .go');
+    await nap(500);
+    await p.tap('#sheet [data-a=y]');
+    await p.waitForFunction(() => E.G && ui.cur.id === 'play', null, { timeout: 15000 });
+    ok('New board takes its place', (await p.evaluate(() => E.G.id)) !== waits);
+    await p.done('Back, Settings, Endless');
+    /* ---------- what a win says it brought ---------- */
+    p = await phone(41, 0, { hints: 5, finds: 2 }, true);
+    const note = () => p.innerText('#end .slab i'),
+      miss = async k => {
+        for (; k; k--) {
+          await nap(700);
+          await wrong();
+        }
+      },
+      play = async (level, misses) => {
+        await onBoard(i => E.play(i), level);
+        await miss(misses);
+        await p.solve();
+        return note();
+      };
+    t = await play(41, 0);
+    ok('points, treats and a hint are said together', /20 points, 2 treats and a hint for you\./.test(t), t);
+    await p.tap('#end .acts .go');
+    await p.waitForFunction(() => E.G && ui.cur.id === 'play', null, { timeout: 9000 });
+    await nap(700);
+    t = await p.innerText('#msg');
+    ok('and the next board says it where it can be read', /hint/i.test(t), t);
+    await miss(1);
+    await p.solve();
+    ok('one mistake', /^1 mistake\. 10 points and 1 treat for you\./.test(await note()), await note());
+    t = await play(43, 2);
+    ok('two mistakes, no points', /^2 mistakes: no points\. 1 treat for you\./.test(t), t);
+    t = await play(6, 0);
+    ok('a board of before says that it pays nothing', /Played again, so no treats\./.test(t), t);
+    t = await p.acts();
+    ok('and leads to the next new one, or to all', t[0] === 'Play level 45' && t.includes('All levels'), t);
+    await p.getByRole('button', { name: 'All levels' }).tap();
+    await p.waitForFunction(() => ui.cur.id === 'levels', null, { timeout: 9000 });
+    await play(8, 1);
+    t = await p.acts();
+    ok('after a mistake there is Play again', t[0] === 'Play level 45' && t.includes('Play again'), t);
+    ok('with one lime button', (await p.locator('#end .acts .go').count()) === 1);
+    await p.getByRole('button', { name: 'Play again' }).tap();
+    await p.waitForFunction(() => E.G && ui.cur.id === 'play', null, { timeout: 9000 });
+    ok('which is that board', (await p.evaluate(() => E.G.id)) === 8, await p.evaluate(() => E.G.id));
+    await nap(700);
+    const old = await p.evaluate(() => new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10));
+    await onBoard(d => E.playLate(d), old);
+    const date = new Date(old + 'T12:00:00Z').toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+    ok('an old puzzle has its date over the board', (await p.innerText('#name')).includes(date), [
+      date,
+      await p.innerText('#name'),
+    ]);
+    await p.solve();
+    ok('and says that it brings no treats', /Old puzzles bring no treats\./.test(await note()), await note());
+    await p.evaluate(() => {
+      for (const what of ['share', 'canShare']) Object.defineProperty(navigator, what, { value: undefined });
+    });
+    await play(44, 0);
+    await p.getByRole('button', { name: 'Share', exact: true }).tap();
+    await nap(1500);
+    ok('Share it has an X', /Share it/.test(await sheet()) && (await p.isVisible('#panel .x')), await sheet());
+    await p.tap('#panel .x');
+    await nap(500);
+    ok('which closes it', !(await sheet()) && (await where()) === 'end');
+    await p.done('what a win brought');
     /* ---------- Play waits ---------- */
     p = await phone(40, 0);
     await p.evaluate(() => ui.home(0));

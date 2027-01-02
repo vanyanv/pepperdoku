@@ -10,7 +10,7 @@ export const isNewcomer = () => !E.S.lvl && !E.S.naps && !Object.keys(E.S.daily)
 async function playFirstLevel() {
   const welcome = await loadForPlayer('tour');
   if (!welcome) return;
-  (await loadModule('news')).read();
+  (await loadModule('news')).readAll();
   welcome.start();
 }
 /** The one button they get. */
@@ -24,7 +24,7 @@ export function leaveLink() {
   }
   loadModule('news').then(
     news => {
-      news.read();
+      news.readAll();
       openScreen('hello');
     },
     () => goHome(),

@@ -30,6 +30,8 @@ export const RACE = {
   stuck: 5000,
   /** Who wasn't heard of for so long has left */
   away: LOST_MS,
+  /** An ask taken back sooner than this was no more than a slip of the finger */
+  slip: 10000,
   /** So long somebody counts as awake after their page last said so */
   here: 50000,
   /** So long they can still be asked, because a friend may have the list or Ready? open since then */
@@ -64,6 +66,10 @@ export const racer = account => needNickname(account).pid;
 export const otherSide = side => (side === 'a' ? 'b' : 'a');
 /** Which side of a race or run somebody is on. */
 export const sideOf = (race, pid) => (race.a === pid ? 'a' : 'b');
+/** Did an ask reach nobody? Then the friend hears later that somebody wanted to race. A No leaves no reason (why), and one that nobody came back to still says 'asked'. */
+export const wasMissed = (ask, t) =>
+  (ask.state === 'asked' && t - ask.at > RACE.ask) ||
+  (ask.state === 'no' && (ask.why === 'late' || (ask.why === 'left' && ask.seen_a - ask.at >= RACE.slip)));
 /** A row with its moments as milliseconds. */
 export function readTimes(row) {
   for (const name of ['at', 'start', 'seen', 'seen_a', 'seen_b'])

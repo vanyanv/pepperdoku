@@ -10,6 +10,7 @@ import { E } from '../state/game.js';
 import { cards } from '../state/collection/collection.js';
 import { page } from '../state/first-steps.js';
 import { FISH } from '../ui/icons.js';
+import { textSize } from '../ui/text-size.js';
 import { feel } from '../ui/touch-feel.js';
 import { loadForPlayer } from '../ui/screen-loader.js';
 import { goHome, openScreen } from '../ui/open-screen.js';
@@ -39,6 +40,8 @@ export function treatRow({ paid = 0, home } = {}) {
     inside = `${FISH}<b>${paid ? `+${paid}` : formatNumber(have)}</b><span class="cells">${Array.from({ length: PACK_PRICE }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
   return `<${tag} class="treats${ready ? ' ready' : ''}"${tag === 'button' ? ` aria-label="${said} See the packs"` : ''}>${tag === 'button' ? inside : `<span class="vh">${said}</span><span class="what" aria-hidden="true">${inside}</span>`}${ready ? '<button class="btn small" data-open aria-label="Open a pack">Open</button>' : ''}</${tag}>`;
 }
+/** How high the row is, in px: --tr in treat-row.css. */
+export const treatRowHeight = () => 40 + 18 * textSize();
 /** Open shows the pack up close, where it is paid. go: { main: [words, fn], back }, how it goes on after the pack. */
 const open = async go => {
   feel('light', 1);
@@ -100,14 +103,15 @@ export const wireNews = (s, n) => {
 /** What waits for a win with room for it: the last new picture, and the last level with a new best time. It is kept in the save. */
 export const later = () => E.S.tell;
 
-/** Help that a win brought. Pepper says it on the next board, where it is used. */
+/** Help that a win brought. The win says it, and Pepper once more on the next board, where it is used. */
 let gift = '';
 export const gave = t => {
   gift = t;
 };
-export const thanks = () => {
+/** isAhead: that board is only laid out, and nobody sees it yet. */
+export const thanks = isAhead => {
   const t = gift;
-  gift = '';
+  if (!isAhead) gift = '';
   return !t
     ? ''
     : /^You earned a hint$/.test(t)

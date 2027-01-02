@@ -6,13 +6,14 @@ import { audio } from '../../sound/game-sounds.js';
 import { E } from '../../state/game.js';
 import { night, onNight } from '../../ui/night-mode.js';
 import { currentScreen } from '../../ui/current-screen.js';
+import { toast } from '../../ui/toast.js';
 import { feel } from '../../ui/touch-feel.js';
 import { onResize } from '../../ui/window-size.js';
 import { putClothOn } from '../../board/board-cloth.js';
 import { explains, isLit, plain, read } from '../../board/board-highlight.js';
 import { isHinting, showHint } from '../../board/hint-on-board.js';
 import { dim } from '../../board/board-inks.js';
-import { playScreen } from '../../board/board-markup.js';
+import { livesEl, playScreen } from '../../board/board-markup.js';
 import '../../board/board-keys.js'; // these three work by themselves: nobody asks them for anything
 import '../../board/board-strip.js';
 import '../../board/board-tools.js';
@@ -22,7 +23,15 @@ import { showSlip } from '../../board/board-slips.js';
 import { lesson, risk } from '../../board/board-slots.js';
 import { land, measure, paint } from '../../board/board-squares.js';
 import { isDuel, isOver, squareName, view } from '../../board/board-state.js';
-import { showFound, showLives, showTime, showTitle, showTools, stopClockAtZero } from '../../board/board-status.js';
+import {
+  livesInWords,
+  showFound,
+  showLives,
+  showTime,
+  showTitle,
+  showTools,
+  stopClockAtZero,
+} from '../../board/board-status.js';
 import { letGo } from '../../board/board-touch.js';
 import { aside, say, saySoon } from '../../board/board-words.js';
 import { how } from '../../board/how-to-play-sheet.js';
@@ -123,6 +132,12 @@ $('#ask').onclick = () => {
     letGo();
     how();
   }
+};
+
+// an open hint and the first lesson keep their own words over the board
+livesEl.onclick = () => {
+  if (isOver()) return;
+  (isHinting() || lesson.step ? toast : say)(livesInWords());
 };
 
 E.on('quit', closeBoard);

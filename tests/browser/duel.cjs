@@ -1,5 +1,5 @@
 // 1v1 in the built game: a race against Pepper, two friends with the real server, and every screen on many sizes.
-// OUT=/tmp/v node site/build.mjs && node tests/browser/duel.cjs /tmp/v     ONLY=practice,friends,again,level,asleep,invite,naps,sizes runs some of it. SHOTS=folder keeps pictures.
+// OUT=/tmp/v node site/build.mjs && node tests/browser/duel.cjs /tmp/v     ONLY=practice,friends,again,level,asleep,invite,missed,words,naps,sizes runs some of it. SHOTS=folder keeps pictures.
 const paths = require('../paths.cjs'),
   { launch } = require('../lib/browser.cjs'),
   { arrived } = require('../lib/in-the-page.cjs'),
@@ -255,9 +255,12 @@ const PARTS = {
     await Promise.all([a.go(2), z.go(2)]);
     await z.context().setOffline(true);
     await z.win();
-    await nap(4000);
-    await z.look('f-offline');
-    ok('says that the connection is gone', /connection/.test(await z.word()), await z.word());
+    await nap(6500);
+    await Promise.all([a.look('f-offline-other'), z.look('f-offline')]);
+    const said = await Promise.all([a.word(), z.word()]),
+      [waits, left] = said.map(words => parseInt(/(\d+) s\b/.exec(words)?.[1]));
+    ok('says that the connection is gone', /Your connection is gone\. \d+ s to get back\./.test(said[1]), said[1]);
+    ok('both see the same countdown', Math.abs(waits - left) < 3, said);
     await z.context().setOffline(false);
     await z.until('round', 20000);
     ok(
@@ -270,6 +273,11 @@ const PARTS = {
     await Promise.all([a.until('end'), z.until('end')]);
     await nap(900);
     await Promise.all([a.look('f-win'), z.look('f-lose')]);
+    ok(
+      'and how the two stand over all races',
+      /You lead 1 to 0/.test(await a.textContent('#end')) && /They lead 1 to 0/.test(await z.textContent('#end')),
+      [await a.textContent('#end'), await z.textContent('#end')],
+    );
     ok('two to one', /2–1/.test(await a.textContent('#end')) && /1–2/.test(await z.textContent('#end')));
     ok(
       'the winner gets five treats',
@@ -303,7 +311,15 @@ const PARTS = {
     await nap(400);
     await z.press('Leave');
     await a.until('end');
+    await nap(600);
+    await a.look('f-left');
     ok('leaving gives it away', /left the race/.test(await a.textContent('#end')));
+    ok(
+      'says that this pays nothing, and that it counts',
+      /No treats for an unfinished race/.test(await a.textContent('#end')) &&
+        /You lead 1 to 0/.test(await a.textContent('#end')),
+      await a.textContent('#end'),
+    );
     await z.until('rivals');
     await z
       .waitForFunction(() => /They lead 1 to 0/.test(document.querySelector('#rivals').textContent), null, {
@@ -326,6 +342,20 @@ const PARTS = {
         () => ok('no 1v1s today: asleep', true),
         () => ok('no 1v1s today: asleep', false),
       );
+    await z.tap('#rivals .up:not(.bot)');
+    await z.until('versus');
+    await nap(500);
+    await z.press('Race');
+    await z.waitForSelector('#versus.asking');
+    await nap(300);
+    await z.look('f-awake-again');
+    ok(
+      'asking ends “Not today”, and says so',
+      /You’re awake again/.test(await z.textContent('#toast')),
+      await z.textContent('#toast'),
+    );
+    await z.press('Never mind');
+    await nap(300);
     await a.evaluate(() => pd.ui.go('table'));
     await nap(900);
     await a.look('f-table');
@@ -413,7 +443,7 @@ const PARTS = {
     await n.evaluate(() => pd.ui.home(5));
     await n
       .waitForFunction(
-        () => /You and Moon Cup are friends now/.test(document.querySelector('#toast')?.textContent || ''),
+        () => /Moon Cup said yes\. You’re friends now/.test(document.querySelector('#toast')?.textContent || ''),
         null,
         { timeout: 26000 },
       )
@@ -781,6 +811,192 @@ const PARTS = {
     await nap(9000);
     ok('news that can’t be told is tried again calmly', tries > 0 && tries < 6, tries);
     await w.done('no answer');
+  },
+  async missed() {
+    // asked in the middle of a daily: the one who asked can race first, the other one hears of it later, and a third sees who is in a race
+    const A = await player('r@example.com', 'Moon Scarf'),
+      B = await player('s@example.com', 'Tuna Cup'),
+      C = await player('t@example.com', 'Snow Paw');
+    for (const [one, other] of [
+      [A, B],
+      [A, C],
+      [B, C],
+    ]) {
+      await one.board({ do: 'ask', name: other.name });
+      await other.board({ do: 'answer', name: one.name, yes: true });
+    }
+    const a = await phone({ ...inside(A, 2), duel: { n: 6, tier: 2 } }, { P: A }),
+      z = await phone(inside(B, 2), { P: B });
+    await nap(1500);
+    await z.evaluate(() => pd.E.playDaily());
+    await z.until('play');
+    await a.evaluate(() => pd.ui.go('rivals'));
+    await a.waitForSelector('#rivals .up:not(.bot)', { timeout: 9000 });
+    await nap(500);
+    await a.press('Tuna Cup');
+    await a.until('versus');
+    await nap(400);
+    await a.press('Race');
+    await a.waitForSelector('#versus.asking');
+    await stand.sql("update races set at = at - interval '44 seconds' where state = 'asked'");
+    await a.waitForSelector('#versus.ready', { timeout: 9000 });
+    await nap(500);
+    await a.look('m-no-answer');
+    const note = () => a.textContent('#versus .slab');
+    ok('no answer: race now, their turn later', /didn’t answer\. Race now, their turn comes later/.test(await note()));
+    await nap(6000);
+    ok('and it stays like that while they are awake', /didn’t answer/.test(await note()), await note());
+    await z.evaluate(() => {
+      pd.E.quit();
+      pd.ui.home(5);
+      pd.ui.go('rivals');
+    });
+    const rowOf = (p, name) => p.locator('#rivals .line', { hasText: name });
+    await rowOf(z, 'Wanted to race you')
+      .waitFor({ timeout: 9000 })
+      .catch(() => {});
+    await nap(400);
+    await z.look('m-wanted');
+    ok(
+      'the other one learns of it',
+      /Wanted to race you/.test(await rowOf(z, 'Moon Scarf').textContent()) &&
+        (await rowOf(z, 'Moon Scarf').locator('.tag').count()) === 1,
+      await rowOf(z, 'Moon Scarf').textContent(),
+    );
+    await a.press('Race');
+    await a.go(1);
+    const c = await phone(inside(C, 2), { P: C });
+    await c.evaluate(() => pd.ui.go('rivals'));
+    await rowOf(c, 'In a race right now')
+      .waitFor({ timeout: 9000 })
+      .catch(() => {});
+    await nap(400);
+    await c.look('m-busy');
+    ok(
+      'a third one sees that they are in a race, without a button',
+      /In a race right now/.test(await rowOf(c, 'Moon Scarf').textContent()) &&
+        (await rowOf(c, 'Moon Scarf').locator('.tag').count()) === 0,
+      await rowOf(c, 'Moon Scarf').textContent(),
+    );
+    ok('and home names somebody who is free', (await c.evaluate(() => pd.people.awake)) === 'Tuna Cup');
+    await a.win();
+    await a.until('end');
+    ok('the run waits for them', /Run saved/.test(await a.textContent('#end')));
+    await a.done('asker');
+    await z.done('in the daily');
+    await c.done('third');
+  },
+  async words() {
+    // rare words, on a few sizes. The server is played here
+    const { generate } = await import(paths.file('generator')),
+      q = generate({ n: 10, tier: 2, seed: 'words', tries: 300 }),
+      P = await player('u@example.com', 'Mina');
+    for (const [w, h, large] of SIZES.filter(([w]) => [320, 390, 844, 1280, 430].includes(w))) {
+      const zoe = { id: 'a', name: 'Captain Whiskers', awake: true, won: 1, lost: 1, wear: 'pirate' },
+        pim = { id: 'b', name: 'Pim', awake: false, won: 0, lost: 0, mine: 2e8 },
+        run = { race: 'run2', n: 10, tier: 4, left: 2e8 };
+      let friends = [
+          zoe,
+          { ...pim, wanted: 1000, mine: undefined },
+          { id: 'c', name: 'Tuna', busy: true, won: 0, lost: 0 },
+        ],
+        answer = {},
+        gone = false;
+      const view = more => ({
+        ok: true,
+        race: 'r1',
+        state: 'done',
+        why: '',
+        mine: true,
+        them: zoe,
+        n: 10,
+        tier: 4,
+        round: 1,
+        wins: [0, 0],
+        won: null,
+        log: [],
+        ...more,
+      });
+      const p = await phone(
+          { ...base, ...inside(P, 3), set: { large: !!large }, duel: { n: 10, tier: 4 } },
+          {
+            P,
+            viewport: { width: w, height: h },
+            api: d => {
+              if (d.do === 'rivals') return { ok: true, calm: false, on: null, ask: null, friends, news: [] };
+              if (/^(race|raceask|runtake)$/.test(d.do)) return view(answer);
+              if (d.do === 'raceleave') return { ok: true };
+            },
+          },
+        ),
+        at = `words-${w}x${h}${large ? '-large' : ''}`,
+        fits = fitting(p, at),
+        has = async (what, words, where) => {
+          const text = await p.textContent(where);
+          ok(`${at} ${what}`, words.test(text), text);
+        },
+        list = async () => {
+          await p.evaluate(() => {
+            pd.ui.home(5);
+            pd.ui.go('rivals');
+          });
+          await p.until('rivals');
+          await nap(1200);
+        },
+        race = async more => {
+          answer = more;
+          await list();
+          await p.evaluate(() => document.querySelector('#rivals [data-id=a]').click());
+          await p.until('versus');
+          await nap(500);
+          await p.evaluate(() => document.querySelector('#versus .acts .go').click());
+        };
+      await list();
+      await fits('list');
+      await has('a tie', /1 win each/, '#rivals [data-id=a]');
+      if (h > 800) {
+        await has('wanted', /Wanted to race you/, '#rivals [data-id=b]');
+        await has('busy', /In a race right now/, '#rivals [data-id=c]');
+      }
+      await race({ state: 'no', why: 'late' });
+      await p.waitForFunction(() => /didn’t answer/.test(document.querySelector('#versus .slab').textContent));
+      await fits('no-answer');
+      await race({ won: 'me', why: 'left' });
+      await p.until('end');
+      await fits('left');
+      await has('no treats', /No treats for an unfinished race/, '#end');
+      await race({ won: 'me', wins: [2, 0], log: [{ me: 42000, them: null, won: 'me' }] });
+      await p.until('end');
+      await fits('won');
+      await has('the score after a live race', /You lead 2 to 1/, '#end');
+      await race({ won: 'them', wins: [0, 2], log: [{ me: null, them: 42000, won: 'them' }] });
+      await p.until('end');
+      await fits('lost');
+      await has('and when it was lost', /They lead 2 to 1.*They win/, '#end');
+      zoe.theirs = run;
+      await race({ solo: 'turn', won: 'them', log: [{ me: null, them: 42000, won: 'them' }] });
+      await p.until('end');
+      await fits('turn-lost');
+      await has('none found yet', /They win.*You had not found one yet\./, '#end');
+      delete zoe.theirs;
+      await p.route('**/api/board**', r => (gone ? r.abort() : r.fallback()));
+      await race({ state: 'on', left: -500, r: q.r, have: 0, trail: [], found: 0, stuck: false, away: 0, says: null });
+      await p.go(1);
+      gone = true;
+      await nap(5500);
+      await fits('cut-off');
+      await has('time left', /Your connection is gone\. \d+ s to get back\./, '#word');
+      await p.evaluate(() => (pd.ui.cur.id === 'play' ? document.querySelector('#pause').click() : 0));
+      await nap(16000);
+      await has('then no more', /Too long without a connection\./, '#word');
+      gone = false;
+      await p.evaluate(() => document.querySelector('#panel [data-a=y]').click());
+      friends = [pim];
+      await list();
+      await fits('all-wait');
+      await has('nobody can be raced', /Your run is in\. Now it’s their turn\./, '#rivals .slab');
+      await p.done(at);
+    }
   },
   async naps() {
     // the pages of a race with somebody who is asleep, on all sizes. The server is played here

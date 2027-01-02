@@ -4,7 +4,7 @@
 import { people } from '../state/account/account.js';
 import { isOpen } from '../ui/current-screen.js';
 import { goBack } from '../ui/open-screen.js';
-import { isSheetOpen, onSheet } from '../ui/sheet.js';
+import { backFromSheet, isSheetOpen, onSheet } from '../ui/sheet.js';
 import { onShow } from '../ui/show-screen.js';
 
 const canGoBack = () => (!isOpen('home') && !isOpen('hello')) || isSheetOpen();
@@ -33,7 +33,8 @@ export function followBackButton() {
     if (!history.state || people.linked()) return; // a link, see sent-links.js
     if (history.state.pd) return;
     if (canGoBack()) {
-      goBack();
+      if (isSheetOpen()) backFromSheet();
+      else goBack();
       markHistory();
     } else history.back();
   });

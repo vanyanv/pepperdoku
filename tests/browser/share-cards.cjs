@@ -309,6 +309,7 @@ const STUB = how => {
     for (const [n, test] of T) {
       const pk = 3,
         { got, ...save } = seedFor(pk, test);
+      save.jar.was = 15; // for one pack: while there is enough for another, that button stands where Share is
       p = await open({ ...READ, ...save });
       await p.go('packs', pk);
       await p.until('packs');
@@ -320,8 +321,8 @@ const STUB = how => {
       await nap(600);
       await p.shot('haul-' + n);
       ok(
-        `haul ${n}: opening another one comes first`,
-        (await p.acts())[0] !== 'Share' && (await p.acts()).includes('Share') && (await p.acts()).length === 3,
+        `haul ${n}: the next level first, then My cards and Share`,
+        /^Play level/.test((await p.acts())[0]) && (await p.acts()).slice(1).join() === 'My cards,Share',
         await p.acts(),
       );
       s = await p.share('haul-' + n);

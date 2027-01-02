@@ -1,6 +1,6 @@
 // Our own sheet for sharing, where the device has none: everything to take along by hand.
 import { canSend, PICTURE_NAME, sendFromBrowser } from './device-share.js';
-import { closeSheet, openSheet, sheetRow } from './sheet.js';
+import { closeSheet, openSheet, sheetHead, sheetRow } from './sheet.js';
 import { toast } from './toast.js';
 
 const COPIED = 'Copied. Paste it anywhere.',
@@ -47,7 +47,7 @@ export function openShareSheet(text, picture) {
     blob = null;
   const panel = openSheet(
     [
-      '<h2 class="ask2">Share it</h2>',
+      sheetHead('Share it'),
       picture ? '<div class="sh-pic"><img alt="The picture to share" hidden></div>' : '',
       '<p class="sh-words" tabindex="0"></p>',
       hasDeviceSheet ? sheetRow('send', 'Send', 'words and picture', 'go sm') : '',
@@ -56,6 +56,7 @@ export function openShareSheet(text, picture) {
       picture ? sheetRow('save', 'Save picture', '', 'sm') : '',
     ].join(''),
     {
+      close: closeSheet,
       send: async () => {
         try {
           await sendFromBrowser(text, blob);

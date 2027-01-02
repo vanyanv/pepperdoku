@@ -18,14 +18,16 @@ function newCode() {
       if (byte < 248 && code.length < FRIEND_CODE_LENGTH) code += LETTERS[byte % LETTERS.length];
   return code;
 }
+const gone = () => new Refuse('This link doesn’t work any more. Ask your friend for a new one.', 404);
 export const friendLinks = ({ sql, limit }) => ({
+  gone,
   /** Whose link is this? */
   async byCode(code) {
     const [p] =
       typeof code === 'string' && CODE.test(code)
         ? await sql`select p.pid, p.name from players p join accounts a on a.pid = p.pid where p.friend = ${code} and p.name is not null`
         : [];
-    if (!p) throw new Refuse('This link doesn’t work any more. Ask your friend for a new one.', 404);
+    if (!p) throw gone();
     return p;
   },
   /** The player's own code, the same one every time until they want a new one. The old one stops working then. */

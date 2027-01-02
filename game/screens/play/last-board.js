@@ -1,5 +1,5 @@
 // The last board, small, beside Pepper when no life is left.
-import { headAddress } from '../../parts/pepper-pictures.js';
+import { headAddress, placedPicture, poseAddress } from '../../parts/pepper-pictures.js';
 import { CROSS, MAYBE, PEPPER } from '../../rules/board-logic.js';
 import { outline } from '../../board/board-answers.js';
 import { printed, tints } from '../../board/board-drawing.js';
@@ -57,4 +57,24 @@ export function lastBoard({ n, r, st, bad, last, why }, look, prints) {
       ? 'Your last board.'
       : `Your last guess: row ${((last / n) | 0) + 1}, column ${(last % n) + 1}. ${why?.past || ''}`;
   return `<div class="lastb" role="img" aria-label="${name.trim()}"><b>${last < 0 ? 'Your last board' : 'Your last guess'}</b><svg viewBox="${pic.box}">${pic.art.replace(/(id="|url\(#)t/g, '$1lt')}${below}${pic.lines}${above}${top}${ring}${mine}</svg>${why?.past ? `<p>${why.past}</p>` : ''}</div>`;
+}
+
+/** Pepper in the yarn, with that board beside her, for endPoster(). */
+export const yarnBeside = board =>
+  placedPicture(
+    poseAddress('yarn'),
+    '1100/1086',
+    'var(--yarn)',
+    'auto',
+    'calc(var(--slab) + var(--lift, 0px) - 2cqh)',
+  ) + board;
+/** How high the number stands over the two. */
+export const ABOVE_BOARD = 'calc(var(--slab) + var(--lift, 0px) + var(--lost))';
+/** The poster is a button, and a button says only its own label: this puts the board into it. */
+export function nameLastBoard(screen) {
+  const poster = screen.querySelector('.poster');
+  poster.setAttribute(
+    'aria-label',
+    `${poster.getAttribute('aria-label')}. ${poster.querySelector('.lastb').getAttribute('aria-label')}`,
+  );
 }

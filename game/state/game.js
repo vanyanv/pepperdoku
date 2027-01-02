@@ -186,6 +186,7 @@ function createGame() {
     /* about levels and days */
     total: levels.total,
     levelInfo: levels.infoOf,
+    isHalfDone: boards.isHalfDone,
     peek: levels.peek,
     near: levels.fetchNext,
     quilt: game.boardMaker.makeBoard,

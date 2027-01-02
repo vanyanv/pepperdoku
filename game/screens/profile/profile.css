@@ -120,6 +120,10 @@
   gap: 8px;
   font-stretch: 76%;
 }
+.pf-switch small {
+  display: block;
+  font: inherit;
+}
 .pf-switch:last-child {
   border-bottom: 0;
 }
@@ -152,6 +156,13 @@
 }
 .pf-s.rows .pf-more + .pf-more {
   margin-top: 8px;
+}
+.pf-s.rows div.pf-two .pf-more {
+  flex-basis: 0;
+  margin-top: 0;
+}
+.large .pf-s.rows div.pf-two .pf-more {
+  flex-basis: auto;
 }
 .favs .fan {
   padding: 0 4px;
@@ -253,6 +264,9 @@ header + .pf-p {
 .pf-more span {
   min-width: 0;
   overflow-wrap: break-word;
+}
+.pf-more b {
+  margin-left: auto;
 }
 .pf-more svg {
   width: 12px;
@@ -367,6 +381,24 @@ header + .pf-p {
   font-stretch: 80%;
   border: 3px solid var(--k);
   background: var(--paper);
+}
+/* a day that can be played fills its square, and the gap around it */
+.pf-paws button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+}
+.pf-paws button::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+.pf-paws button:is(:active, .down) {
+  background: var(--k);
+  color: var(--paper);
 }
 .pf-key i {
   width: 28px;

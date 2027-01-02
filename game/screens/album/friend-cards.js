@@ -1,14 +1,12 @@
 // What a friend has: all their cards, the ones that are new to the player, and their outfits. A tick: the player has it, too.
 import { outfitTile } from '../../art.js';
-import { cardTile, ownedTick, rarityName, whereFound } from '../../parts/card/card-face.js';
+import { cardTile, ownedTick } from '../../parts/card/card-face.js';
 import { CARDS, CARDS_BY_PACK, OUTFITS, PRIZE_CARDS, rarestFirst } from '../../parts/card/card-lists.js';
 import { counted } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
-import { pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
 import { inkColor } from '../../ui/app-element.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
-import { toast } from '../../ui/toast.js';
 import { turnPage } from '../../ui/pages.js';
 import { onTabs, tabRow } from '../../ui/tabs.js';
 import { onEach } from '../../ui/buttons.js';
@@ -36,7 +34,7 @@ const START = { sort: 'rare', pack: -1, first: 0 };
 const tick = piece => (cards.own(piece.id) ? ownedTick('You have it too') : '');
 const cardOf = card => cardTile(card, { count: 1, tag: tick(card) });
 const outfitOf = outfit =>
-  `<span class="pg-suit" style="--c:${inkColor(outfit.ink)}"><img decoding="async" src="${outfitTile(outfit.id)}" alt=""><small>${outfit.name}</small>${tick(outfit)}</span>`;
+  `<button class="pg-suit" data-id="${outfit.id}" aria-label="${outfit.name}" style="--c:${inkColor(outfit.ink)}"><img decoding="async" src="${outfitTile(outfit.id)}" alt=""><small>${outfit.name}</small>${tick(outfit)}</button>`;
 
 /** Everything of a friend, sorted for the tabs and the shelf. person.has: { id: 1 } */
 function sortThings(person) {
@@ -85,13 +83,6 @@ function listenToTabsAndOrder(screen, { tabs, open, place, isPackOpen, again }) 
     turnPage(() => again({ sort: order, pack: -1, first: 0 }), order === 'pack' && !isPackOpen ? 1 : -1);
   });
   onEach(screen, '[data-pack]', button => turnPage(() => again({ pack: +button.dataset.pack, first: 0 }), 1));
-}
-function sayWhatItIs(event) {
-  const tile = event.target.closest('.kard'),
-    card = tile && pieceById(tile.dataset.id);
-  if (!card) return;
-  const where = `${rarityName(card)}, ${whereFound(card)}.`;
-  toast(cards.own(card.id) ? `${card.name}. You have it too.` : `${card.name}. ${where}`);
 }
 
 /**
@@ -150,7 +141,11 @@ VIEW.theirs = (person, back = () => goHome(5), tab = TAB.ALL, place = START) => 
     wire: screen => {
       listenToTabsAndOrder(screen, { tabs, open, place, isPackOpen, again });
       pages.listen(screen);
-      screen.querySelector('.pg').onclick = sayWhatItIs;
+      screen.querySelector('.pg').onclick = event => {
+        const id = event.target.closest('[data-id]')?.dataset.id,
+          list = pieces.map(piece => piece.id);
+        if (id) openScreen('one', id, () => again(), list, { name: person.name });
+      };
     },
   };
 };

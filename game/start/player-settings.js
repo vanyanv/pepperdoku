@@ -27,6 +27,7 @@ export function followSettings() {
   });
   // one of several choices, like the size of the letters
   E.on('chosen', () => {
+    setNight(E.S.set.night);
     applyTextSize();
     fitScreen();
     applyCalm();

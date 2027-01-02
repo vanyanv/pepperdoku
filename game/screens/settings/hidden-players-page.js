@@ -12,20 +12,22 @@ import { toast } from '../../ui/toast.js';
 const hiddenRow = (name, i) =>
   `<button class="line" data-i="${i}" aria-label="Show ${escapeHtml(name)} again"><span>${escapeHtml(name)}</span><small>Show again</small></button>`;
 
-VIEW.hidden = () => {
+// back: where its corner leads, when that isn't the page before
+VIEW.hidden = back => {
   const names = people.hiddenNames();
   return {
     ink: 'paper',
     title: names.length ? counted(names.length, 'hidden player') : 'Nobody',
     note: names.length ? 'You don’t see them. They aren’t told.' : 'You see every player.',
-    back: () => openScreen('settings'),
+    back,
+    start: () => openScreen('settings'),
     body: `<div class="list plain">${pageHead('Out of sight', pepperInPose('box', 84, -8), 'cobalt')}${names.map(hiddenRow).join('')}</div>`,
     wire: screen =>
       onEach(screen, '[data-i]', (_, i) => {
         feel('light', 1);
         people.show(names[i]);
-        openScreen('hidden');
-        toast(`${names[i]} is back.`);
+        openScreen('hidden', back);
+        toast(`${names[i]} is back. Ask again to be friends.`, 4000);
       }),
   };
 };

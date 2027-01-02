@@ -53,7 +53,11 @@ VIEW.wishes = (rung, first = 0) => {
         const id = event.target.closest('[data-id]')?.dataset.id;
         if (!id) return;
         feel('light', 1);
-        askToBuy(id, again);
+        askToBuy(
+          id,
+          again,
+          missing.map(piece => piece.id),
+        );
       };
     },
   };

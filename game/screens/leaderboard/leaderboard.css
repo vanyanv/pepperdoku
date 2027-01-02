@@ -102,6 +102,15 @@
   font-stretch: 78%;
   overflow-wrap: anywhere;
 }
+.table .you {
+  display: inline-block;
+  padding: 1px 6px;
+  background: var(--k);
+  color: var(--paper);
+  font-style: normal;
+  font-size: max(13px, 0.62em);
+  vertical-align: 0.14em;
+}
 .table .mid small {
   display: block;
   font-size: var(--sm);
