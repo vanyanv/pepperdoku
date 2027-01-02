@@ -292,7 +292,9 @@ const STUB = how => {
         `album: the whole pack ${n}`,
         (family
           ? /^All \d+ cards of Pepper’s family are mine/.test(s.text) && link(s) === 'secret'
-          : /^All \d+ cards of the .* pack are mine/.test(s.text) && to?.pack === n && !kin(to)) && s.pic,
+          : /^All \d+ cards of (the (?!The ).* pack|The Sin Pack) are mine/.test(s.text) &&
+            to?.pack === n &&
+            !kin(to)) && s.pic,
         s.text,
       );
     }

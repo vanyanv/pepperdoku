@@ -1,0 +1,55 @@
+// Stars buy any piece that is missing: the question before it, and what comes after.
+import { counted } from '../../lib/numbers.js';
+import { LIST, PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
+import { audio } from '../../sound/game-sounds.js';
+import { people } from '../../state/account/account.js';
+import { cards } from '../../state/collection/collection.js';
+import { closeSheet, feel, go, row, sheet, toast } from '../../ui/screens.js';
+
+const LONG_TOAST = 4000; // ms
+
+/** What is missing of one rung, the cheapest first: what stars can get. */
+export const missingOfRung = rung =>
+  LIST.filter(piece => piece.rung === rung && !cards.own(piece.id)).sort((a, b) => cards.wish(a.id) - cards.wish(b.id));
+
+function showWhatCame(piece, back) {
+  feel('success', 1);
+  if (piece.outfit) {
+    go('wardrobe', piece.id, 'now');
+    return;
+  }
+  go('one', piece.id, back);
+  const { have, all } = cards.set(piece.pack);
+  if (!have || have !== all) return;
+  audio.play('unlock');
+  toast(`Set complete! All ${all} of ${PACK_LOOKS[piece.pack].name} are yours.`, LONG_TOAST);
+}
+
+/** Asks, takes the stars, and shows what came. back: where the piece's own page leads */
+export function askToBuy(id, back) {
+  const piece = pieceById(id),
+    price = cards.wish(id),
+    have = cards.stars;
+  if (have < price) {
+    toast(`You have ${counted(have, 'star')}. ${price - have} to go.`);
+    return;
+  }
+  let isBusy = false;
+  async function buy() {
+    if (isBusy) return;
+    isBusy = true;
+    closeSheet();
+    let bought;
+    try {
+      bought = await cards.buy(id);
+    } catch (error) {
+      toast(people.why(error), LONG_TOAST);
+      return;
+    }
+    if (bought) showWhatCame(piece, back);
+  }
+  sheet(
+    `<h2 class="ask2">${piece.name}?</h2><p>That takes ${price} of your ${have} stars.</p>${row('n', 'Not yet')}${row('y', piece.outfit ? 'Yes, this one' : 'Yes, her', '', 'go')}`,
+    { n: closeSheet, y: buy },
+  );
+}
