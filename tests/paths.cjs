@@ -21,6 +21,12 @@ const PLACES = {
   points: ['/rules/points.js', '/points.js'],
   modes: ['/parts/mode-list.js', '/modes.js'],
   table: ['/screens/leaderboard/leaderboard.js', '/table.js'],
+  board: ['/board/board-view.js', '/play.js'],
+  menu: ['/screens/menu/menu.js', '/menus.js'],
+  home: ['/screens/home/home.js', '/home.js'],
+  oldChests: ['/rules/old-chests.js', '/cards.js'],
+  boardAnswers: ['/board/board-answers.js', '/answers.js'],
+  config: ['/config.js'],
   levels: ['/levels.json'],
 };
 /** The address of one module below the game folder, '/engine.js'. Says so when none of its places exists. */

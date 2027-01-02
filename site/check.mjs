@@ -1,6 +1,6 @@
 // Serves dist/ with the headers from vercel.json and plays it in headless Chrome: online, offline, with a slow server, and as the
 // iPhone app's files. Usage: node check.mjs   (SHOTS=dir saves screenshots, DIST=dir checks another build, GAME=dir is what it was built from)
-// How fast it is: tests/speed.cjs. If everything fits: tests/fit.cjs. From one version to the next: tests/upgrade.cjs.
+// How fast it is: tests/speed/speed.cjs. If everything fits: tests/browser/fit.cjs. From one version to the next: tests/browser/upgrade.cjs.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';

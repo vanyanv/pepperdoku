@@ -22,7 +22,7 @@ import {
   pay,
   starStep,
 } from '../../game/rules/packs.js';
-import { madeUp } from '../../tests/packs-list.mjs';
+import { madeUp } from '../../tests/lib/packs-list.mjs';
 import { pace } from './review.js';
 import { atOnce, inOrder, signs, wayOf } from './signs.js';
 import { colOf } from '../../game/rules/board-logic.js';
