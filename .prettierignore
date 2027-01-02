@@ -15,10 +15,12 @@ game/levels.json
 game/levels
 site/server/before.json
 site/src/og
+site/src/icons/made-from.json
+tests/golden-*.json
 
 # Templates: the build fills in {{...}}
 site/src/sw.js
-site/src/vercel.json
+site/src/vercel.base.json
 tools/*.json
 package-lock.json
 # The player's words and the log of versions keep their own line breaks

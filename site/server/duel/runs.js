@@ -76,7 +76,7 @@ export function createRuns({ sql, now, stamp, limit, salt, viewRun, countRace })
         news = [];
       let on = null;
       const of = p => by.get(p) || by.set(p, {}).get(p);
-      for (let r of rows) {
+      for (const r of rows) {
         if (r.state === 'turn' && t - r.start > r.done_a + RACE.late + RACE.settle) {
           await finish(r.id, 'a', null);
           if (r.a === pid) news.push({ ...r, won: 'a', done_b: null });
@@ -146,7 +146,7 @@ export function createRuns({ sql, now, stamp, limit, salt, viewRun, countRace })
     /** How it stands, with new guesses. */
     async race({ account, race, from, moves }) {
       const pid = racer(account);
-      let r = await one(race, pid);
+      const r = await one(race, pid);
       const me = sideOf(r, pid);
       if (r.state !== (me === 'a' ? 'run' : 'turn')) return viewRun(r, pid);
       const had = r['trail_' + me],

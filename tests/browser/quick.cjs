@@ -266,7 +266,7 @@ const http = require('http'),
     const D = process.argv[2];
     if (D)
       for (const thrifty of [false, true]) {
-        let log = [];
+        const log = [];
         const t0 = Date.now(),
           s = http.createServer((q, r) => {
             let f = decodeURIComponent(q.url.split('?')[0]);

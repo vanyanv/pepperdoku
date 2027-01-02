@@ -1001,7 +1001,7 @@ const GO = {
     await b.press('Carry on');
     await b.until('home');
     await b.until(`sv().packs.keys&&!sv().acct.dirty`);
-    let s = await b.sv();
+    const s = await b.sv();
     ok('the account’s hints came', s.hints >= 5 && s.lvl === 20, [s.hints, s.lvl]);
     await a.offline(true);
     await b.offline(true);
@@ -1404,7 +1404,7 @@ const GO = {
     await p.press('Sign in');
     await p.until(`['age','email'].includes(cur())`);
     await p.signIn('gone@example.com', '', { age: false });
-    let t = await p.look('back');
+    const t = await p.look('back');
     ok('it all comes back', /Level 16/.test(t) && /Hi again/.test(t), t);
     await p.press('Carry on');
     await p.until('home');
@@ -1868,7 +1868,7 @@ const GO = {
     const p = await phone({ c, state: v.state });
     await p.until('update');
     await nap(1500);
-    let t = await p.look('letter-old-server');
+    const t = await p.look('letter-old-server');
     ok('no packs are promised that the old server does not know', !/packs on me/i.test(t), t);
     await p.press('Later');
     await p.until('home');

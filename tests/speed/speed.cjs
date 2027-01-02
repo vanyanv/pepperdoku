@@ -176,7 +176,7 @@ const miss = (name, why) => {
         got += Math.max(0, e.response.encodedDataLength);
       });
       await p.goto(url, { waitUntil: 'commit', timeout: 60000 });
-      let r = await usable(p);
+      const r = await usable(p);
       const then = got,
         big = [...files]
           .sort((a, b) => b[1] - a[1])

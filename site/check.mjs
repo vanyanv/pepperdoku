@@ -240,7 +240,7 @@ const jpg = b => {
 };
 async function links(browser, s) {
   const { LIST, PRIZES, WINNABLE, kin } = await import(
-      pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'data.js'))
+      pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'pieces.js'))
     ),
     { FIXED } = await import('./share/texts.js'),
     hidden = [...LIST.filter(kin), ...(WINNABLE ? [] : PRIZES)],

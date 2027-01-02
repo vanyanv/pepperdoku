@@ -607,7 +607,7 @@ let ctx = null,
 let soundOn = true,
   musicOn = false,
   parts = 1;
-let voices = [];
+const voices = [];
 let lastTap = 0;
 const bank = new Map();
 

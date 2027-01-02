@@ -102,7 +102,7 @@ export function createRaces({ sql, now, stamp, salt, viewRace, countRace }) {
   /** The other one says yes or no. */
   async function answer({ account, race, yes }) {
     const pid = racer(account);
-    let r = await settle(await still(await one(race, pid)), 'b');
+    const r = await settle(await still(await one(race, pid)), 'b');
     if (r.b === pid && r.state === 'on' && yes === true) return viewRace(r, 'b'); // said twice
     if (r.b !== pid || r.state !== 'asked') throw new Refuse('They have stopped asking.', 404);
     if (yes !== true) {

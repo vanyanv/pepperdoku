@@ -198,7 +198,7 @@ for (const k of [0, null])
   const l = await Promise.all(Array.from({ length: 9 }, () => K.best({ pid: '' })));
   ok('the shared part is asked for once', asked === 0 && l.every(x => x.rows.length === 8), asked);
   await sql`update players set points = 99999 where pid = ${me}`;
-  let r = await K.best({ pid: me });
+  const r = await K.best({ pid: me });
   ok(
     'own points count at once',
     r.rows[0].pid === me && r.rows[0].me && r.rows.length === 8 && r.rows[1].rank === 2,

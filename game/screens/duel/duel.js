@@ -1224,7 +1224,7 @@ function words2() {
         : `Neck and neck. ${to}`,
   );
 }
-let bubbles = {};
+const bubbles = {};
 function bubble(k, what) {
   const e = $(`#track .${k} .says`);
   if (!e) return;

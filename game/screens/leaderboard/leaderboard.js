@@ -153,7 +153,7 @@ function standing(j) {
             : 'Nobody else yet.',
       'A new puzzle comes at midnight.',
     );
-  let gap = even
+  const gap = even
     ? `Level with ${even.name}.`
     : up
       ? `${apart(up, me)} behind ${up.name}.`

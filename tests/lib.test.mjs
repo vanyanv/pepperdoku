@@ -194,7 +194,7 @@ globalThis.document = {
 };
 same('$ finds the first, $$ gives a real list', [$('b'), $$('b')], ['first b', ['all b']]);
 same('$$ looks inside what it is given', $$('b', { querySelectorAll: () => ['inside'] }), ['inside']);
-let asksForLess = false;
+const asksForLess = false;
 globalThis.matchMedia = () => ({
   get matches() {
     return asksForLess;

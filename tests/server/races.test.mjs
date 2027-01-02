@@ -76,7 +76,7 @@ r = await as('p1', { do: 'race', race: id });
 ok('gives up after 45 seconds', r.state === 'no' && r.why === 'late', r);
 id = await start();
 const answers = (await sql`select boards from races where id = ${id}`)[0].boards.map(b => b.s);
-let one = await as('p1', { do: 'race', race: id }),
+const one = await as('p1', { do: 'race', race: id }),
   two = await as('p2', { do: 'race', race: id });
 ok(
   'both get the same board, with no answer in it',
@@ -214,7 +214,7 @@ await as('p2', { do: 'race', race: id, round: 0 });
 id = await start();
 T += 4500;
 await as('p1', { do: 'race', race: id });
-let w = await as('p2', { do: 'race', race: id });
+const w = await as('p2', { do: 'race', race: id });
 S = spots(w);
 for (let k = 0; k < 3; k++) {
   T += 10000;

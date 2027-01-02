@@ -37,7 +37,7 @@ import { addSharePages, shareScript } from './build/share-pages.js';
 /** Loads modules of the game and returns everything they export. */
 async function load(...names) {
   const all = {};
-  for (const path of names.map(whereIs).filter(Boolean))
+  for (const path of names.map(name => whereIs(name) ?? fail(`The build needs ${name}, and the game has no such file`)))
     Object.assign(
       all,
       await import(pathToFileURL(join(GAME, path)).href).catch(e =>

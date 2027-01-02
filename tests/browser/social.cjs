@@ -586,7 +586,7 @@ async function chrome(at) {
     if (keys)
       await p.addInitScript(k => {
         const v = window.visualViewport;
-        let on = true;
+        const on = true;
         Object.defineProperty(v, 'height', { get: () => (on ? innerHeight - k : innerHeight) });
       }, keys);
     await p.goto(at + hash);

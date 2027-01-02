@@ -184,7 +184,7 @@ const withDuels = page =>
     ok('level 11: nothing yet', none(l), l);
     l = await p.win(11);
     ok('level 12: Rush', says(l, 'rush'), l);
-    let m = await p.met();
+    const m = await p.met();
     ok('counted once, today', m.rush === 1 && m.day, m);
     l = await p.win(12);
     ok('one a day', none(l), l);

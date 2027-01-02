@@ -6,7 +6,7 @@
 // Comments and white space in a shader may change, everything else counts. If this fails after code was only moved or tidied, the code is wrong, never
 // the fingerprint. New cards and outfits add lines, and only whoever changes a look on purpose changes one: node tests/golden-graphics.mjs --record
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { contexts, drawFrame, drawing, hashOf, page, pretendPage, textsOf, texturesOf } from './fake-graphics.mjs';
+import { contexts, drawFrame, drawing, hashOf, page, pretendPage, textsOf, texturesOf } from './lib/fake-graphics.mjs';
 pretendPage();
 
 const { mountOwned } = await import('../game/graphics/owned-card.js'),

@@ -112,7 +112,7 @@ const paths = require('../paths.cjs'),
     await p.tap('#end [data-open]');
     await nap(1200);
     const close = () => p.evaluate(() => [ui.cur.id, ui.cur.innerText.replace(/\s+/g, ' ')]);
-    let k = await close();
+    const k = await close();
     ok(
       'Open shows one pack close up, with its price and the way to all of them, and pays nothing yet',
       k[0] === 'packs' && /Open for 15/.test(k[1]) && /All packs/.test(k[1]) && /16 treats/.test(k[1]),
