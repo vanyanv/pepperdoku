@@ -1,7 +1,8 @@
 // The ways around the game: X and Back lead to the page somebody came from, the calendar and the levels say what is still to do,
 // a missed day is played from wherever it is named, and the first daily, How to play, Treats, News and the Menu lead on.
 // node tests/browser/ways.cjs     SHOTS=folder keeps pictures.
-const { guest } = require('../lib/guest.cjs'),
+const paths = require('../paths.cjs'),
+  { guest } = require('../lib/guest.cjs'),
   { picture } = require('../lib/pictures.cjs'),
   { threeStars } = require('../lib/saves.cjs'),
   { ok, run } = guest('ways');
@@ -61,6 +62,13 @@ run(async open => {
     'treats, packs and stars': [['treats'], ['stars'], ['packs']],
   };
   let p = await open({ ...MISSED, seen: '99.0.0' });
+  const { POSTER } = await import(paths.file('places')),
+    posters = await p.$$eval('#pager .poster', all => all.map(e => /\bp-(\w+)/.exec(e.className)[1]));
+  ok(
+    'the numbers of the posters are their places',
+    Object.keys(POSTER).every((id, i) => POSTER[id] === i && posters[i] === id),
+    posters,
+  );
   for (const [name, pages] of Object.entries(ROADS))
     for (const [by, leave] of Object.entries(LEAVE)) {
       const expected = [

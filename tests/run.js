@@ -16,7 +16,7 @@ const CHECKS = {
   'tests/server/server.test.mjs': 626,
   'tests/golden-packs.mjs': 5,
   'tests/server/lists.test.mjs': 33,
-  'tests/server/races.test.mjs': 109,
+  'tests/server/races.test.mjs': 126,
   'tests/server/hardcore.test.mjs': 57,
   'tests/rules/packs.mjs': 102,
   'tests/rules/board-logic.mjs': 5,
