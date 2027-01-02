@@ -433,6 +433,13 @@ const PARTS = {
     await a.press('Rematch');
     await nap(24000);
     ok('a daily is left in peace', !(await z.isVisible('#panel .duelask')));
+    await a.press('Never mind');
+    await nap(500);
+    ok(
+      'whoever was invited and takes a rematch back doesn’t see them asleep',
+      /Same board for both/.test(await a.textContent('#versus .slab')),
+      await a.textContent('#versus .slab'),
+    );
     await a.done('asker');
     await z.done('on a level');
     const C = await player('g@example.com', 'Moon Cup'),
