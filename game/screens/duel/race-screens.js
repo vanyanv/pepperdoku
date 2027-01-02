@@ -11,7 +11,7 @@ import { pepperInOutfit, poseAddress, outfitWorn } from '../../parts/pepper-pict
 import { isOpen } from '../../parts/mode-pieces.js';
 import { boardButton, hasChosenBoard, openBoardSheet, stopShuffle, surprise } from './board-choice.js';
 import { drawAllExamples, exampleBoard } from './board-pictures.js';
-import { duelState } from './duel-state.js';
+import { duelState, friendInRace } from './duel-state.js';
 import { boardInWords, inkOf, isFree, outfitOf, raceTime, roundGap } from './duel-words.js';
 import { giveUpRace } from './race.js';
 import { challenge, showReady } from './race-start.js';
@@ -93,9 +93,8 @@ function wordsOf(race) {
 }
 
 function stopWaiting(race) {
-  const friend = race.friend || race.them;
   giveUpRace();
-  showReady(friend);
+  showReady(friendInRace(race));
 }
 
 /** Gets the page ready for its stage, also when it was already there. isNew: it was just made. */

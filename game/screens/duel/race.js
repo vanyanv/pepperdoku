@@ -16,7 +16,16 @@ import { duel } from '../../board/board-slots.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 import { stopLooking } from './look-schedule.js';
-import { prepareLanes, sayRoundOver, showBubble, soundOf, updateLanes, updateWords, isCutOff } from './race-lanes.js';
+import {
+  cutOffWords,
+  isCutOff,
+  prepareLanes,
+  sayRoundOver,
+  showBubble,
+  soundOf,
+  updateLanes,
+  updateWords,
+} from './race-lanes.js';
 import { leaveDuel } from './way-back.js';
 
 const TICK_MS = 100,
@@ -184,9 +193,14 @@ function waitForYes(race) {
   race.stage = 'asking';
   if (!isOpen('versus') || !$('#versus.asking')) openScreen('versus', race);
   const seconds = Math.ceil(race.view.left / 1000),
-    line = $('#versus .slab i'),
     isCounting = seconds < INVITE_MS / 1000 - 1, // not in the first second, where it would flash
     text = `Waiting for ${race.them.name}.${isCounting ? ` ${seconds} seconds left.` : ''}`;
+  sayFaceToFace(text);
+}
+
+/** Changes the words on the page with both of them. */
+function sayFaceToFace(text) {
+  const line = $('#versus .slab i');
   if (line && line.textContent !== text) line.textContent = text;
 }
 
@@ -287,7 +301,10 @@ function tick() {
   const left = race.startsAt - now();
   if (left <= 0) {
     if (race.stage !== 'race' && race.view.r) startRound(race);
-    else if (race.stage === 'race' && isCutOff(race)) updateWords(); // no answer comes that would count down
+    else if (!isCutOff(race)) return;
+    else if (race.stage === 'race')
+      updateWords(); // no answer comes that would count down
+    else if (race.stage === 'versus') sayFaceToFace(cutOffWords(race)); // nor one that brings the board
     return;
   }
   if (left <= COUNTDOWN_MS && race.stage === 'round') faceEachOther();

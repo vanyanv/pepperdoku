@@ -66,10 +66,10 @@ export const racer = account => needNickname(account).pid;
 export const otherSide = side => (side === 'a' ? 'b' : 'a');
 /** Which side of a race or run somebody is on. */
 export const sideOf = (race, pid) => (race.a === pid ? 'a' : 'b');
-/** Did an ask reach nobody? Then the friend hears later that somebody wanted to race. A No leaves no reason (why), and one that nobody came back to still says 'asked'. */
+/** Did an ask reach nobody? Then the friend hears later that somebody wanted to race. A No leaves no reason (why), and one that nobody came back to still says 'asked'. One that was taken back counts, too: slips are left out before, see rivals in awake.js. */
 export const wasMissed = (ask, t) =>
   (ask.state === 'asked' && t - ask.at > RACE.ask) ||
-  (ask.state === 'no' && (ask.why === 'late' || (ask.why === 'left' && ask.seen_a - ask.at >= RACE.slip)));
+  (ask.state === 'no' && (ask.why === 'late' || ask.why === 'left'));
 /** A row with its moments as milliseconds. */
 export function readTimes(row) {
   for (const name of ['at', 'start', 'seen', 'seen_a', 'seen_b'])

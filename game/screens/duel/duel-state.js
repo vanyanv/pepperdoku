@@ -21,3 +21,6 @@ export const duelState = {
 
 /** A friend's row in that list, by id. */
 export const friendRow = id => duelState.friendList?.friends.find(friend => friend.id === id);
+
+/** The same for the friend of a race. Without a row it is whoever the race began with: somebody who was invited has no row at hand. */
+export const friendInRace = race => friendRow(race.them.id) || race.friend || race.them;
