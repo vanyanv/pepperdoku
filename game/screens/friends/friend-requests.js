@@ -103,6 +103,7 @@ function askRow(name, i, known) {
 }
 const sentRow = (name, known) =>
   row(name, {
+    cls: ' off',
     note: 'Waiting for an answer',
     buttons: known.canTakeBack ? rowButton('t', name, 'Take back', 'Take back what you asked') : '',
   });

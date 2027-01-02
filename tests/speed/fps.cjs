@@ -70,6 +70,9 @@ const SAVE = {
     near: false,
     pals: 30,
     asks: 12,
+    // she has told about them already: no line comes over a page
+    knows: true,
+    met: Array.from({ length: 12 }, (_, i) => 'Asker ' + i),
     points: 774,
     levels: 90,
     rank: 214,

@@ -44,7 +44,10 @@ function dayButtons(list) {
   const me = myRow(list),
     near = isFriendsList() && people.duels && me?.rank && neighbours(list, me, 'day'),
     rival = near && (near.up || near.even || near.down);
-  if (!rival) return [main(playLevel()), ...shareButtons(list), pastDays, friendButton()];
+  if (!rival) {
+    const share = shareButtons(list);
+    return [main(playLevel(share.length > 0)), ...share, pastDays, friendButton()];
+  }
   const words = rival.name.length < SHORT_NAME ? `Race ${escapeHtml(rival.name)}` : '1v1';
   return [[words, () => openScreen('rivals', rival.name), 'go'], ...shareButtons(list), pastDays, friendButton()];
 }

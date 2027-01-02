@@ -21,8 +21,10 @@
 
 /* something to read among rows that can be tapped */
 #account .line.fact {
-  background: #ebe7e8;
   font-weight: 700;
+}
+.line.fact {
+  background: #ebe7e8;
 }
 #account .fact > span small {
   display: block;

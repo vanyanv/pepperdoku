@@ -302,6 +302,8 @@
   :root .page,
   .rival .line,
   .rival .bot,
+  .rqs + .line,
+  :root .line.fact,
   :root .case,
   .case.odd,
   .case.off,

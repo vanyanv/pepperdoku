@@ -60,6 +60,9 @@ const SAVE = {
     points: 774,
     levels: 90,
     rank: 214,
+    // she has told about them already: no line comes over a page
+    knows: true,
+    met: ['Asker 1', 'Asker 2', 'WWWWWWWWWWWWWX'],
     how,
   },
 };
