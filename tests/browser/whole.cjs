@@ -1768,7 +1768,7 @@ const GO = {
         treats: ['packs', '[data-purse]>:first-child'],
         album: ['packs', 'My cards'],
         stars: ['album', 'Stars'],
-        gift: ['news', 'Nine packs'],
+        gift: ['news', '14 packs'],
       },
       poster: {
         endless: [2, '.bd.endless'],

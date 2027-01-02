@@ -141,8 +141,15 @@ const save = {
       await at(p, 'album'),
     );
     await p.click('#album .pg-leaf:not([inert]) .pg-grid [data-id]');
+    const opened = await p
+      .waitForFunction(() => document.querySelector('#one:not([hidden])'), null, { timeout: 5000 })
+      .catch(() => null);
     await nap(500);
-    ok('a card opens', (await p.js(`return ui.cur.id`)) === 'one');
+    ok(
+      'a card opens',
+      opened && (await p.js(`return ui.cur.id`)) === 'one',
+      await p.evaluate(() => [document.activeElement.outerHTML.slice(0, 200), location.href]),
+    );
     await p.goBack();
     await nap(500);
     ok(

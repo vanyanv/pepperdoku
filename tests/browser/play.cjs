@@ -392,13 +392,15 @@ const { launch } = require('../lib/browser.cjs'),
     ok('a screen reader’s press crosses', (await t.st(s)) === 1);
     const label = await t.js(i => document.querySelectorAll('.r>.c')[i].getAttribute('aria-label'), s);
     ok(`and the square says it: ${label}`, /^Row \d+, column \d+, color \d+, crossed off$/.test(label));
-    const m = await t.at(g.homes[2]);
+    // not where she sits already: Find Pepper picks one of her places by chance
+    const free = await t.js(homes => homes.find(i => !E.G.st[i]), g.homes),
+      m = await t.at(free);
     await t.p.mouse.click(m.x, m.y, { button: 'right' });
     await nap(200);
-    ok('the right button leaves a paw print', (await t.st(g.homes[2])) === 4);
+    ok('the right button leaves a paw print', (await t.st(free)) === 4);
     await t.p.mouse.click(m.x, m.y, { button: 'right' });
     await nap(200);
-    ok('and takes it away', (await t.st(g.homes[2])) === 0);
+    ok('and takes it away', (await t.st(free)) === 0);
     ok(`no errors ${t.errs}`, !t.errs.length);
     await t.c.close();
     // What must never cost anything
