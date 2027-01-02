@@ -53,7 +53,7 @@ function waysToEarn() {
       'Every 7th daily',
       ...once('daily', `${7 - toGo} of 7. It’s fine to miss a day`, () => openScreen('month')),
     ],
-    [1, 'Any level', `2 for ${PERFECT_LEVELS_A_DAY} perfect ones a day`, () => E.play()],
+    [1, 'Any level', `2 if perfect, the first ${PERFECT_LEVELS_A_DAY} a day`, () => E.play()],
     [HARD_TREATS, 'Hard level', `Big levels pay ${BIG_TREATS}`, showHardLevel],
     [
       '1 to 5',
