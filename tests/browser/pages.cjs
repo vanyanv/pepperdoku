@@ -140,6 +140,8 @@ const save = {
         (await p.evaluate(() => document.activeElement.matches('#album .acts .ar:last-child'))),
       await at(p, 'album'),
     );
+    // the third page takes touches once it has come to rest; before that, this would tap the page that leaves
+    await p.waitForFunction(() => document.querySelectorAll('#album .pg-leaf')[2].inert === false);
     await p.click('#album .pg-leaf:not([inert]) .pg-grid [data-id]');
     const opened = await p
       .waitForFunction(() => document.querySelector('#one:not([hidden])'), null, { timeout: 5000 })
