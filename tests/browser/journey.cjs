@@ -322,8 +322,21 @@ const paths = require('../paths.cjs'),
       (await where()) === 'home' && (await p.evaluate(() => E.S.cur.j?.st.replace('3', '1'))) === marked, // 3: a cross of a wrong guess
       await where(),
     );
+    await p.evaluate(() => {
+      E.S.set.large = true;
+      E.emit('set', 'large');
+      E.emit('chosen');
+    });
+    await p.setViewportSize({ width: 320, height: 568 });
     await onBoard(() => E.playDaily());
     await back();
+    t = await p.evaluate(() => panel.scrollHeight - panel.clientHeight);
+    ok('its Pause fits on a small phone with bigger text', t <= 1, t);
+    await p.evaluate(() => {
+      E.S.set.large = false;
+      E.emit('chosen');
+    });
+    await p.setViewportSize({ width: 390, height: 844 });
     t = await sheet();
     ok(
       'the daily’s clock keeps running, and Pause says so',

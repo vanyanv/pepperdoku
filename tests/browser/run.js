@@ -13,7 +13,7 @@ const FILES = {
   kit: { checks: 61 },
   first: { checks: 41 },
   modes: { checks: 43 },
-  journey: { checks: 82 },
+  journey: { checks: 84 },
   rules: { checks: 48 },
   answers: { checks: 61 },
   moment: { checks: 64 },

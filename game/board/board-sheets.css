@@ -144,9 +144,12 @@
   }
   #panel .pausing h2 {
     padding-bottom: 4px;
+    font-stretch: 88%;
   }
   #panel .pausing p {
     padding-bottom: 8px;
+    font-size: min(calc(17px * var(--tx)), 19px);
+    font-stretch: 76%;
     line-height: 1.2;
   }
   .pausing .btns {
