@@ -66,6 +66,14 @@
 #panel .about {
   min-height: calc(74px * var(--tx));
 }
+/* the two tabs of How to play stand under its title */
+#panel .halves {
+  position: static;
+  height: var(--tab);
+  --tab: calc(36px + 12px * var(--tx));
+  --st: 0px;
+  margin-bottom: 12px;
+}
 .rules {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

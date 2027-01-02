@@ -1,7 +1,8 @@
 // What Pepper says over the board, and what is said for ears only.
 import { LEARNING_LEVELS } from '../state/help.js';
 import { counted } from '../lib/numbers.js';
-import { RULES } from '../rules/modes.js';
+import { RULES, inWords } from '../rules/modes.js';
+import { HINT } from '../rules/points.js';
 import { BIG_TREATS, HARD_TREATS } from '../rules/packs/treats.js';
 import { people } from '../state/account/account.js';
 import { TIPS, TOOLS, early } from '../state/first-steps.js';
@@ -37,6 +38,9 @@ export const boardsCleared = () => +view.game.id.split('.')[1];
 
 /** Is this the level a player has come to, and not one played again? */
 export const isNextLevel = () => view.game?.mode === 'j' && view.game.id === E.S.lvl;
+
+/** Today's puzzle, for somebody who hasn't solved one yet. */
+export const isFirstDaily = () => view.game?.mode === 'd' && !Object.keys(E.S.daily).length;
 
 /** The first words on a board. */
 export const greet = () => {
@@ -81,7 +85,7 @@ function recite() {
         : `${what}. Take your time.`,
     );
   }
-  if (view.game.slot === 'j' && people.on())
+  if (view.game.slot === 'j' && people.on() && !early(LEARNING_LEVELS))
     l.splice(
       isHardLevel() || isBigLevel() ? 1 : l.length,
       0,
@@ -91,6 +95,12 @@ function recite() {
     const t = RULES[view.game.mode].help && thanks();
     if (t) l.unshift(t);
   }
+  if (isFirstDaily() && E.S.set.clock !== false)
+    l.unshift(
+      people.api
+        ? `New: this clock counts. A hint or a mistake adds ${inWords(HINT)}.`
+        : 'New: a clock. No hurry, it only counts.',
+    );
   const next = was => {
     if (view.game !== g || (was && (messageEl.textContent !== was || g.found || isOver()))) return;
     const t = l.shift();
