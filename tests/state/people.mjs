@@ -1170,6 +1170,69 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
         await people.enterCode('123456');
         await settled();
       });
+      const cut = await device();
+      await cut.run(async () => {
+        E.S.jar.on = true;
+        people.packs();
+        await pause(300);
+        E.S.packs.log = 'aa';
+      });
+      await cut.run(() => net('off', '"do":"sync"'));
+      await signUp(cut, 'Cut');
+      await cut.run(() => pause(1500));
+      const reopened = await device({
+        disk: await cut.run(() => Object.fromEntries(store)),
+        cookie: await cut.run(() => cookie()),
+      });
+      await reopened.run(async () => {
+        people.packs();
+        await settled();
+        await people.refresh();
+        await settled();
+      });
+      ok(
+        'a game that was closed before the server had its packs keeps them',
+        (await reopened.run(() => E.S.packs.log)) === 'aa' &&
+          (await sql`select b.log from books b join accounts a on a.pid = b.pid where a.email = 'cut@example.com'`)[0]
+            ?.log === 'aa',
+        await reopened.run(() => [E.S.packs, E.S.acct.sent, heard.filter(([name]) => name === 'toast')]),
+      );
+      const same = await device();
+      await same.run(async () => {
+        E.S.jar.on = true;
+        people.packs();
+        await pause(300);
+        E.S.packs.log = 'aa'; // the same steps, but other seeds, so other cards
+      });
+      await signUp(same, 'Ivy');
+      await same.run(() => settled());
+      ok(
+        'also when both had opened the same packs',
+        await same.run(
+          () => E.S.packs.log === 'aaa' && heard.some(([name, x]) => name === 'toast' && /two places/.test(x.text)),
+        ),
+      );
+      const ivys = await d.run(() => E.S.packs.keys);
+      await sql`delete from sessions where uid = (select uid from accounts where email = 'ivy@example.com')`;
+      await d.run(async () => {
+        await people.refresh();
+        people.packs();
+        await settled();
+      });
+      ok(
+        'who was signed out by the account keeps the packs until they are back',
+        await d.run(keys => !people.on() && E.S.packs.log === 'aaa' && E.S.packs.keys === keys, ivys),
+        await d.run(() => E.S.packs),
+      );
+      await d.run(() => (E.S.packs.log += 'a'));
+      await signUp(d, 'Ivy');
+      await d.run(() => settled());
+      ok(
+        'and the one opened meanwhile goes with them',
+        (await d.run(() => E.S.packs.log)) === 'aaaa' &&
+          (await sql`select b.log from books b join accounts a on a.pid = b.pid where a.email = 'ivy@example.com'`)[0]
+            .log === 'aaaa',
+      );
       ok(
         'it is said when another phone’s cards really take their place',
         await e.run(
@@ -1380,6 +1443,10 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
         (await steps(learner)).join() === 'true,false,false',
         await steps(learner),
       );
+      await sql`delete from sessions where uid = (select uid from accounts where email = 'learner@example.com')`;
+      await learner.run(() => people.refresh());
+      await signUp(learner, 'Learner');
+      ok('also when the account had signed them out meanwhile', (await steps(learner)).join() === 'true,false,false');
       await learner.run(() => {
         E.S.acct.asks = 1;
       });
