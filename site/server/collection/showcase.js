@@ -22,7 +22,7 @@ const SHOWN = 2;
 /** Books from before 1.15 made their own seed. They are taken over as they are until this day, and stay as they are for good. */
 export const TAKEOVER = '2027-01-10';
 
-/** list: everything the five-card packs hold, see game/rules/packs.js. */
+/** list: everything the five-card packs hold, see rules/packs/. */
 export function showcases({ now, list }) {
   const today = () => utcDay(now());
   /** A player's cards as others see them, worked out from the secret here and only the log from the save. */

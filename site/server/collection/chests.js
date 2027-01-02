@@ -27,7 +27,7 @@ const takenOver = (seed, log, most) =>
     : '';
 const logOf = value => (typeof value === 'string' && value.length <= LONGEST_LOG ? value : '');
 
-/** list: everything the five-card packs hold, see game/rules/packs.js. */
+/** list: everything the five-card packs hold, see rules/packs/. */
 export function chests({ sql, now, list = [] }) {
   const today = () => utcDay(now());
   /** Notes that a player has opened something, and how far each log had come when it last held something from Christmas, as long as that may still arrive. A log can be made up, so it is never noted as longer than the player can have paid for. most: how many steps of the pack log were found to be possible. */

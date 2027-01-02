@@ -44,7 +44,7 @@ export const outfitTile = id => `art/cards/small/o_${id}.webp`;
 /** The place an outfit's card shows, and Pepper in front of it */
 export const outfitScene = id => `art/cards/large/o_${id}-b.webp`;
 export const outfitPepper = id => `art/cards/large/o_${id}-f.webp`;
-/** The same for an outfit that stands in a place of its own, with its depth: see stage.js */
+/** The same for an outfit that stands in a place of its own, with its depth: see outfit-stage.js */
 export const stageScene = id => `art/cards/large/s_${id}-r.webp`;
 export const stagePepper = id => `art/cards/large/s_${id}-h.webp`;
 export const stageDepth = id => `art/cards/depth/s_${id}.webp`;

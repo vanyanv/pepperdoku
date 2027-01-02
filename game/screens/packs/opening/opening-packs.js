@@ -6,7 +6,7 @@ import { glColorOf } from '../../../lib/colors.js';
 export const HOME = '../../../';
 
 /**
- * In the order of PACKS in rules/packs.js. file: the name of its picture, ink and deep: its colors, shapes and colors: what flies when something happens,
+ * In the order of PACKS in rules/packs/. file: the name of its picture, ink and deep: its colors, shapes and colors: what flies when something happens,
  * falling: what comes down all the time, or goes up where the speed is below 0. All shapes are in flying-shape-sheet.js. place: where it is in this list.
  */
 export const PACK_LOOKS = [
@@ -94,7 +94,7 @@ export const PACK_LOOKS = [
 ].map((look, place) => ({ ...look, place }));
 
 const GLOWS = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#a878ff', '#7df0ff', '#ff86c8', '#ffffff'];
-/** The color of a card's light, by its rung, see RUNGS in rules/packs.js */
+/** The color of a card's light, by its rung, see RUNGS in rules/packs/ */
 export const glowOf = card => GLOWS[card.rung];
 
 const OUTFIT = 7, // the rarity that stands for an outfit, and how rare each of them is then

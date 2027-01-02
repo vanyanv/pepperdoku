@@ -1,5 +1,5 @@
 // 1v1: its boards and its times, which the server, the game and the practice race all go by. Times in milliseconds.
-// What only the server needs, like how late a guess may arrive, is in site/server/races.js. How long a wrong guess costs is STUCK in modes.js.
+// What only the server needs, like how late a guess may arrive, is in site/server/duel/. How long a wrong guess costs is STUCK in modes.js.
 import { DAY_MS } from '../lib/dates.js';
 
 /** Sizes a board can have, from 6 by 6 on. */

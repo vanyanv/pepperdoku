@@ -225,7 +225,7 @@ function home(i) {
   standing();
 }
 registerHome({ home, posters, dress: dressPosters });
-// the posters are never invisible, only out of sight: see app.css
+// the posters are never invisible, only out of sight: see posters.css
 onShow((id, was) => {
   if (was === 'home') stopPetting();
   if (id !== 'home' && was !== 'home') return;

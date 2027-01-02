@@ -143,7 +143,7 @@ function drawHer(her, place) {
 }
 
 /**
- * card: from data/card-prints.js. pics, depth: the folders. pause: between two steps, for when the page does it.
+ * card: from data/prints-painted.js. pics, depth: the folders. pause: between two steps, for when the page does it.
  * @returns {Promise<{ art, bg, low, hi }>} canvases: the picture laid out on the card, what is behind her, the sheets of depth, and she alone where she is cut out
  */
 export async function makeLayers(card, pics, depth, pause) {

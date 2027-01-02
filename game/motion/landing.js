@@ -11,7 +11,7 @@ import { BOUNCY, restart, withoutSprings } from './springs.js';
 const TOUCHES_DOWN = 125; // ms: Pepper's feet are on the square
 
 /**
- * The mark that just landed. ui.moves.land, called by board-view.js.
+ * The mark that just landed. ui.moves.land, called by the files in board/.
  * @param {number} square
  * @param {boolean} isPepper
  * @param {HTMLElement} spare   the spare square that moves

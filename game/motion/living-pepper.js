@@ -214,7 +214,7 @@ function paint(now) {
       breath: [(0.5 + 0.5 * Math.sin(mood.breath)) * presence],
       tilt: [mood.tilt * presence],
       lid: [lidNow(now)],
-      // The light on a fine outfit in the wardrobe (outfit-world.js) lies where the picture has it, so there her head turns half as far.
+      // The light on a fine outfit in the wardrobe (outfit-stage.js) lies where the picture has it, so there her head turns half as far.
       head: [head * (1 - 0.5 * mood.lit)],
     },
   );
@@ -248,7 +248,7 @@ function fit() {
   const { style } = chip.canvas;
   style.cssText = `left:${left * 100}%;top:${top * 100}%;width:${part.width * 100}%;height:${part.height * 100}%`;
   if (isOnBoard) {
-    // as the plain one on the board is cut in play.css
+    // as the plain one on the board is cut in board/squares.css
     const cutX = `${((0.79 - left) / part.width) * 100}%`,
       cutY = `${((0.46 - top) / part.height) * 100}%`;
     style.clipPath = `polygon(0 0,100% 0,100% ${cutY},${cutX} ${cutY},${cutX} 100%,0 100%)`;

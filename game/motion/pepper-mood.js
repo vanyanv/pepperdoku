@@ -19,7 +19,7 @@ export const mood = {
   tail: 0,
   /** how much of all this shows: from 0, the plain picture, to 1 */
   presence: 0,
-  /** how much she stands in the light of outfit-world.js */
+  /** how much she stands in the light of outfit-stage.js */
   lit: 0,
   isSleepy: false,
   isHappy: false,

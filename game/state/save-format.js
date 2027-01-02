@@ -16,7 +16,7 @@ const LONGEST_LIST = 500;
  * parked, held: open boards and uncounted wins of players who have signed out here.
  * left: what somebody did here after their account had signed them out.
  * cur: boards that were left, by slot, see open-board.js. late: missed days that were found. dealt: dailies the server has dealt.
- * acct.mine: what was picked here and when, see choices.js
+ * acct.mine: what was picked here and when, see account/synced-settings.js
  */
 export const freshSave = () => ({
   seen: '',

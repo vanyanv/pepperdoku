@@ -110,7 +110,7 @@ function sendPrint(gl, u, card, body, { back, film, pictures }) {
 
 /**
  * canvas: where the card is shown. It is larger than the card: room is the part of it that the card takes, the rest is for corners that lean out and the shadow.
- * card: how it is made, from data/card-prints.js, nine-lives-prints.js or sin-pack-prints.js. What lives in its painting is in card.living.
+ * card: how it is made, from data/prints-painted.js, prints-nine-lives.js or prints-sin-pack.js. What lives in its painting is in card.living.
  * assets: the folder of a card that was printed ahead. source: (chip) => its pictures, for one that is made on the phone (owned-card.js).
  * still: it never sways. ready gives false when it can't be drawn, and then nothing else of it may be used but dispose.
  */

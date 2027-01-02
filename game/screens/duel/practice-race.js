@@ -1,4 +1,4 @@
-// 1v1 against Pepper herself, for trying it out or when no friend is awake. It answers the way the server does (site/server/races.js), so duel.js can't tell them apart.
+// 1v1 against Pepper herself, for trying it out or when no friend is awake. It answers the way the server does (site/server/duel/), so duel.js can't tell them apart.
 // Nothing leaves this device, and nothing is paid.
 import { E } from '../../state/game.js';
 import { answerColumn } from '../../rules/board-logic.js';

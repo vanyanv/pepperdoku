@@ -100,7 +100,7 @@ export function layOver(before, next) {
 export function layUnder(before) {
   if (currentScreen !== before) before.style.zIndex = 0;
 }
-/** When screens.js has put the page away, however long that takes: until then it has to stay down. */
+/** When ui/show-screen.js has put the page away, however long that takes: until then it has to stay down. */
 export const whenPutAway = (animation, work) =>
   animation.addEventListener('finish', () => afterPaint(() => afterPaint(work)));
 

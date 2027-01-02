@@ -1,5 +1,5 @@
 // What is in a pack of today and how likely it is. Five packs or more, one ladder, one table of odds. Packs are opened by these numbers and worked out again by them
-// for good, so none of them changes once it is out. Other odds would need letters of their own in the log, the way old-packs.js has them.
+// for good, so none of them changes once it is out. Other odds would need letters of their own in the log, the way old-pack-list.js has them.
 import { PACK_CONTENTS } from '../../data/pack-list.js';
 import { packNumber } from './prices.js';
 import { RUNG, RUNGS } from './rarity.js';

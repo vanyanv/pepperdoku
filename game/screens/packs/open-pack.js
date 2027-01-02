@@ -1,4 +1,4 @@
-// Opening a pack: paying, the opening in its frame, and then the five cards (haul.js).
+// Opening a pack: paying, the opening in its frame, and then the five cards (haul-page.js).
 // It is paid and written down before anything moves. Nothing ever waits for the frame: when it is late, broken or can't draw, the five cards are simply shown.
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';

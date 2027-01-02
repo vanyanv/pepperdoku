@@ -1,5 +1,5 @@
 // The packs, and what is in them today. Written by hand; only rows belong in here.
-// Cards and packs are added with rows, see the recipe "new cards, a new pack" in the guide for developers. Afterwards tests/piece-data.mjs finds what was forgotten.
+// Cards and packs are added with rows, see the recipe "new cards, a new pack" in the guide for developers. Afterwards tests/rules/piece-data.mjs finds what was forgotten.
 
 /**
  * Every pack there ever was. Its place is its number for good: pieces, saved games and pictures (back<number>.webp) use it, so new packs go at the end.

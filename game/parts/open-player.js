@@ -1,5 +1,5 @@
 // Opening a player's page from anywhere: from the lists, from a friend's name, from a race. The page itself is in screens/profile/.
-// Everybody else's numbers come from the server, which decides what a friend and what a stranger gets (cardbook() in site/server/board.js).
+// Everybody else's numbers come from the server, which decides what a friend and what a stranger gets (cardbook() in site/server/players/player-page.js).
 import { isSignedIn } from '../state/account/is-signed-in.js';
 import { $ } from '../lib/dom.js';
 import { JUST_PEPPER, pieceById } from '../rules/piece-catalog.js';

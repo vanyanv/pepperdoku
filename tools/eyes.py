@@ -1,4 +1,4 @@
-# Measures Pepper in the picture of every outfit and writes game/data/pepper-eyes.js, for alive.js. Run it after adding an outfit, then look at her:
+# Measures Pepper in the picture of every outfit and writes game/data/pepper-eyes.js, for living-pepper.js. Run it after adding an outfit, then look at her:
 #   python3 tools/eyes.py          (needs Pillow)
 import glob, json, os
 from PIL import Image

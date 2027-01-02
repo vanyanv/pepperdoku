@@ -21,5 +21,5 @@ setMark(
   '--tick',
   `${SVG}viewBox="0 0 20 20"><path d="M2 10l6 6L18 4" fill="none" stroke="#fff" stroke-width="4"/></svg>`,
 );
-// the gold paw of a perfect board, <i class="gpaw">. The board has another --paw of its own, see board-view.js
+// the gold paw of a perfect board, <i class="gpaw">. The board has another --paw of its own, see the files in board/
 setMark('--paw', PAW.replace('<svg ', SVG));

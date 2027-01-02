@@ -1,4 +1,4 @@
-// Is a new card or pack written down completely? Checks the lists in game/data against each other and against the pictures: node tests/piece-data.mjs
+// Is a new card or pack written down completely? Checks the lists in game/data against each other and against the pictures: node tests/rules/piece-data.mjs
 // The recipe for new cards and packs names every place; this finds the one that was forgotten.
 import { existsSync, readFileSync } from 'node:fs';
 import { packInWords, packTitle, packsInWords } from '../../game/rules/piece-catalog.js';

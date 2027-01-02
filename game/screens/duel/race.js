@@ -1,5 +1,5 @@
 // A race while it is on. The server keeps it (site/server/duel/): this page asks about once a second how things stand, brings along what was guessed,
-// and shows what comes back. The board itself is board-view.js in mode 'v'. A race against Pepper (practice-race.js) looks the same from here.
+// and shows what comes back. The board itself is the play screen in mode 'v'. A race against Pepper (practice-race.js) looks the same from here.
 import { $ } from '../../lib/dom.js';
 import { COUNTDOWN_MS, INVITE_MS } from '../../rules/duel-timing.js';
 import { E } from '../../state/game.js';

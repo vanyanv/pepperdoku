@@ -2,7 +2,7 @@
 // be missing or stuck on its way, and the browser gives up on it for good: a page with a background and two buttons, and no Pepper.
 // This asks for the missing files until they are there, starts the game again and, where the browser won't have that, loads the page once more.
 // Once, never twice in a row: the mark in sessionStorage goes when the game has started. Nothing is lost, for a game that didn't start has saved nothing.
-//   pdMend(['shop', ...], stuck)   the same for scripts that load later (lazy() in ui.js): true when all their files are there
+//   pdMend(['shop', ...], stuck)   the same for scripts that load later (loadModule() in ui/screen-loader.js): true when all their files are there
 //   pdReload()                     loads the page again for them, at most once for as long as this tab is open
 const FIRST = '{{FIRST}}',
   LATER = '{{LATER}}'; // the scripts of the start; module -> what it needs besides those

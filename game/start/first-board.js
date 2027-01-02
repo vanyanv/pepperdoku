@@ -2,7 +2,7 @@
 import { E } from '../state/game.js';
 import { loadForPlayer, loadModule } from '../ui/screen-loader.js';
 
-let isBoardThere = false; // is board-view.js there to draw what the engine starts?
+let isBoardThere = false; // is the play screen there to draw what the engine starts?
 
 /** Loads the board ahead of the first puzzle. */
 export async function loadBoard() {

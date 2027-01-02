@@ -172,7 +172,7 @@ export function largeCard(id, { onFlick } = {}) {
     element = document.createElement('div');
   element.className = `kard print big ${cardClass(piece)}`;
   element.innerHTML = cardFace(piece);
-  element.of = id; // screen-changes.js and collection-motion.js read it
+  element.of = id; // screen-changes.js and album-motion.js read it
   const picture = element.querySelector('.face');
   picture.style.backgroundImage = `url(${smallPicture(piece)})`; // the small one, until the large one is there
   picture.onload = () => {

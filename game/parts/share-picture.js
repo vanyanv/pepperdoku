@@ -59,7 +59,7 @@ async function draw({ ink, big, title, by, wear, card }) {
  * One picture to share, for what draw() says. It is only drawn once a finger is on the button (ahead), so a poster nobody shares costs nothing.
  *   picture()        draws it, once: a Blob, or null when it couldn't be drawn. To look at before it is shared
  *   ahead(button)    draws it as soon as the button is touched. Gives the button back
- *   send(text, to)   shares it with these words. to: what the link opens, see linkTo() in screens.js
+ *   send(text, to)   shares it with these words. to: what the link opens, see shareLink() in ui/share-links.js
  */
 export function postcard(what) {
   let drawing = null;

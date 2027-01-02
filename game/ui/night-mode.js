@@ -1,4 +1,4 @@
-// Night mode: every screen on dark ground, with a lit moon behind Pepper. The colors are in night.css, those of the boards in board-look.js, which hears of it from board-view.js.
+// Night mode: every screen on dark ground, with a lit moon behind Pepper. The colors are in night.css, those of the boards in board/board-inks.js.
 // night.css is one @media rule that asks the phone, and other files may have one, too. With a pick of the player's own, that question is replaced by yes or no in all of them.
 
 const ASKS = '(prefers-color-scheme:dark)',

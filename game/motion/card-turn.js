@@ -149,7 +149,7 @@ function shrinkInto(place, card, album, before) {
 }
 
 /* ---------- the album under an open card ----------
-   It stays drawn there (.kept, which screens.js then leaves alone), so that coming back has nothing to build: it was 60 ms on a slow phone. */
+   It stays drawn there (.kept, which ui/show-screen.js then leaves alone), so that coming back has nothing to build: it was 60 ms on a slow phone. */
 const album = $('#album'),
   keptAlbum = () => $('#album.kept');
 let putAway = 0;

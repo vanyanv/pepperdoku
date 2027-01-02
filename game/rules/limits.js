@@ -1,5 +1,5 @@
 // How long and how many: what the server turns down, and the game therefore never sends. Limits that only the server knows, like tries per hour, are in site/server.
-// Prices and penalties are in points.js and packs.js, times of a 1v1 in duel-timing.js.
+// Prices and penalties are in points.js and rules/packs/, times of a 1v1 in duel-timing.js.
 
 /** Letters a nickname has. Counted as people see them, so a letter that takes two places in text is still one. */
 export const NICKNAME_LEAST = 2,

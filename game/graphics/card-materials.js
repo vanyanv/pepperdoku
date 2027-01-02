@@ -15,7 +15,7 @@ export const FOIL = {
 };
 /** In the shader: uKind. */
 export const CARD_KIND = { paper: 0, etched: 1, life: 2, outfit: 3, box: 4, own: 5 };
-/** Die-cut outlines. In the shader: uShape. The same outlines are drawn in print-outlines.js. */
+/** Die-cut outlines. In the shader: uShape. The same outlines are drawn in print-shapes.js. */
 export const SHAPE = { tag: 1, pillow: 2, ears: 3, plaque: 4, crown: 5 };
 /** How much of the painting is seen, so that it still covers the card when it moves behind it. */
 export const ZOOM = { etched: 0.975, box: 0.97, own: 1 };

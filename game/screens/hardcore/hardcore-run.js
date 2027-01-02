@@ -1,5 +1,5 @@
 // A hardcore run while it is on: what is known about it, the guesses on their way to whoever deals, and the way onto the next board.
-// The server deals the boards, keeps the clock and checks every guess (site/server/hardcore/). The board itself is board-view.js in mode 'h'.
+// The server deals the boards, keeps the clock and checks every guess (site/server/hardcore/). The board itself is the play screen in mode 'h'.
 import { $ } from '../../lib/dom.js';
 import { step } from '../../rules/hardcore-ladder.js';
 import { E } from '../../state/game.js';
