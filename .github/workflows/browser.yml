@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - { name: small files, run: node tests/browser/run.js kit first modes journey moment }
-          - { name: turning pages, run: node tests/browser/pages.cjs }
+          - { name: turning pages, run: CHROME= node tests/browser/pages.cjs } # in full Chrome a swipe from the edge may also go back a page
           - { name: screens, run: node tests/browser/run.js rules answers screens start upgrade }
           - { name: play and shell, run: node tests/browser/run.js play shell ways }
           - { name: night and turn, run: node tests/browser/run.js night turn hardcore }
