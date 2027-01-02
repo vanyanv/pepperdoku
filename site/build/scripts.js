@@ -4,6 +4,7 @@ import { basename, dirname, join, posix, relative, sep } from 'node:path';
 import * as esbuild from 'esbuild';
 import { pointScript, scripts } from './game.js';
 import { add, addHashed, fail } from './output.js';
+import { LONG_LIST, shortened } from './rows.js';
 import { GAME } from './settings.js';
 
 /** Scripts that are a file of their own: path in the game -> path in dist */
@@ -51,10 +52,11 @@ const plugin = {
       if (kind === 'entry-point' || !alone.has(script)) return undefined;
       return { path: './' + basename(built[script]), external: true };
     });
-    build.onLoad({ filter: /\.js$/ }, ({ path }) => {
+    build.onLoad({ filter: /\.js$/ }, async ({ path }) => {
       const script = inGame(path);
       // the own scripts of a page in a frame: framed-page.js sees to their addresses afterwards
       if (scripts[script] == null) return { loader: 'js', contents: readFileSync(path, 'utf8') };
+      if (script === LONG_LIST) return { loader: 'js', contents: await shortened(scripts[script]) };
       const contents = pointScript(scripts[script]).replace(WORKER, (found, ...groups) => {
         const file = built[workerPath(script, [found, ...groups])];
         return file ? `new Worker('${file}'` : found;
