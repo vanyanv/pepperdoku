@@ -2,9 +2,11 @@
 // Its picture lies there until the living card can take over, in the same place. Without a graphics chip the picture stays.
 import { DEPTH_FOLDER, LARGE_FOLDER } from '../../art.js';
 import { wait } from '../../lib/waiting.js';
+import { FINGER_CARDS } from '../../data/finger-cards.js';
 import { pieceById } from '../../rules/piece-catalog.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { calm } from '../../ui/display-mode.js';
+import { addCardButton } from './card-button.js';
 import { cardClass, cardFace, rarityName, smallPicture } from './card-face.js';
 import { dropOtherFilms, fetchFilm, isMovie, playsFilm, savesData } from './card-films.js';
 import { fitTitle } from './card-title.js';
@@ -14,6 +16,9 @@ import { FilmOnCard } from './film-on-card.js';
 const LIES_STILL = 560, // ms until a card that comes in lies still: nothing is built before that
   OWN_MOMENT = 20, // ms, so that building doesn't fall together with the end of the movement
   STIRRED_FOR = 1500, // ms a card is drawn after a touch, for who wants less motion
+  ANSWERS_FOR = 4000, // the same for a card that answers to the finger: everything on it has to come to rest
+  HAND =
+    'M8 1.500a1.600 1.600 0 0 1 1.600 1.600V8l5 1.100a2.400 2.400 0 0 1 1.900 2.700l-.7 4.200a3 3 0 0 1-3 2.500H9.300a3 3 0 0 1-2.400-1.200L3 12.100a1.500 1.500 0 0 1 2.300-1.900l1.100 1.100V3.100A1.600 1.600 0 0 1 8 1.500z',
   LEFT_FOR_GOOD = 1000, // ms its screen is away. It is built anew when somebody comes back
   ROOM = 0.8; // how much of its canvas a card takes: the rest is for the corners that lean out, and its shadow
 const PRINT = { pics: LARGE_FOLDER, depth: DEPTH_FOLDER, font: 'anybody.woff2', room: ROOM };
@@ -71,7 +76,7 @@ function fitCanvas(element, card) {
   card.size(width, height, Math.min(devicePixelRatio || 1, Math.max(2, Math.min(2.5, affordable))));
 }
 
-/** Draws the card in every frame while it is seen, and gives everything back once its screen is gone. Returns stir(): something moves. */
+/** Draws the card in every frame while it is seen, and gives everything back once its screen is gone. Returns stir(ms): something moves, for so long. */
 function keepDrawing(element, { card, canvas, film }) {
   let isSeen = true,
     drawnUntil = 0,
@@ -110,8 +115,8 @@ function keepDrawing(element, { card, canvas, film }) {
   }
   return {
     draw,
-    stir: () => {
-      drawnUntil = performance.now() + STIRRED_FOR;
+    stir: (ms = STIRRED_FOR) => {
+      drawnUntil = performance.now() + ms;
     },
   };
 }
@@ -150,8 +155,14 @@ async function wakeCard(element, piece, { byHand, onFlick }) {
     requestAnimationFrame(() => element.classList.add('on'));
     stir();
     if (byHand) {
-      tiltByFinger(element, card, { room: ROOM, onMove: stir, onFlick });
-      if (!calm.matches) swingIn(element, card);
+      const answers = FINGER_CARDS[piece.id]; // a finger plays on it, so a flick doesn't bring the next one
+      tiltByFinger(element, card, {
+        room: ROOM,
+        onMove: () => stir(answers && ANSWERS_FOR),
+        onFlick: answers ? null : onFlick,
+      });
+      if (!calm.matches) swingIn(element, card, !answers);
+      if (answers?.act) addCardButton(element, { icon: HAND, words: answers.act }, () => stir(card.act() * 1000));
     }
     requestAnimationFrame(draw);
     await film?.start(canvas);

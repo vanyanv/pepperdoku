@@ -1,5 +1,6 @@
 // How a card or an outfit is printed: what the graphics need to know to show it. The rows are in data/prints-*.js.
 import { CAT_GODS_PRINTS } from '../data/prints-cat-gods.js';
+import { FAR_DINNER_PRINTS } from '../data/prints-far-dinner.js';
 import { NINE_LIVES_PRINTS } from '../data/prints-nine-lives.js';
 import { CARD_PRINTS, OUTFIT_PRINTS, PICTURE_FOILS, PICTURE_PLACES } from '../data/prints-painted.js';
 import { SIN_PACK_PRINTS } from '../data/prints-sin-pack.js';
@@ -21,7 +22,7 @@ const mapById = rows => new Map(rows.map(row => [row.id, row]));
 export const NINE_LIVES = mapById(NINE_LIVES_PRINTS),
   SIN_PACK = mapById(SIN_PACK_PRINTS);
 /** The cards that are made of layers, by id. Their pictures are in art/cards/layered/. */
-export const LAYERED = mapById(CAT_GODS_PRINTS);
+export const LAYERED = mapById([...CAT_GODS_PRINTS, ...FAR_DINNER_PRINTS]);
 
 /** Every id that can be printed. */
 export const PRINTED_IDS = [...LIST, ...PRIZES].map(piece => piece.id);

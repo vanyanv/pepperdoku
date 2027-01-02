@@ -1,16 +1,14 @@
 // A pack that lightning opens: each tap is a strike, the cracks grow from where it hit, and with the third one it bursts. Behind it somebody was asleep.
 import { clamp, mix } from '../../../lib/math.js';
 import { handSounds } from '../../../sound/opening-sounds.js';
-import { layCards } from './cards-out.js';
-import { showCard } from './deck-steps.js';
-import { makeBolt } from './lightning.js';
+import { openCalmly, wakeHer } from './behind-pack.js';
+import { drawBolt, makeBolt } from './lightning.js';
 import { between, random, spring } from './opening-movement.js';
 import { glowOf } from './opening-packs.js';
-import { buzz, elements, page } from './opening-page.js';
+import { buzz, page } from './opening-page.js';
 import { opening, view } from './opening-state.js';
-import { animate, burst, flash, say, setButtons, shake, showHint, tintLights } from './opening-words.js';
+import { burst, flash, say, setButtons, shake, showHint, tintLights } from './opening-words.js';
 import { holdBag, letBagSpin, spinBag, turnBag } from './pack-steps.js';
-import { showAwake, skipWaking, wakeWorld } from './woken-world.js';
 
 const NEEDED = 3,
   CRACKED = [0, 0.28, 0.62, 1], // after so many strikes
@@ -20,11 +18,7 @@ const NEEDED = 3,
   HOLDS = 0.5, // seconds from the last strike until it bursts
   FLIES = 0.95, // seconds from there until the film
   LIME = [0.78, 0.94, 0.29],
-  HINT = { every: 1.5, seenFor: 1.1, moveFor: 0.5 },
-  RISES = [
-    { translate: '0 90vh', scale: 0.7 },
-    { translate: '0 0', scale: 1 },
-  ];
+  HINT = { every: 1.5, seenFor: 1.1, moveFor: 0.5 };
 
 /** x, y: where, in CSS pixels */
 function strike(x, y) {
@@ -79,15 +73,6 @@ function strikeFrame(seconds) {
     showHint(opening.idle - 1.1, HINT, way => [bag.x + 14, bag.y + 30 - 18 * Math.sin(Math.min(1, way) * Math.PI)]);
 }
 
-/** With less motion nothing is struck: it is simply open. */
-async function openCalmly() {
-  Object.assign(opening, { phase: 'burst', time: 0, bag: null, pointer: null });
-  setButtons();
-  handSounds.open(0);
-  showAwake(opening.pack);
-  await dealFromHer();
-}
-
 function burstOpen() {
   const { bag, glow } = opening;
   Object.assign(opening, { phase: 'burst', time: 0, pointer: null });
@@ -102,7 +87,7 @@ function burstOpen() {
 }
 
 /** The pieces fly off, past the one who looks. */
-export function burstFrame(seconds) {
+function burstFrame(seconds) {
   const { bag, time } = opening;
   opening.hint = null;
   if (!bag) return;
@@ -112,35 +97,15 @@ export function burstFrame(seconds) {
   if (time > FLIES) wakeHer();
 }
 
-async function wakeHer() {
-  const { run } = page;
-  Object.assign(opening, { phase: 'wake', time: 0, bag: null, lamp: 0, darkness: 0 });
-  setButtons(['Skip', skipWaking]);
-  await wakeWorld(opening.pack);
-  if (run !== page.run) return;
-  showAwake(opening.pack);
-  await dealFromHer();
-}
-/** She has the stage to herself. */
-export function wakeFrame() {
-  opening.hint = null;
-}
-
-/** The five cards rise from below, in front of her. */
-async function dealFromHer() {
-  setButtons();
-  opening.darkness = 0.84;
-  if (!(await layCards())) return;
-  showCard(0);
-  animate(elements.deck, RISES, { duration: 640, easing: 'cubic-bezier(.2,.9,.25,1)' });
-  handSounds.thud();
-}
-
 export const STRIKE = {
   hint: 'Strike it three times',
   itself: 'Strike it for me',
   darkness: 0.06,
   frame: strikeFrame,
+  burst: burstFrame,
+  draw(effects, seconds) {
+    if (opening.bolts) opening.bolts = opening.bolts.filter(bolt => drawBolt(effects, bolt, seconds));
+  },
   take(pointer) {
     if (opening.autoStrike || opening.strikes === NEEDED) return false;
     holdBag(pointer);

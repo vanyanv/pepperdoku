@@ -7,13 +7,12 @@ import { random } from './opening-movement.js';
 import { elements, page } from './opening-page.js';
 import { opening, pace, view } from './opening-state.js';
 import { riseFrame } from './pack-steps.js';
-import { burstFrame, wakeFrame } from './struck-pack.js';
-import { drawBolt } from './lightning.js';
+import { wakeFrame } from './behind-pack.js';
 
 const PHASES = {
   pack: seconds => opening.way.frame(seconds),
   out: riseFrame,
-  burst: burstFrame,
+  burst: seconds => opening.way.burst?.(seconds),
   wake: wakeFrame,
   deck: deckFrame,
   dark: darkFrame,
@@ -58,7 +57,7 @@ function frame(now) {
 function drawEffects(seconds, now) {
   const { effects } = page,
     { bag } = opening,
-    isBusy = bag || effects.bits.length || opening.hint || opening.bolts?.length;
+    isBusy = bag || effects.bits.length || opening.hint;
   pace.frame(now, 'fx');
   if (!isBusy && !opening.wasBusy) return;
   effects.size(view.width, view.height);
@@ -67,7 +66,7 @@ function drawEffects(seconds, now) {
   effects.flat(() => {
     if (bag) drawLeak(bag);
     effects.run(seconds);
-    if (opening.bolts) opening.bolts = opening.bolts.filter(bolt => drawBolt(effects, bolt, seconds));
+    if (bag) opening.way.draw?.(effects, seconds);
     if (opening.hint) drawHint(opening.hint, opening.hintStrength);
   });
   opening.wasBusy = isBusy;
@@ -75,10 +74,16 @@ function drawEffects(seconds, now) {
 
 /** It hangs there and moves a little, as in a draft, until the seam is open. */
 function drawBag(bag, time) {
+  const { tremble = 0 } = bag; // in pixels
   page.effects.sack(
     {
       ...bag,
-      y: bag.y + bag.up * bag.up * view.height * 0.9 + (bag.front < 1 ? Math.sin(time * 1.5) * 4 : 0),
+      x: bag.x + random(tremble, -tremble),
+      y:
+        bag.y +
+        random(tremble, -tremble) +
+        bag.up * bag.up * view.height * 0.9 +
+        (bag.front < 1 ? Math.sin(time * 1.5) * 4 : 0),
       rz: bag.rz + Math.sin(time * 0.9) * 0.012,
       dir: bag.dir * (Math.cos(bag.ry) < 0 ? -1 : 1),
     },

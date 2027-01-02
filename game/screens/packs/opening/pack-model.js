@@ -34,6 +34,7 @@ export async function stage(canvas, pace, rest = async () => {}) {
     sack: bag.draw,
     dress: bag.dress,
     cut: bag.cut,
+    fuel: bag.fuel,
     /** In CSS pixels. Changing the canvas itself is slow, so that only happens when it has to. */
     size(width, height) {
       screen.width = width;

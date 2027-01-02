@@ -42,6 +42,18 @@ export const handSounds = {
     sparkle(14, [1400, 5000], 0.25, 0.05, [0, 0.4]);
     noise(0.6, 3000, 0.3, { type: 'highpass' });
   },
+  /** The engines count down. */
+  count() {
+    tone(392, 0.2, 0.18, { type: 'square' });
+    tone(98, 0.3, 0.3, { to: 60 });
+  },
+  /** Something starts, and a black hole swallows it after so many seconds. */
+  launch(seconds) {
+    tone(784, 0.5, 0.2, { type: 'square' });
+    noise(seconds + 0.2, 200, 0.6, { to: 4200, rise: seconds * 0.7 });
+    noise(seconds, 300, 0.7, { type: 'lowpass', to: 90 });
+    tone(60, seconds, 0.3, { to: 520, type: 'triangle' });
+  },
   slide() {
     noise(0.16, 1500, 0.2, { to: 3600, sharpness: 0.8 });
   },

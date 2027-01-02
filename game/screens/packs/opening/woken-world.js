@@ -39,6 +39,7 @@ export function showWorld({ world }) {
   video.pause();
   video.removeAttribute('src');
   elements.world.className = world ? 'on' : '';
+  elements.world.style.scale = ''; // launched-pack.js may have left it larger
   for (const image of [sides, picture])
     if (world) image.src = addressOf(world, 'asleep.webp');
     else image.removeAttribute('src');

@@ -249,6 +249,42 @@ async function play(p, most = 60) {
 }
 const five = `const l=E.S.packs.log.length,h=qa('#haul .kard');return{n:h.length,log:E.S.packs.log,names:h.map(e=>e.getAttribute('aria-label'))}`;
 
+/** Opens a pack whose Pepper sleeps behind it, with its film and without. openIt(page, { reaches, name }): what the fingers do until the pack is gone */
+async function wakesHer(open, number, packName, itsFilm, openIt) {
+  for (const hasFilm of [true, false]) {
+    lose = hasFilm ? null : itsFilm;
+    const p = await open(),
+      want = await p.js(`const l=pack(${number},g=>g.every(t=>t.rung<2));ui.go('packs',${number});return l`),
+      name = hasFilm ? packName : `${packName} without its film`,
+      state = async () =>
+        (await frame(p)
+          ?.evaluate(async () => {
+            const { opening } = await import(new URL('opening-state.js', location.href));
+            const { phase, strikes = 0, charge = 0, time } = opening;
+            return { phase, strikes, charge, time };
+          })
+          .catch(() => null)) || {},
+      reaches = async test => {
+        for (const start = Date.now(); Date.now() - start < 20000; await nap(50)) if (test(await state())) return true;
+        return false;
+      };
+    await nap(2500);
+    await p.click('#packs .acts button');
+    await reaches(({ phase, time }) => phase === 'pack' && time > 0.6);
+    await openIt(p, { reaches, name });
+    if (hasFilm) {
+      ok(`${name}: she wakes up`, await reaches(({ phase }) => phase === 'wake'));
+      await nap(600);
+      await p.touchscreen.tap(201, 400);
+    }
+    ok(`${name}: the cards come`, await reaches(({ phase }) => phase === 'deck'));
+    await play(p);
+    ok(`${name}: five cards`, (await p.js(five)).n === want.length && !p.errs.length, p.errs.join());
+    await p.context().close();
+  }
+  lose = null;
+}
+
 const flows = open => ({
   async opening() {
     // the frame and the pictures come ahead, the tap answers at once, the cards are those that were paid for, and the same frame opens the next pack
@@ -418,41 +454,28 @@ const flows = open => ({
   },
   async strike() {
     // Cat Gods is not torn: three taps, then she wakes up, and a tap ends the film. Once more without the film, which must not hold anybody up
-    for (const hasFilm of [true, false]) {
-      lose = hasFilm ? null : /gods-wake/;
-      const p = await open(),
-        want = await p.js(`const l=pack(10,g=>g.every(t=>t.rung<2));ui.go('packs',10);return l`),
-        name = hasFilm ? 'Cat Gods' : 'Cat Gods without its film';
-      await nap(2500);
-      await p.click('#packs .acts button');
-      const state = async () =>
-          (await frame(p)
-            ?.evaluate(async () => {
-              const { opening } = await import(new URL('opening-state.js', location.href));
-              return { phase: opening.phase, strikes: opening.strikes || 0, time: opening.time };
-            })
-            .catch(() => null)) || {},
-        reaches = async test => {
-          for (const start = Date.now(); Date.now() - start < 20000; await nap(50))
-            if (test(await state())) return true;
-          return false;
-        };
-      await reaches(({ phase, time }) => phase === 'pack' && time > 0.6);
+    await wakesHer(open, 10, 'Cat Gods', /gods-wake/, async (p, { reaches, name }) => {
       for (let strikes = 1; strikes <= 3; strikes++) {
         await p.touchscreen.tap(201, 400);
         ok(`${name}: strike ${strikes} counts`, await reaches(now => now.strikes === strikes));
         await nap(900);
       }
-      if (hasFilm) {
-        ok(`${name}: she wakes up`, await reaches(({ phase }) => phase === 'wake'));
-        await nap(600);
-        await p.touchscreen.tap(201, 400);
-      }
-      ok(`${name}: the cards come`, await reaches(({ phase }) => phase === 'deck'));
-      await play(p);
-      ok(`${name}: five cards`, (await p.js(five)).n === want.length && !p.errs.length, p.errs.join());
-      await p.context().close();
-    }
+    });
+  },
+  async launch() {
+    // Far From Dinner is held until it flies. Who lets go too early has to begin again
+    await wakesHer(open, 11, 'Far From Dinner', /far-wake/, async (p, { reaches, name }) => {
+      await p.mouse.move(201, 480);
+      await p.mouse.down();
+      ok(`${name}: it charges while it is held`, await reaches(now => now.charge > 0.3));
+      await p.mouse.up();
+      ok(`${name}: and loses that again`, await reaches(now => now.phase === 'pack' && now.charge === 0));
+      await p.mouse.down();
+      if (await reaches(now => now.charge > 0.75)) await picture(p, 'launch-held');
+      ok(`${name}: it flies`, await reaches(now => now.phase === 'burst'));
+      await p.mouse.up();
+      if (await reaches(now => now.phase !== 'burst' || now.time > 0.55)) await picture(p, 'launch-falls');
+    });
   },
   async nogl() {
     const from = await launch({

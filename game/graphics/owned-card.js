@@ -10,6 +10,7 @@ import { wakeCardChip } from './card-chip.js';
 import { drawDepth, drawEtching, etchingTools, sendSheet } from './card-etching.js';
 import { layOutCard, printPlates } from './card-prep.js';
 import { isWanted } from './card-textures.js';
+import { mountFinger } from './finger-card.js';
 import { mountCard } from './foil-card.js';
 import { mountLayered } from './layered-card.js';
 import { living } from './living-paintings.js';
@@ -90,7 +91,8 @@ export function mountOwned(
   { pics = LARGE_FOLDER, depth = DEPTH_FOLDER, lines = {}, font, dots = 1, pause = () => wait(0), ...rest } = {},
 ) {
   const layered = LAYERED.get(id);
-  if (layered) return mountLayered(canvas, layered, { ...rest, sentence: lines[id], font });
+  if (layered)
+    return (layered.look ? mountFinger : mountLayered)(canvas, layered, { ...rest, sentence: lines[id], font });
   const ahead = NINE_LIVES.get(id) || SIN_PACK.get(id);
   if (ahead)
     return mountCard(canvas, ahead, { ...rest, assets: SIN_PACK.has(id) ? SIN_PACK_FOLDER : NINE_LIVES_FOLDER });

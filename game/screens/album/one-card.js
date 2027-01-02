@@ -1,4 +1,5 @@
 // One card, or one outfit as a card: large, and what can be done with it. One that is missing says how to get it.
+import { FINGER_CARDS } from '../../data/finger-cards.js';
 import { largeEmptyPlace, rarityMarks, rarityName, whereFound } from '../../parts/card/card-face.js';
 import { CARDS, OUTFITS, PRIZE_CARDS } from '../../parts/card/card-lists.js';
 import { fitTitle } from '../../parts/card/card-title.js';
@@ -51,6 +52,8 @@ const MISSING = '<span class="fit rword"><span>Missing</span></span>';
 /** "★ Legendary, Classic." */
 const aboutPiece = piece => `${rarityMarks(piece.rung)} ${rarityName(piece)}, ${whereFound(piece)}.`;
 const howMany = count => (count > 1 ? ` You have ${count}: the extra ones became treats.` : '');
+/** What a finger can do with it. */
+const whatItDoes = ({ id }) => (FINGER_CARDS[id] ? ' ' + FINGER_CARDS[id].does : '');
 const shareButton = share => ['Share', () => share.send()];
 
 /* ---------- a card ---------- */
@@ -74,7 +77,7 @@ function ownedCard(card, back) {
     cls: `show t${card.kind}`,
     back,
     title: card.name,
-    note: aboutPiece(card) + howMany(cards.own(card.id)),
+    note: aboutPiece(card) + whatItDoes(card) + howMany(cards.own(card.id)),
     body: '<div class="deal"></div>',
     acts: [
       ['Next', () => step(1), 'go'],

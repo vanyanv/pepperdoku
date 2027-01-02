@@ -12,6 +12,7 @@
 // Comments and white space may change freely. Everything else is frozen by tests/golden-graphics.mjs.
 
 import { CAT_GODS_SCENES } from './cat-gods-scenes.js';
+import { FAR_DINNER_SCENES } from './far-dinner-scenes.js';
 
 export const SCENES = {
   storm: {
@@ -400,4 +401,5 @@ export const SCENES = {
     `,
   },
   ...CAT_GODS_SCENES,
+  ...FAR_DINNER_SCENES,
 };

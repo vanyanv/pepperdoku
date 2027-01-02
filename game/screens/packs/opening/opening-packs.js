@@ -8,7 +8,7 @@ export const HOME = '../../../';
 /**
  * In the order of PACKS in rules/packs/, which has a place for the family, too. file: the name of its picture, ink and deep: its colors, shapes and colors: what flies when something happens,
  * falling: what comes down all the time, or goes up where the speed is below 0. All shapes are in flying-shape-sheet.js. place: where it is in this list.
- * opens: 'strike' for the one that lightning opens (struck-pack.js), all others are torn (pack-steps.js). world: where its Pepper sleeps, see woken-world.js
+ * opens: 'strike' for the one that lightning opens (struck-pack.js), 'launch' for the one that flies (launched-pack.js), all others are torn (pack-steps.js). world: where its Pepper sleeps, see woken-world.js
  */
 export const PACK_LOOKS = [
   {
@@ -104,6 +104,17 @@ export const PACK_LOOKS = [
     opens: 'strike',
     world: 'gods',
   },
+  {
+    name: 'Far From Dinner',
+    file: 'far',
+    ink: '#12484c',
+    deep: '#04161a',
+    shapes: ['spark', 'dot', 'star'],
+    colors: ['#ffe2a8', '#ff7a2a', '#c8f04a'].map(glColorOf),
+    falling: { shape: 'spark', perSecond: 5, speed: -12, size: 13, sway: 8 },
+    opens: 'launch',
+    world: 'far',
+  },
 ].map((look, place) => ({ ...look, place }));
 
 const GLOWS = ['#dfe8ff', '#5b8bff', '#ff6a3c', '#3dff8f', '#ffd02e', '#a878ff', '#7df0ff', '#ff86c8', '#ffffff'];
@@ -129,7 +140,7 @@ export function roomOf(card) {
   if (card.r === OUTFIT) {
     const outfit = card.id.slice(2);
     if (card.world) return HOME + outfitScene(outfit);
-    return /^f_(w9|sin|cg)_/.test(card.id) ? HOME + stageScene(outfit) : '';
+    return /^f_(w9|sin|cg|ff)_/.test(card.id) ? HOME + stageScene(outfit) : '';
   }
   if (isLayered(card.id)) return HOME + layeredSheet(card.id, 'sky');
   const sheet = sheetsOf(card.id);

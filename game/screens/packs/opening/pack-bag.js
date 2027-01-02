@@ -1,7 +1,7 @@
 // The pack as a soft foil bag: a fine net of triangles that the shader (pack-shaders.js) puffs up, tears open and rolls up.
 import { buildProgram, makeTexture } from './pack-chip.js';
 import { makePieces } from './pack-pieces.js';
-import { BAG_COLORS, BAG_POINTS } from './pack-shaders.js';
+import { BAG, FLYING_BAG } from './pack-shaders.js';
 
 const ACROSS = 30,
   DOWN = 30,
@@ -9,7 +9,7 @@ const ACROSS = 30,
   STRIP_ROWS = 151; // how much of a picture goes to the chip in one step
 
 /** The program for the bag, alone, because the page gets a quiet moment after each step. */
-export const buildBagProgram = gl => buildProgram(gl, BAG_POINTS, BAG_COLORS);
+export const buildBagProgram = gl => buildProgram(gl, ...BAG);
 
 /** Sends the net to the chip: its points, and which three make a triangle. */
 export function makeNet(gl, pointBuffer, indexBuffer) {
@@ -49,11 +49,12 @@ function turnMatrix(x, y, z) {
 }
 
 /** screen: { width, height } in CSS pixels, kept up to date by pack-model.js */
-export function makeBag(gl, { program, inputs, net, screen }) {
+export function makeBag(gl, { net, screen, ...usual }) {
   const sides = { front: null, back: null };
-  let drawPieces = null;
+  let drawPieces = null,
+    flying = null; // the program for a bag that flies
 
-  function useNet() {
+  function useNet(program) {
     gl.useProgram(program);
     for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
     gl.bindBuffer(gl.ARRAY_BUFFER, net.pointBuffer);
@@ -63,7 +64,7 @@ export function makeBag(gl, { program, inputs, net, screen }) {
     gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
   }
 
-  function drawPart(side, isStrip, strength) {
+  function drawPart(inputs, side, isStrip, strength) {
     gl.bindTexture(gl.TEXTURE_2D, sides[side]);
     gl.uniform1f(inputs.uSide, side === 'front' ? 1 : -1);
     gl.uniform1f(inputs.uStrip, isStrip ? 1 : 0);
@@ -74,12 +75,14 @@ export function makeBag(gl, { program, inputs, net, screen }) {
   /**
    * bag: x y its middle, w h its size, rx ry rz how it is turned, front 0..1 how far the seam is open, dir 1 or -1 from which side,
    * open how wide it gapes, puff how full it is, hot and ink the light inside, fly [x, y, turn, 1] the torn off strip, stripA how much of that strip is still seen,
-   * half: only the front, for when cards come out from behind it. struck: it lies in pieces, { crack 0..1, glow, gone: seconds since it burst, hit: [x, y] }
+   * half: only the front, for when cards come out from behind it. flies: { glow: how much it shines from inside, hole: [x, y, 0..1] it falls in there, so far already }.
+   * struck: it lies in pieces, { crack 0..1, glow, gone: seconds since it burst, hit: [x, y] }
    */
   function draw(bag, seconds) {
     if (bag.struck) return drawStruck(bag, seconds);
-    const stripStrength = bag.stripA ?? 1;
-    useNet();
+    const stripStrength = bag.stripA ?? 1,
+      { program, inputs } = bag.flies ? flying : usual;
+    useNet(program);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.uniform2f(inputs.uRes, screen.width, screen.height);
@@ -94,12 +97,16 @@ export function makeBag(gl, { program, inputs, net, screen }) {
     gl.uniform1f(inputs.uHot, bag.hot);
     gl.uniform3f(inputs.uInk, ...bag.ink);
     gl.uniform4f(inputs.uFly, ...(bag.fly || [0, 0, 0, 0]));
+    if (bag.flies) {
+      gl.uniform1f(inputs.uGlow, bag.flies.glow);
+      gl.uniform3f(inputs.uHole, ...bag.flies.hole);
+    }
     gl.activeTexture(gl.TEXTURE0);
-    if (!bag.half) drawPart('back', false, 1);
-    drawPart('front', false, 1);
+    if (!bag.half) drawPart(inputs, 'back', false, 1);
+    drawPart(inputs, 'front', false, 1);
     if (stripStrength > 0) {
-      drawPart('back', true, stripStrength);
-      drawPart('front', true, stripStrength);
+      drawPart(inputs, 'back', true, stripStrength);
+      drawPart(inputs, 'front', true, stripStrength);
     }
     gl.disable(gl.DEPTH_TEST);
   }
@@ -121,6 +128,11 @@ export function makeBag(gl, { program, inputs, net, screen }) {
   /** Before a bag may be struck. */
   const cut = () => {
     drawPieces ||= makePieces(gl);
+  };
+
+  /** Before a bag may fly. */
+  const fuel = () => {
+    flying ||= buildProgram(gl, ...FLYING_BAG);
   };
 
   function setSide(side, source) {
@@ -161,5 +173,5 @@ export function makeBag(gl, { program, inputs, net, screen }) {
     return front.width / front.height;
   }
 
-  return { draw, dress, cut };
+  return { draw, dress, cut, fuel };
 }

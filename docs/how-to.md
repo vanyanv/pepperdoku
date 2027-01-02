@@ -81,6 +81,7 @@ What a player owns is not saved as a list. It is worked out again from a seed an
 2. Add the rows at the end of `PIECES` in `game/data/piece-list.js`. Use `add_pieces(rows)` in `tools/piece_lists.py`, which refuses anything that would move an old row. The header of the list explains each place in a row.
 3. Add one sentence for each to `game/lines.json` (`add_lines` in the same tool).
 4. Say how each card shines: a row in `game/data/prints-nine-lives.js` or `game/data/prints-sin-pack.js` for cards that were printed ahead, a row like those in `game/data/prints-cat-gods.js` for a layered card (`tools/layered.py` writes them), or `PICTURE_FOILS` and `PICTURE_PLACES` in `game/data/prints-painted.js`.
+   A card that answers to a finger (`game/graphics/finger-card.js`) also has a `look` in its row. That name is a row in `FINGER_LOOKS` in `game/graphics/finger-looks.js`, which pairs a shader with how it moves, and its id needs a row in `game/data/finger-cards.js`, which says what one can do with it. `far-dinner-*.js` are the examples. Nothing may need the finger: the button under the card does it too.
 5. An outfit in a living place needs a row in `SCENES` in `game/graphics/outfit-scenes.js`. A film that must be cut needs one in `FILM_FOCUS` in `game/data/film-focus.js`.
 6. Put them on sale with one new line at the end of `PACK_CONTENTS` in `game/data/pack-list.js`. `things` is the number of rows `PIECES` has now. Leave the old lines alone.
 
@@ -91,7 +92,7 @@ What a player owns is not saved as a list. It is worked out again from a seed an
 9. Add its pictures: `back<number>.webp` and `w<file>.webp` in `game/art/cards/small/`, and `w<file>.webp`, `s<file>.webp`, `back<number>.webp` and `r<number>.webp` in `game/screens/packs/opening/a/`. `node tools/rear.cjs <number>` makes the last one.
 10. Some code still knows packs by name or number. Look at each of these:
     - `PACK_LOOKS` and `roomOf` in `game/screens/packs/opening/opening-packs.js`. The looks go by number, so the family (9), which is never opened, has a row too.
-    - `opens` and `world` in `PACK_LOOKS`, if it is not torn like the others. `wayOf` in `game/screens/packs/opening/opening.js` knows the ways to open a pack, and `struck-pack.js` is the example of one.
+    - `opens` and `world` in `PACK_LOOKS`, if it is not torn like the others. `wayOf` in `game/screens/packs/opening/opening.js` knows the ways to open a pack, and `struck-pack.js` and `launched-pack.js` are examples. Both end in `behind-pack.js`, where the one who slept behind the pack wakes up.
     - `sheetsOf` and `isLayered` in `game/art.js`, which know by the start of an id which cards were printed ahead, and which have layers. A pack that the game prints itself needs nothing there.
     - `NINE_LIVES`, `SIN_PACK` and `LAYERED` in `game/rules/printed-cards.js`, and `mountOwned` in `game/graphics/owned-card.js`.
     - `SIGNS` and `OWN_PRINT` in `game/graphics/print-signs.js`. From number 7 on, a pack has no sign of its own.

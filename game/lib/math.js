@@ -6,6 +6,9 @@ export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 /** The value `part` of the way from `from` to `to`: 0 is the start, 1 the end. */
 export const mix = (from, to, part) => from + (to - from) * part;
 
+/** Runs after `to`, fast while it is far away: what `from` has become after so many seconds. speed: how eager, about 1 (lazy) to 12 (at once) */
+export const follow = (from, to, speed, seconds) => mix(from, to, 1 - Math.exp(-speed * seconds));
+
 /** A way from 0 to 1 that starts and ends slowly. `part` has to be between 0 and 1 already. */
 export const easeInOut = part => part * part * (3 - 2 * part);
 

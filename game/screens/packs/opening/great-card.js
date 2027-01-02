@@ -1,4 +1,5 @@
 // The best card of a pack, if it is a good one: the lights go out, and it lies face down. Pepper's eyes say how good. The finger turns it over.
+import { FINGER_CARDS } from '../../../data/finger-cards.js';
 import { chord } from '../../../sound/live-engine.js';
 import { getTune, playTune } from '../../../sound/recorded-sounds.js';
 import { glColorOf } from '../../../lib/colors.js';
@@ -203,10 +204,10 @@ function reveal() {
   });
 }
 
-/** The two lines over a card: whether it is new, and which one of the five it is. */
+/** The two lines over a card: whether it is new, and which one of the five it is, or what a finger can do with it. */
 export const newsOf = item => [
   item.card.fresh ? 'New' : 'You have this one',
-  `${opening.deck.indexOf(item) + 1} of ${opening.deck.length}`,
+  FINGER_CARDS[item.card.id]?.does || `${opening.deck.indexOf(item) + 1} of ${opening.deck.length}`,
 ];
 
 /** A screen reader calls the card by its name. */

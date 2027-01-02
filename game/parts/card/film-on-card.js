@@ -1,8 +1,8 @@
 // The film of a card: it fades in over the painting, and "Watch" shows it on the whole screen.
 import { cardSmall } from '../../art.js';
 import { audio } from '../../sound/game-sounds.js';
-import { feel } from '../../ui/touch-feel.js';
 import { scaled } from '../../ui/text-size.js';
+import { addCardButton } from './card-button.js';
 import { fetchSong, isMovie } from './card-films.js';
 
 const FADE_IN = 700, // ms
@@ -12,20 +12,8 @@ const FADE_IN = 700, // ms
   FILM_LEAVES_CARD = 620,
   CAN_BE_DRAWN = 1; // readyState: more than this, and there is a picture
 
-const WATCH =
-  '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2.500v15L17.500 10z"/></svg>Watch';
 /** The button that shows the film on the whole screen again. */
-function addWatchButton(element, onTap) {
-  const button = document.createElement('button');
-  button.className = 'filmb';
-  button.innerHTML = WATCH;
-  button.setAttribute('aria-label', 'Watch the film on the whole screen');
-  button.onclick = () => {
-    feel('light', 1);
-    onTap(button);
-  };
-  element.after(button);
-}
+const WATCH = { icon: 'M5 2.500v15L17.500 10z', words: 'Watch', label: 'Watch the film on the whole screen' };
 const loopOf = url =>
   Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, src: url });
 
@@ -67,7 +55,7 @@ export class FilmOnCard {
     if (!canvas.isConnected) return; // free() was here
     if (onlyOnRequest) player.pause();
     else this.#video = player;
-    if (byHand) addWatchButton(this.element, button => this.#showLarge(player, button));
+    if (byHand) addCardButton(this.element, WATCH, button => this.#showLarge(player, button));
   }
 
   /** Each frame, before anything is drawn. isSeen: the card is on the screen */

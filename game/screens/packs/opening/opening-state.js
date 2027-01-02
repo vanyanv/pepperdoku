@@ -12,7 +12,7 @@ export const view = { cardWidth: 0 };
  * This one opening. startOpening empties it, so whatever is missing here is simply not there yet:
  * pack, hand     the pack (opening-packs.js) and the five cards as pack-shop.js sent them, the best one last
  * phase, time    'pack', 'out', 'burst', 'wake', 'deck', 'dark' or 'shown' ('' = nothing moves), and the seconds since it began
- * way            how this pack is opened, see wayOf in opening.js. strikes, bolts, autoStrike, skipWaking: struck-pack.js, woken-world.js
+ * way            how this pack is opened, see wayOf in opening.js. strikes, bolts, autoStrike: struck-pack.js. charge, hole, stars, autoLaunch: launched-pack.js. skipWaking: woken-world.js
  * bag            the foil bag, see draw in pack-bag.js. Also turn, tx, ty, up, face, want: what its springs pull at. null once it is gone
  * deck, at       the cards on the table, see opening-cards.js, and which one is on top
  * prints         a promise for each card, as it lies on the table
@@ -56,13 +56,13 @@ export function place(width = innerWidth, height = innerHeight) {
   page.effects?.size(width, height);
 }
 
-/** Where the bag hangs. shape: its width for its height */
-export function bagPlace(shape) {
-  const height = Math.min(view.isSideways ? view.height * 0.82 : view.height * 0.62, (view.width * 0.74) / shape, 660);
+/** Where the bag hangs. shape: its width for its height. hangs: { height, y } in parts of the screen, where it isn't on its side */
+export function bagPlace(shape, { height: most = 0.62, y = 0.475 } = {}) {
+  const height = Math.min(view.isSideways ? view.height * 0.82 : view.height * most, (view.width * 0.74) / shape, 660);
   return {
     h: height,
     w: height * shape,
     x: view.centerX,
-    y: view.isSideways ? view.height * 0.52 : view.height * 0.475,
+    y: view.isSideways ? view.height * 0.52 : view.height * y,
   };
 }

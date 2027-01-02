@@ -167,6 +167,7 @@ export function wearPack(pack) {
     front.close?.();
     back.close?.();
     if (pack.opens === 'strike') page.effects.cut();
+    if (pack.opens === 'launch') page.effects.fuel();
   })().catch(error => {
     wornPack = null;
     throw error;

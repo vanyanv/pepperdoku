@@ -19,9 +19,11 @@ const KINDS = ['superRare', 'fullArt', 'legendary', 'special', 'movie', 'regular
   PICTURES = ['tSky', 'tMid', 'tHer', 'tFrame', 'tText', 'tBack', ''], // slot 6 is empty: the film of every card is in slot 7
   SLOTS = [...PICTURES, 'tFilm'],
   WHITE = '#ffffff',
-  ASLEEP_SIZE = 0.74, // of her, far in the back
   LOWER = { fullArt: 0.55, others: 0.05 }, // where she comes up from, in card widths
   WAVE_LOWER = 0.7;
+
+/** How large she is while she sleeps, far in the back */
+export const ASLEEP_SIZE = 0.74;
 
 /** Its layers: [input of the shader, address] */
 const layersOf = card =>

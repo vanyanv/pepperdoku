@@ -216,6 +216,7 @@ The poster after a board, a Rush or a new outfit: one big word or number, Pepper
 
 ## More shared parts
 
+- `parts/card/card-button.js`: The one button on a large card that makes it do its thing: "Watch" on a film card, or what a finger card does.
 - `parts/card/card-face.js`: What a card looks like while it lies still: its picture, the marks that say how rare it is, and the words for that.
 - `parts/card/card-films.js`: The films and songs of cards, fetched before they are needed.
 - `parts/card/card-lists.js`: The cards and outfits, sorted the way the screens ask for them.

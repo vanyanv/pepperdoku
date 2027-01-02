@@ -123,7 +123,7 @@ function filmFrame(film) {
 /** The film that plays on one card. Every picture of it is sent once. */
 export function createFilmTexture(slot) {
   let texture = null,
-    shown = -1;
+    shown = null; // the newest picture on the chip
   return {
     /** Binds it with the newest picture of the film. True when there is one. */
     bind(gl, film) {
@@ -132,7 +132,7 @@ export function createFilmTexture(slot) {
         texture = gl.createTexture();
         bindTexture(gl, slot, texture);
         setPlainTextureLook(gl);
-        shown = -1;
+        shown = null;
       }
       const frame = filmFrame(film);
       if (frame !== shown)
@@ -140,7 +140,7 @@ export function createFilmTexture(slot) {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film);
           shown = frame;
         } catch {} // not ready yet: the picture before stays
-      return shown >= 0;
+      return shown !== null;
     },
     /** The chip it was on is gone. */
     forget() {

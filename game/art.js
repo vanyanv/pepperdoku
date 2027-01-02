@@ -37,8 +37,8 @@ export const nineLivesSheet = (id, part) => `art/cards/nine-lives/${id}-${part}.
 export const sinPackSheet = (id, part) => `art/cards/sin-pack/${id}-${part}.webp`;
 /** The layers of a card that is a little stage (layered-card.js). part: sky, mid, her, frame; the back of a pack's cards is layeredSheet('cg', 'back') */
 export const layeredSheet = (id, part) => `art/cards/layered/${id}-${part}.webp`;
-/** The start of their ids, one for each pack: Cat Gods */
-export const isLayered = id => id.startsWith('cg_');
+/** The start of their ids, one for each pack: Cat Gods, Far From Dinner */
+export const isLayered = id => /^(cg|ff)_/.test(id);
 /** nineLivesSheet, sinPackSheet or layeredSheet for what was printed ahead, null for what the game prints itself. The start of an id says it. */
 export function sheetsOf(id) {
   if (isLayered(id)) return layeredSheet;

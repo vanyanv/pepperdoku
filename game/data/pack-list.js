@@ -75,6 +75,16 @@ export const PACK_LIST = [
     heard: true,
     livingPlaces: true,
   },
+  {
+    id: 'far',
+    name: 'Far From Dinner',
+    file: 'far',
+    ink: 'cobalt',
+    when: 'Cards that answer to your finger',
+    does: 'Launch it',
+    heard: true,
+    livingPlaces: true,
+  },
 ];
 
 /**
@@ -89,10 +99,11 @@ export const PACK_CONTENTS = [
   { pack: 'nine', things: 350 },
   { pack: 'sin', things: 350 },
   { pack: 'gods', things: 405 },
+  { pack: 'far', things: 460 },
 ];
 
 /** The packs that can be opened, the way they stand on the shelf and in the album. */
-export const SHELF_ORDER = ['gods', 'snowed', 'nine', 'sin', 'classic', 'dream'];
+export const SHELF_ORDER = ['far', 'gods', 'snowed', 'nine', 'sin', 'classic', 'dream'];
 
 /** Things that are not where the rest of their old pack went. Never change a line: packs that are open would change. */
 export const MOVED_PIECES = {

@@ -49,16 +49,33 @@ const FOIL_LIGHT = `  vec3 N = normalize(n+vec3(vn(v*vec2(9., 14.))-.5, vn(v*vec
   vec3 hue = .5+.5*cos(6.283*(R.x*1.1+R.y*.8+v.y*.5+vec3(0., .33, .67)));
   c = c*(.62+.52*dif)+(vec3(.55)+hue*.5)*sh*(.20+.34*lu)+hue*.09*(1.-dif);`;
 
+/** c: shines from inside. uGlow: how much */
+const GLOW = `  c += uInk*uGlow*(smoothstep(.25, .8, lu)*.9+.12)*(.75+.25*sin(uT*9.))*t.rgb*1.5;`;
+/** c: its upper edge keeps its own color in the light, and the closer to the hole, the brighter it gets */
+const FLARE = `
+  c = mix(c, t.rgb*(.6+.7*dif), .75*smoothstep(.1, .07, v.y)*(1.-uHole.z));
+  c += mix(uInk, vec3(1.), .4)*uHole.z*uHole.z*(.36+.9*lu);
+`;
+/** Draws the bag out like a thread, its upper end first, and around and into the hole at uHole.xy. uHole.z: how far that has gone, 0 to 1 */
+const FALL_IN = `  if (uHole.z > 0.) {
+    float k = clamp(uHole.z*2.1-p.y*1.05, 0., 1.), gone = k*k*(3.-2.*k), thin = sin(gone*3.1416), a = gone*gone*5.5;
+    vec2 o = (s-uHole.xy)*(1.-gone)*mix(1., .55, thin*.8);
+    o = mat2(cos(a), sin(a), -sin(a), cos(a))*o*vec2(mix(1., .5, thin), 1.+.35*thin);
+    s = uHole.xy+o;
+    gl_Position.xy = vec2(s.x/uRes.x*2.-1., 1.-s.y/uRes.y*2.);
+  }`;
+
 /**
  * Where every point of the foil bag lies. g: the point, 0 to 1 across and down.
  * uStrip 1: only the strip above the seam, which rolls up where it is torn off. uSide -1: the back of the bag.
  * uFront: how far the seam is open, uDir: from which side. uFly: where the torn off strip has flown to.
+ * flies: for the bag that a black hole swallows, see FALL_IN
  */
-export const BAG_POINTS = `attribute vec2 g;
+const bagPoints = flies => `attribute vec2 g;
 uniform vec2 uRes, uAt, uSize;
 uniform mat3 uM;
 uniform float uSide, uStrip, uFront, uDir, uOpen, uPuff, uT;
-uniform vec4 uFly;
+uniform vec4 uFly;${flies ? '\nuniform vec3 uHole;' : ''}
 varying vec2 v;
 varying vec3 n, pos;
 varying float back;
@@ -92,15 +109,15 @@ ${OTHER_SIDE}
     float s = sin(uFly.z), co = cos(uFly.z);
     q.xy = mat2(co, s, -s, co)*(q.xy-vec2(0, -.45*uSize.y))+vec2(0, -.45*uSize.y)+uFly.xy;
   }
-${PLACE}
+${PLACE}${flies ? '\n' + FALL_IN : ''}
 }`;
 
 /** The color of the bag: its picture, the foil's creases and lights, the torn edge, and the light from inside. */
-export const BAG_COLORS = `precision highp float;
+const bagColors = flies => `precision highp float;
 uniform sampler2D uTex;
 uniform vec2 uSize;
 uniform float uSide, uStrip, uFront, uDir, uT, uHot, uFade;
-uniform vec3 uInk;
+uniform vec3 uInk;${flies ? '\nuniform float uGlow;\nuniform vec3 uHole;' : ''}
 varying vec2 v;
 varying vec3 n, pos;
 varying float back;
@@ -115,8 +132,11 @@ ${FOIL_LIGHT}
   c = mix(c, vec3(.93, .95, 1.)*(.7+.4*vn(v*vec2(160., 400.))), lip*.95);
   c += uInk*uHot*tr*exp(-abs(d)*(uStrip > .5 ? 26. : 13.))*1.15;
   if (gl_FrontFacing == false && uStrip > .5)c = mix(vec3(.72, .74, .8)*(.5+.6*dif)+sh*.5, c, .12);
-  gl_FragColor = vec4(min(c, 1.), 1.)*uFade;
+${flies ? GLOW + FLARE : ''}  gl_FragColor = vec4(min(c, 1.), 1.)*uFade;
 }`;
+/** The bag, and the one that flies into a black hole */
+export const BAG = [bagPoints(false), bagColors(false)],
+  FLYING_BAG = [bagPoints(true), bagColors(true)];
 
 /** Corners of flat shapes. p: place, q: place in the sheet, c: color, m: 1 adds light instead of covering what is behind. */
 export const SHAPE_POINTS = `attribute vec2 p, q;
@@ -199,7 +219,7 @@ void main() {
   if (t.a < .4)discard;
 ${FOIL_LIGHT}
   float on = smoothstep(uCrack*2.9, uCrack*2.9-.5, reach)*step(.01, uCrack);
-  c += uInk*uGlow*(smoothstep(.25, .8, lu)*.9+.12)*(.75+.25*sin(uT*9.))*t.rgb*1.5;
+${GLOW}
   c += (vec3(1., .98, .88)*smoothstep(.022, 0., edge)*1.25+uInk*smoothstep(.1, 0., edge)*.5)*on;
   if (uGone > 0.)c += uInk*exp(-uGone*3.)*.8;
   gl_FragColor = vec4(min(c, 1.), 1.)*uFade;

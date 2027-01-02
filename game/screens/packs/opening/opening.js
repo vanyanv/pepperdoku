@@ -4,7 +4,7 @@
 //
 // The rule for all of it: nothing plays by itself while a finger could do it, and everything follows the finger exactly.
 //   pack    pack-steps.js   lean it, turn it round, pull along the top: the seam opens as far as the finger has gone, and stays there when it stops
-//           struck-pack.js  or strike it three times, and watch who wakes up behind it
+//           struck-pack.js, launched-pack.js   or strike it three times, or hold it until it flies, and behind-pack.js: watch who wakes up
 //   deck    deck-steps.js   the cards are one real stack, face up. Push the top one away and see the next one under it
 //   dark    great-card.js   the best card, if it is a good one, lies face down. Pepper's eyes say how good. The finger turns the card over
 //   shown   deck-steps.js   it stays in the hand: lean it, and the light on it follows
@@ -36,6 +36,7 @@ import { bagPlace, insets, opening, pace, place } from './opening-state.js';
 import { say, setButtons, tintEyes, tintLights } from './opening-words.js';
 import { showNineEyes } from './nine-eyes.js';
 import { stage } from './pack-model.js';
+import { LAUNCH } from './launched-pack.js';
 import { newBag, TEAR } from './pack-steps.js';
 import { STRIKE } from './struck-pack.js';
 import { fetchWorld, forgetWorlds, showWorld } from './woken-world.js';
@@ -43,9 +44,11 @@ import { inTime, noteMove, rest } from './quiet-work.js';
 
 /**
  * How a pack is opened: { hint, itself: the name of the button that does it, darkness: of the room at first, frame(seconds), doItself(),
- * and for the finger take(pointer) which says whether it took it, pull(pointer, across), drop(pointer, isTap) }
+ * and for the finger take(pointer) which says whether it took it, pull(pointer, across), drop(pointer, isTap).
+ * Some have burst(seconds): a frame after it has opened, draw(effects, seconds): flat shapes over the bag, and hangs, see bagPlace }
  */
-const wayOf = pack => (pack.opens === 'strike' ? STRIKE : TEAR);
+const WAYS = { strike: STRIKE, launch: LAUNCH },
+  wayOf = pack => WAYS[pack.opens] || TEAR;
 
 /* ---------- one opening ---------- */
 
@@ -117,7 +120,7 @@ async function startOpening(pack, hand) {
     return run === page.run && leave();
   }
   if (run !== page.run) return;
-  opening.bag = newBag(bagPlace(bagShape.ratio));
+  opening.bag = newBag(bagPlace(bagShape.ratio, opening.way.hangs));
   opening.phase = 'pack';
   opening.time = 0;
   showNineEyes(true);
@@ -135,7 +138,7 @@ addEventListener('resize', () => {
   if (!page.isOpen) return;
   place();
   for (const item of cardsOnTable()) if (!item.gone) fitCard(item);
-  if (opening.bag) Object.assign(opening.bag, bagPlace(bagShape.ratio));
+  if (opening.bag) Object.assign(opening.bag, bagPlace(bagShape.ratio, opening.way.hangs));
 });
 
 /* ---------- what pack-shop.js asks for ---------- */

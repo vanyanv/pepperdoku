@@ -40,6 +40,7 @@ function turnTo(matrix, lean, angle) {
  *   prepare(chip)    may give a promise: until then nothing is drawn
  *   program(chip)    { program, uniforms }
  *   move(seconds)    once a frame, if it has something of its own that moves
+ *   lean(x, y), touch(x, y, isDown)   if it answers to how it is held, -1 to 1, and to a finger, in card widths from the middle
  *   send(gl, uniforms, frame)   everything that is not the same for all cards
  * }
  * ready gives false when it can't be drawn, and then nothing else of it may be used but dispose.
@@ -178,7 +179,10 @@ export function mountOnCanvas(canvas, card, look, { still = false, room = 0.86 }
     /** Draws it as it is, with all dots, without moving on. For photographs. */
     draw: () => isLoaded && draw(1),
     /** Where the finger is, -1 to 1: the card leans that way. tilt(null) lets go. */
-    tilt: movement.tilt,
+    tilt(x, y) {
+      movement.tilt(x, y);
+      look.lean?.(x || 0, y || 0);
+    },
     /** Turns it over, or to the side asked for: true is the back. */
     flip: movement.flip,
     /** Turns it by hand, to this many radians. `where` is how far it really is. */
@@ -188,8 +192,11 @@ export function mountOnCanvas(canvas, card, look, { still = false, room = 0.86 }
     },
     /** 0 to 1 on the canvas: the finger is a lamp. */
     press(x, y, down) {
-      if (down) movement.lightFinger((x - 0.5) * view(), ((0.5 - y) * view() * height) / width);
+      const across = (x - 0.5) * view(),
+        up = ((0.5 - y) * view() * height) / width;
+      if (down) movement.lightFinger(across, up);
       else movement.lightOff();
+      look.touch?.(across, up, down);
     },
     /** A film or a picture plays on the card. part, 0 to 1: it opens from the middle and the print falls away. */
     film(film, part = 0) {

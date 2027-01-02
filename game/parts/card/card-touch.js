@@ -81,13 +81,13 @@ export function tiltByFinger(element, card, { room, onMove, onFlick }) {
 }
 
 const SWING = 450; // ms
-/** A card that has just come swings in, with a flash over its foil. */
-export function swingIn(element, card) {
+/** A card that has just come swings in, with a flash over its foil. hasFlash: not for a card that would take it for a finger */
+export function swingIn(element, card, hasFlash = true) {
   card.tilt(-0.9, 0.3);
-  card.press(0.35, 0.3, true);
+  if (hasFlash) card.press(0.35, 0.3, true);
   setTimeout(() => {
     if (element.classList.contains('held')) return;
-    card.press(0.5, 0.5, false);
+    if (hasFlash) card.press(0.5, 0.5, false);
     card.tilt(null);
   }, SWING);
 }
