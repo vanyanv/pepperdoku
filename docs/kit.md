@@ -89,6 +89,7 @@ Screens by name: opening one, going back, going home. Every screen but home, the
 - `setBack(id, goThere)` — Where back leads from a screen that openScreen() doesn't make: the board, the poster after it and the like. null: nowhere.
 - `isOnTrail(id)` — Was this page opened on the way here?
 - `nowShows(id, ...args)` — The open page shows something else without having been opened anew, like another month: who comes back to it opens it with these.
+- `toPageBefore(start)` — To the page this one was opened from, past the forms and presents in between. start: see `start` above.
 - `goBack()` — What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to.
 - `startTrip()` — Another screen opens by hand: whatever is still loading may not open over it any more.
 - `goHome(poster)` — The posters. poster: that one, 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. Without it, the one that was there.

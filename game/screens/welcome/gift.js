@@ -4,7 +4,7 @@ import { numberWord } from '../../lib/numbers.js';
 import { cards } from '../../state/collection/collection.js';
 import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
-import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { VIEW, openScreen, goHome, isOnTrail, toPageBefore } from '../../ui/open-screen.js';
 import { toast } from '../../ui/toast.js';
 import { loadForPlayer, loadModule } from '../../ui/screen-loader.js';
 
@@ -30,6 +30,7 @@ VIEW.gift = () => {
         ? `${numberWord(packs)} free packs, for any pack you like. Open one now, keep the rest.`
         : 'A free pack. Go on, open it.',
     back: () => {
+      if (isOnTrail('news')) return toPageBefore();
       goHome(CARDS_POSTER);
       toast(many ? 'Your free packs are waiting here.' : 'Your free pack is waiting here.');
     },
