@@ -150,7 +150,7 @@
   paint-order: stroke fill;
   font-stretch: 50%;
   line-height: 0.98;
-  font-size: min(56px, 33cqh, calc((100cqw - var(--pw) - 30px) / 3.5));
+  font-size: min(56px, 23cqh, calc((100cqw - var(--pw) - 30px) / 3.5));
 }
 
 /* The name is printed on the pack. Large text says it again below, and so does the button to a screen reader. */
