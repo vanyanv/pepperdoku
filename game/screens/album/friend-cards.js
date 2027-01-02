@@ -9,9 +9,9 @@ import { cards } from '../../state/collection/collection.js';
 import { inkColor } from '../../ui/app-element.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
 import { turnPage } from '../../ui/pages.js';
-import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onTabs, tabRow, tabsHeight } from '../../ui/tabs.js';
 import { onEach } from '../../ui/buttons.js';
-import { ORDER_HEIGHT, TABS_HEIGHT, gridFor } from './card-grid.js';
+import { ORDER_HEIGHT, gridFor } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import {
   EARNED,
@@ -109,7 +109,7 @@ VIEW.theirs = (person, back = () => goHome(POSTER.friends), tab = TAB.ALL, place
   else if (isPackOpen) pieces = things.inPack(place.pack);
   const name = escapeHtml(person.name),
     grid = gridFor('theirs', {
-      above: () => TABS_HEIGHT() + (hasOrder ? ORDER_HEIGHT() : 0),
+      above: () => tabsHeight() + (hasOrder ? ORDER_HEIGHT() : 0),
       isSmall: hasOrder && !isByPack,
       rebuild: () => again(),
     }),

@@ -164,6 +164,7 @@ A finger that goes sideways, and what it brings.
 
 ### ui/tabs.js
 One row of tabs on top says what this is about, a second row (.seg) only orders it, and what is under them fits the screen. Two kinds. tabRow() and onTabs(): a tap opens the screen anew. tabPanels() and wireTabPanels(): every panel is in the page from the start, and a tap only shows one.
+- `tabsHeight()` — How high a row of tabs is, in px: --tab in styles/tabs.css.
 - `tabRow(tabs, open, label)` — tabs: [name, ink, count]. The open one has the color of what is under it. label: what they are about, for screen readers
 - `onTabs(inside, openTab)` — openTab(i) after a tap on another tab, or the arrow keys.
 - `rememberTab(key, i)` — Which tab is open the next time tabPanels(key) is made.

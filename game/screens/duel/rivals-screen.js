@@ -11,7 +11,7 @@ import { feel } from '../../ui/touch-feel.js';
 import { scaled } from '../../ui/text-size.js';
 import { onResize } from '../../ui/window-size.js';
 import { onShow } from '../../ui/show-screen.js';
-import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onTabs, tabRow, tabsHeight } from '../../ui/tabs.js';
 import { makeRoomForNote } from '../../ui/text-fit.js';
 import { toast } from '../../ui/toast.js';
 import { canCompete, isOpen, signUpButton } from '../../parts/mode-pieces.js';
@@ -97,8 +97,8 @@ function openTab(tabs) {
   if (tabs.length < 2) return 0;
   return pickedTab ?? (tabs[0].rows.length ? 0 : 1);
 }
-const tabsHeight = tabs => (tabs.length > 1 ? 40 + scaled(16) : 0);
-const countRowsThatFit = tabs => Math.max(1, Math.floor(roomOnScreen(tabsHeight(tabs))[1] / scaled(98)));
+const countRowsThatFit = tabs =>
+  Math.max(1, Math.floor(roomOnScreen(tabs.length > 1 ? tabsHeight() : 0)[1] / scaled(98)));
 
 function emptyHtml() {
   let words = 'Nobody else is asleep.';

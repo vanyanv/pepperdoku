@@ -19,7 +19,7 @@ import { headAddress, pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { scaled } from '../../ui/text-size.js';
 import { onResize } from '../../ui/window-size.js';
 import { onShow } from '../../ui/show-screen.js';
-import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onTabs, tabRow, tabsHeight } from '../../ui/tabs.js';
 import { toast } from '../../ui/toast.js';
 import { feel } from '../../ui/touch-feel.js';
 import { inviteFriend } from '../../parts/invite-friend.js';
@@ -72,9 +72,8 @@ onResize(() => {
 });
 
 /* ---------- the rows ---------- */
-/** How high the tabs are, the line below the rows, and a row. The same sizes as .halves, .line and .rq in the styles. */
-const tabsHeight = () => 40 + scaled(16),
-  lineHeight = () => Math.max(64, scaled(19) * 2.3 + 16),
+/** How high the line below the rows is, and a row. The same sizes as .line and .rq in the styles. */
+const lineHeight = () => Math.max(64, scaled(19) * 2.3 + 16),
   rowHeight = () => Math.max(74, scaled(62));
 function rowsThatFit() {
   const [, height] = roomOnScreen(tabsHeight() + lineHeight());

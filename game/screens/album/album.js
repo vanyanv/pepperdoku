@@ -16,10 +16,10 @@ import { onShow, showScreen } from '../../ui/show-screen.js';
 import { turnPage } from '../../ui/pages.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { calm } from '../../ui/display-mode.js';
-import { onTabs, tabRow } from '../../ui/tabs.js';
+import { onTabs, tabRow, tabsHeight } from '../../ui/tabs.js';
 import { onEach } from '../../ui/buttons.js';
 import { $ } from '../../lib/dom.js';
-import { ORDER_HEIGHT, TABS_HEIGHT, gridFor, isGridCurrent } from './card-grid.js';
+import { ORDER_HEIGHT, gridFor, isGridCurrent } from './card-grid.js';
 import { CardPages } from './card-pages.js';
 import {
   ALL_FOUND_POSE,
@@ -249,7 +249,7 @@ VIEW.album = (at = ALBUM.asItWas, isMissing = false) => {
       again();
     }, -1);
   const grid = gridFor('album', {
-      above: () => TABS_HEIGHT() + (hasOrder ? ORDER_HEIGHT() : 0),
+      above: () => tabsHeight() + (hasOrder ? ORDER_HEIGHT() : 0),
       isSmall: hasOrder && !isByPack,
       rebuild: () => again(),
     }),
