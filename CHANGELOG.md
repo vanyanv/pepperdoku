@@ -2,6 +2,11 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.33.1 (2027-01-01)
+- Fixed: in about a third of the Deluxe packs the best card lay in the middle and its big moment was skipped. A super rare and a full art are worth the same as extras, so they stayed in the order they were thrown. Now the full art comes last (`bestLast` in `game/shop.js`). What is in a pack, and the log, stay the same.
+- Fixed: after the tear the bag hung still until all five cards were drawn. It shakes and throws sparks while it waits.
+- No database step and nothing new on the server.
+
 ## 2.33.0 (2026-12-31)
 - 1v1: a wrong guess costs 5 seconds on an easy board, 10 on a medium one and 20 on a hard one. The second of a round costs twice that, any after it three times. It was always 5. Finding a Pepper doesn't bring it down, a new round does. The same goes for a run against a friend who is asleep and for practice; the line above the board says what the next one costs. The numbers are `STUCK` in `game/rules.js`.
 - The server still accepts a guess 5 seconds after a wrong one, because a page opened before this version knows only that. No database step, and runs that already wait stay as they are.
