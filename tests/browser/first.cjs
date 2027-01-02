@@ -214,6 +214,25 @@ const PARTS = {
     ok('her first pack, and one button', /Your first pack/.test(t) && /Open it/.test(t), t);
     await p.look('present');
     await p.done('present');
+    p = await phone(at(1));
+    await p.evaluate(() => {
+      E.S.packs.free = 20; // as an account has them
+      ui.go('gift');
+    });
+    await nap(600);
+    t = await p.evaluate(() => ui.cur.innerText);
+    ok('the free packs of an account are for any pack', /for any pack/.test(t) && /Open one/.test(t), t);
+    await p.evaluate(() => ui.cur.querySelector('.corner').click());
+    await nap(900);
+    t = await p.evaluate(() => document.querySelector('#toast').textContent);
+    ok('and it says when their page comes', /after level 3/.test(t) && !(await p.tabs()).includes('Cards'), t);
+    await p.evaluate(() => {
+      E.S.packs.log = 'j0';
+      E.emit('cards');
+    });
+    await nap(900);
+    ok('who has cards has their page', (await p.tabs()).includes('Cards'), await p.tabs());
+    await p.done('early packs');
     p = await phone(at(7));
     await p.evaluate(() => E.play());
     await nap(1200);

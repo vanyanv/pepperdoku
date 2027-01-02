@@ -21,6 +21,8 @@ export function createSession() {
     accountUrl: boardUrl.replace(/board$/, 'account'),
     /** Is somebody signed in? */
     isOn,
+    /** Has the account signed this device out by itself? Its game is still here then, and waits for the same player. */
+    hasLapsed: () => isThere && !isOn() && !!E.S.acct.email,
     /** Somebody on this device said that they are under 13, and not long ago. */
     isYoung: () => !isOn() && !!E.S.age.under && Date.now() - E.S.age.under < YOUNG_FOR,
     /**

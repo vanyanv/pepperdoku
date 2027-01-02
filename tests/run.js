@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 /** Every file and how many checks it makes. New checks? Raise the number. The slowest files come first, so nothing waits for them at the end. */
 const CHECKS = {
-  'tests/state/people.mjs': 228,
+  'tests/state/people.mjs': 233,
   'tests/rules/why.mjs': 22,
   'tests/rules/levels.mjs': 8,
   'tests/server/server.test.mjs': 626,

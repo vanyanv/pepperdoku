@@ -18,8 +18,10 @@ export const PAGES = {
   friends: [10, 'New: play with friends'],
   modes: [12],
 };
+/** What doesn't wait for a level: the page of somebody's friends, and of the cards they have. An account has free packs from the start. */
+const IS_NEEDED = { friends: hasCompany, cards: () => !!E.S.packs.log };
 /** Has the player come to this page of the home screen? */
-export const page = id => !early(PAGES[id]?.[0] ?? 0) || (id === 'friends' && hasCompany());
+export const page = id => !early(PAGES[id]?.[0] ?? 0) || !!IS_NEEDED[id]?.();
 /** The page that came with this win: [words, id], or nothing. Modes brings itself up, see meet() in mode-list.js, and the cards come as a present. */
 export const fresh = () => {
   if (!isNew()) return null;
