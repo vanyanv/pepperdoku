@@ -2,7 +2,9 @@
 import { cards } from '../state/collection/collection.js';
 import { night } from '../ui/night-mode.js';
 import * as ui from '../ui/screens.js';
-import { choosePrints, printed, sewn, tints } from './board-look.js';
+import { printed, tints } from './board-drawing.js';
+import { sewn } from './board-inks.js';
+import { choosePrints } from './board-prints.js';
 import { artEl, boardEl, linesEl, playScreen } from './board-markup.js';
 import { boardStyle, hasPatterns, isRush, view } from './board-state.js';
 

@@ -1,77 +1,71 @@
-// Fingers and the mouse: tap, double tap, hold, slide, two thumbs, a pinch, and the magnifier on big boards.
-import { clamp } from '../lib/math.js';
+// Fingers and the mouse: tap, double tap, hold, slide, two thumbs, a pinch. What shows under the finger is in board-finger.js.
+//
+// view.hand is the finger that counts right now, from landing to lifting:
+//   id, x, y        which pointer, and where it was last seen
+//   x0, y0, t       where and when it landed
+//   first, at       the square it landed on, the one it is on now (-1: off the board)
+//   mode            the tool it works with: 'cross', 'maybe' or 'pepper'
+//   what, v         the mark it makes, and whether it makes it (true), wipes it (false) or can't do either (null)
+//   kind            the class of the light under it
+//   drawn           it slides and has marked squares on its way
+//   held            it stayed long enough to place Pepper when it lifts
+//   slow            it is the second tap of a double tap that took too long
+//   touch           a finger, not the mouse
+//   h               how long the list of moves was when it landed
+//   timer, peek     what waits for a hold, and for the magnifier
 import { CROSS, EMPTY, MAYBE, PEPPER } from '../rules/board-logic.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
+import { hideFinger, hideLens, needsLens, showFinger, showLens } from './board-finger.js';
 import { isLit, isStray, plain } from './board-highlight.js';
 import { isHinting } from './hint-on-board.js';
-import { boardEl, cellsEl, lensEl, lensPanes, pepperEl, pressEl } from './board-markup.js';
+import { boardEl, cellsEl, pepperEl } from './board-markup.js';
 import { already, guess, mark, place, sayCleared, wish } from './board-moves.js';
 import { lesson } from './board-slots.js';
-import { classOf, squareAt } from './board-squares.js';
-import { columnAt, isHardcore, isLocked, isOver, rowAt, view } from './board-state.js';
+import { squareAt } from './board-squares.js';
+import { columnAt, isHardcore, isLocked, isOver, view } from './board-state.js';
 import { howManyLeft, placesByButtonOnly, say } from './board-words.js';
 import { dropQuestion, isAsking, isPicked } from './hardcore-question.js';
 
-const HOLD = 380,
-  TWICE = 340;
+/** Milliseconds. A finger that stays this long places Pepper. */
+const HOLD = 380;
+/** Two taps on one square within this are a double tap. */
+const TWICE = 340;
+/** A second tap after TWICE but before this was meant to be one. */
+const TWICE_TOO_SLOW = 700;
+/** A second finger this soon after the first belongs to a pinch, even when the first has drawn already. */
+const PINCH = 200;
+/** A quick tap needs no magnifier. */
+const LENS_AFTER = 110;
+/** A click this soon after a touch is the browser's own echo of it. */
+const ECHO = 900;
+/** A finger moves when it is this many pixels from where it landed, or this part of a square. */
+const MOVES_PX = 10,
+  MOVES_SQUARES = 0.35;
 
-let lastTap = { i: -1, t: 0, off: false }; // off: the square was crossed off before that tap
+/** The light under a finger that makes a mark, wipes one, or places Pepper. */
+const PLACES = 'gp',
+  lightFor = (what, v) => (v ? (what === MAYBE ? 'gm' : 'gx') : 'go');
 
-let owed = null,
-  pinched = false;
+/** off: the square was crossed off before that tap */
+let lastTap = { i: -1, t: 0, off: false };
+/** The first of two fingers, still down: its tap counts when it lifts */
+let owed = null;
+let pinched = false;
+/** Where each finger landed: pointer id -> [x, y] */
+const down = new Map();
 
-const down = new Map(); // owed: the first of two fingers, still down. down: where each finger landed
+const squareWidth = () => view.place.w / view.size;
+const distance = (x, y, x0, y0) => Math.hypot(x - x0, y - y0);
 
-function showFinger(i, kind) {
-  // where the finger is: a white square that follows it, and on big boards a magnifier above it
-  if (i < 0 || !view.game || view.game.st[i] === PEPPER) {
-    pressEl.style.visibility = 'hidden';
-    lensEl.style.visibility = 'hidden';
-    return;
-  }
-  pressEl.className = kind;
-  pressEl.style.transform = `translate(${columnAt(i) * 100}%,${rowAt(i) * 100}%)`;
-  pressEl.style.visibility = 'visible';
-}
-
-const hideLens = () => {
-  if (lensEl.style.visibility !== 'hidden') lensEl.style.visibility = 'hidden';
-};
-
-function showLens(i, x, y, kind) {
-  const r = rowAt(i),
-    c = columnAt(i);
-  for (let k = 0; k < 9; k++) {
-    const yy = r + ((k / 3) | 0) - 1,
-      xx = c + (k % 3) - 1,
-      off = xx < 0 || yy < 0 || xx >= view.size || yy >= view.size,
-      j = yy * view.size + xx,
-      k2 = off ? 'c off' : classOf(j) + (k === 4 && kind && view.game.st[j] !== PEPPER ? ' ' + kind : '');
-    if (lensPanes[k].className !== k2) lensPanes[k].className = k2;
-  }
-  const L = 138,
-    px = x - view.place.x,
-    py = y - view.place.y;
-  let lx = px - L / 2,
-    ly = py - L - 46;
-  if (ly < -view.place.top) {
-    ly = Math.max(-view.place.top, py - L / 2);
-    lx = px > view.place.w / 2 ? px - L - 56 : px + 56;
-  } // no room above the finger: beside it
-  lx = clamp(lx, 4 - view.place.left, view.place.room - view.place.left - L - 4);
-  lensEl.style.transform = `translate(${lx | 0}px,${ly | 0}px)`;
-  lensEl.style.visibility = 'visible';
-}
-
+/** Forgets the finger on the board, as if it had never landed. more: the first of two thumbs still counts. */
 export function letGo(more) {
   if (!more) owed = null;
   if (!view.hand) return;
   clearTimeout(view.hand.timer);
   clearTimeout(view.hand.peek);
   view.hand = null;
-  pressEl.style.visibility = 'hidden';
-  hideLens();
+  hideFinger();
 }
 
 /** The finger lifts, or the next one lands before it does: what it was about to do happens now. */
@@ -87,68 +81,83 @@ function finish(h = view.hand) {
   }
 }
 
+/** The finger slides across square i. */
 function draw(i) {
-  // the finger drags across square i
   const st = view.game.st[i];
   if (st === PEPPER || view.game.bad[i]) return;
   if (view.hand.v ? (view.hand.what === CROSS ? st === CROSS : st !== EMPTY) : st !== view.hand.what) return;
   mark([i], view.hand.v, view.hand.what);
 }
 
-boardEl.addEventListener('pointerdown', e => {
-  if (isLocked() || (e.button && e.button !== 2) || performance.now() < view.readyAt) return;
-  const i = squareAt(e.clientX, e.clientY);
-  if (i < 0) return;
-  view.touchedAt = performance.now();
-  if (isAsking()) {
-    if (isPicked(i)) return;
-    dropQuestion();
-    say(howManyLeft());
-  }
-  if (e.button === 2) {
-    if (!view.hand && !lesson.step) {
-      const v = wish(i, MAYBE);
-      if (isHinting()) E.closeHint();
-      else plain();
-      if (v !== null) mark([i], v, MAYBE);
-    }
-    return;
-  } // the other button leaves a paw print, whatever tool is picked. It never guesses
-  if (e.isPrimary) {
-    down.clear();
-    pinched = false;
-  }
-  down.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pinched) return;
-  if (view.hand?.drawn && performance.now() - view.hand.t < 200) {
-    pinched = true;
-    const more = view.game.hist.length > view.hand.h;
-    letGo();
-    if (more) E.undo();
-    return;
-  } // the first finger of a pinch was quicker than the second
-  if (view.hand) {
-    if (view.hand.drawn || view.hand.held) return;
-    owed = view.hand;
-    letGo(true);
-  } // two thumbs tapping fast: neither tap is lost. The first one counts when it lifts, for two fingers that move are a pinch
-  const again = lastTap.i === i && performance.now() - lastTap.t < TWICE,
-    slow = !again && lastTap.i === i && !lastTap.off && performance.now() - lastTap.t < 700,
-    off = again ? lastTap.off : view.game.st[i] === CROSS;
-  lastTap = { i: again ? -1 : i, t: performance.now(), off };
-  if (again && ((view.tool === 'cross' && !placesByButtonOnly()) || (view.tool === 'pepper' && off))) {
-    try {
-      boardEl.setPointerCapture(e.pointerId);
-    } catch {}
-    return off ? sayCleared() : place(i, true, true);
-  } // a double tap places her, and takes back what its first tap did. On a square that was crossed off, it only clears it
-  if (isHinting()) E.closeHint();
-  else if (isLit() && !lesson.step && !isStray(i)) plain();
+/** Keeps hearing of this finger when it leaves the board. */
+function follow(pointerId) {
   try {
-    boardEl.setPointerCapture(e.pointerId);
+    boardEl.setPointerCapture(pointerId);
   } catch {}
-  const what = lesson.step ? CROSS : view.tool === 'maybe' ? MAYBE : CROSS,
-    v = lesson.step ? true : wish(i, what);
+}
+
+/** The other mouse button leaves a paw print, whatever tool is picked. It never guesses. */
+function pressOtherButton(i) {
+  if (view.hand || lesson.step) return;
+  const v = wish(i, MAYBE);
+  if (isHinting()) E.closeHint();
+  else plain();
+  if (v !== null) mark([i], v, MAYBE);
+}
+
+/** A finger lands while another one is down. True when this one doesn't count. */
+function landsSecond() {
+  const { hand } = view;
+  // the first finger of a pinch was quicker than the second
+  if (hand.drawn && performance.now() - hand.t < PINCH) {
+    pinched = true;
+    const hasMoved = view.game.hist.length > hand.h;
+    letGo();
+    if (hasMoved) E.undo();
+    return true;
+  }
+  if (hand.drawn || hand.held) return true;
+  // two thumbs tapping fast: neither tap is lost. The first one counts when it lifts, for two fingers that move are a pinch
+  owed = hand;
+  letGo(true);
+  return false;
+}
+
+/** Is this the second tap on square i? off: it was crossed off before the first. */
+function countTaps(i) {
+  const now = performance.now(),
+    isSame = lastTap.i === i,
+    isDouble = isSame && now - lastTap.t < TWICE,
+    isSlowDouble = !isDouble && isSame && !lastTap.off && now - lastTap.t < TWICE_TOO_SLOW,
+    off = isDouble ? lastTap.off : view.game.st[i] === CROSS;
+  lastTap = { i: isDouble ? -1 : i, t: now, off };
+  return { isDouble, isSlowDouble, off };
+}
+
+/** Pepper leans to the side the finger is on. */
+function lean(i) {
+  if (ui.calm.matches) return;
+  const side = (columnAt(i) / (view.size - 1) - 0.5) * 2;
+  pepperEl.style.transform = `translateX(${(side * 7).toFixed(1)}px) rotate(${(side * 2.2).toFixed(2)}deg)`;
+}
+
+/** The finger has stayed: it places her when it lifts. */
+function hold() {
+  const h = view.hand;
+  if (!h || h.drawn || h.at !== h.first) return;
+  h.held = true;
+  lastTap.i = -1;
+  showFinger(h.at, PLACES);
+  hideLens();
+  ui.feel('light');
+  say(isHardcore() ? 'Lift to pick this square. Slide away to cancel.' : 'Lift to place her. Slide away to cancel.');
+}
+
+/** The finger e is on square i, and nothing has happened yet. */
+function startHand(e, i, isSlowDouble) {
+  const what = view.tool === 'maybe' && !lesson.step ? MAYBE : CROSS,
+    v = lesson.step ? true : wish(i, what),
+    crossTaps = view.tool === 'cross' && !placesByButtonOnly();
   view.hand = {
     id: e.pointerId,
     at: i,
@@ -166,110 +175,138 @@ boardEl.addEventListener('pointerdown', e => {
     timer: 0,
     t: performance.now(),
     h: view.game.hist.length,
-    slow: slow && view.tool === 'cross' && !placesByButtonOnly(),
-  }; // slow: a double tap that took too long
-  view.hand.kind = view.tool === 'pepper' ? 'gp' : v === null ? '' : v ? (what === MAYBE ? 'gm' : 'gx') : 'go';
+    slow: isSlowDouble && crossTaps,
+    kind: view.tool === 'pepper' ? PLACES : v === null ? '' : lightFor(what, v),
+  };
   if (v !== null) showFinger(i, view.hand.kind);
-  if (view.tool === 'cross' && v && !placesByButtonOnly())
-    view.hand.timer = setTimeout(() => {
-      const h = view.hand;
-      if (!h || h.drawn || h.at !== h.first) return;
-      h.held = true;
-      lastTap.i = -1;
-      showFinger(h.at, 'gp');
-      hideLens();
-      ui.feel('light');
-      say(
-        isHardcore() ? 'Lift to pick this square. Slide away to cancel.' : 'Lift to place her. Slide away to cancel.',
-      );
-    }, HOLD);
-  if (view.size > 8 && view.hand.touch)
+  if (crossTaps && v) view.hand.timer = setTimeout(hold, HOLD);
+  if (needsLens() && view.hand.touch)
     view.hand.peek = setTimeout(() => {
       const h = view.hand;
       if (h && h.at === i && !h.held) showLens(i, h.x, h.y, h.kind);
-    }, 110); // a quick tap needs no magnifier
-  const lean = (columnAt(i) / (view.size - 1) - 0.5) * 2;
-  if (!ui.calm.matches)
-    pepperEl.style.transform = `translateX(${(lean * 7).toFixed(1)}px) rotate(${(lean * 2.2).toFixed(2)}deg)`;
+    }, LENS_AFTER);
+}
+
+boardEl.addEventListener('pointerdown', e => {
+  const isOtherButton = e.button === 2;
+  if (isLocked() || (e.button && !isOtherButton) || performance.now() < view.readyAt) return;
+  const i = squareAt(e.clientX, e.clientY);
+  if (i < 0) return;
+  view.touchedAt = performance.now();
+  if (isAsking()) {
+    if (isPicked(i)) return;
+    dropQuestion();
+    say(howManyLeft());
+  }
+  if (isOtherButton) return pressOtherButton(i);
+  if (e.isPrimary) {
+    down.clear();
+    pinched = false;
+  }
+  down.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinched || (view.hand && landsSecond())) return;
+
+  const { isDouble, isSlowDouble, off } = countTaps(i);
+  // a double tap places her, and takes back what its first tap did. On a square that was crossed off, it only clears it
+  if (isDouble && ((view.tool === 'cross' && !placesByButtonOnly()) || (view.tool === 'pepper' && off))) {
+    follow(e.pointerId);
+    return off ? sayCleared() : place(i, true, true);
+  }
+  if (isHinting()) E.closeHint();
+  else if (isLit() && !lesson.step && !isStray(i)) plain();
+  follow(e.pointerId);
+  startHand(e, i, isSlowDouble);
+  lean(i);
 });
 
-const isStill = (h, x, y) => Math.hypot(x - h.x0, y - h.y0) < Math.min(10, (view.place.w / view.size) * 0.35); // a finger that rolls over an edge is not dragging
+/** A finger that rolls over an edge is not sliding. */
+const isStill = (h, x, y) => distance(x, y, h.x0, h.y0) < Math.min(MOVES_PX, squareWidth() * MOVES_SQUARES);
+
+/** Two fingers that move want a closer look, not crosses. True when that is what e does. */
+function startsPinch(e) {
+  const isTapSoFar = owed || (view.hand && !view.hand.drawn && !view.hand.held);
+  if (down.size < 2 || pinched || !isTapSoFar) return false;
+  const [x, y] = down.get(e.pointerId) || [e.clientX, e.clientY];
+  if (distance(e.clientX, e.clientY, x, y) <= Math.max(MOVES_PX, squareWidth() * MOVES_SQUARES)) return false;
+  pinched = true;
+  letGo();
+  lastTap.i = -1;
+  plain();
+  return true;
+}
+
+/** The finger has come to square i, another one than before, or to -1, off the board. */
+function enter(h, i) {
+  if (h.held) {
+    letGo();
+    say(lesson.step ? 'Tap the bright square twice.' : howManyLeft());
+    return;
+  }
+  // only the second step of the lesson is about sliding
+  if (lesson.step && lesson.step !== 2) {
+    h.at = i;
+    clearTimeout(h.timer);
+    return;
+  }
+  if (i < 0) {
+    if (h.drawn) return;
+    h.at = -1;
+    clearTimeout(h.timer);
+    return;
+  }
+  clearTimeout(h.timer);
+  if (!h.drawn) {
+    h.drawn = true;
+    h.mode = 'cross';
+    h.v ??= true;
+    h.kind = lightFor(h.what, h.v);
+    lastTap.i = -1;
+    draw(h.first);
+  }
+  h.at = i;
+  draw(i);
+}
+
+/** The finger has moved to x, y. A fast one skips squares: this walks the line between. */
+function slideTo(h, x, y) {
+  const fromX = h.x,
+    fromY = h.y,
+    steps = Math.max(1, Math.ceil(distance(x, y, fromX, fromY) / (squareWidth() / 2.5)));
+  h.x = x;
+  h.y = y;
+  if (squareAt(x, y) === h.at) return;
+  for (let k = 1; k <= steps && view.hand; k++) {
+    const stepX = fromX + ((x - fromX) * k) / steps,
+      stepY = fromY + ((y - fromY) * k) / steps,
+      i = squareAt(stepX, stepY);
+    if (i !== h.at && (h.drawn || !isStill(h, stepX, stepY))) enter(h, i);
+  }
+}
 
 boardEl.addEventListener('pointermove', e => {
-  if (down.size > 1 && !pinched && (owed || (view.hand && !view.hand.drawn && !view.hand.held))) {
-    const [x, y] = down.get(e.pointerId) || [e.clientX, e.clientY];
-    if (Math.hypot(e.clientX - x, e.clientY - y) > Math.max(10, (view.place.w / view.size) * 0.35)) {
-      pinched = true;
-      letGo();
-      lastTap.i = -1;
-      plain();
-      return;
-    }
-  } // two fingers that move want a closer look, not crosses
+  if (startsPinch(e)) return;
   const h = view.hand;
   if (!h || e.pointerId !== h.id) return;
-  const all = e.getCoalescedEvents?.(),
+  const between = e.getCoalescedEvents?.(), // where it was since the last event
     was = h.at;
   if (!h.held && !isStill(h, e.clientX, e.clientY)) clearTimeout(h.timer); // on the way to a slide, not a guess
-  const go = () => {
-    for (const p of all?.length ? all : [e]) {
+  const slide = () => {
+    for (const p of between?.length ? between : [e]) {
       if (!view.hand) return;
-      const steps = Math.max(
-          1,
-          Math.ceil(Math.hypot(p.clientX - h.x, p.clientY - h.y) / (view.place.w / view.size / 2.5)),
-        ),
-        ox = h.x,
-        oy = h.y;
-      h.x = p.clientX;
-      h.y = p.clientY;
-      if (squareAt(h.x, h.y) === h.at) continue;
-      for (let k = 1; k <= steps; k++) {
-        // a fast finger skips squares: walk the line between
-        const x = ox + ((h.x - ox) * k) / steps,
-          y = oy + ((h.y - oy) * k) / steps,
-          i = squareAt(x, y);
-        if (i === h.at || (!h.drawn && isStill(h, x, y))) continue;
-        if (h.held) {
-          letGo();
-          return say(lesson.step ? 'Tap the bright square twice.' : howManyLeft());
-        }
-        if (lesson.step && lesson.step !== 2) {
-          h.at = i;
-          clearTimeout(h.timer);
-          continue;
-        }
-        if (i < 0) {
-          if (!h.drawn) {
-            h.at = -1;
-            clearTimeout(h.timer);
-          }
-          continue;
-        }
-        clearTimeout(h.timer);
-        if (!h.drawn) {
-          h.drawn = true;
-          h.mode = 'cross';
-          h.v ??= true;
-          h.kind = h.v ? (h.what === MAYBE ? 'gm' : 'gx') : 'go';
-          lastTap.i = -1;
-          draw(h.first);
-        }
-        h.at = i;
-        draw(i);
-        if (!view.hand) return;
-      }
+      slideTo(h, p.clientX, p.clientY);
     }
   };
-  if (squareAt(e.clientX, e.clientY) !== was || all?.length > 1) {
-    if (h.held || lesson.step) go();
-    else E.stroke(go, h.drawn);
+  if (squareAt(e.clientX, e.clientY) !== was || between?.length > 1) {
+    if (h.held || lesson.step) slide();
+    else E.stroke(slide, h.drawn);
   }
   if (!view.hand || h.at === was) return;
   showFinger(h.at, h.kind);
-  if (view.size > 8 && h.touch && h.at >= 0) showLens(h.at, e.clientX, e.clientY, h.drawn ? '' : h.kind);
+  if (needsLens() && h.touch && h.at >= 0) showLens(h.at, e.clientX, e.clientY, h.drawn ? '' : h.kind);
   else hideLens();
 });
 
+/** One finger less. */
 const lifted = e => {
   down.delete(e.pointerId);
   if (!down.size) pinched = false;
@@ -296,30 +333,33 @@ boardEl.addEventListener('pointercancel', e => {
 
 boardEl.addEventListener('contextmenu', e => e.preventDefault());
 
+// no made-up mouse events and no focus after every tap: a third less work
 boardEl.addEventListener(
   'touchstart',
   e => {
     if (e.cancelable) e.preventDefault();
   },
   { passive: false },
-); // no made-up mouse events and no focus after every tap: a third less work
+);
 
-boardEl.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); // otherwise a fast drag can swallow the next tap
+// otherwise a fast drag can swallow the next tap
+boardEl.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 
-/** VoiceOver, Switch Control and the like press a square without touching it. */
-cellsEl.addEventListener('click', e => {
-  const i = view.cells.indexOf(e.target.closest('.c'));
-  if (i < 0 || isOver() || performance.now() - view.touchedAt < 900) return;
-  if (isHinting()) E.closeHint();
-  dropQuestion();
-  pressByClick(i);
-});
-
-const pressByClick = i => {
+/** The same as a tap, for a press without a finger. */
+function pressByClick(i) {
   if (!lesson.step && wish(i, CROSS) === null) return already(i);
   if (view.tool === 'pepper') return guess(i);
   if (lesson.step && i === lesson.aim) return place(i, false, true);
   const what = view.tool === 'maybe' && !lesson.step ? MAYBE : CROSS,
     v = wish(i, what);
   if (v !== null) mark([i], v, what);
-};
+}
+
+/** VoiceOver, Switch Control and the like press a square without touching it. */
+cellsEl.addEventListener('click', e => {
+  const i = view.cells.indexOf(e.target.closest('.c'));
+  if (i < 0 || isOver() || performance.now() - view.touchedAt < ECHO) return;
+  if (isHinting()) E.closeHint();
+  dropQuestion();
+  pressByClick(i);
+});

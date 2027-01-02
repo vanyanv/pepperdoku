@@ -7,7 +7,7 @@ import { E } from '../state/game.js';
 import { night } from '../ui/night-mode.js';
 import * as ui from '../ui/screens.js';
 import { ownInk, putClothOn } from './board-cloth.js';
-import { patchesOf } from './board-look.js';
+import { patchesOf } from './board-prints.js';
 import { foundEl, playScreen, timeEl, toolButtons } from './board-markup.js';
 import { dressPepper } from './board-pepper.js';
 import { duel } from './board-slots.js';

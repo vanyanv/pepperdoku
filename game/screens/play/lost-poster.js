@@ -2,7 +2,7 @@
 import { audio } from '../../sound/game-sounds.js';
 import { E } from '../../state/game.js';
 import * as ui from '../../ui/screens.js';
-import { lastBoard } from '../../board/board-answers.js';
+import { lastBoard } from './last-board.js';
 import { boardStyle, hasPatterns, view } from '../../board/board-state.js';
 import { homePoster, leave, useWholeWindow } from './play-window.js';
 

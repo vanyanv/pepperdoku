@@ -10,7 +10,8 @@ export const playScreen =
     ui.app.querySelector('#wipe'),
   );
 
-const PAW_PATH =
+/** A paw print, 40 by 38. */
+export const PAW_PATH =
   'M20 34c-6 0-9-3-9-6 0-4 5-9 9-9s9 5 9 9c0 3-3 6-9 6zM8 23c-3 0-5-3-5-6s2-5 4-5 5 3 5 6-2 5-4 5zM32 23c-2 0-4-2-4-5s3-6 5-6 4 2 4 5-2 6-5 6zM15 16c-3 0-4-3-4-6s2-6 4-6 4 3 4 6-1 6-4 6zM25 16c-3 0-4-3-4-6s2-6 4-6 4 3 4 6-1 6-4 6z';
 
 playScreen.innerHTML = `<div class="desk">

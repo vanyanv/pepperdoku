@@ -9,7 +9,7 @@ import * as ui from '../../ui/screens.js';
 import { putClothOn } from '../../board/board-cloth.js';
 import { explains, isLit, plain, read } from '../../board/board-highlight.js';
 import { isHinting, showHint } from '../../board/hint-on-board.js';
-import { dim } from '../../board/board-look.js';
+import { dim } from '../../board/board-inks.js';
 import { playScreen } from '../../board/board-markup.js';
 import '../../board/board-keys.js'; // these three work by themselves: nobody asks them for anything
 import '../../board/board-strip.js';

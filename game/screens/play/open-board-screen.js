@@ -6,7 +6,7 @@ import * as ui from '../../ui/screens.js';
 import { putClothOn, roomColor } from '../../board/board-cloth.js';
 import { dropLight } from '../../board/board-highlight.js';
 import { dropHint, showHintBar } from '../../board/hint-on-board.js';
-import { patchesOf } from '../../board/board-look.js';
+import { patchesOf } from '../../board/board-prints.js';
 import { boardEl, foundEl, playScreen, timeEl, toolButtons } from '../../board/board-markup.js';
 import { dressPepper, loadEarly, winnerPicture } from '../../board/board-pepper.js';
 import { unstick } from '../../board/board-slips.js';

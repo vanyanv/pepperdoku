@@ -3,7 +3,8 @@ import { $ } from '../lib/dom.js';
 import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { putClothOn, roomColor } from './board-cloth.js';
-import { LOOKS, sample } from './board-look.js';
+import { sample } from './board-drawing.js';
+import { LOOKS } from './board-inks.js';
 import { playScreen } from './board-markup.js';
 import { boardStyle, hasPatterns, view } from './board-state.js';
 

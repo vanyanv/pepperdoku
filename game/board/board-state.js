@@ -4,7 +4,7 @@
 // isOver(), and why an answer that comes late compares the two.
 import { PEPPER } from '../rules/board-logic.js';
 import { E } from '../state/game.js';
-import { LOOKS } from './board-look.js';
+import { LOOKS } from './board-inks.js';
 
 export const view = {
   /** The game that is drawn, one of the engine's (see state/open-board.js), or null */
