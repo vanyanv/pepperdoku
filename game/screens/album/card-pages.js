@@ -48,6 +48,8 @@ export class CardPages {
   /** Once the screen is there. */
   listen(screen) {
     const strip = screen.querySelector('.pg-strip');
-    if (strip) this.#strip = new CardStrip(screen, strip, this);
+    if (!strip) return;
+    this.#strip = new CardStrip(screen, strip, this);
+    screen.move = step => this.#strip.move(step); // tests turn the pages with it
   }
 }
