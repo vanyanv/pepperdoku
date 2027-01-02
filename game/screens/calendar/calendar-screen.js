@@ -93,7 +93,7 @@ function buttons(today) {
     canShare() && ['Share', share],
   ].filter(Boolean);
 }
-function wire(screen, month, today) {
+function wire(screen, month) {
   nowShows('month', month);
   const calendar = screen.querySelector('.cal'),
     todaysSquare = calendar.querySelector('.t');
@@ -106,7 +106,8 @@ function wire(screen, month, today) {
   onEach(screen, '[data-day]', button => {
     const { day } = button.dataset;
     feel('light', 1);
-    if (day === today) E.playDaily();
+    if (day === E.dayKey())
+      E.playDaily(); // midnight may have passed since the page was opened
     else E.playLate(day);
   });
   onEach(screen, '[data-go]', button => {
@@ -137,7 +138,7 @@ VIEW.month = month => {
     note: `${sevenNaps(inRow)}<span>${inRow === 7 ? 'All 7 done: 60 treats' : `${7 - inRow} more days for 60 treats`}</span>`,
     body: body(shown, today, E.mend()),
     acts: buttons(today),
-    wire: screen => wire(screen, shown, today),
+    wire: screen => wire(screen, shown),
   };
 };
 
