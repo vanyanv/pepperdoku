@@ -1,4 +1,5 @@
 // Pepper's titles, and how a streak is counted. No page or browser in here, because the server uses the same rules.
+import { DAY_MS, utcDay } from '../lib/dates.js';
 
 import { DAY_MS, utcDay } from '../lib/dates.js';
 import { counted, formatNumber } from '../lib/numbers.js';

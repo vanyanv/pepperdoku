@@ -18,6 +18,7 @@
 import { asCount, asObject } from '../lib/checked-values.js';
 import { isDay } from '../lib/dates.js';
 import { FIRST, dice, seedFor } from './old-chests.js';
+import { FREE_PACKS_END } from './calendar.js';
 import { isBig, isHard } from '../data/hard-levels.js';
 
 export const KIND = [
@@ -202,7 +203,7 @@ export const inSeason = ({ season }, day) => {
 };
 export const FREE = 10;
 /** Everyone with an account by the end of January 1, 2027 in California gets ten free packs, each for any pack of 15 treats. */
-export const freePacks = at => (Number.isFinite(at) && at < Date.UTC(2027, 0, 2, 8) ? FREE : 0);
+export const freePacks = at => (Number.isFinite(at) && at < FREE_PACKS_END ? FREE : 0);
 
 const sorted = new WeakMap(),
   worked = new WeakMap();

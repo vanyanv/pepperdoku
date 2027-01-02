@@ -1,8 +1,11 @@
 // Pieces both server functions use.
 import { createHash, randomInt } from 'node:crypto';
+import { HEADERS } from '../../game/config.js';
+import { DAY_MS, MINUTE_MS } from '../../game/lib/dates.js';
+import { NICKNAME_LEAST, NICKNAME_MOST } from '../../game/rules/limits.js';
 
-export const DAY = 864e5,
-  MINUTE = 60000;
+export const DAY = DAY_MS,
+  MINUTE = MINUTE_MS;
 export const hash = t => createHash('sha256').update(t).digest('hex');
 export class Refuse extends Error {
   constructor(why, status = 400) {
@@ -22,7 +25,7 @@ export const options = async req =>
     headers: {
       ...allow(req),
       ...(isApp(req) && {
-        'Access-Control-Allow-Headers': 'content-type, x-pepper-key, x-pepper-app, authorization',
+        'Access-Control-Allow-Headers': `content-type, ${HEADERS.guestKey}, ${HEADERS.appVersion}, authorization`,
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Max-Age': '86400',
       }),
@@ -43,7 +46,7 @@ export const handler = (fn, min) => async req => {
       },
     });
   try {
-    if (isApp(req) && version(req.headers.get('x-pepper-app')) < version(min))
+    if (isApp(req) && version(req.headers.get(HEADERS.appVersion)) < version(min))
       throw new Refuse('There is a newer PepperDoku. Please update the app.', 426);
     const { cookie, ...data } = await fn(req);
     return json(data, 200, cookie);
@@ -145,10 +148,6 @@ export const solvedHow = async (sql, pid) =>
   select count(*) filter (where h = 0)::int as perfect, count(*) filter (where h = 1)::int as one, count(*) filter (where h > 1)::int as more
   from (select coalesce(misses + hints + finds, case when points >= 30 + lvl / 50 then 0 when points >= .7 * (30 + lvl / 50) then 1 else 2 end) as h from solves where pid = ${pid}) s`
   )[0];
-/** From this day on the daily puzzle comes from the server, and every guess is sent as it is made. build.mjs tells the game. */
-export const DEALT = '2026-12-26';
-/** From this day on a level earns points only if the server saw it being opened. build.mjs tells the game. */
-export const WATCHED = '2026-12-29';
 /** Sign-in codes a day: new players and those with an account, on the website and in the app. On the website each has its own share. The app, and browsers that fail the bot check (inside the website's shares), have one for both, so what is left of it tells nobody who has an account. All of them fit under the 100 mails a day that Resend sends for free. */
 export const MAILS = { web: 50, webKnown: 30, app: 18, unsure: 20, all: 98, again: 10 }; // again: how many of these can be codes for a mailbox that already had three that day
 /** One mailbox can be written in many ways. Only for counting: an account always keeps the address as it was typed. */
@@ -216,13 +215,14 @@ export function nickname(t, rude) {
     .replace(/\s+/g, ' ')
     .trim();
   if (
-    [...s].length < 2 ||
-    [...s].length > 14 ||
+    [...s].length < NICKNAME_LEAST ||
+    [...s].length > NICKNAME_MOST ||
     !/^[\p{L}0-9][\p{L}\p{M}0-9 _.'-]*$/u.test(s) ||
     /(^|[^\p{L}\p{M}])\p{M}|\p{M}{3}/u.test(s)
   )
-    throw new Refuse('Use 2 to 14 letters or numbers.');
-  if (/[\p{Default_Ignorable_Code_Point}]/u.test(s)) throw new Refuse('Use 2 to 14 letters or numbers.');
+    throw new Refuse(`Use ${NICKNAME_LEAST} to ${NICKNAME_MOST} letters or numbers.`);
+  if (/[\p{Default_Ignorable_Code_Point}]/u.test(s))
+    throw new Refuse(`Use ${NICKNAME_LEAST} to ${NICKNAME_MOST} letters or numbers.`);
   const bare = s.replace(/[ _.'-]/g, ''),
     spelled = /(^|[ _.'-])[\p{L}\p{N}]([ _.'-]+[\p{L}\p{N}]){2,}($|[ _.'-])/u.test(s); // "a b c" is read as one word
   if (

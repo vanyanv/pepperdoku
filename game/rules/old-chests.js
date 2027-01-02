@@ -10,6 +10,7 @@
 import { asCount } from '../lib/checked-values.js';
 import { dayNumber, isDay } from '../lib/dates.js';
 import { randomHex, seededRandom } from '../lib/random.js';
+import { CHEST_LOG_MOST } from './limits.js';
 export const EDITIONS = [
   { id: 'x', name: 'Christmas', from: '2026-12-01', to: '2027-01-06' },
   { id: 'c', name: 'Classic' },
@@ -160,7 +161,7 @@ export const chestsIn = log => stepsOf(log).filter(s => OF[s]).length;
 export function bookOf({ seed, log, from, keys } = {}, most = Infinity, blank = () => false) {
   const C = { seed, from, keys };
   const b = empty();
-  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > 60000) return b;
+  if (typeof seed !== 'string' || !SEED.test(seed) || typeof log !== 'string' || log.length > CHEST_LOG_MOST) return b;
   let i = 0;
   for (const s of stepsOf(log)) {
     if (OF[s] && !seedFor(C, b.chests)) break;

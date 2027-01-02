@@ -1,11 +1,11 @@
 // The leaderboards. What is the same for everybody, the first names and how the points are spread, is asked for once and kept for a
 // few seconds. What is about the player who looks is always read fresh, so a level that was just finished counts at once.
-import { DEAR, FIND, HINT, SLIP } from '../../game/rules/points.js';
+import { mondayOf } from '../../game/rules/calendar.js';
+import { DEAR, FIND, HINT, SLIP, penalty } from '../../game/rules/points.js';
 import { byRun } from '../../game/rules/hardcore-ladder.js';
 
 /** In the table weeks, the row of this day holds everything a player ever did. */
 export const EVER = '1970-01-01';
-const FIRST = Date.UTC(2026, 0, 5) / 864e5; // a Monday
 
 /** keep: for how many milliseconds the shared part may be shown again. top: how many names a list for everybody has, all: one of friends. */
 export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 250, each: EACH = 100 }) {
@@ -149,11 +149,9 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
     });
     return rows;
   };
-  const slipsOf = (day, r) =>
-    day >= DEAR ? HINT * (r.misses + r.hints) + FIND * r.finds : SLIP * (r.misses + r.hints + r.finds);
   return {
     /** The Monday of a day's week. n: the day as a number. */
-    monday: n => new Date((n - ((((n - FIRST) % 7) + 7) % 7)) * 864e5).toISOString().slice(0, 10),
+    monday: mondayOf,
     /** monday: of the week, or nothing for all time. ring: only these players, and places are counted among them. Rows: { rank, pid, name, points, levels, me, held }. */
     async best({ pid, monday, ring }) {
       const order = by[monday ? 'week' : 'all'];
@@ -295,7 +293,7 @@ export function lists({ sql, now = () => Date.now(), keep = 0, top = 50, all = 2
             ...r,
             me: r.pid === pid,
             ...(r.held && r.pid !== pid && { total: null, held: false }),
-            slips: slipsOf(day, r),
+            slips: penalty(day, r),
           })),
         done = rows.filter(r => r.total != null).sort((a, b) => a.total - b.total || a.at - b.at);
       done.forEach((r, i) => {

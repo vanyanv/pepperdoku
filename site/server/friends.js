@@ -1,15 +1,18 @@
 // Friends: two players who both said yes. One asks, by nickname or by opening the other's link, and the other answers. Nobody is ever added without that answer.
 // Friends see more of each other's page than strangers do, see cardbook() in board.js, and who is awake for a 1v1 (races.js). Whoever is turned down or removed is not told.
 import { randomBytes } from 'node:crypto';
+import { FRIEND_CODE_LENGTH, SENT_NAME_MOST } from '../../game/rules/limits.js';
+import { EVER } from './lists.js';
 import { DAY, MINUTE, Refuse, called, lasting, mark, pairId } from './shared.js';
 
 const MOST = 100,
   ASKS = 30; // friends in all, and new asks a day
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789',
-  CODE = /^[a-hjkmnp-z2-9]{10}$/;
+  CODE = new RegExp(`^[${LETTERS}]{${FRIEND_CODE_LENGTH}}$`);
 const newCode = () => {
   let s = '';
-  while (s.length < 10) for (const b of randomBytes(16)) if (b < 248 && s.length < 10) s += LETTERS[b % 31];
+  while (s.length < FRIEND_CODE_LENGTH)
+    for (const b of randomBytes(16)) if (b < 248 && s.length < FRIEND_CODE_LENGTH) s += LETTERS[b % 31];
   return s;
 };
 
@@ -37,7 +40,8 @@ export function friends({ sql, now, limit, favourites, salt, single }) {
     ]);
   async function named(name, me) {
     // names that look alike can't both exist, so capitals and accents don't matter
-    if (typeof name !== 'string' || !name.trim() || name.length > 40) throw new Refuse('Type a nickname first.');
+    if (typeof name !== 'string' || !name.trim() || name.length > SENT_NAME_MOST)
+      throw new Refuse('Type a nickname first.');
     const l = await called(sql, name),
       p = l.find(p => p.name === name) || l[0];
     if (!p) throw new Refuse('Pepper doesn’t know anybody by that name. Check how it’s spelled.', 404);
@@ -95,7 +99,7 @@ export function friends({ sql, now, limit, favourites, salt, single }) {
   async function list(pid) {
     const [all, [open]] = await Promise.all([
       sql`select f.state, p.pid, f.a = ${pid} as mine, extract(epoch from f.at)::float8 * 1000 as at, p.name, p.levels, a.shown - 'own' - 'shiny' - 'found' as shown, case when p.odd is null then coalesce(w.score, 0) else 0 end as points
-      from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end left join accounts a on a.pid = p.pid left join weeks w on w.pid = p.pid and w.monday = '1970-01-01' where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`,
+      from friends f join players p on p.pid = case when f.a = ${pid} then f.b else f.a end left join accounts a on a.pid = p.pid left join weeks w on w.pid = p.pid and w.monday = ${EVER}::date where (f.a = ${pid} or f.b = ${pid}) and p.name is not null order by lower(p.name)`,
       sql`select shy, closed from players where pid = ${pid}`,
     ]);
     const yes = all.filter(f => f.state === 'yes'),

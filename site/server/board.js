@@ -24,6 +24,17 @@ import { colOf, generate } from '../../game/rules/board-logic.js';
 import { nextTurn, turned } from '../../game/rules/turned-board.js';
 import { DEAR, FIND, HINT, SLIP, dayPoints, levelPoints, penalty } from '../../game/rules/points.js';
 import { TITLES, longest, titleOf } from '../../game/rules/ranks.js';
+import { dailyPlace } from '../../game/rules/calendar.js';
+import {
+  LEVELS_AT_ONCE,
+  MOVES_AT_ONCE,
+  MOVES_MOST,
+  SENT_NAME_MOST,
+  TROUBLE_KINDS,
+  TROUBLE_TEXT_MOST,
+} from '../../game/rules/limits.js';
+import { HEADERS } from '../../game/config.js';
+import { dayNumber, utcDay } from '../../game/lib/dates.js';
 import { plan } from '../../game/rules/daily-rhythm.js';
 import { packsIn } from '../../game/rules/packs.js';
 import { books } from './books.js';
@@ -34,7 +45,6 @@ import { EVER, lists } from './lists.js';
 import { races } from './races.js';
 
 const MAX_BODY = 90000,
-  BATCH = 40,
   A_DAY = 120,
   OPEN = 400,
   OPEN_GUEST = 60,
@@ -48,28 +58,17 @@ const MAX_BODY = 90000,
   LUCKY = 30,
   IDLE = 180 * DAY,
   ALL = 250;
-const TROUBLE = ['load', 'board', 'cards', 'sign', 'look', 'other'];
 const AWAY = 5 * MINUTE,
   GRACE = 10000,
   LAG = 5000; // time away from a daily counts, up to AWAY
-export const dayNo = k => {
-  if (typeof k !== 'string') return NaN;
-  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(k);
-  if (!m) return NaN;
-  const t = Date.UTC(+m[1], m[2] - 1, +m[3]);
-  return new Date(t).toISOString().slice(0, 10) === k ? t / DAY : NaN;
-};
-const dayKey = n => new Date(n * DAY).toISOString().slice(0, 10);
-const FIRST = dayNo('2026-01-05'); // a Monday
-export const answer = (list, k) => {
-  const len = list.length;
-  return list[(((dayNo(k) - FIRST) % len) + len) % len];
-};
+export const dayNo = k => (typeof k === 'string' ? dayNumber(k) : NaN);
+const dayKey = n => utcDay(n * DAY);
+export const answer = (list, k) => list[dailyPlace(k, list.length)];
 
 /** Replay a run. Returns { misses, hints, finds, total } or throws Refuse. */
 export function judge(sol, ms, log, wall, floor = 500, day = '') {
   const n = sol.length;
-  if (!Number.isInteger(ms) || !Array.isArray(log) || log.length > 600) throw new Refuse('bad run');
+  if (!Number.isInteger(ms) || !Array.isArray(log) || log.length > MOVES_MOST) throw new Refuse('bad run');
   if (ms < floor * n) throw new Refuse('too fast');
   if (ms > wall + 4000) throw new Refuse('clock');
   let last = 0,
@@ -202,7 +201,7 @@ export function board({
       const more = moves.slice(have - from);
       if (!part.every((e, i) => same(moves[i], e))) throw new Refuse('changed');
       if (!more.length) return run;
-      if (have + more.length > 600) throw new Refuse('bad run');
+      if (have + more.length > MOVES_MOST) throw new Refuse('bad run');
       let last = run.last?.[0] ?? 0;
       for (const e of more) {
         if (e[0] < last || e[0] > now() - run.at + 4000) throw new Refuse('clock');
@@ -243,7 +242,7 @@ export function board({
   }
   /** What others see of a player: friends more than strangers. The privacy page says exactly what, so it changes along with this. pid: who is looking. as: 'friend' or 'anybody', for a player who looks at their own page the way others do. */
   async function cardbook(name, pid = '', as = '') {
-    if (typeof name !== 'string' || !name || name.length > 40) throw new Refuse('bad name');
+    if (typeof name !== 'string' || !name || name.length > SENT_NAME_MOST) throw new Refuse('bad name');
     const [a] =
       await sql`select p.pid, p.name, p.closed, case when p.odd is null then p.points else 0 end as points, p.levels, a.shown, exists (select 1 from friends f where f.state = 'yes' and (f.a = p.pid and f.b = ${pid} or f.a = ${pid} and f.b = p.pid)) as pals from players p join accounts a on a.pid = p.pid where p.name = ${name}`;
     if (!a) throw new Refuse('Pepper can’t find that player any more.', 404);
@@ -421,7 +420,7 @@ export function board({
     if (span === 'day' && !ring) {
       const l = await tops.day({ pid, day });
       return tell(
-        l.rows.map(({ slips, ...r }) => ({ ...r, days: 1, helps: Math.round(slips / 20000) })),
+        l.rows.map(({ slips, ...r }) => ({ ...r, days: 1, helps: Math.round(slips / SLIP) })),
         l.of,
       );
     }
@@ -468,7 +467,7 @@ export function board({
   }
   async function counted({ pid, account, list }) {
     // finished levels: [{ i, ms, log }]
-    if (!Array.isArray(list) || !list.length || list.length > BATCH) throw new Refuse('bad run');
+    if (!Array.isArray(list) || !list.length || list.length > LEVELS_AT_ONCE) throw new Refuse('bad run');
     const at = now(); // one moment for the whole request, also around midnight
     const answers = await levels(),
       run = (sol, v) => judge(sol, v.ms, v.log, Infinity),
@@ -622,7 +621,7 @@ export function board({
         !Number.isInteger(from) ||
         from < 0 ||
         !Array.isArray(moves) ||
-        moves.length > 100 ||
+        moves.length > MOVES_AT_ONCE ||
         !moves.every(isMove)
       )
         throw new Refuse('bad run');
@@ -644,7 +643,7 @@ export function board({
       if (shut) throw new Refuse('already played');
       if (live(day)) {
         if (had.length) return timed(day, pid);
-        if (!Array.isArray(log) || log.length > 600 || !log.every(isMove)) throw new Refuse('bad run');
+        if (!Array.isArray(log) || log.length > MOVES_MOST || !log.every(isMove)) throw new Refuse('bad run');
         const p = turned(await puzzle(day), run.turn),
           seen = run.trail.length;
         if (seen > log.length) throw new Refuse('changed'); // moves left out
@@ -705,7 +704,7 @@ export function board({
     },
     async report({ pid, account, who: name, what }, req) {
       // a player is known to others by nickname, so that is what comes in. Nothing happens by itself: somebody looks at it
-      if (typeof name !== 'string' || !name || name.length > 40 || !['name', 'other'].includes(what))
+      if (typeof name !== 'string' || !name || name.length > SENT_NAME_MOST || !['name', 'other'].includes(what))
         throw new Refuse('bad request');
       await limit(req, 'report', DAY, 10, { parts: 3 });
       await limit(null, 'report:' + pid, DAY, 10);
@@ -722,11 +721,11 @@ export function board({
     async trouble({ account, what, about, text = '' }, req) {
       // something is wrong with the game. From a guest only what was picked, without anything that says who it was
       if (
-        !TROUBLE.includes(what) ||
+        !TROUBLE_KINDS.includes(what) ||
         typeof about !== 'string' ||
         !/^\d{1,4}\.\d{1,4}\.\d{1,4} \d{1,5}x\d{1,5} [A-Z][a-z]{1,9} [A-Za-z]{1,9}$/.test(about) ||
         typeof text !== 'string' ||
-        text.length > 400 ||
+        text.length > TROUBLE_TEXT_MOST ||
         (text && !account)
       )
         throw new Refuse('bad request');
@@ -755,7 +754,7 @@ export function board({
   return {
     GET: handler(async req => {
       const q = new URL(req.url).searchParams,
-        key = req.headers.get('x-pepper-key'),
+        key = req.headers.get(HEADERS.guestKey),
         v2 = q.get('v') === '2',
         what = /^(last|hard)$/.test(span(q.get('span'))) && !v2 ? 'day' : span(q.get('span')),
         day = q.get('day'),

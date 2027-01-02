@@ -1,6 +1,7 @@
 // What is in a player's chests. Every player has a secret here, and it decides the chests, ten to a seed. The phone gets the
 // seeds for the chests it is at and a few more, so chests open without a connection too, but nobody can pick a lucky one.
 import { randomBytes } from 'node:crypto';
+import { CHEST_LOG_MOST } from '../../game/rules/limits.js';
 import { BATCH, CARDS, SEED, bookOf, chestsIn, earned, favourite, stepsOf } from '../../game/rules/old-chests.js';
 import {
   LATE,
@@ -39,6 +40,8 @@ const SHOWN = 2;
 export const TAKEOVER = '2027-01-10';
 /** From this day on, no more Christmas chests arrive, not even ones opened in time without a connection. */
 export const SEALED = '2027-01-20';
+/** Is it the time of the year when packs from Christmas may still arrive? It begins on December 1. day: 2026-12-24. */
+export const inChristmasSeason = day => day.slice(5) >= '12-01' || day.slice(5) < SEALED.slice(5);
 /** So many days of a guest's jar count when they sign up. */
 const GUEST = 90;
 /** What a batch of ten packs is made from. */
@@ -46,7 +49,7 @@ export const packSeed = (p, k) =>
   hash(`pack:${p.kept == null || k < p.kept ? p.luck : `${p.luck}:${p.pid}`}:${k}`).slice(0, 16);
 const seedOf = (luck, k) => hash(`chest:${luck}:${k}`).slice(0, 16),
   clean = (seed, log, most) =>
-    typeof seed === 'string' && SEED.test(seed) && typeof log === 'string' && log.length <= 60000
+    typeof seed === 'string' && SEED.test(seed) && typeof log === 'string' && log.length <= CHEST_LOG_MOST
       ? stepsOf(log).slice(0, most).join('')
       : '';
 const festive = s => s === 'x' || (s[0] === 'm' && CARDS[parseInt(s.slice(1), 36)]?.ed === 'x'),
@@ -63,10 +66,7 @@ export function chests({ sql, now, list = [] }) {
   const dayAt = t => new Date(t).toISOString().slice(0, 10),
     day = () => dayAt(now());
   const text = v => (typeof v === 'string' && v.length <= LONGEST ? v : ''),
-    season = () => {
-      const d = day().slice(5);
-      return d >= '12-01' || d < SEALED.slice(5);
-    };
+    season = () => inChristmasSeason(day());
   /** Notes that a player has opened something, and how far each log had come when it last held something from Christmas, as long as that may still arrive. A log can be made up, so it is never noted as longer than the player can have paid for. most: how many steps of the pack log were found to be possible. */
   async function seen(pid, chestLog, packLog, most = Infinity) {
     const c = text(chestLog),
@@ -102,7 +102,8 @@ export function chests({ sql, now, list = [] }) {
     shown({ luck, old, steps, save }, most) {
       const C = save.cards && typeof save.cards === 'object' ? save.cards : {};
       if (!luck || !old) return day() < TAKEOVER ? bookOf({ seed: C.seed, log: C.log }, most) : bookOf();
-      const log = typeof C.log === 'string' && C.log.length <= 60000 && C.log.startsWith(old.log) ? C.log : old.log,
+      const log =
+          typeof C.log === 'string' && C.log.length <= CHEST_LOG_MOST && C.log.startsWith(old.log) ? C.log : old.log,
         from = chestsIn(old.log),
         start = stepsOf(old.log).length;
       return bookOf(
