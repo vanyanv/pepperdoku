@@ -55,6 +55,17 @@ export const NEWS = [
         open: ['packs'],
       },
       { name: 'Pick what you want', text: 'Stars get you any card or outfit you are missing.', open: ['stars'] },
+      {
+        feature: 'friends',
+        name: 'All your friends on one page',
+        text: 'Who wants to be friends, who you asked and everybody you have. If you hide somebody, you can’t see each other.',
+        open: ['asks'],
+      },
+      {
+        name: 'Easier to find your way',
+        text: 'Back leads to where you were, my tips stay with you, and the levels show which ones aren’t perfect yet.',
+        open: ['levels'],
+      },
     ],
   },
   {

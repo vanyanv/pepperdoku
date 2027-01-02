@@ -19,8 +19,9 @@ export function headsHtml(outfits, id) {
   const middle = outfits.findIndex(outfit => outfit.id === id);
   return outfits
     .map((outfit, i) => {
-      const isHers = cards.own(outfit.id);
-      return `<button class="r${outfit.r} ${isHers ? 'own' : ''}" data-o="${outfit.id}" style="--c:${inkColor(outfit.ink)}" ${outfit.id === id ? 'aria-current="true"' : ''} aria-label="${outfit.name}${isHers ? ', yours' : ', not found yet'}">${Math.abs(i - middle) > SEEN_AT_FIRST ? '' : headPicture(outfit)}</button>`;
+      const isHers = cards.own(outfit.id),
+        isOn = cards.wear === outfit.id;
+      return `<button class="r${outfit.r} ${isHers ? 'own' : ''} ${isOn ? 'on' : ''}" data-o="${outfit.id}" style="--c:${inkColor(outfit.ink)}" ${outfit.id === id ? 'aria-current="true"' : ''} aria-label="${outfit.name}${isOn ? ', wearing it' : isHers ? ', yours' : ', not found yet'}">${Math.abs(i - middle) > SEEN_AT_FIRST ? '' : headPicture(outfit)}</button>`;
     })
     .join('');
 }

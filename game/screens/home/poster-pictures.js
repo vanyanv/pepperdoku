@@ -8,7 +8,7 @@ import { cards } from '../../state/collection/collection.js';
 import { thisWeek } from '../../state/last-week.js';
 import { $ } from '../../lib/dom.js';
 import { inkColor } from '../../ui/app-element.js';
-import { headAddress, pepperInOutfit, outfitWorn } from '../../parts/pepper-pictures.js';
+import { headAddress, outfitAddress, pepperInOutfit, outfitWorn } from '../../parts/pepper-pictures.js';
 import { elementsOf, placeOf, tabs } from './poster-elements.js';
 import { inkOfOutfit } from './posters.js';
 
@@ -64,7 +64,8 @@ const headHtml = outfit =>
   `<i style="--c:${inkColor(outfit.ink)}"><img src="${outfitPicture(outfit.id, outfit.place ? 'w' : 'h')}" alt="" loading="lazy"></i>`;
 /** A few heads, and how many more there are. */
 function headsHtml(own) {
-  if (own.length < 2) return '';
+  // the only one is the large picture already, when she wears it
+  if (own.length < (outfitWorn() === 'none' ? 1 : 2)) return '';
   const areMany = own.length > 5;
   return (
     own
@@ -83,7 +84,7 @@ export function showOwnPieces() {
   shownPieces = now;
   $('[data-hand]').innerHTML =
     `<img class="w" src="${outfitPicture('wsnow')}" alt="" loading="lazy">${cardHtml('k1', first)}${cardHtml('k2', second)}`;
-  $('[data-suit]').innerHTML = `<img src="${outfitPicture(own[0]?.id || 'none')}" alt="" loading="lazy">`;
+  $('[data-suit]').innerHTML = `<img src="${outfitAddress()}" alt="" loading="lazy">`;
   $('[data-heads]').innerHTML = headsHtml(own);
 }
 

@@ -16,6 +16,8 @@ const LONGEST_LIST = 500;
  * parked, held: open boards and uncounted wins of players who have signed out here.
  * left: what somebody did here after their account had signed them out.
  * cur: boards that were left, by slot, see open-board.js. late: missed days that were found. dealt: dailies the server has dealt.
+ * acct.owed, noes: what the server still has to hear, see account/friends.js. met to knows: what is new among friends, see account/friend-news.js
+ * lessons: the first steps go on with an account, see first-steps.js. news: the letters newer than `seen` that were read, see news-read.js.
  * acct.mine: what was picked here and when, see account/synced-settings.js
  */
 export const freshSave = () => ({
@@ -35,6 +37,7 @@ export const freshSave = () => ({
   fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 },
   ...emptyPurse(),
+  unseen: { ids: '', at: 0 },
   set: {
     sound: true,
     music: false,
@@ -59,7 +62,7 @@ export const freshSave = () => ({
     center: { on: false, who: '', done: [], points: 0, rush: 0 },
   },
   duel: { n: 8, tier: 3 },
-  hard: { run: {}, sent: {}, week: {}, ever: {}, best: 0, wait: false },
+  hard: { run: {}, sent: {}, week: {}, ever: {}, best: 0, wait: false, open: false },
   naps: 0,
   hints: 5,
   finds: 5,
@@ -97,10 +100,18 @@ export const freshSave = () => ({
     hadF: -1,
     sent: {},
     owed: [],
+    noes: [],
+    met: [],
+    knew: [],
+    untold: [],
+    fresh: [],
+    knows: false,
     suits: false,
     plain: false,
     mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 },
   },
+  lessons: false,
+  news: [],
 });
 
 /** Anything damaged or from an older version falls back to its default, field by field. */

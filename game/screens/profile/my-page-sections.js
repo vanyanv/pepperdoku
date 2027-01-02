@@ -114,11 +114,9 @@ export function shelfSection(player) {
     closest = closestSet(),
     top = favorites.length
       ? cardFan(favorites)
-      : notYet(
-          'album',
-          'Three favorite cards',
-          player.cards ? 'Pick them, and everybody sees them here.' : 'Puzzles pay treats, and treats buy packs.',
-        );
+      : player.cards
+        ? notYet('shelf', 'Three cards for your shelf', 'Tap a card, then Put on shelf.')
+        : notYet('album', 'Three cards for your shelf', 'Puzzles pay treats, and treats buy packs.');
   return section(
     'paper',
     'Her shelf',

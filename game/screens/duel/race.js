@@ -16,7 +16,7 @@ import { duel } from '../../board/board-slots.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
 import { duelState } from './duel-state.js';
 import { stopLooking } from './look-schedule.js';
-import { prepareLanes, sayRoundOver, showBubble, soundOf, updateLanes, updateWords } from './race-lanes.js';
+import { prepareLanes, sayRoundOver, showBubble, soundOf, updateLanes, updateWords, isCutOff } from './race-lanes.js';
 import { leaveDuel } from './way-back.js';
 
 const TICK_MS = 100,
@@ -33,11 +33,17 @@ export const onRaceEnd = fn => {
   showResult = fn;
 };
 
+let tellNoAnswer = () => {};
+/** Says what comes when a friend didn't answer in time: fn(race). Set once, by duel.js. */
+export const onNoAnswer = fn => {
+  tellNoAnswer = fn;
+};
+
 /**
  * A race as this page knows it.
  * stage: asking (waiting for a yes), versus (face to face, with the countdown), race (on the board), over (a round has just ended), round (the score between two), next (in between).
  * view: the last answer. moves: my guesses, known: how many of them the server has.
- * startsAt: when this round starts, on this page's clock.
+ * startsAt: when this round starts, on this page's clock. reachedAt: when the last question that got an answer left, on the same clock.
  */
 const newRace = (calls, view, friend) => ({
   calls,
@@ -62,6 +68,7 @@ const newRace = (calls, view, friend) => ({
   isAsking: false,
   asksAgain: false,
   fails: 0,
+  reachedAt: now(),
 });
 
 /* ---------- begin and end ---------- */
@@ -151,6 +158,7 @@ export async function askNow() {
     if (duelState.race !== race) return;
     if (race.toSay === said) race.toSay = '';
     race.fails = 0;
+    race.reachedAt = askedAt;
     takeAnswer(view);
   } catch (error) {
     if (duelState.race !== race || !takeFailure(race, error)) return;
@@ -183,11 +191,12 @@ function waitForYes(race) {
 }
 
 function takeNo({ why, them }) {
-  endRace();
-  toast(
-    why === 'late' ? `${them.name} didn’t hear Pepper. Try again later.` : `${them.name} can’t race right now.`,
-    4500,
-  );
+  const race = endRace();
+  if (why === 'late') {
+    tellNoAnswer(race);
+    return;
+  }
+  toast(`${them.name} can’t race right now.`, 4500);
   openScreen('rivals');
 }
 
@@ -278,6 +287,7 @@ function tick() {
   const left = race.startsAt - now();
   if (left <= 0) {
     if (race.stage !== 'race' && race.view.r) startRound(race);
+    else if (race.stage === 'race' && isCutOff(race)) updateWords(); // no answer comes that would count down
     return;
   }
   if (left <= COUNTDOWN_MS && race.stage === 'round') faceEachOther();

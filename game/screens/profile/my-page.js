@@ -7,6 +7,7 @@ import { TITLES } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { pepperInPose, pepperInOutfit } from '../../parts/pepper-pictures.js';
+import { wirePaws } from './paw-calendar.js';
 import { onEach } from '../../ui/buttons.js';
 import { feel } from '../../ui/touch-feel.js';
 import { openScreen } from '../../ui/open-screen.js';
@@ -40,7 +41,10 @@ const waysOn = again => ({
   records: () => openScreen('records', null, again),
   stats: () => openScreen('stats', null, again),
   sees: () => openScreen('sees', again),
+  asks: () => openScreen('asks', 'asks', again),
+  friends: () => openScreen('asks', 'friends', again),
   album: () => openScreen('album'),
+  shelf: () => openScreen('album', -4),
   wardrobe: () => openScreen('wardrobe'),
   rivals: () => openScreen('rivals'),
   account: () => openScreen('account'),
@@ -51,7 +55,9 @@ const waysOn = again => ({
 function wireButtons(page, again) {
   const ways = waysOn(again);
   wireTabPanels(page);
-  onEach(page, '[data-c]', button => openScreen('one', button.dataset.c, again));
+  wirePaws(page);
+  const shelf = [...page.querySelectorAll('[data-c]')].map(button => button.dataset.c);
+  onEach(page, '[data-c]', button => openScreen('one', button.dataset.c, again, shelf));
   onEach(page, '[data-k]', button => {
     feel('light', 1);
     ways[button.dataset.k]();
@@ -89,12 +95,20 @@ function firstPage(player, back, again) {
 /** What is about the page itself: who sees it, and the account. */
 function pageButtons(player) {
   const whoSees = isSignedIn() ? onward('sees', 'Who sees what') : '';
-  if (player.on) return whoSees + onward('account', 'Nickname, email and sign out');
+  if (player.on) return whoSees + onward('account', 'Account');
   return whoSees + (canSignUp() ? onward('join', 'Sign up, so nothing gets lost') : '');
+}
+/** Who asks, and who they are, with their numbers. */
+function friendsSection() {
+  if (!people.on()) return '';
+  const { asks, pals } = people.me(),
+    ways =
+      onward('asks', 'Requests', formatNumber(asks || 0)) + onward('friends', 'My friends', formatNumber(pals || 0));
+  return section('paper', 'Friends', `<div class="pf-two">${ways}</div>`, '', 'rows pals');
 }
 function friendsTab(player) {
   const buttons = pageButtons(player);
-  return `${racesSection()}${buttons ? section(FRIENDS_INK, 'Your page', buttons, '', 'rows') : ''}`;
+  return `${friendsSection()}${racesSection()}${buttons ? section(FRIENDS_INK, 'Your page', `<div class="pf-two">${buttons}</div>`, '', 'rows') : ''}`;
 }
 
 let wasAskedLately = false;

@@ -4,6 +4,7 @@ import { clamp } from '../../lib/math.js';
 import { E } from '../../state/game.js';
 import { inkColor } from '../../ui/app-element.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { onEach } from '../../ui/buttons.js';
 import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
 import { feel } from '../../ui/touch-feel.js';
 import { headAddress, poseAddress } from '../../parts/pepper-pictures.js';
@@ -37,9 +38,10 @@ function square(level) {
     isHard = E.isHard(level),
     isBig = E.isBig(level);
   if (level === E.S.lvl)
-    return `<button class="cur ${size}" data-n="${level}" aria-label="Level ${number}, the next one${isHard ? ', hard' : isBig ? ', a big one' : ''}"><span>${number}</span><img src="${headAddress()}" alt=""></button>`;
+    return `<button class="cur ${size}${E.isHalfDone('j', level) ? ' half' : ''}" data-n="${level}" aria-label="Level ${number}, the next one${isHard ? ', hard' : isBig ? ', a big one' : ''}"><span>${number}</span><img src="${headAddress()}" alt=""></button>`;
+  const isHalfDone = E.isHalfDone('j', level);
   if (open)
-    return `<button class="done ${size}" data-n="${level}" aria-label="Level ${number}, ${stars ? `${stars} of 3 hearts` : 'solved'}"><span>${number}</span>${stars ? `<i class="h${stars}" aria-hidden="true"></i>` : ''}</button>`;
+    return `<button class="done ${size}${isHalfDone ? ' half' : ''}" data-n="${level}" aria-label="Level ${number}, ${stars ? `${stars} of 3 hearts` : 'solved'}${isHalfDone ? ', half done again' : ''}"><span>${number}</span>${stars ? `<i class="h${stars}" aria-hidden="true"></i>` : ''}</button>`;
   const tag = isHard ? '<em aria-hidden="true">Hard</em>' : isBig ? '<em aria-hidden="true">Big</em>' : '';
   return `<button class="far ${size}" aria-disabled="true" data-n="${level}" aria-label="Level ${number}, not open yet${isHard ? ', hard' : ''}"><span>${number}</span>${tag}</button>`;
 }
@@ -48,6 +50,17 @@ function sleepingPepper(from, to, columns, perPage) {
   if (to <= E.S.lvl) return '';
   const solvedRows = Math.max(0, Math.floor((Math.min(to, E.S.lvl) - from) / columns));
   return `<img class="nap" src="${poseAddress('curl')}" alt="" style="--at:${((solvedRows * columns) / perPage + 1) * 50}%">`;
+}
+
+/* ---------- not perfect yet ---------- */
+/** The solved levels that don't have all three hearts. */
+const notPerfect = () =>
+  Array.from({ length: E.S.lvl }, (_, level) => level).filter(level => E.levelInfo(level).stars < 3);
+/** Shows the next of them after this level, and after the last one the first again. */
+function showNotPerfect(after) {
+  const levels = notPerfect(),
+    next = levels.find(level => level > after) ?? levels[0];
+  openScreen('levels', next, next);
 }
 
 /* ---------- the page ---------- */
@@ -86,13 +99,14 @@ VIEW.levels = (at = E.S.lvl, here) => {
     openPage = number => openScreen('levels', number * perPage);
   shownFrom = from;
   shownShape = `${columns} ${perPage}`;
-  const squares = Array.from({ length: to - from }, (_, i) => square(from + i)).join('');
+  const left = notPerfect().length,
+    squares = Array.from({ length: to - from }, (_, i) => square(from + i)).join('');
   return {
     ink: 'k',
     title: 'Levels',
     note: note(),
-    back: () => goHome(0),
-    body: `<div class="pg-box"><div class="lv-top" style="--c:${color}"><b>${formatNumber(from + 1)} to ${formatNumber(to)}</b><button class="btn small" data-find>Find a level</button></div><div class="pg"><div class="nums" style="--c:${color};--n:${columns};--r:${perPage / columns}">${sleepingPepper(from, to, columns, perPage)}${squares}</div></div></div>`,
+    start: () => goHome(0),
+    body: `<div class="pg-box"><div class="lv-top${left ? ' three' : ''}" style="--c:${color}"><b class="${sizeClass(to)}">${formatNumber(from + 1)}<span> to ${formatNumber(to)}</span></b>${left ? `<button class="btn small" data-left>Not perfect: ${formatNumber(left)}</button>` : ''}<button class="btn small" data-find>${left ? 'Find' : 'Find a level'}</button></div><div class="pg"><div class="nums" style="--c:${color};--n:${columns};--r:${perPage / columns}">${sleepingPepper(from, to, columns, perPage)}${squares}</div></div></div>`,
     acts: pageButtons(
       page,
       last + 1,
@@ -110,6 +124,10 @@ VIEW.levels = (at = E.S.lvl, here) => {
         feel('light', 1);
         askForLevel();
       };
+      onEach(screen, '[data-left]', () => {
+        feel('light', 1);
+        showNotPerfect(here ?? from - 1);
+      });
       swipePages(screen, page, last + 1, openPage);
       if (here != null) pointAt(screen, here);
       if (!E.total())

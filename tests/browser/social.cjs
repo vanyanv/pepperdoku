@@ -15,6 +15,8 @@ const GAME = path.resolve(process.env.GAME || paths.GAME),
   FALL = process.env.FALL,
   WEB = process.env.ENGINE === 'webkit',
   ONLY = process.env.ONLY,
+  /** SIZE=320x568,402x874x2,keys looks at those only (x2: text twice as large, keys: with the keyboard up) */
+  isAsked = size => !process.env.SIZE || process.env.SIZE.split(',').includes(size),
   { ok, end } = report(WEB ? 'social in WebKit' : 'social', { quiet: true });
 
 /* ---------- the pretend server: one player who may look after the board, and a crowd ---------- */
@@ -56,7 +58,8 @@ const pals = () => ({
   ok: true,
   shy: W.shy,
   closed: W.closed,
-  friends: W.friends.map((name, i) => ({ name, levels: 5, points: 100 * i, fav: 'globe' })),
+  takeback: true,
+  friends: W.friends.map((name, i) => ({ name, levels: 5, points: 100 * i, fav: 'globe', wear: 'bee', mine: true })),
   asks: W.asks,
   wears: { [EVIL]: 'pirate', WWWWWWWWWWWWWW: '"><img src=x onerror=boom()>' },
   sent: W.sent,
@@ -205,6 +208,11 @@ const DO = {
   answer: b => {
     W.asks = W.asks.filter(n => n !== b.name);
     if (b.yes) W.friends.push(b.name);
+    return pals();
+  },
+  asks: () => ({ ok: true, asks: W.asks.length, pals: W.friends.length }),
+  takeback: b => {
+    W.sent = W.sent.filter(n => n !== b.name);
     return pals();
   },
   unfriend: b => {
@@ -484,6 +492,8 @@ const SCREENS = {
   },
   poster: { on: 1, ...go('poster') },
   asks: { on: 1, do: `await people.pals(); await ui.go('asks')` },
+  asksent: { on: 1, do: `await people.pals(); await ui.go('asks', 'sent')` },
+  askfriends: { on: 1, crew: 2, do: `await people.pals(); await ui.go('asks', 'friends')` },
   invite: { on: 1, do: `await ui.go('table'); (await ui.lazy('social')).inviteFriend()` },
   review: { on: 1, ...go('review') },
   linked: { state: READ, hash: '#friend=abcdefghjk', wait: '#sheet:not([hidden])' },
@@ -514,7 +524,7 @@ const LOOK = `const out=[], tx0=parseFloat(getComputedStyle(document.documentEle
   const name=e=>(e.id||e.className||e.tagName)+' "'+(e.textContent||e.ariaLabel||'').trim().slice(0,24)+'"', scroller=e=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p);if(/auto|scroll/.test(o.overflowY)&&p.scrollHeight>p.clientHeight+1)return p}return null};
   if(document.documentElement.scrollWidth>W)out.push('page wider');
   const touring=document.querySelector('#home.touring')&&ui.cur.id==='home', root=touring?document.querySelector('#tour'):S;
-  for(const e of root.querySelectorAll('button,input,select')){if(!V(e)||e.classList.contains('out'))continue;const r=e.getBoundingClientRect();if(r.width<43.5&&!e.closest('.days,.cal')||r.height<43.5)out.push('small '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height));if(!scroller(e)&&!touring&&(r.left<-1||r.right>W+1||r.top<-1||r.bottom>H-keys+1)&&!e.closest('.fan'))out.push('outside '+name(e)+' '+Math.round(r.top)+'-'+Math.round(r.bottom));}
+  for(const e of root.querySelectorAll('button,input,select')){if(!V(e)||e.classList.contains('out'))continue;const r=e.getBoundingClientRect();if(r.width<43.5&&!e.closest('.days,.cal,.pf-paws')||r.height<43.5)out.push('small '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height));if(!scroller(e)&&!touring&&(r.left<-1||r.right>W+1||r.top<-1||r.bottom>H-keys+1)&&!e.closest('.fan'))out.push('outside '+name(e)+' '+Math.round(r.top)+'-'+Math.round(r.bottom));}
   for(const e of root.querySelectorAll('.slab b,.slab i,.acts button,.line span:first-child,.line small,.row span:first-child,.err,.ask p,.fine,.facts dt,.facts dd,.keep dt,.keep dd,.says p,h2,.seg button')){if(!V(e))continue;const c=getComputedStyle(e);if(parseFloat(c.fontSize)<14.9)out.push('tiny text '+name(e)+' '+c.fontSize);if(e.scrollWidth>e.clientWidth+(e.closest('.row')?5:e.matches('.slab b')?3:1)&&c.display!=='inline'&&c.textOverflow!=='ellipsis')out.push('wide '+name(e)+' '+e.scrollWidth+'>'+e.clientWidth);}
   const slab=root.querySelector(':scope>.slab');if(slab&&V(slab)&&!ui.land.matches){const i=slab.querySelector('i'),a=root.querySelector('.acts');if(V(i)&&i.textContent){const b=i.getBoundingClientRect().bottom,t=a?a.getBoundingClientRect().top:H;if(b>t+1)out.push('note under buttons '+Math.round(b-t))}}
   const s=document.querySelector('.scr:not([hidden]) .form .six, .scr:not([hidden]) .form .big');if(s&&!sheet){const r=s.getBoundingClientRect(),a=S.querySelector('.acts .go').getBoundingClientRect();for(const [n,x] of [['field',r],['button',a]]){const el=document.elementFromPoint(x.left+x.width/2,x.top+x.height/2);if(!el||x.bottom>H-keys+1||x.top<0||!(S.querySelector('.form').contains(el)||el.closest('.acts')))out.push(n+' covered at '+Math.round(x.top)+'-'+Math.round(x.bottom))}}
@@ -548,10 +558,15 @@ const pick = o => Object.entries(o).filter(([k]) => !ONLY || ONLY.split(',').inc
 async function chrome(at) {
   const b = await launch(),
     errs = [];
-  const open = async (state, { W: w = 402, H: h = 874, tx, hash = '', on, crew, empty, wait, keys = 0, ...o } = {}) => {
+  const open = async (
+    state,
+    { W: w = 402, H: h = 874, tx, hash = '', on, crew, empty, calm, wait, keys = 0, ...o } = {},
+  ) => {
     W = fresh();
     W.empty = empty;
+    if (calm) W.asks = []; // nobody asks
     if (crew === 1) W.friends = ['Moon Whisker', 'Pim', 'Zoë', 'SofaPirate', 'WWWWWWWWWWWWWW'];
+    if (crew === 2) W.friends = NAMES.concat(Array.from({ length: 13 }, (_, i) => 'Player ' + i));
     if (crew === 0) W.friends = [];
     W.on = !!on;
     if (on) W.name = 'NapInspector';
@@ -618,15 +633,16 @@ async function chrome(at) {
   const jobs = [];
   if (process.env.PART !== 'flow')
     for (const [w, h, tx] of SIZES)
-      if (!process.env.SIZE || process.env.SIZE === `${w}x${h}${tx || ''}`)
+      if (isAsked(`${w}x${h}${tx ? 'x' + tx : ''}`))
         for (const [n, s] of pick(SCREENS))
           jobs.push([`${w}x${h}${tx ? 'x' + tx : ''}-${n}`, n, s, { W: w, H: h, tx }]);
   if (process.env.PART !== 'flow')
     for (const [w, h, k, tx] of KEYS)
-      if (!process.env.SIZE || process.env.SIZE === 'keys')
+      if (isAsked('keys'))
         for (const [n, s] of pick(SCREENS))
           if (/^(email|code|nick|seek)/.test(n))
             jobs.push([`keys-${w}x${h}${tx ? 'x' + tx : ''}-${n}`, n, s, { W: w, H: h, tx, keys: k }]);
+  if (process.env.PART === 'look' && !jobs.length) ok(`there is a size ${process.env.SIZE}`, false);
   // one page at a time: the pretend server knows one player
   let dead = 0;
   for (const [name, n, s, o] of jobs) {
@@ -1125,7 +1141,53 @@ async function flows(open) {
   await p.waitForTimeout(350);
   await p.click('[data-x]');
   await p.waitForFunction(() => !document.querySelector('[data-y]'));
-  ok('no is just no', W.friends.length === 3 && /All answered/.test(await p.textContent('#asks .slab b')));
+  ok(
+    'a no stays in sight, and isn’t sent yet',
+    /You said no/.test(await p.textContent('#asks .rq')) &&
+      W.asks.length === 1 &&
+      /No requests/.test(await p.textContent('#asks .slab b')),
+  );
+  await p.waitForTimeout(350);
+  await p.click('[data-u]');
+  await p.waitForSelector('[data-y]');
+  ok('and can be undone', W.asks.length === 1 && /1 request/.test(await p.textContent('#asks .slab b')));
+  await p.waitForTimeout(350);
+  await p.click('[data-x]');
+  await p.waitForSelector('[data-u]');
+  await p.click('#asks [role=tab] >> nth=1');
+  await p.waitForSelector('[data-t]');
+  ok('who you asked', (await p.$$eval('#asks [data-n]', l => l.map(e => e.dataset.n))).join() === W.sent.join());
+  ok('going to another tab doesn’t send the no', W.asks.length === 1);
+  await p.waitForTimeout(350);
+  await p.click('[data-t] >> nth=0');
+  await p.waitForFunction(() => document.querySelectorAll('[data-t]').length === 1);
+  ok('taken back, and nobody is told', W.sent.length === 1 && /They aren’t told/.test(await toast(p)));
+  await p.waitForTimeout(350);
+  await p.click('#asks [role=tab] >> nth=2');
+  await p.waitForFunction(() => document.querySelectorAll('#asks .rq').length === 3);
+  ok(
+    'all friends from A to Z',
+    (await p.$$eval('#asks [data-n]', l => l.map(e => e.dataset.n))).join() === 'Pim,SofaPirate,WWWWWWWWWWWWWW',
+  );
+  ok('hidden players are behind the last line', /Hidden players\s*1/.test(await p.textContent('#asks [data-off]')));
+  await p.waitForTimeout(350);
+  await p.click('#asks [data-n=Pim]');
+  await until(p, 'who');
+  await p.waitForFunction(() => document.querySelector('#who .pf-tab'));
+  ok('leaving the page sends the no', !W.asks.length && W.friends.length === 3);
+  await p.waitForTimeout(350);
+  await p.click('#who > .corner');
+  await until(p, 'asks');
+  ok(
+    'and back comes to the same tab',
+    (await p.locator('#asks [aria-selected=true]').textContent()).startsWith('Friends'),
+  );
+  await p.waitForTimeout(350);
+  await p.click('#asks [role=tab] >> nth=0');
+  await p.waitForSelector('[data-sees]');
+  await p.waitForTimeout(350);
+  await p.click('[data-sees]');
+  await until(p, 'sees');
   await p.waitForTimeout(350);
   await p.click('[data-shy]');
   await p.waitForTimeout(400);
@@ -1135,6 +1197,9 @@ async function flows(open) {
   await p.waitForTimeout(500);
   ok('shy offline: the switch goes back', (await p.getAttribute('[data-shy]', 'aria-checked')) === 'true');
   W.down = false;
+  await p.click('#sees > .corner');
+  await until(p, 'asks');
+  await p.waitForTimeout(350);
   await go(p, 'asks');
   await p.waitForTimeout(400);
   await p.evaluate(() => {
@@ -1187,8 +1252,11 @@ async function flows(open) {
   ok('nobody by that name', /Check how it/.test(await p.textContent('#seek .err')));
   await p.fill('#seek input', 'O’Malley');
   await p.keyboard.press('Enter');
-  await until(p, 'table');
-  ok('asked by name', W.sent.includes('O’Malley'));
+  await until(p, 'asks');
+  ok(
+    'asked by name, and the page shows whom you asked',
+    W.sent.includes('O’Malley') && /O’Malley/.test(await p.textContent('#asks .pg')),
+  );
   await p.js(`(await import(MODULES.openPlayer)).openPlayer('Pim')`);
   await p.waitForFunction(() => /^Race again$/.test(document.querySelector('#who .go')?.textContent));
   await p.waitForTimeout(350);
@@ -1241,17 +1309,75 @@ async function flows(open) {
     // the leaderboard and 1v1 have a button each on the Friends poster, whatever the poster itself opens
     const two = p => p.$$eval('.p-friends .twin button:not([hidden])', l => l.map(e => e.textContent).join()),
       press = (p, t) => p.locator('.p-friends .twin button', { hasText: t }).click();
-    const p = await open(IN, { on: 1 });
+    const NOBODY = { ...IN, acct: { ...IN.acct, asks: 0 } },
+      lime = `const lime = () => [...document.querySelectorAll('.p-friends .twin .go:not([hidden])')].map(e => e.textContent).join(), say = () => document.querySelector('.p-friends .slab i').textContent;`;
+    {
+      const p = await open({ ...IN, acct: { ...IN.acct, over: 0 } }, { on: 1, crew: 1 });
+      await p.js(`ui.home(5)`);
+      await p.waitForTimeout(1500);
+      const l = await p.js(`${lime} people.awake = 'Pim'; ui.home(5); return [say(), lime()]`);
+      ok(
+        'friends poster: requests come before last week and before somebody who is awake',
+        /^2 players want to be friends/.test(l[0]) && l[1] === '2 requests',
+        l,
+      );
+      ok('and the other two are still there', (await two(p)) === '2 requests,Leaderboard,1v1', await two(p));
+      await picture(p, 'poster-requests');
+      await press(p, '2 requests');
+      await until(p, 'asks');
+      ok('it opens the requests', /Requests/.test(await p.textContent('#asks [aria-selected=true]')));
+      await p.waitForTimeout(500);
+      await p.click('#asks > .corner');
+      await until(p, 'home');
+      ok(
+        'and the X comes back to the poster',
+        /5/.test(
+          await p.js(
+            `return String(Math.round(document.querySelector('#pager').scrollLeft / document.querySelector('#pager').clientWidth))`,
+          ),
+        ),
+      );
+      await p.context().close();
+    }
+    {
+      // somebody asks while you play: nothing during the puzzle, one line after it, and never again
+      const p = await open(NOBODY, { on: 1, calm: 1 }),
+        line = () => p.textContent('#toast').catch(() => '');
+      await p.js(`await E.play()`);
+      await until(p, 'play');
+      await p.waitForTimeout(5000); // the lookout for friends starts four seconds after the game
+      W.asks = ['Moon Whisker'];
+      await p.waitForTimeout(1500);
+      ok('nobody is asked during a puzzle', !W.calls.includes('asks') && !/wants to be/.test(await line()));
+      await p.js(`ui.home(0)`);
+      const isTold = () =>
+        p
+          .waitForFunction(() => /wants to be friends/.test(document.querySelector('#toast')?.textContent), null, {
+            timeout: 8000,
+          })
+          .then(line, () => '');
+      const told = await isTold();
+      ok('back in the menus she says who asks', told.includes('Moon Whisker wants to be friends.'), told);
+      await p.waitForTimeout(5500);
+      await p.js(`document.querySelector('#toast').textContent = ''; ui.go('album'); ui.home(0)`);
+      await p.waitForTimeout(2500);
+      ok('and only once', !/wants to be/.test(await line()), await line());
+      ok('with one look at the server', W.calls.filter(c => c === 'asks').length === 1, W.calls.join());
+      await p.context().close();
+    }
+    const p = await open(NOBODY, { on: 1, calm: 1 });
     {
       const l = await p.js(
-        `people.awake = 'Pim'; ui.home(5); const lime = () => [...document.querySelectorAll('.p-friends .twin .go:not([hidden])')].map(e => e.textContent).join(), say = () => document.querySelector('.p-friends .slab i').textContent, a = [say(), lime()]; people.awake = ''; ui.home(5); const b = lime(); people.awake = 'Pim'; ui.home(5); return [...a, b]`,
+        `${lime} people.awake = 'Pim'; ui.home(5); const a = [say(), lime()]; people.awake = ''; ui.home(5); const b = lime(); people.awake = 'Pim'; ui.home(5); return [...a, b]`,
       );
       ok(
-        'friends poster: 1v1 is the lime one while somebody is awake, else the leaderboard',
-        /Pim is awake/.test(l[0]) && l[1] === '1v1' && l[2] === 'Leaderboard',
+        'friends poster: the leaderboard is the lime one when nobody asks',
+        /Pim is awake/.test(l[0]) && l[1] === 'Leaderboard' && l[2] === 'Leaderboard',
         l,
       );
     }
+    await p.locator('.p-friends .twin button', { hasText: 'Last week' }).waitFor();
+    await p.js(`(await import('/state/last-week.js')).lastWeekSeen(); ui.home(5)`);
     await p.waitForTimeout(700);
     ok('friends poster: two buttons', (await two(p)) === 'Leaderboard,1v1', await two(p));
     await picture(p, 'poster-friends');
@@ -1296,7 +1422,7 @@ async function flows(open) {
   }
   {
     // how last week ended: once, from the home screen, and again from the list
-    const p = await open({ ...IN, acct: { ...IN.acct, over: 0 } }, { on: 1, crew: 1 });
+    const p = await open({ ...IN, acct: { ...IN.acct, over: 0, asks: 0 } }, { on: 1, crew: 1, calm: 1 });
     await p.waitForTimeout(700);
     await p.js(`ui.home(5)`);
     await p.waitForFunction(() => /Last week is over/.test(document.querySelector('.p-friends').textContent));
@@ -1307,7 +1433,11 @@ async function flows(open) {
       /Last week is over/.test(await p.textContent('.p-friends')),
       await p.textContent('.p-friends'),
     );
-    await p.click('.p-friends');
+    ok(
+      'last week: the lime button says so',
+      (await p.$$eval('.p-friends .twin .go:not([hidden])', l => l.map(e => e.textContent).join())) === 'Last week',
+    );
+    await p.locator('.p-friends .twin button', { hasText: 'Last week' }).click();
     await until(p, 'over');
     await p.js(`people.awake = ''`);
     ok(
@@ -1319,7 +1449,6 @@ async function flows(open) {
     );
     await p.click('#over .corner');
     await until(p, 'table');
-    W.asks = [];
     await p.js(`await people.refresh(); ui.home(5)`);
     await p.waitForTimeout(600);
     ok('once', !/Last week/.test(await p.textContent('.p-friends')));
@@ -1328,7 +1457,11 @@ async function flows(open) {
       /155 points behind Moon Whisker/.test(await p.textContent('.p-friends')),
       await p.textContent('.p-friends'),
     );
-    await p.click('.p-friends');
+    await p.click('.p-friends .hit');
+    await until(p, 'asks');
+    await p.waitForTimeout(500);
+    ok('the poster opens the friends', /5 friends/.test(await p.textContent('#asks .slab b')));
+    await p.js(`ui.go('table')`);
     await until(p, 'table');
     await p.waitForSelector('[data-last]');
     await p.click('[data-last]');
@@ -1658,10 +1791,9 @@ async function flows(open) {
       !/undefined|NaN/.test(await p.textContent('#update')),
     await p.textContent('#update'),
   );
-  /* everything this player can read from 2.0 on, and all of it is newer than the letter they saw */
-  const fresh = await p.js(
-    `const m = await ui.lazy('news'); return m.NEWS.slice(0, m.NEWS.findIndex(n => n.v === '2.0.0') + 1).flatMap(m.items).length`,
-  );
+  /* what counts as new to somebody who was away for long: the newest few, and the letter */
+  const fresh = await p.js(`const m = await ui.lazy('news'); return m.unread().flatMap(m.items).length`),
+    letters = await p.js(`return (await ui.lazy('news')).unread().length`);
   await p.click('#update .acts button:nth-child(2)');
   await until(p, 'home');
   ok('letter: Later leaves the dot', (await sv(p)).seen === '1.21.0');
@@ -1681,11 +1813,16 @@ async function flows(open) {
   }
   ok(
     'news: new ones marked, no "soon"',
-    fresh > 40 &&
+    letters >= 3 &&
+      letters <= 4 &&
       marked === fresh &&
       !/soon/i.test(words) &&
       (await sv(p)).seen === (await p.evaluate(async () => (await import(MODULES.engine)).E.VERSION)),
   );
+  await p.js(`ui.home(); await nap(300); ui.go('news')`);
+  await until(p, 'news');
+  for (let i = 0; i < 40 && !(await p.locator('#news .line', { hasText: 'The whole game' }).count()); i++)
+    await p.click('#news .acts button:last-child');
   await p.locator('#news .line', { hasText: 'The whole game' }).click();
   await until(p, 'home');
   await p.waitForSelector('#tour .go');
@@ -1715,8 +1852,10 @@ async function flows(open) {
     await p.textContent('#packs .slab'),
   );
   ok(
-    'letter: read after that',
-    (await sv(p)).seen === (await p.evaluate(async () => (await import(MODULES.engine)).E.VERSION)),
+    'letter: read after that, and the letters since then are not',
+    await p.js(
+      `const m = await ui.lazy('news'), newer = m.NEWS.slice(0, m.NEWS.findIndex(n => n.letter)); return m.unread().every(n => newer.includes(n))`,
+    ),
   );
   await p.reload();
   await p.waitForTimeout(1500);
@@ -1791,7 +1930,7 @@ async function webkit(at) {
       );
   try {
     for (const [w, h, tx] of SIZES)
-      if (w < 1400 && (!process.env.SIZE || process.env.SIZE === `${w}x${h}${tx || ''}`))
+      if (w < 1400 && isAsked(`${w}x${h}${tx ? 'x' + tx : ''}`))
         for (const [n, s] of pick(SCREENS)) {
           const name = `wk-${w}x${h}${tx ? 'x' + tx : ''}-${n}`,
             st = s.state !== undefined ? s.state : s.on ? IN : READ;

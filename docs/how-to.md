@@ -20,7 +20,7 @@ Short recipes for common changes. Every path starts at the top folder of the rep
 
 **Check:** `npm run check:layers`, then `npm run test:browser -- night fit`. On your own computer the screen opens at `/#name` if the name has only small letters.
 
-**Careful:** Anything a player typed goes through `escapeHtml()` from `game/lib/text.js`. Without `back`, the corner button goes home, and `back: null` means there is no way back.
+**Careful:** Anything a player typed goes through `escapeHtml()` from `game/lib/text.js`. Without `back`, the corner button and the phone's Back lead to the page this one was opened from. `start` says where they lead when there is none, after a board for example, and `back: null` means there is no way back.
 
 ## 2. Add a screen with tabs
 
@@ -118,12 +118,12 @@ There are three different prices. Find out first which one you mean.
 
 1. Change `left` (what a slip leaves), `STEPS` or `DAILY` in `game/rules/points.js`.
 2. Change `points_of()` and `add_week()` in `site/server/schema.sql` in the same way. The database counts by itself.
-3. Change the sentences in `game/screens/leaderboard/how-it-counts.js` and `game/state/first-steps.js`.
+3. Change the sentences in `game/screens/leaderboard/how-it-counts.js`, `game/state/first-steps.js` and `game/board/how-to-play-sheet.js`.
 
 **Lives, and how many hints there are**
 
 1. The lives of a mode are in `RULES` in `game/rules/modes.js`. The number 3 also stands in `game/state/help-prices.js` and `game/state/open-board.js`.
-2. How many hints one try may use is `MOST_IN_A_TRY` in `game/state/help.js`. How many come back is `HINT_EVERY`, `MOST_HELP` and `giveForWeek` in `game/state/ending.js`. What a new player starts with is in `freshSave()` in `game/state/save-format.js`.
+2. How many hints one try may use is `MOST_IN_A_TRY` in `game/state/help.js`. How many come back is `HINT_EVERY`, `MOST_HELP` and `giveForWeek` in `game/state/ending.js`. What a new player starts with is in `freshSave()` in `game/state/save-format.js`. How to play says it in words: `game/board/how-to-play-sheet.js`.
 3. What a wrong guess costs in 1v1 is `STUCK` in `game/rules/modes.js`. The server has its own limit in `site/server/duel/duel-rules.js`.
 
 **Check:** `npm run test:node -- engine why lists server`, then `npm run test:browser -- rules`. Some tests hold the sentences word for word.

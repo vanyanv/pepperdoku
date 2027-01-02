@@ -60,6 +60,9 @@ const SAVE = {
     points: 774,
     levels: 90,
     rank: 214,
+    // she has told about them already: no line comes over a page
+    knows: true,
+    met: ['Asker 1', 'Asker 2', 'WWWWWWWWWWWWWX'],
     how,
   },
 };
@@ -92,6 +95,7 @@ const DO = {
     shy: false,
     link: 'abcdefghjk',
     friends: PALS.map((name, i) => ({ name, levels: 5, points: 100 * i, fav: 'globe' })),
+    takeback: true,
     asks: ['Asker 1', 'Asker 2', 'WWWWWWWWWWWWWX'],
     wears: { 'Asker 1': 'pirate' },
     sent: ['Zoë'],
@@ -282,6 +286,8 @@ const SCREENS = {
     'over',
   ],
   asks: go('asks'),
+  asksent: go('asks', 'sent'),
+  askfriends: go('asks', 'friends'),
   seek: go('seek'),
   review: go('review'),
   rivals: go('rivals'),

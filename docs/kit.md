@@ -59,6 +59,10 @@ The small drawings that screens share, as HTML. A drawing that only one screen h
 - `pageArrow(way)` — The arrow to another page. way: -1 points left, 1 right.
 - `sevenNaps(found)` — The seven naps of the daily, `found` of them in color.
 
+### ui/last-touch.js
+When the player last touched the game. Who has put the phone away needn't be asked for, and the server neither.
+- `sinceTouch()` — How many milliseconds ago.
+
 ### ui/letter-widths.js
 How wide every letter of the game's font is, so text can be fitted by arithmetic, without asking the page.
 - `textWidths(text)` — The widths of a text at 1 px, for font-stretch 50, 100 and 150.
@@ -80,9 +84,11 @@ Night mode: every screen on dark ground, with a lit moon behind Pepper. The colo
 - `flipped()` — The switch on the pause sheet. Back to what the phone says means: like the phone again.
 
 ### ui/open-screen.js
-Screens by name: opening one, going back, going home. Every screen but home, the board and the opening of a pack has one shape, a poster with a black slab.  A screen registers itself:  VIEW.name = (...args) => ({ ink, cls, title, note, back, body, acts, wire }) ink     color of the screen                       title, note, body   HTML: anything a player typed goes through escapeHtml() first cls     more classes for its section              acts                its buttons, see buttons.js back    what the corner button does. Without it: home. null: there is no way back wire    (section) => ... once it is in the page   keep                true: when the screen is open already its body stays, only the rest is new and opens with openScreen('name', ...args). screens/routes.js has to know which module makes it.  `body` is wrapped in <div class="in">. Upright that wrapper isn't there (display: contents); on a phone on its side it is the left panel, a container of its own with --slab: 0, and the slab and buttons stand beside it. So size art with cqw and cqh, and it fits both.
+Screens by name: opening one, going back, going home. Every screen but home, the board and the opening of a pack has one shape, a poster with a black slab.  A screen registers itself:  VIEW.name = (...args) => ({ ink, cls, title, note, back, body, acts, wire }) ink     color of the screen                       title, note, body   HTML: anything a player typed goes through escapeHtml() first cls     more classes for its section              acts                its buttons, see buttons.js back    what the corner button does. Without it: to the page this one was opened from. null: there is no way back start   where it leads without `back` when no page opened this one, after a board for example. Without it: home once    true: nobody comes back to it from the page it opens, like a present or a result wire    (section) => ... once it is in the page   keep                true: when the screen is open already its body stays, only the rest is new and opens with openScreen('name', ...args). screens/routes.js has to know which module makes it.  `body` is wrapped in <div class="in">. Upright that wrapper isn't there (display: contents); on a phone on its side it is the left panel, a container of its own with --slab: 0, and the slab and buttons stand beside it. So size art with cqw and cqh, and it fits both.
 - `VIEW` — Every screen that was loaded: name -> the function that describes it.
 - `setBack(id, goThere)` — Where back leads from a screen that openScreen() doesn't make: the board, the poster after it and the like. null: nowhere.
+- `isOnTrail(id)` — Was this page opened on the way here?
+- `nowShows(id, ...args)` — The open page shows something else without having been opened anew, like another month: who comes back to it opens it with these.
 - `goBack()` — What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to.
 - `startTrip()` — Another screen opens by hand: whatever is still loading may not open over it any more.
 - `goHome(poster)` — The posters. poster: that one, 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. Without it, the one that was there.
@@ -130,9 +136,11 @@ Sharing words, a link and a picture: one way for the whole game.
 A sheet: rows from the bottom edge, over the screen that is there.
 - `onSheet(listener)` — listener() when a sheet comes up over a screen.
 - `isSheetOpen()` — Is a sheet up?
-- `openSheet(html, wire = {}, { ink, shut: leave } = {})` — Opens a sheet, or puts something else in the one that is there. Returns its panel. html: needs an <h2> or a row, which names it for screen readers. Anything a player typed goes through escapeHtml() first. wire: { name: button => ... } for every element with data-a="name" options.ink: another color over the screen behind it. options.shut: runs when it is left by Escape, back or a tap outside
+- `openSheet(html, wire = {}, { ink, shut: leave, back } = {})` — Opens a sheet, or puts something else in the one that is there. Returns its panel. html: needs an <h2> or a row, which names it for screen readers. Anything a player typed goes through escapeHtml() first. wire: { name: button => ... } for every element with data-a="name" options.ink: another color over the screen behind it. options.shut: runs when it is left by Escape, back or a tap outside options.back: what the phone's back does, when it isn't to close the sheet
 - `closeSheet()` — Closes the sheet, when there is one: after an answer, or because another screen opens.
 - `leaveSheet()` — Closes it without an answer: by Escape, back or a tap outside. A sheet that asks something can hear that, see options.shut.
+- `backFromSheet()` — The phone's back gesture on a sheet.
+- `sheetHead(title)` — A large heading with an X beside it. The X is called 'close' in `wire`.
 - `sheetRow(name, text, note = '', className = '')` — A row to press. name: for `wire`. note: small, at its end. className: 'go' the main one, 'quiet', 'sure' for what can't be undone, 'sm' lower
 - `sheetSwitch(name, text, isOn = E.S.set[name])` — A switch. isOn: when it isn't a setting of the saved game with this name.
 

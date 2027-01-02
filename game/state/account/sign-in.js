@@ -93,6 +93,7 @@ export function createSignIn(account) {
     E.S.dealt = {};
     daily.forgetMoves();
     levelPoints.forgetOpened();
+    E.S.lessons = E.S.intro && !!answer.isNew; // before the screens hear of the account
     account.accountNews.moveIn(answer);
     return { isNew: answer.isNew || !answer.name, name: answer.name || '', ...(isOther && { other: true }) };
   }

@@ -23,7 +23,7 @@ import { leave, useWholeWindow } from './play-window.js';
 import { shareCard, shareLink, shareText } from './share-texts.js';
 import { askAfterLevel } from '../../parts/join.js';
 import { wonFacts } from './won-facts.js';
-import { comparedToUsual, rememberNews, showPlaceToday, wonNews } from './won-news.js';
+import { comparedToUsual, leaveTo, rememberNews, showPlaceToday, wonNews } from './won-news.js';
 import { wonNote } from './won-words.js';
 
 /** From this level on the iPhone app may ask for a review. */
@@ -35,15 +35,16 @@ E.on('timed', day => rewriteTime?.(day));
 
 /** What the big button does for each way to play, and what it says. */
 function nextStep(d, level) {
-  const play = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level';
+  const play = innerWidth < 300 && app.classList.contains('large') ? 'Level' : 'Play level',
+    nextLevel = [`${play} ${formatNumber(level + 1)}`, () => E.play(level)]; // the next new one, also after an old one
   return {
-    j: [`${play} ${formatNumber(d.id + 2)}`, () => E.play(d.id + 1)],
-    d: [`${play} ${formatNumber(level + 1)}`, () => E.play(level)],
+    j: nextLevel,
+    d: nextLevel,
     l: [
       'Calendar',
       () => {
         E.quit();
-        openScreen('month');
+        openScreen('month', d.id.slice(0, 7));
       },
     ],
     e: ['Another board', () => E.playEndless(true)],
@@ -133,6 +134,8 @@ export function showWon(d) {
     away = orJoinFirst(() => leave(homePoster)),
     { told, kind, markHeard } = wonNews(d, facts, remembered);
 
+  const isReplay = d.mode === 'j' && d.again,
+    canShare = !isBeginner && !(isReplay && !d.perfect); // then Play again and All levels are enough
   let card = null;
   const picture = () => (card ??= postcard(shareCard(d, ink, facts.isRoundNumber)));
   const screen = endPoster({
@@ -147,11 +150,12 @@ export function showWon(d) {
     go: onward,
     back: away,
     tabs: [
-      ...(isBeginner ? [] : [['Share', () => picture().send(shareText(d, facts.isRoundNumber), shareLink(d))]]),
-      ['Home', away],
+      ...(d.mode === 'j' && !d.perfect ? [['Play again', orJoinFirst(() => E.play(d.id))]] : []),
+      ...(!canShare ? [] : [['Share', () => picture().send(shareText(d, facts.isRoundNumber), shareLink(d))]]),
+      isReplay ? ['All levels', leaveTo(() => openScreen('levels', d.id))] : ['Home', away],
     ],
   });
-  if (!isBeginner) offer(screen, picture);
+  if (canShare) offer(screen, picture);
 
   const poster = screen.firstChild;
   rewriteTime = day => {
@@ -161,7 +165,7 @@ export function showWon(d) {
   };
   markHeard();
   if (facts.hasFriendsToday) showPlaceToday(screen, told);
-  if (d.mode === 'j' || isDaily) layOutNextLevel(screen, isDaily ? level : d.id + 1);
+  if (d.mode === 'j' || isDaily) layOutNextLevel(screen, level);
   wireTreats(screen, [main, onward]);
   wireNews(screen, told);
   if (d.perfect) screen.classList.add('perfect');

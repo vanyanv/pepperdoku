@@ -26,8 +26,9 @@ export const ONLY_YOU = `${LOCK}Only you`;
 /** A part of a page with a heading. note: small, beside the heading. */
 export const section = (ink, title, body, note = '', cls = '') =>
   `<section class="pf-s ${cls}" style="--c:${inkColor(ink)}"><header><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</header>${body}</section>`;
-/** A button that leads on. Each page says in its wire what `key` does. */
-export const onward = (key, text) => `<button class="pf-more" data-k="${key}"><span>${text}</span>${NEXT}</button>`;
+/** A button that leads on. note: a number beside the words. Each page says in its wire what `key` does. */
+export const onward = (key, text, note = '') =>
+  `<button class="pf-more" data-k="${key}"><span>${text}</span>${note && `<b>${note}</b>`}${NEXT}</button>`;
 /** In place of something that isn't there yet: what it will be, and a way to it. */
 export const notYet = (key, title, text) =>
   `<button class="pf-none" data-k="${key}">${PAW}<span><b>${title}</b>${text}</span></button>`;
@@ -65,7 +66,7 @@ export const longTitleClass = title => (TITLES[title].name.length > LONG_TITLE ?
 
 /** A switch on the page. attributes: more of them, as HTML. */
 export const pageSwitch = (isOn, title, text = '', attributes = '') =>
-  `<button class="pf-switch" role="switch" aria-checked="${isOn}" ${attributes}><span><b>${title}</b>${text}</span><em>${isOn ? 'On' : 'Off'}</em><span class="sw"></span></button>`;
+  `<button class="pf-switch" role="switch" aria-checked="${isOn}" ${attributes}><span><b>${title}</b>${text && `<small>${text}</small>`}</span><em>${isOn ? 'On' : 'Off'}</em><span class="sw"></span></button>`;
 export function setSwitch(button, isOn) {
   button.setAttribute('aria-checked', isOn);
   button.querySelector('em').textContent = isOn ? 'On' : 'Off';

@@ -41,7 +41,7 @@ export const oneOf = list => part`(select value from jsonb_array_elements_text($
 export const oneOfNumbers = list =>
   part`(select value::int from jsonb_array_elements_text(${JSON.stringify(list)}::jsonb))`;
 /** What others see of a player (accounts a), without the long lists that only the player's own page needs. */
-export const LOOK = part`a.shown - 'own' - 'shiny' - 'found'`;
+export const LOOK = part`a.shown - 'own' - 'shiny' - 'found' - 'hides'`;
 /** The other one of a friendship (friends f). */
 export const friendOf = pid => part`case when f.a = ${pid} then f.b else f.a end`;
 /** Are the two of a race (r) friends right now? */

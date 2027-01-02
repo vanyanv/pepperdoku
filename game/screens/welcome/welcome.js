@@ -5,7 +5,7 @@ import { readJson, readText } from '../../lib/storage.js';
 import { within } from '../../lib/waiting.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import { items, newcomer, read, unread } from '../../state/news-read.js';
+import { items, newcomer, readAll, unread } from '../../state/news-read.js';
 import { $ } from '../../lib/dom.js';
 import { openScreen } from '../../ui/open-screen.js';
 import { currentScreen } from '../../ui/current-screen.js';
@@ -30,7 +30,7 @@ const isBusy = () => currentScreen.id !== 'home' || !$('#sheet').hidden || E.G |
 /** Opens what the home screen should start with, if anything. Main asks once, when the page is up and no friend's link is open. */
 export async function greet() {
   if (newcomer()) {
-    read();
+    readAll();
     if (canSave()) openScreen('hello');
     return;
   }

@@ -9,7 +9,7 @@ import { join, whatYouHave } from '../../parts/join.js';
 import { askFirst } from '../../ui/ask.js';
 import { $ } from '../../lib/dom.js';
 import { inkColor } from '../../ui/app-element.js';
-import { VIEW, openScreen, goHome, setBack } from '../../ui/open-screen.js';
+import { VIEW, openScreen, setBack } from '../../ui/open-screen.js';
 import { pepperInPose, pepperChangedClothes, pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { closeSheet } from '../../ui/sheet.js';
 import { currentScreen } from '../../ui/current-screen.js';
@@ -70,7 +70,8 @@ const row = (key, name) => `<button class="line" data-k="${key}"><span>${name}</
 function accountRows(me) {
   return [
     `<button class="line" data-k="name"><span>Nickname</span><small>${escapeHtml(me.name || 'Pick one')}</small></button>`,
-    `<div class="line"><span>Email</span><small class="addr">${emailHtml(me.email)}</small></div>`,
+    row('sees', 'Who sees what'),
+    `<div class="line fact"><span>Email<small>It can’t be changed yet.</small></span><small class="addr">${emailHtml(me.email)}</small></div>`,
     me.boss ? row('review', 'Look after the leaderboard') : '',
     me.suits
       ? `<button class="line two2" data-k="suits" role="switch" aria-checked="${me.lent}"><span>Try every outfit</span><span class="sw"></span></button>`
@@ -88,6 +89,7 @@ VIEW.account = () => {
   }
   const actions = {
     name: () => openScreen('nick', !!me.name),
+    sees: () => openScreen('sees', () => openScreen('account')),
     review: () => openScreen('review'),
     suits: () => switchOutfits(!me.lent),
     out: signOut,
@@ -99,7 +101,6 @@ VIEW.account = () => {
     cls: 'sign',
     title: 'Account',
     note: E.S.acct.dirty ? 'The last bit gets saved as soon as you’re online.' : 'Everything is saved.',
-    back: () => goHome(),
     body: `<div class="list plain"><div class="acchead" style="--c:${inkColor('leaf')}"><span class="fit"><span>${escapeHtml(me.name || 'Hello')}</span></span>${pepperInOutfit()}</div>${accountRows(me)}<p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
     wire: screen => onEach(screen, '[data-k]', button => actions[button.dataset.k]()),
   };

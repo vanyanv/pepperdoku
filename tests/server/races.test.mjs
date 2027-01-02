@@ -37,6 +37,7 @@ const as = async (me, o) => {
 };
 let r = await as('p1', { do: 'rivals' });
 ok('only friends are listed', r.friends.length === 1 && r.friends[0].name === 'Zoe' && !r.friends[0].awake, r);
+ok('and how many more want to be friends', r.asks === 1, r);
 const zoe = r.friends[0].id;
 ok('nobody signed out', (await as('', { do: 'rivals' })).s !== 200);
 ok('asleep: can’t be asked', /asleep/.test((await as('p1', { do: 'raceask', id: zoe, n: 8, tier: 3 })).error));
@@ -602,6 +603,86 @@ ok('and back', (await as('p1', { do: 'rivals' })).friends[0].awake);
   ok('not without an account', (await as('', { do: 'closed', on: true })).s !== 200);
   await as('p2', { do: 'closed', on: 'x' });
   ok('and open again', (await page('p3', 'Zoe')).levels === 60);
+}
+{
+  // what friends hear about each other: who is in a race, and who asked while nobody was looking
+  Object.assign(names, { q1: 'Ann', q2: 'Ben', q3: 'Cleo' });
+  for (const p of ['q1', 'q2', 'q3']) await sql`insert into players (pid, name) values (${p}, ${names[p]})`;
+  await sql`insert into friends (a, b, state) values ('q1', 'q2', 'yes'), ('q1', 'q3', 'yes'), ('q2', 'q3', 'yes')`;
+  const row = async (me, name) => (await as(me, { do: 'rivals' })).friends.find(f => f.name === name),
+    wanted = async () => (await row('q2', 'Ann')).wanted,
+    ask = async (me, name) => {
+      const { id } = await row(me, name);
+      return as(me, { do: 'raceask', id, n: 6, tier: 2 });
+    },
+    here = () => Promise.all(['q1', 'q2', 'q3'].map(p => as(p, { do: 'rivals' })));
+  await here();
+  let q = await ask('q1', 'Ben');
+  ok('an ask that is still open is not missed', (await wanted()) === undefined);
+  T += RACE.ask + 1;
+  ok('nobody came back to it: missed all the same', (await wanted()) === RACE.ask + 1);
+  await as('q1', { do: 'race', race: q.race });
+  ok('the time ran out: missed', (await wanted()) === RACE.ask + 1);
+  await here();
+  q = await ask('q1', 'Ben');
+  await as('q2', { do: 'raceanswer', race: q.race, yes: false });
+  ok('a No was no miss', (await wanted()) === undefined);
+  q = await ask('q1', 'Ben');
+  T += 3000;
+  await as('q1', { do: 'race', race: q.race });
+  await as('q1', { do: 'raceleave', race: q.race });
+  ok('taken back at once: nothing to tell', (await wanted()) === undefined);
+  q = await ask('q1', 'Ben');
+  T += 20000;
+  await as('q1', { do: 'race', race: q.race });
+  await as('q1', { do: 'raceleave', race: q.race });
+  ok('taken back after a long wait: they did want to', (await wanted()) === 20000);
+  await as('q2', { do: 'calm', on: true });
+  ok('not with not today', (await wanted()) === undefined);
+  await as('q2', { do: 'calm', on: false });
+  await here();
+  q = await ask('q1', 'Ben');
+  T += RACE.ask + 1;
+  await here();
+  await ask('q1', 'Cleo');
+  ok('asking somebody else doesn’t hide it', (await wanted()) === RACE.ask + 1);
+  ok('the one who asked hears nothing', (await row('q1', 'Ben')).wanted === undefined);
+  T += 24 * 36e5;
+  ok('gone after a day', (await wanted()) === undefined);
+
+  await here();
+  q = await ask('q1', 'Ben');
+  T += RACE.ask + 1;
+  await here();
+  q = await ask('q1', 'Ben');
+  await as('q2', { do: 'raceanswer', race: q.race, yes: true });
+  ok('raced since then: done', (await wanted()) === undefined);
+  const both = async () => [await row('q3', 'Ann'), await row('q3', 'Ben')];
+  ok(
+    'a third sees both in a race',
+    (await both()).every(f => f.busy === true),
+    await both(),
+  );
+  for (let k = 0; k < 4; k++) {
+    T += 15000;
+    await as('q1', { do: 'race', race: q.race });
+    await as('q2', { do: 'race', race: q.race });
+  }
+  ok(
+    'also when the list hasn’t heard of them for a minute',
+    (await both()).every(f => f.busy && !f.awake),
+    await both(),
+  );
+  T += RACE.away + 1;
+  ok('not once they are gone', !(await both()).some(f => f.busy));
+  T -= RACE.away + 1;
+  await as('q1', { do: 'raceleave', race: q.race });
+  ok('and not after it', !(await both()).some(f => f.busy));
+  q = await as('q1', { do: 'runleave', id: (await row('q1', 'Ben')).id, n: 6, tier: 2 });
+  ok('alone on a run counts as well', (await row('q3', 'Ann')).busy === true);
+  await sql`update players set calm = ${new Date(T + 1e6)} where pid = 'q1'`;
+  ok('not with not today', (await row('q3', 'Ann')).busy === undefined);
+  await sql`delete from players where pid in ('q1', 'q2', 'q3')`;
 }
 await sql`delete from players where pid = 'p2'`;
 ok(

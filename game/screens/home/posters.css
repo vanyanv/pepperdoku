@@ -173,6 +173,14 @@
   min-width: max-content;
   padding: 0 8px;
 }
+/* three of them: something new in front */
+.p-friends .twin > :first-child:not([hidden]) ~ button,
+.p-friends .twin > :first-child {
+  min-width: 44px;
+  padding: 0 4px;
+  font-size: min(calc(18px * var(--tx)), 21px, max(15px, 5cqw));
+  font-stretch: 72%;
+}
 .heads {
   position: absolute;
   left: 10px;
@@ -283,7 +291,31 @@
   font-size: min(calc(32px * var(--tx)), 38px, 9cqw);
   font-stretch: 100%;
 }
+/* a small one beside the large one, which is a part of the poster */
+.twin.beside {
+  left: auto;
+  width: var(--beside);
+}
+.poster.pair {
+  --beside: 112px;
+}
+.pair .hit .twin {
+  right: calc(86px + var(--beside) + 10px);
+}
+.pair .hit .twin > span {
+  font-size: min(calc(26px * var(--tx)), 30px, 7cqw);
+  font-stretch: 80%;
+}
 @container (max-width:350px) {
+  .poster.pair {
+    --beside: 84px;
+  }
+  .pair .hit .twin {
+    right: calc(72px + var(--beside) + 7px);
+  }
+  .pair .hit .twin > span {
+    font-stretch: 62%;
+  }
   .twin {
     left: 10px;
     right: 72px;
@@ -365,11 +397,11 @@
 .p-level .hit {
   text-align: left;
 }
-.p-level.fed {
+.poster.fed {
   --free: (100cqh - var(--low) - var(--tr));
   --lift: var(--tr);
 }
-.p-level.fed .in {
+.poster.fed .in {
   --slab: calc(var(--low) + var(--tr));
   --free: (100cqh - var(--low) - var(--tr));
 }
@@ -400,6 +432,13 @@
     height: 64px;
     padding: 4px 0 12px;
   }
+  .twin.beside {
+    width: var(--beside);
+  }
+  .pair .hit .twin {
+    right: calc(22px + var(--sr) + var(--beside));
+    width: calc(var(--side) - 34px - var(--sr) - var(--beside));
+  }
   .twin button {
     font-size: min(calc(17px * var(--tx)), 20px);
     font-stretch: 70%;
@@ -410,13 +449,29 @@
   .large .twin button {
     font-stretch: 58%;
   }
-  .p-level.fed .in {
+  .poster.fed .in {
     --slab: var(--tr);
     --free: (100cqh - var(--tr));
   }
 }
 @media (max-height: 520px) and (max-aspect-ratio: 1/1) {
-  .huge .p-level.fed {
+  .huge .poster.fed {
     --tr: 0px;
+  }
+}
+/* the three buttons of Friends where there is little room: narrow letters */
+.large .p-friends .twin > :first-child:not([hidden]) ~ button,
+.large .p-friends .twin > :first-child {
+  font-size: min(20px, max(15px, 5cqw));
+  font-stretch: 56%;
+}
+@container (max-width:350px) {
+  .p-friends .twin:has(> :first-child:not([hidden])) {
+    gap: 4px;
+  }
+  .p-friends .twin > :first-child:not([hidden]) ~ button,
+  .p-friends .twin > :first-child {
+    padding: 0 1px;
+    font-stretch: 54%;
   }
 }

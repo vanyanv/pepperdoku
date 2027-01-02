@@ -6,6 +6,7 @@ import { books } from './collection/books.js';
 import { collectionActions } from './collection/collection-actions.js';
 import { duels } from './duel/duels.js';
 import { friends } from './friends/friends.js';
+import { hiddenFrom } from './friends/hidden-from.js';
 import { hardcore } from './hardcore/hardcore.js';
 import { leaderboardAnswers } from './leaderboards/answers.js';
 import { leaderboardRequests } from './leaderboards/leaderboard-requests.js';
@@ -54,10 +55,11 @@ export function gameApi({
   tops ??= lists(base);
   const box = chests(base),
     own = books({ ...base, box }),
-    { cardbook, favourites } = playerPages({ ...base, tops, box, hasDuels }),
+    hidden = hiddenFrom(base),
+    { cardbook, favourites } = playerPages({ ...base, tops, box, hasDuels, hidden }),
     guests = createGuests(base),
     leaderboard = leaderboardAnswers({ ...base, tops, favourites }),
-    circle = friends({ ...base, favourites }),
+    circle = friends({ ...base, favourites, hidden }),
     reviews = review({ ...base, levels, depths }),
     monday = () => tops.monday(Math.floor(base.now() / DAY_MS));
   const actions = joinActions(
@@ -72,7 +74,10 @@ export function gameApi({
     guests.actions,
   );
   return {
-    GET: handler(leaderboardRequests({ ...base, keep, session, leaderboard, ring: circle.ring, cardbook }), min),
+    GET: handler(
+      leaderboardRequests({ ...base, keep, session, leaderboard, ring: circle.ring, cardbook, hidden }),
+      min,
+    ),
     POST: handler(async req => {
       const body = await readBody(req, MAX_BODY),
         act = pickAction(actions, body.do),

@@ -18,3 +18,6 @@ export const duelState = {
   upNext: null,
   isChallenging: false,
 };
+
+/** A friend's row in that list, by id. */
+export const friendRow = id => duelState.friendList?.friends.find(friend => friend.id === id);

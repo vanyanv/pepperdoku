@@ -4,11 +4,13 @@ import { escapeHtml } from '../../lib/text.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { onShow } from '../../ui/show-screen.js';
+import { news } from '../../state/account/friend-news.js';
 import { refreshHome } from '../../ui/home-slot.js';
 import { toast } from '../../ui/toast.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
-import { duelState } from './duel-state.js';
-import { greetNewFriends, offerRun, showInvitation } from './invitations.js';
+import { duelState, friendRow } from './duel-state.js';
+import { isFree } from './duel-words.js';
+import { offerRun, showInvitation } from './invitations.js';
 import { hasOwnPace, lookIn, mayLook, nextWait, setLook, stopLooking } from './look-schedule.js';
 import { askNow, beginRace } from './race.js';
 import { serverRace } from './race-calls.js';
@@ -23,17 +25,18 @@ function shareNews(list) {
   people.races = { of: E.S.acct.email, list: list.friends };
   E.emit('races');
   const before = people.awake;
-  people.awake = list.friends.find(friend => friend.awake)?.name || '';
+  people.awake = list.friends.find(isFree)?.name || '';
   const hasNewRun = updateRunPoster();
   if (hasNewRun || before !== people.awake) refreshHome();
 }
 
-/** The page "Ready?" is about a friend who was asleep, and is awake now: then they race live. */
-function noticeWakeUp(list) {
+/** The page "Ready?" is about a friend who was asleep, and is awake now: then they race live. Not one who was awake all along and didn't answer. */
+function noticeWakeUp() {
   const { upNext, isChallenging } = duelState;
-  if (!isOpen('versus') || upNext?.run !== 'run' || !$('#sheet').hidden || isChallenging) return;
-  const friend = list.friends.find(friend => friend.id === upNext.them.id);
-  if (!friend?.awake) return;
+  if (!isOpen('versus') || upNext?.run !== 'run' || upNext.them.noAnswer || !$('#sheet').hidden || isChallenging)
+    return;
+  const friend = friendRow(upNext.them.id);
+  if (!friend || !isFree(friend)) return;
   toast(`${friend.name} just woke up.`, 3500);
   showReady(friend);
 }
@@ -50,8 +53,8 @@ async function lookOnce() {
     return true;
   }
   if (isOpen('rivals')) refreshRivals();
-  noticeWakeUp(list);
-  greetNewFriends(list);
+  noticeWakeUp();
+  news.hear({ asks: list.asks, pals: list.friends.length }).catch(() => {});
   showInvitation(list.ask);
   if (!list.ask) offerRun(list);
   return false;

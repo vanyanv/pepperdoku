@@ -67,7 +67,8 @@ export const WAYS = [
     fact: () => {
       const h = E.S.hard,
         b = Math.max(h.ever.boards || 0, h.best || 0);
-      return h.wait ? 'Your run waits' : b ? `Best run: ${counted(b, 'board')}` : '';
+      if (h.wait) return h.open ? 'Your clock is running' : 'Your run waits';
+      return b ? `Best run: ${counted(b, 'board')}` : '';
     },
     from: Infinity,
     sooner: () =>

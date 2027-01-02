@@ -37,17 +37,27 @@ function report(name) {
     { name: send('name'), else: send('other'), n: closeSheet },
   );
 }
-function hide(name) {
+function hide(name, back) {
   people.hide(name);
   E.emit('hid');
-  openScreen('table');
+  back();
   toast(`${name} is hidden. You can undo that in Settings.`, TOAST_MS);
 }
+/** Hiding a friend ends the friendship, and showing them again doesn't bring it back. */
+const askToHide = (name, back) =>
+  askFirst(
+    `Hide ${escapeHtml(name)}?`,
+    'You won’t be friends any more.',
+    'Hide',
+    'Cancel',
+    async () => hide(name, back),
+    'sure',
+  );
 
 /** The sheet behind More. back: where to go once they are no friend any more. */
 export function askWhatToDo(name, isFriend, back) {
   const forFriends = isFriend
-    ? sheetRow('near', 'The table', 'You and your friends') + sheetRow('drop', 'Remove', 'As a friend')
+    ? sheetRow('near', 'Leaderboard', 'You and your friends') + sheetRow('drop', 'Remove', 'As a friend')
     : '';
   openSheet(
     `<h2 class="ask2">${escapeHtml(name)}</h2>${forFriends}${sheetRow('rep', 'Report')}${sheetRow('hide', 'Hide', 'For both of you')}${sheetRow('n', 'Never mind', '', 'quiet')}`,
@@ -59,7 +69,7 @@ export function askWhatToDo(name, isFriend, back) {
       },
       drop: () => remove(name, back),
       rep: () => report(name),
-      hide: () => hide(name),
+      hide: () => (isFriend ? askToHide(name, back) : hide(name, back)),
     },
   );
 }

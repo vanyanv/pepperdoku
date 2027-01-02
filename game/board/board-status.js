@@ -1,7 +1,7 @@
 // What stands around the board: its name, the clock, the lives, how many are found, which tool is on, and what help is left.
 import { dayInWords, formatClock } from '../lib/dates.js';
 import { $ } from '../lib/dom.js';
-import { formatNumber, plural } from '../lib/numbers.js';
+import { counted, formatNumber } from '../lib/numbers.js';
 import { RULES } from '../rules/modes.js';
 import { audio } from '../sound/game-sounds.js';
 import { people } from '../state/account/account.js';
@@ -13,7 +13,7 @@ import { calm } from '../ui/display-mode.js';
 import { foundEl, livesEl, nameEl, playScreen, timeEl, toolButtons } from './board-markup.js';
 import { duel, lesson, risk } from './board-slots.js';
 import { isDuel, isHardcore, isOver, isRush, view } from './board-state.js';
-import { boardsCleared, isNextLevel } from './board-words.js';
+import { boardsCleared, isFirstDaily, isNextLevel } from './board-words.js';
 
 /** What the board is called. */
 export const title = () =>
@@ -22,7 +22,7 @@ export const title = () =>
     : {
         j: () => `Level ${formatNumber(view.game.id + 1)}`,
         d: () => 'Daily',
-        l: () => dayInWords(view.game.id),
+        l: () => dayInWords(view.game.id, { month: 'short', day: 'numeric' }), // the long name doesn't fit beside the clock
         e: () => `${view.size} by ${view.size}`,
         v: () => duel.title || `Round ${view.game.id}`,
         h: () => `Board ${boardsCleared() + 1}`,
@@ -43,12 +43,12 @@ export const showTitle = () => {
 /** Is the clock hidden, because the player wants none or doesn't know it yet? */
 export const noClock = () => (E.S.set.clock === false && !isRush()) || (isNextLevel() && early(TOOLS.clock[0]));
 
-/** A new player's first levels show only what somebody needs by then: no clock, no Maybe, no Find Pepper, and a way to read the rules. */
+/** A new player's first levels show only what somebody needs by then: no clock, no Maybe, no Find Pepper, and a way to read the rules. That is there on the first daily, too. */
 export function hideWhatComesLater() {
   const j = isNextLevel(),
     t = !!E.teaching && E.G === view.game;
   playScreen.classList.toggle('taught', t);
-  $('#ask').hidden = !j || t || !early(TOOLS.clock[0]);
+  $('#ask').hidden = !isFirstDaily() && (!j || t || !early(TOOLS.clock[0]));
   lesson.hideButton();
   toolButtons[1].hidden = j && early(TOOLS.maybe[0]);
   playScreen.classList.toggle('nofind', j && early(TOOLS.find[0]));
@@ -86,8 +86,14 @@ export function showLives(hit) {
   livesEl.innerHTML = Array.from({ length: all }, (_, i) =>
     HEART.replace('<svg', `<svg class="${i < k ? '' : 'gone'}${hit && i === k ? ' hit' : ''}"`),
   ).join('');
-  livesEl.setAttribute('aria-label', `${k} ${plural(k, 'life', 'lives')} left`);
+  livesEl.setAttribute('aria-label', `${counted(k, 'life', 'lives')} left`);
 }
+
+/** What the hearts mean, for whoever taps them. */
+export const livesInWords = () => {
+  const { treats, mode } = view.game;
+  return `${counted(Math.max(0, treats), 'life', 'lives')} left. ${RULES[mode].atZero}`;
+};
 
 /** Picks what a tap does: 'cross', 'maybe' or 'pepper'. */
 export const setTool = m => {
@@ -168,6 +174,9 @@ export function showTime(force) {
 
 /** Help and wrong guesses cost time here: on today's daily, the first time. */
 export const costsTime = () => view.game.mode === 'd' && people.api && !E.S.daily[view.game.id];
+
+/** Does leaving the board not stop its clock? The server adds the time away to a daily that counts, 5 minutes at most, and a hardcore board never stops. */
+export const clockGoesOn = () => isHardcore() || (costsTime() && !people.young() && !E.S.late[view.game.id]);
 
 /** What they cost goes on the clock at once, where everybody can see it. */
 export const showCost = () => {

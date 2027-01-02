@@ -58,6 +58,9 @@ export function createPacksOnServer(account) {
       const save = E.S,
         who = save.acct.email,
         { log } = save.packs,
+        // while a saved game is on its way the server may not know of the packs in it yet, so its log takes nothing away
+        isOnItsWay = () => save.acct.dirty || !!saveSync.sync.running,
+        wasOnItsWay = isOnItsWay(),
         answer = await calls.board({ do: 'packs', log: log.slice(0, LOG_SENT) });
       if (E.S !== save || save.acct.email !== who) return;
       const content = () => JSON.stringify([save.packs, save.jar.was]),
@@ -65,7 +68,7 @@ export function createPacksOnServer(account) {
         taken = takeSeeds(save, answer);
       if (!taken) return;
       if (taken === 'anew') sayTwoPlaces();
-      if (session.isOn()) takeCollection(answer, save.packs.log === log && !save.acct.dirty);
+      if (session.isOn()) takeCollection(answer, save.packs.log === log && !wasOnItsWay && !isOnItsWay());
       if (answer.ready) askedFor = nowFor(who, log);
       if (content() === before) return; // only something new is worth saving, or asking and saving would go round and round
       E.saveNow();

@@ -71,6 +71,16 @@
   margin-bottom: 4px;
   font-size: min(calc(18px * var(--tx)), 22px);
 }
+/* about a missed day, on the Daily poster */
+.treats.mend small {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  text-wrap: balance;
+}
+.treats.mend .btn {
+  padding: 0 12px;
+}
 button.treats:is(:active, .down) {
   background: var(--press);
 }
@@ -160,7 +170,7 @@ button.treats:is(:active, .down) {
 .in:not(:has(> .treats)) > .extras {
   bottom: calc(var(--slab) + 12px);
 }
-.p-level .treats {
+:is(.p-level, .p-daily) .treats {
   bottom: var(--low);
 }
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
@@ -171,7 +181,7 @@ button.treats:is(:active, .down) {
   .in .extras > * {
     padding-left: calc(14px + var(--sl));
   }
-  .p-level .treats {
+  :is(.p-level, .p-daily) .treats {
     bottom: 0;
     right: var(--side);
     width: auto;
@@ -212,7 +222,7 @@ button.treats:is(:active, .down) {
   }
 }
 @media (max-height: 520px) and (max-aspect-ratio: 1/1) {
-  .huge .p-level .treats {
+  .huge :is(.p-level, .p-daily) .treats {
     display: none;
   }
 }

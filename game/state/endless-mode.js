@@ -35,11 +35,12 @@ export function createEndless(game) {
         return game.boards.start('e', waiting.id, waiting.lv, game.boards.keptIn('e', waiting.id, waiting.lv));
       }
     }
-    const ready = early?.wish === wish() ? early : null;
+    const { tier } = game.progress.endless,
+      ready = early?.wish === wish() ? early : null;
     early = null;
     const seed = ready?.seed || newSeed();
     const board = await game.loading.load(async () => (await ready?.board) || make(seed));
-    return !!board && game.boards.settle() && game.boards.start('e', seed, board);
+    return !!board && game.boards.settle() && game.boards.start('e', seed, { ...board, tier }); // tier: as it was asked for, which the page of Endless compares
   }
 
   return { makeEarly, play };

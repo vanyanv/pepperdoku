@@ -24,10 +24,10 @@ import { askForPicturesAgain, hideBrokenPictures } from './start/picture-repair.
 import { applySettings, followSettings } from './start/player-settings.js';
 import { followLinks, readLink } from './start/sent-links.js';
 
-/** Looks whether a friend has played their part of a 1v1. Offline it doesn't, which is fine. */
-const watchDuels = () =>
-  loadModule('duel')
-    .then(duel => duel.watch())
+/** 'duel': has a friend played their part of a 1v1? 'social': does somebody want to be friends? Offline it doesn't look, which is fine. */
+const watch = name =>
+  loadModule(name)
+    .then(module => module.watch())
     .catch(() => {});
 
 useRoutes(ROUTES);
@@ -71,4 +71,5 @@ setTimeout(() => {
   install.keep();
 }, 600);
 setTimeout(() => center.start(() => cards.count ?? 0), 1200);
-if (people.duels) setTimeout(watchDuels, 1500);
+if (people.duels) setTimeout(watch, 1500, 'duel');
+if (people.api) setTimeout(watch, 4000, 'social');
