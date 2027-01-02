@@ -130,9 +130,11 @@ Sharing words, a link and a picture: one way for the whole game.
 A sheet: rows from the bottom edge, over the screen that is there.
 - `onSheet(listener)` — listener() when a sheet comes up over a screen.
 - `isSheetOpen()` — Is a sheet up?
-- `openSheet(html, wire = {}, { ink, shut: leave } = {})` — Opens a sheet, or puts something else in the one that is there. Returns its panel. html: needs an <h2> or a row, which names it for screen readers. Anything a player typed goes through escapeHtml() first. wire: { name: button => ... } for every element with data-a="name" options.ink: another color over the screen behind it. options.shut: runs when it is left by Escape, back or a tap outside
+- `openSheet(html, wire = {}, { ink, shut: leave, back } = {})` — Opens a sheet, or puts something else in the one that is there. Returns its panel. html: needs an <h2> or a row, which names it for screen readers. Anything a player typed goes through escapeHtml() first. wire: { name: button => ... } for every element with data-a="name" options.ink: another color over the screen behind it. options.shut: runs when it is left by Escape, back or a tap outside options.back: what the phone's back does, when it isn't to close the sheet
 - `closeSheet()` — Closes the sheet, when there is one: after an answer, or because another screen opens.
 - `leaveSheet()` — Closes it without an answer: by Escape, back or a tap outside. A sheet that asks something can hear that, see options.shut.
+- `backFromSheet()` — The phone's back gesture on a sheet.
+- `sheetHead(title)` — A large heading with an X beside it. The X is called 'close' in `wire`.
 - `sheetRow(name, text, note = '', className = '')` — A row to press. name: for `wire`. note: small, at its end. className: 'go' the main one, 'quiet', 'sure' for what can't be undone, 'sm' lower
 - `sheetSwitch(name, text, isOn = E.S.set[name])` — A switch. isOn: when it isn't a setting of the saved game with this name.
 

@@ -4,34 +4,6 @@
   padding-top: 0;
   padding-bottom: calc(var(--sb) + 4px);
 }
-.mtop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: calc(42px + 24px * min(var(--tx), 1.4));
-  padding-right: 4px;
-}
-#panel .mtop h2 {
-  font-size: var(--t6);
-  line-height: 1;
-  padding: 0 16px;
-  font-stretch: var(--wide);
-  letter-spacing: -0.01em;
-}
-.mtop .x {
-  flex: none;
-  width: 64px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-}
-.mtop .x svg {
-  width: 30px;
-  height: 30px;
-}
-.mtop .x:is(:active, .down) {
-  background: var(--press);
-}
 .tiles,
 .quiets {
   container-type: inline-size;
@@ -132,15 +104,6 @@
   font-stretch: 64%;
 }
 @media (max-height: 600px), (max-height: 700px) and (max-width: 300px) {
-  .mtop {
-    height: 54px;
-  }
-  #panel .mtop h2 {
-    font-size: var(--t5);
-  }
-  .mtop .x {
-    height: 52px;
-  }
   .quiets {
     --lip: 4px;
     gap: 9px 8px;

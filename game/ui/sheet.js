@@ -6,6 +6,7 @@ import { inkColor } from './app-element.js';
 import { updateBehindSheet } from './behind-sheet.js';
 import { currentScreen, isOpen } from './current-screen.js';
 import { calm } from './display-mode.js';
+import { CLOSE } from './icons.js';
 import { moves } from './motion-slot.js';
 import { skipStart } from './show-screen.js';
 import { holdTaps } from './taps.js';
@@ -18,7 +19,8 @@ const SHADE = 'rgba(15,13,14,.55)'; // what is over the screen behind it
 
 let focusedBefore = null, // gets the focus back
   hasPaused = false, // the clock of the board stands still because of this sheet
-  onLeave = null; // what the sheet wants to do when somebody leaves it without an answer
+  onLeave = null, // what the sheet wants to do when somebody leaves it without an answer
+  onPhoneBack = null; // and what the phone's back does instead of closing it
 const listeners = [];
 
 /** listener() when a sheet comes up over a screen. */
@@ -46,8 +48,9 @@ const slideUp = panel =>
  * html: needs an <h2> or a row, which names it for screen readers. Anything a player typed goes through escapeHtml() first.
  * wire: { name: button => ... } for every element with data-a="name"
  * options.ink: another color over the screen behind it. options.shut: runs when it is left by Escape, back or a tap outside
+ * options.back: what the phone's back does, when it isn't to close the sheet
  */
-export function openSheet(html, wire = {}, { ink, shut: leave } = {}) {
+export function openSheet(html, wire = {}, { ink, shut: leave, back } = {}) {
   const sheet = $('#sheet'),
     panel = $('#panel'),
     isNew = sheet.hidden;
@@ -62,6 +65,7 @@ export function openSheet(html, wire = {}, { ink, shut: leave } = {}) {
   panel.innerHTML = html;
   $('#sheet .out').innerHTML = '';
   onLeave = leave;
+  onPhoneBack = back;
   holdTaps(isNew && !calm.matches ? SLIDE : 0);
   const heading = panel.querySelector('h2') || panel.querySelector('.row');
   heading.id = 'sheetT';
@@ -94,7 +98,7 @@ export function closeSheet() {
   if (sheet.hidden) return;
   holdTaps();
   sheet.hidden = true;
-  onLeave = null;
+  onLeave = onPhoneBack = null;
   if (hasPaused) {
     hasPaused = false;
     E.resume();
@@ -114,6 +118,8 @@ export function leaveSheet() {
   closeSheet();
   leave?.();
 }
+/** The phone's back gesture on a sheet. */
+export const backFromSheet = () => (onPhoneBack || leaveSheet)();
 $('#sheet .out').onclick = leaveSheet;
 
 // The focus stays in the sheet
@@ -131,6 +137,9 @@ addEventListener('keydown', event => {
 });
 
 /* ---------- what is in it ---------- */
+/** A large heading with an X beside it. The X is called 'close' in `wire`. */
+export const sheetHead = title =>
+  `<div class="mtop"><h2>${title}</h2><button class="x" data-a="close" aria-label="Close">${CLOSE}</button></div>`;
 /** A row to press. name: for `wire`. note: small, at its end. className: 'go' the main one, 'quiet', 'sure' for what can't be undone, 'sm' lower */
 export const sheetRow = (name, text, note = '', className = '') =>
   `<button class="row ${className}" data-a="${name}"><span>${text}</span>${note ? `<small>${note}</small>` : ''}</button>`;
