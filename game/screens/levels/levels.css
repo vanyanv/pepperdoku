@@ -230,7 +230,7 @@
   }
 }
 @container (min-width:421px) {
-  .lv-top.three :is(b, .btn) {
-    font-stretch: 86%;
+  #app:not(.large) .lv-top.three :is(b, .btn) {
+    font-stretch: 80%;
   }
 }

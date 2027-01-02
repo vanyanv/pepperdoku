@@ -137,3 +137,13 @@
     background-position: -20cqw 0;
   }
 }
+/* letters twice as large on a very short phone leave an empty place no room for its words: its number and how rare it is stay */
+@media (max-height: 500px) and (max-aspect-ratio: 1/1) {
+  .huge .place.big span:not(.paws) {
+    display: none;
+  }
+  .huge .place.big .paws {
+    padding: 4px 6px;
+    --pw: 11px;
+  }
+}

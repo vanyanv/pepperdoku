@@ -250,6 +250,9 @@ function look() {
       seen.set(n, b);
       continue;
     }
+    const own = e.closest('button')?.getBoundingClientRect();
+    if (own && !big && (b.left < own.left - 2 || b.right > own.right + 2) && once(n, 'wide'))
+      say('wider than its button', t, `${Math.round(Math.max(own.left - b.left, b.right - own.right))} px`);
     if (b.height && !big && once(n, 'broken'))
       for (const m of n.data.matchAll(/[\p{L}\d]{2,}/gu)) {
         const g = document.createRange();

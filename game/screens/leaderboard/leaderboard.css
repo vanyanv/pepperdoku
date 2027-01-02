@@ -108,7 +108,8 @@
   background: var(--k);
   color: var(--paper);
   font-style: normal;
-  font-size: max(13px, 0.62em);
+  font-size: max(15px, 0.62em);
+  font-stretch: 70%;
   vertical-align: 0.14em;
 }
 .table .mid small {
