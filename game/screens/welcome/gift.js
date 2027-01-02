@@ -2,7 +2,7 @@
 import { outfitPicture } from '../../art.js';
 import { numberWord } from '../../lib/numbers.js';
 import { cards } from '../../state/collection/collection.js';
-import { early } from '../../state/first-steps.js';
+import { PAGES, early, page } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
 import { toast } from '../../ui/toast.js';
@@ -12,7 +12,7 @@ const FIRST_PACK_BEFORE = 8, // levels: until then the pack is the present of th
   CARDS_POSTER = 3;
 
 VIEW.gift = () => {
-  const isFirst = early(FIRST_PACK_BEFORE),
+  const isFirst = early(FIRST_PACK_BEFORE) && !cards.free, // an account's free packs are for any pack
     packs = cards.free || (isFirst && cards.can(0) ? 1 : 0);
   if (!packs) {
     goHome(CARDS_POSTER);
@@ -31,7 +31,8 @@ VIEW.gift = () => {
         : 'A free pack. Go on, open it.',
     back: () => {
       goHome(CARDS_POSTER);
-      toast(many ? 'Your free packs are waiting here.' : 'Your free pack is waiting here.');
+      const where = page('cards') ? 'here' : `for you. Cards come after level ${PAGES.cards[0]}`;
+      toast(`Your free ${many ? 'packs are' : 'pack is'} waiting ${where}.`);
     },
     body: `<div class="step"><div class="top"><span class="fit rword"><span>For you</span></span><img class="present" src="${outfitPicture('wsnow')}" alt="A pack of cards"></div></div>`,
     acts: [
