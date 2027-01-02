@@ -1,4 +1,5 @@
 // What stars can buy: everything of one rung that is missing, the cheapest first.
+import { fitTitle } from '../../parts/card/card-title.js';
 import { outfitCardSmall } from '../../art.js';
 import { INK_BY_RUNG, cardTile } from '../../parts/card/card-face.js';
 import { askToBuy, missingOfRung } from '../../parts/card/wish-sheet.js';
@@ -46,6 +47,7 @@ VIEW.wishes = (rung, first = 0) => {
     acts: pages.buttons(['All kinds', back]),
     body: pageBox(INK_BY_RUNG[rung], missing.length ? pages.html() : emptyPage('All yours', ALL_FOUND_POSE)),
     wire: screen => {
+      fitTitle(screen);
       pages.listen(screen);
       screen.querySelector('.pg').onclick = event => {
         const id = event.target.closest('[data-id]')?.dataset.id;
