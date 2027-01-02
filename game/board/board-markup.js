@@ -48,7 +48,7 @@ export const timeEl = $('#time');
 export const livesEl = $('#lives');
 /** What the board is called. */
 export const nameEl = $('#name');
-/** How long Pepper is stuck after a wrong guess in a race or a rush. */
+/** How long Pepper is stuck after a wrong guess in a race. */
 export const stampEl = $('#stamp');
 /** The drawing of the patches. */
 export const artEl = $('#art');
