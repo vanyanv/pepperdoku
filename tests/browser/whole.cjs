@@ -1913,9 +1913,9 @@ const GO = {
     p.clean();
     await server('new');
     await p.reload();
-    await p.until(`sv().packs.keys&&sv().packs.free===10`, 12000);
+    await p.until(`sv().packs.keys&&sv().packs.free===20`, 12000);
     s = await p.sv();
-    ok('with the new server the packs come', s.packs.free === 10 && s.lvl === 303, s.packs);
+    ok('with the new server the packs come', s.packs.free === 20 && s.lvl === 303, s.packs);
     ok('and all treats are there', s.jar.was - v.book.spent + v.book.back >= v.treats, [s.jar, v.treats]);
     await p.tab(3);
     await p.tap('.p-cards');
@@ -1954,7 +1954,7 @@ const GO = {
     await p.until('home');
     await nap(2000);
     s = await p.sv();
-    ok('and the new game still has them', s.packs.log === opened(1) && s.packs.free === 10 && s.lvl === 303, s.packs);
+    ok('and the new game still has them', s.packs.log === opened(1) && s.packs.free === 20 && s.lvl === 303, s.packs);
     p.clean();
   },
 };
