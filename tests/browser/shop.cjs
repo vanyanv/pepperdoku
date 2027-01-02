@@ -20,6 +20,19 @@ const GAME = path.resolve(process.env.GAME || paths.GAME),
   { ONLY, PART, SIZE } = process.env,
   { ok, end } = report(WEB ? 'shop in WebKit' : 'shop', { quiet: true });
 const CSP = `default-src 'none'; script-src 'self'${WEB ? " 'unsafe-eval'" : ''}; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'`; // as strict as the real one; the WebKit driver needs eval
+/** Where the pictures are (game/art.js), for the parts that take some of them away. */
+const PLACES = {
+  opening: /^screens\/packs\/opening\/index/,
+  packArt: /^screens\/packs\/opening\/a\//,
+  large: /^art\/(cards\/large|outfits)\//,
+  printed: /^art\/cards\/(large|medium)\//,
+  slow: /\/screens\/packs\/opening\/a\/|\/art\/cards\/large\//,
+};
+/** A pattern that hits no file takes nothing away, and its test would pass without having tested anything. */
+const everyFile = fs.readdirSync(GAME, { recursive: true }).map(file => file.split(path.sep).join('/'));
+for (const [name, place] of Object.entries(PLACES))
+  if (!everyFile.some(file => place.test(file) || place.test('/' + file)))
+    throw Error(`PLACES.${name} in tests/browser/shop.cjs hits no file any more`);
 let lose = null; // a pattern of files the server doesn't have for now
 const server = http.createServer((q, r) => {
   const f = q.url === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0].slice(1));
@@ -291,7 +304,7 @@ const flows = open => ({
   },
   async late() {
     // the frame never comes
-    lose = /^open\/index/;
+    lose = PLACES.opening;
     const p = await open();
     await p.js(`rich();ui.go('packs',0)`);
     await nap(800);
@@ -307,8 +320,8 @@ const flows = open => ({
   },
   async missing() {
     for (const [n, re] of [
-      ['large pictures', /^(l|fit)\//],
-      ['the pack and the scenery', /^open\/a\//],
+      ['large pictures', PLACES.large],
+      ['the pack and the scenery', PLACES.packArt],
     ]) {
       lose = re;
       const p = await open();
@@ -323,7 +336,7 @@ const flows = open => ({
   },
   async hung() {
     const p = await open();
-    await p.route(/\/packs\/opening\/a\/|\/cards\/large\//, () => {});
+    await p.route(PLACES.slow, () => {});
     await p.js(`rich();ui.go('packs',3)`);
     await nap(1500);
     await p.click('#packs .acts button');
@@ -510,7 +523,7 @@ const flows = open => ({
       ),
     );
     await s.context().close();
-    lose = /^[lm]\//;
+    lose = PLACES.printed;
     const l = await open();
     await l.js(`all();ui.go('one',${top})`);
     await nap(2500);
@@ -771,12 +784,12 @@ const flows = open => ({
         rows = t
           .slice(0, at)
           .split('\n')
-          .filter(l => /^\s*\["\w+","[^"]*",\d+,1\d,/.test(l));
+          .filter(l => /^\s*\['\w+', (?:'(?:[^'\\]|\\.)*'|"[^"]*"), \d+, 1\d,/.test(l));
       await r.fulfill({
         response: x,
         body:
           t.slice(0, at) +
-          Array.from({ length: 10 }, (_, i) => rows.map(l => l.replace(/\["(\w+)"/, `["$1_${i}"`)).join('\n')).join(
+          Array.from({ length: 10 }, (_, i) => rows.map(l => l.replace(/\['(\w+)'/, `['$1_${i}'`)).join('\n')).join(
             '\n',
           ) +
           t.slice(at),
