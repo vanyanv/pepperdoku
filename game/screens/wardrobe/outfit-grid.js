@@ -19,11 +19,13 @@ function rowLengths(hers, toFind) {
 }
 const rowsOf = (count, inRow) => Math.ceil(count / inRow);
 
+const LONG_NAME = 16; // letters. A longer one is written smaller beside her, and has the place of the tick, too
+
 function tile(outfit, { isOn, inRow: [upright, onSide], wide = [1, 1] }) {
   const isHers = cards.own(outfit.id),
     [width, widthOnSide] = wide,
     state = isOn ? ', wearing it' : isHers ? ', yours' : ', not found yet';
-  return `<button class="${isHers ? 'own' : 'no'} ${width > 1 ? 'wide' : ''} ${widthOnSide > 1 ? 'wide2' : ''} ${isOn ? 'on' : ''}" data-o="${outfit.id}" ${isHers ? '' : `data-n="${outfit.name}"`} style="--c:${inkColor(outfit.ink)};--a:${(COLUMNS / upright) * width};--b:${(COLUMNS / onSide) * widthOnSide}" aria-label="${outfit.name}${state}">${isOn ? `<em>Wearing<br>${outfit.name}</em>` : ''}${isHers ? `<small>${outfit.name}</small>` : ''}</button>`;
+  return `<button class="${isHers ? 'own' : 'no'} ${width > 1 ? 'wide' : ''} ${widthOnSide > 1 ? 'wide2' : ''} ${isOn ? 'on' : ''} ${outfit.name.length > LONG_NAME ? 'long' : ''}" data-o="${outfit.id}" ${isHers ? '' : `data-n="${outfit.name}"`} style="--c:${inkColor(outfit.ink)};--a:${(COLUMNS / upright) * width};--b:${(COLUMNS / onSide) * widthOnSide}" aria-label="${outfit.name}${state}">${isOn ? `<em>Wearing<br>${outfit.name}</em>` : ''}${isHers ? `<small>${outfit.name}</small>` : ''}</button>`;
 }
 const heading = (text, count) => `<h2>${text}<b>${count}</b></h2>`;
 

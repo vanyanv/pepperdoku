@@ -19,7 +19,21 @@ function layOnTable(item, place, count) {
   element.style.setProperty('--g', glowOf(card));
   elements.deck.append(element);
   fitCard(item);
-  Object.assign(item, { card, element, x: 0, y: 0, r: 0, s: 1, light: 1, gone: 0, vx: 0, vy: 0, vr: 0, isFaceDown, sleeps: true });
+  Object.assign(item, {
+    card,
+    element,
+    x: 0,
+    y: 0,
+    r: 0,
+    s: 1,
+    light: 1,
+    gone: 0,
+    vx: 0,
+    vy: 0,
+    vr: 0,
+    isFaceDown,
+    sleeps: true,
+  });
   item.foil.sleep?.(); // she wakes up once her card is on top
   item.foil.set(0, 0, isFaceDown ? 1 : 0);
   item.foil.render(performance.now());

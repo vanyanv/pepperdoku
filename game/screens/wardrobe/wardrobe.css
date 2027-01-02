@@ -200,6 +200,14 @@
   display: block;
   left: 56%;
 }
+.suits .long.wide img {
+  width: 51%;
+}
+.suits .long em {
+  left: 53%;
+  right: 0;
+  font-size: min(calc(13.5px * var(--tx)), 3.35cqw);
+}
 .suits small {
   display: none;
 }
@@ -214,6 +222,9 @@
   width: 26px;
   height: 26px;
   background: var(--k) var(--tick) center/18px no-repeat;
+}
+.suits .on.wide.long::after {
+  content: none;
 }
 .suits .on:not(.wide)::before {
   content: 'On';

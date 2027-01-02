@@ -451,7 +451,8 @@ ok(
     one = (o, r) => 1 - (1 - FOURTH[r]) * (1 - FIFTH[r]);
   ok(
     'six packs, one price',
-    open.map(p => p.id).join() === 'snowed,classic,dream,nine,sin,gods' && open.every(p => p.price === 15 && p.stars === 1),
+    open.map(p => p.id).join() === 'snowed,classic,dream,nine,sin,gods' &&
+      open.every(p => p.price === 15 && p.stars === 1),
     open,
   );
   ok(
