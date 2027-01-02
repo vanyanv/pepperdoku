@@ -1334,6 +1334,32 @@ async function flows(open) {
       );
       await p.context().close();
     }
+    {
+      // somebody asks while you play: nothing during the puzzle, one line after it, and never again
+      const p = await open(NOBODY, { on: 1, calm: 1 }),
+        line = () => p.textContent('#toast').catch(() => '');
+      await p.js(`await E.play()`);
+      await until(p, 'play');
+      await p.waitForFunction(() => performance.getEntriesByType('resource').some(e => /friend-watch/.test(e.name)));
+      W.asks = ['Moon Whisker'];
+      await p.waitForTimeout(1500);
+      ok('nobody is asked during a puzzle', !W.calls.includes('asks') && !/wants to be/.test(await line()));
+      await p.js(`ui.home(0)`);
+      const isTold = () =>
+        p
+          .waitForFunction(() => /wants to be friends/.test(document.querySelector('#toast')?.textContent), null, {
+            timeout: 8000,
+          })
+          .then(line, () => '');
+      const told = await isTold();
+      ok('back in the menus she says who asks', told.includes('Moon Whisker wants to be friends.'), told);
+      await p.waitForTimeout(5500);
+      await p.js(`document.querySelector('#toast').textContent = ''; ui.go('album'); ui.home(0)`);
+      await p.waitForTimeout(2500);
+      ok('and only once', !/wants to be/.test(await line()), await line());
+      ok('with one look at the server', W.calls.filter(c => c === 'asks').length === 1, W.calls.join());
+      await p.context().close();
+    }
     const p = await open(NOBODY, { on: 1, calm: 1 });
     {
       const l = await p.js(
@@ -1345,6 +1371,7 @@ async function flows(open) {
         l,
       );
     }
+    await p.locator('.p-friends .twin button', { hasText: 'Last week' }).waitFor();
     await p.js(`(await import('/state/last-week.js')).lastWeekSeen(); ui.home(5)`);
     await p.waitForTimeout(700);
     ok('friends poster: two buttons', (await two(p)) === 'Leaderboard,1v1', await two(p));

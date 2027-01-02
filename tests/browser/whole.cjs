@@ -697,7 +697,7 @@ const GO = {
       d = (await p.sv()).dealt[k];
     await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1250);
     t = await p.look('dailywin');
-    await p.press('Today’s ranking');
+    await p.press('Leaderboard');
     await p.until('table');
     await p.until(`/You’re [0-9]|double-check/.test($('#table .slab').innerText)`);
     t = await p.look('today');
@@ -715,15 +715,17 @@ const GO = {
     await p.look();
     await p.fill('#seek input', 'moon whisker');
     await p.press('Ask them');
-    await p.until('table');
+    await p.until('asks');
     t = await p.look();
     ok('the ask is on its way', /off to ask Moon Whisker/.test(t), t);
     await pal.board({ do: 'answer', name: WEB ? 'Safari Cat' : 'Brand New', yes: true });
     await p.reload();
-    await nap(2600);
     ok(
       'and after the yes, she says so',
-      /new friend/.test(await p.text('#toast')) || /Friends/.test(await p.text('#home')),
+      await p.until(`/Moon Whisker said yes/.test($('#toast')?.textContent || '')`, 20000).then(
+        () => true,
+        () => false,
+      ),
       await p.text('#toast'),
     );
     s = await p.sv();
