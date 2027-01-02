@@ -1011,6 +1011,8 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
         await pause(300);
         const k = E.S.packs.keys;
         E.S.packs.log = 'aaa';
+        E.on('saved', () => (globalThis.logs ??= new Set()).add(E.S.packs.log));
+        net('late', '"do":"packs"', 400); // said before the server has heard of these packs, and heard after that
         return k;
       });
       await signUp(d, 'Ivy');
@@ -1019,6 +1021,31 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
         'packs opened before signing up stay the same, the ones to come are new',
         now2 && now2.split(' ')[0] === keys.split(' ')[0] && now2.split(' ')[1] !== keys.split(' ')[1],
         [keys, now2],
+      );
+      await d.run(() => settled());
+      const logs = await d.run(() => [...globalThis.logs].join()),
+        toasts = await d.run(() => heard.filter(([name]) => name === 'toast').map(([, { text }]) => text));
+      ok('the packs are never gone meanwhile', logs === 'aaa', logs);
+      ok('and nobody says that cards were replaced', !toasts.some(text => /two places/.test(text)), toasts);
+      const e = await device();
+      await e.run(async () => {
+        E.S.jar.on = true;
+        people.packs();
+        await pause(300);
+        E.S.packs.log = 'bb';
+      });
+      await e.run(() => people.age(2000, 5));
+      await e.run(async () => {
+        await people.sendCode('ivy@example.com');
+        await people.enterCode('123456');
+        await settled();
+      });
+      ok(
+        'it is said when another phone’s cards really take their place',
+        await e.run(
+          () => E.S.packs.log === 'aaa' && heard.some(([name, x]) => name === 'toast' && /two places/.test(x.text)),
+        ),
+        await e.run(() => [E.S.packs.log, heard]),
       );
     }
 
@@ -1226,6 +1253,10 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
     ok('off the board', !(await c.run(() => people.standings('all'))).rows.some(r => r.name === 'Leo'));
     ok('held back for Leo', (await b.run(() => people.standings('all'))).me.held);
     await a.run(x => people.judge(x), act(hidePage.parts.at(-1), 'Put back'));
+    await b.run(() => {
+      people.show('Olive'); // who doesn't see Leo while he hides her
+      return pause(1700);
+    });
     ok(
       'put back',
       (await c.run(() => people.standings('all'))).rows.some(r => r.name === 'Leo'),
