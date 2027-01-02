@@ -8,6 +8,7 @@ import { view } from '../../board/board-state.js';
 let endT = 0,
   skip = null;
 
+/** No poster comes any more. */
 export const stopEnd = () => {
   clearTimeout(endT);
   endT = 0;
@@ -18,6 +19,7 @@ export const stopEnd = () => {
   }
 };
 
+/** Every Pepper on the board jumps once. */
 export function hop() {
   if (ui.calm.matches) return;
   if (ui.moves.on) return ui.moves.hop(view.cells);

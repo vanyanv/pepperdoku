@@ -6,7 +6,7 @@ import { E } from '../state/game.js';
 import * as ui from '../ui/screens.js';
 import { boardAnswer, explain, explainsSquare, light, plain } from './board-highlight.js';
 import { playScreen, stampEl } from './board-markup.js';
-import { loadEarly, move } from './board-pepper.js';
+import { loadEarly, movePepper } from './board-pepper.js';
 import { duel } from './board-slots.js';
 import { nameOf } from './board-squares.js';
 import { isDuel, isOver, view } from './board-state.js';
@@ -16,6 +16,7 @@ import { aside, say } from './board-words.js';
 
 let stuckT = 0;
 
+/** She is free again. */
 export const unstick = () => {
   clearTimeout(stuckT);
   if (!playScreen.classList.contains('stuck')) return;
@@ -38,6 +39,7 @@ function stick() {
   stuckT = setTimeout(stick, (E.stuck() % 1000) + 5);
 }
 
+/** A wrong guess on square i. */
 export function showSlip(i) {
   if (!view.game) return;
   view.slipped = true;
@@ -73,14 +75,11 @@ export function showSlip(i) {
       w.cells,
       view.place.w,
     );
-  }, 16);
-  /* the squares and the words first, the tag one frame later: see onHint */ view.cells[i].setAttribute(
-    'aria-label',
-    nameOf(i),
-  );
+  }, 16); // the squares and the words first, the tag one frame later: see hint-on-board.js
+  view.cells[i].setAttribute('aria-label', nameOf(i));
   if (isDuel()) {
     stick();
-    move('duck');
+    movePepper('duck');
     ui.feel('error');
     audio.play('wrong');
     return;
@@ -88,7 +87,7 @@ export function showSlip(i) {
   showLives(true);
   showTools();
   showFound();
-  move('duck');
+  movePepper('duck');
   say(view.game.said, true, 'wrong');
   showCost();
   aside(RULES[view.game.mode].lives < 2 ? '' : `${counted(view.game.treats, 'life', 'lives')} left.`);

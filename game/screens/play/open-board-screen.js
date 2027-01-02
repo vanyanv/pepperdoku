@@ -32,6 +32,47 @@ import { alone, coach, stopLesson } from './first-lesson.js';
 import { pause } from './pause-sheet.js';
 import { useWholeWindow } from './play-window.js';
 
+/** The button in the corner: Pause, or in a race the way out. */
+function showCornerButton() {
+  const b = $('#pause');
+  if (isDuel() === b.leaves) return;
+  b.dataset.was ??= b.innerHTML;
+  b.leaves = isDuel();
+  b.innerHTML = isDuel() ? ui.CLOSE : b.dataset.was;
+  b.setAttribute('aria-label', isDuel() ? 'Leave the race' : 'Pause');
+}
+
+/** Draws every square as the engine has it. */
+function paintAll() {
+  for (let i = 0; i < view.size * view.size; i++) {
+    paint(i);
+    if (view.cells[i].tabIndex === 0) view.cells[i].tabIndex = -1;
+  }
+  view.cells[0].tabIndex = 0;
+}
+
+/** What the board is, for ears and for the style sheets. */
+function nameBoard() {
+  boardEl.setAttribute('aria-label', `Board, ${view.size} by ${view.size}${isHardLevel() ? ', hard' : ''}`);
+  boardEl.setAttribute('aria-rowcount', view.size);
+  boardEl.setAttribute('aria-colcount', view.size);
+  foundEl.classList.toggle('hard', isHardLevel() || isBigLevel());
+  foundEl.classList.toggle('big', isBigLevel());
+}
+
+/** Pepper's first words, or the lesson. */
+function sayHello() {
+  if (E.teaching) {
+    const { found, st } = view.game;
+    setTool('cross');
+    if (!found) coach(1);
+    else if (found === 1 && st.filter(v => v === CROSS).length < 5) coach(2);
+    else alone();
+  } else if (isDuel()) duel.word();
+  else greet();
+}
+
+/** The engine has started g: shows it. A game on the screen already is one that began again, or the next board of a rush. */
 export function openBoard(g = E.G) {
   if (!g) return;
   const again = ui.cur === playScreen,
@@ -46,13 +87,7 @@ export function openBoard(g = E.G) {
   playScreen.classList.toggle('hc', isHardcore());
   hideWhatComesLater();
   playScreen.classList.toggle('duel', isDuel());
-  if (isDuel() !== $('#pause').leaves) {
-    const b = $('#pause');
-    b.dataset.was ??= b.innerHTML;
-    b.leaves = isDuel();
-    b.innerHTML = isDuel() ? ui.CLOSE : b.dataset.was;
-    b.setAttribute('aria-label', isDuel() ? 'Leave the race' : 'Pause');
-  }
+  showCornerButton();
   view.patches = patchesOf(g.r);
   view.slipped = false;
   stopLesson();
@@ -62,22 +97,16 @@ export function openBoard(g = E.G) {
   useWholeWindow(true);
   ui.closeSheet();
   const ink = ui.INK(roomColor());
-  if (inkWas !== ink) playScreen.style.setProperty('--ink', ink);
-  /* everything on the board hears of it, even when it is the same */ makeSquares();
+  if (inkWas !== ink)
+    // only then: everything on the board hears of it, even when it is the same
+    playScreen.style.setProperty('--ink', ink);
+  makeSquares();
   putClothOn();
-  for (let i = 0; i < view.size * view.size; i++) {
-    paint(i);
-    if (view.cells[i].tabIndex === 0) view.cells[i].tabIndex = -1;
-  }
-  view.cells[0].tabIndex = 0;
+  paintAll();
   dressPepper();
   loadEarly(ui.headOf());
   setTimeout(() => loadEarly(winnerPicture()), 900);
-  boardEl.setAttribute('aria-label', `Board, ${view.size} by ${view.size}${isHardLevel() ? ', hard' : ''}`);
-  foundEl.classList.toggle('hard', isHardLevel() || isBigLevel());
-  foundEl.classList.toggle('big', isBigLevel());
-  boardEl.setAttribute('aria-rowcount', view.size);
-  boardEl.setAttribute('aria-colcount', view.size);
+  nameBoard();
   showTitle();
   timeEl.hidden = noClock();
   timeEl.classList.remove('hurry');
@@ -97,17 +126,10 @@ export function openBoard(g = E.G) {
       if (view.game === g) measure();
     });
   else measure(); // laid out ahead of time: where it is was read then, and is only read again once the first picture is there
-  if (E.teaching) {
-    setTool('cross');
-    view.game.found
-      ? view.game.found === 1 && view.game.st.filter(v => v === CROSS).length < 5
-        ? coach(2)
-        : alone()
-      : coach(1);
-  } else if (isDuel()) duel.word();
-  else greet();
+  sayHello();
 }
 
+/** The board goes, with an open hint and the marks of a wrong guess, or the next board would think they are still there. */
 export const closeBoard = () => {
   stopLesson();
   letGo();

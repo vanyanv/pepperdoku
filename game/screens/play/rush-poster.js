@@ -8,6 +8,7 @@ import { wireTreats } from '../../parts/treat-row.js';
 import { earned, offer, signed } from '../../board/after-board.js';
 import { leave, useWholeWindow } from './play-window.js';
 
+/** d: how the run went. */
 export function showRushOver(d) {
   const best = d.n > d.was || d.best === true,
     was = d.was ?? 0,

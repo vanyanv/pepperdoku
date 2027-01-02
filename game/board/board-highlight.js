@@ -5,6 +5,7 @@ import { classOf, squareAt } from './board-squares.js';
 import { isDuel, isOver, view } from './board-state.js';
 import { howManyLeft, saySoon } from './board-words.js';
 
+/** The frames and the tag that lie over this board. */
 export const boardAnswer = answers(boardEl);
 
 let lit = false,
@@ -12,6 +13,7 @@ let lit = false,
   told = -1,
   toldAt = 0; // told: the wrong square whose reason is on the board
 
+/** The reason of a wrong guess goes, the lit squares stay. */
 export const forget = () => {
   told = -1;
   boardAnswer.clear();
@@ -36,11 +38,13 @@ export const explains = () => told >= 0;
 /** Are some squares lit and the others faded? */
 export const isLit = () => lit;
 
+/** From now on the reason why square i is wrong is on the board. */
 export function explain(i) {
   told = i;
   toldAt = performance.now();
 }
 
+/** Is it about this square? */
 export const explainsSquare = i => told === i;
 
 /** Back to plain squares. Costs nothing when nothing was lit. */
@@ -62,6 +66,7 @@ export const read = () => {
   if (!isOver()) saySoon(howManyLeft());
 };
 
+/** A tap too many on the wrong square, right after the guess. */
 export const isStray = i => i === told && performance.now() - toldAt < 600;
 
 playScreen.addEventListener(

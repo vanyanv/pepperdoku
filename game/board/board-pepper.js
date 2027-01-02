@@ -6,6 +6,7 @@ let wearing = '';
 
 const kept = new Map(); // holding on to them keeps them decoded
 
+/** Fetches and decodes a picture before it is needed. */
 export const loadEarly = src => {
   if (kept.has(src)) return;
   const i = new Image();
@@ -17,10 +18,12 @@ export const loadEarly = src => {
   });
 };
 
+/** The picture on the poster after a win. */
 export const winnerPicture = () => (ui.worn() === 'none' ? ui.poseOf('party') : ui.fitOf());
 
 const TALL = new Set(['witch', 'pirate', 'cowgirl', 'frostqueen', 'raincoat', 'mermaid']); // wide hats: the words move over
 
+/** Puts Pepper over the board in what she wears now. */
 export function dressPepper() {
   const w = ui.worn();
   if (wearing === w && pepperEl.firstChild) return;
@@ -30,7 +33,8 @@ export function dressPepper() {
   playScreen.classList.toggle('wide', TALL.has(w));
 }
 
-export const move = k => {
+/** She jumps ('hop') or ducks ('duck'). With motion/ on she does it better by herself. */
+export const movePepper = k => {
   const e = pepperEl.firstChild;
   if (ui.moves.on || ui.calm.matches || !e?.animate) return;
   const y = k === 'duck' ? ['0', '14%', '14%', '0'] : ['0', '-5%', '-6%', '0'];

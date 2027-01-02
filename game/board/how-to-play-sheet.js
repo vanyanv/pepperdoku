@@ -7,6 +7,7 @@ import { view } from './board-state.js';
 import { costsTime } from './board-status.js';
 import { placesByButtonOnly } from './board-words.js';
 
+/** A picture of a few squares. cs: a letter for each color, m: what is in each square. */
 const mini = (cs, m) =>
   `<div class="mini" aria-hidden="true">${cs
     .split('')
@@ -16,6 +17,7 @@ const mini = (cs, m) =>
     )
     .join('')}</div>`;
 
+/** from: what Got it goes back to. */
 export const how = (from = ui.closeSheet) => {
   const g = view.game && view.game === E.G ? RULES[view.game.mode] : null;
   return ui.sheet(

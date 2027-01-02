@@ -16,7 +16,6 @@ export const countedRun = d => {
 };
 
 const dated = k => `${dayInWords(k)}${k.slice(0, 4) === E.dayKey().slice(0, 4) ? '' : `, ${k.slice(0, 4)}`}`;
-
 const levelNo = d => formatNumber(d.id + 1);
 
 /** What was played, for whoever hears of it. */
@@ -28,10 +27,9 @@ const whatWasPlayed = d =>
       : `daily, ${dated(d.id)}`;
 
 const inRow = d => (d.mode === 'd' && E.streak() > 1 ? `${counted(E.streak(), 'day')} in a row` : '');
-
 const kindOf = d => (d.mode !== 'j' ? '' : E.isHard(d.id) ? 'a hard one' : E.isBig(d.id) ? 'a Big quilt' : '');
 
-/** round: how many levels are done, when that is a round number. */
+/** The picture, for postcard(). round: is the number of levels done a round one? */
 export function shareCard(d, ink, round) {
   const r = countedRun(d),
     t = formatClock(r.time),
@@ -61,11 +59,13 @@ export function shareCard(d, ink, round) {
   };
 }
 
+/** Where the link goes, see screens/shared-link/. */
 export const shareLink = d => {
   const s = Math.floor(countedRun(d).time / 1000);
   return d.mode === 'j' ? `level#${d.id + 1}.${s}` : d.mode === 'e' ? 'endless' : `daily#${d.id}.${s}`;
 };
 
+/** The words that go with it. */
 export function shareText(d, round) {
   const r = countedRun(d),
     t = `${formatClock(r.time)}${went(r)}`,

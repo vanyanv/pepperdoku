@@ -13,6 +13,7 @@ import { duel, lesson, risk } from './board-slots.js';
 import { isDuel, isHardcore, isOver, isRush, view } from './board-state.js';
 import { boardsCleared, isNextLevel } from './board-words.js';
 
+/** What the board is called. */
 export const title = () =>
   isRush()
     ? `${E.R?.n || 0} done`
@@ -20,14 +21,14 @@ export const title = () =>
         j: () => `Level ${formatNumber(view.game.id + 1)}`,
         d: () => 'Daily',
         l: () => dayInWords(view.game.id),
-        e: () => (view.size > 9 ? `${view.size} by ${view.size}` : `${view.size} by ${view.size}`),
+        e: () => `${view.size} by ${view.size}`,
         v: () => duel.title || `Round ${view.game.id}`,
         h: () => `Board ${boardsCleared() + 1}`,
       }[view.game.mode]?.() || 'PepperDoku';
 
-/** On a narrow phone a long number stands alone: "9,000" instead of "Level 9,0…". */
 let nameNow = '';
 
+/** On a narrow phone a long number stands alone: "9,000" instead of "Level 9,0…". */
 export const showTitle = () => {
   const t = title();
   if (t === nameNow) return;
@@ -37,8 +38,10 @@ export const showTitle = () => {
   nameEl.classList.toggle('far', !!m);
 };
 
+/** Is the clock hidden, because the player wants none or doesn't know it yet? */
 export const noClock = () => (E.S.set.clock === false && !isRush()) || (isNextLevel() && early(TOOLS.clock[0]));
 
+/** A new player's first levels show only what somebody needs by then: no clock, no Maybe, no Find Pepper, and a way to read the rules. */
 export function hideWhatComesLater() {
   const j = isNextLevel(),
     t = !!E.teaching && E.G === view.game;
@@ -61,6 +64,7 @@ export const showCount = () => {
   if (b.textContent !== of) b.textContent = of;
 };
 
+/** How many are found. The number turns bright while nothing went wrong, and the music grows with it. */
 export const showFound = () => {
   showCount();
   foundEl.classList.toggle('clean', !isRush() && view.game.found > 0 && !E.slipped());
@@ -69,6 +73,7 @@ export const showFound = () => {
 
 let livesNow = '';
 
+/** The hearts. hit: one was just lost, and breaks. */
 export function showLives(hit) {
   if (isDuel()) return;
   const all = RULES[view.game.mode].lives,
@@ -82,6 +87,7 @@ export function showLives(hit) {
   livesEl.setAttribute('aria-label', `${k} ${plural(k, 'life', 'lives')} left`);
 }
 
+/** Picks what a tap does: 'cross', 'maybe' or 'pepper'. */
 export const setTool = m => {
   view.tool = m;
   for (const b of toolButtons) {
@@ -98,12 +104,14 @@ export const keepTool = () => {
   }
 };
 
-export const undoButton = $('#undo'),
-  helpers = [
-    ['hints', $('#hint'), 'Hint'],
-    ['finds', $('#find'), 'Find Pepper'],
-  ].map(([k, b, t]) => ({ k, b, t, c: b.querySelector('b'), s: b.querySelector('small'), was: '' }));
+export const undoButton = $('#undo');
+/** Hint and Find Pepper, each with its button, its number (c), its price (s) and what was last written there (was). */
+export const helpers = [
+  ['hints', $('#hint'), 'Hint'],
+  ['finds', $('#find'), 'Find Pepper'],
+].map(([k, b, t]) => ({ k, b, t, c: b.querySelector('b'), s: b.querySelector('small'), was: '' }));
 
+/** What the buttons under the board say: how much help is left, and what it costs. */
 export function showTools() {
   if (!view.game) return;
   undoButton.setAttribute('aria-disabled', !E.canUndo);
@@ -125,15 +133,21 @@ export function showTools() {
 }
 
 let timeNow = '';
+const clockText = timeEl.appendChild(document.createTextNode(''));
 
-export const clockText = timeEl.appendChild(document.createTextNode(''));
-
+/** Puts a time on the clock. */
 export const setClock = t => {
   if (t.length !== timeNow.length) timeEl.style.setProperty('--long', t.length);
   timeNow = t;
   if (clockText.nodeValue !== t) clockText.nodeValue = t;
 };
 
+/** The time of a rush is over. The next second would bring the clock back if it still ran. */
+export const stopClockAtZero = () => {
+  clockText.nodeValue = '0:00';
+};
+
+/** The clock as it is now. force: also when it says the same as before. */
 export function showTime(force) {
   if (!view.game) return;
   const s = isRush() ? Math.ceil(E.timeLeft() / 1000) : 0,

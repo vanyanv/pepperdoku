@@ -15,6 +15,7 @@ import { styleName, styles } from '../../board/style-sheet.js';
 import { stopEnd } from './board-ending.js';
 import { homePoster, leave } from './play-window.js';
 
+/** Pause, or whatever the way back means right now. */
 export function pause() {
   if (isOver() || ui.cur !== playScreen) return;
   if (!$('#sheet').hidden) return ui.closeSheet();

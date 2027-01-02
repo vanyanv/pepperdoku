@@ -10,6 +10,7 @@ import { columnAt, firstFound, isDuel, isHardcore, isLocked, rowAt, view } from 
 import { placesByButtonOnly, say } from './board-words.js';
 import { askIfSure, dropQuestion } from './hardcore-question.js';
 
+/** Is Pepper napping in this square? Only the lesson may know. */
 export const isHomeSquare = i => answerColumn(view.game.s, rowAt(i)) === columnAt(i);
 
 /** Crosses or pencils squares, or clears them. A drag is one step for Undo. */
@@ -27,10 +28,11 @@ export function mark(list, v, what) {
   for (const i of list) (what === MAYBE ? E.maybe : E.cross).call(E, i, v);
 }
 
+/** Pepper goes in square i. tapped, meant: see guess() in state/moves.js. */
 export function place(i, tapped, meant) {
   if (isLocked() || view.game.st[i] === PEPPER || view.game.bad[i]) return;
-  if (lesson.step && i !== lesson.aim && !(lesson.step === 5 && isHomeSquare(i))) return lesson.notThat();
-  /* another right one is fine too */ if (E.teaching && !isHomeSquare(i)) return lesson.whyNot(i);
+  if (lesson.step && i !== lesson.aim && !(lesson.step === 5 && isHomeSquare(i))) return lesson.notThat(); // another right one is fine too
+  if (E.teaching && !isHomeSquare(i)) return lesson.whyNot(i);
   if (isHardcore()) {
     dropQuestion();
     return askIfSure(i, tapped);
@@ -39,6 +41,7 @@ export function place(i, tapped, meant) {
   E.guess(i, tapped, meant);
 }
 
+/** The square was crossed off and isn't any more. */
 export const sayCleared = () =>
   say(
     view.tool === 'pepper'
@@ -57,6 +60,9 @@ export function guess(i, meant) {
   sayCleared();
 }
 
+let foundAt = -1e4,
+  lastFound = -1;
+
 /** She was just found here. */
 export const noteFound = i => {
   foundAt = performance.now();
@@ -64,9 +70,6 @@ export const noteFound = i => {
 };
 
 /** A tap where nothing can change: Pepper, or a mistake. Not right after the taps that put it there. */
-let foundAt = -1e4,
-  lastFound = -1;
-
 export function already(i) {
   if (isStray(i) || (view.game.st[i] === PEPPER && i === lastFound && performance.now() - foundAt < 700)) return;
   shiver(view.cells[i]);

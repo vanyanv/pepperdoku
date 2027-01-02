@@ -36,6 +36,7 @@ export function styles(from = ui.closeSheet) {
       $('#panel ' + q)?.focus({ preventScroll: true });
     },
     all = [...$('#panel .looks').children];
+  // the six samples stay as they are: making them again took longer than the board
   all.forEach((b, i) => {
     b.onclick = () => {
       E.S.set.look = b.dataset.look;
@@ -49,7 +50,7 @@ export function styles(from = ui.closeSheet) {
       redraw();
       ui.feel('selection', 1);
     };
-    /* the six samples stay as they are: making them again took longer than the board */ b.onkeydown = e => {
+    b.onkeydown = e => {
       const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (d) {
         e.preventDefault();

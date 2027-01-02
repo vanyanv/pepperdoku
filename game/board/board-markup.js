@@ -23,37 +23,21 @@ playScreen.innerHTML = `<div class="desk">
   <div id="hintbar" class="off"><button id="doit">Do it</button><button id="nohint">Close</button></div><div id="lead" class="off"><button id="lead1">Next</button></div></div></div>`;
 
 export const duelLine = $('#word');
-
 export const boardEl = $('#board');
-
 export const cellsEl = $('#cells');
-
 export const pressEl = $('#press');
-
 export const landingEl = $('#pop');
-
 export const lensEl = $('#lens');
-
 export const messageEl = $('#msg');
-
 export const foundEl = $('#found');
-
 export const pepperEl = $('#watch');
-
 export const timeEl = $('#time');
-
 export const livesEl = $('#lives');
-
 export const nameEl = $('#name');
-
 export const stampEl = $('#stamp');
-
 export const artEl = $('#art');
-
 export const linesEl = $('#lines');
-
 export const lensPanes = [...lensEl.children];
-
 export const toolButtons = [...playScreen.querySelectorAll('#mode button')];
 
 playScreen.style.setProperty(

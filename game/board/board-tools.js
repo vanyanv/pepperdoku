@@ -8,19 +8,20 @@ import { shiver, tookBack } from './board-answers.js';
 import { boardAnswer, plain } from './board-highlight.js';
 import { isHinting } from './hint-on-board.js';
 import { playScreen, toolButtons } from './board-markup.js';
-import { move } from './board-pepper.js';
+import { movePepper } from './board-pepper.js';
 import { duel, lesson } from './board-slots.js';
 import { isDuel, isHardcore, isLocked, isOver, view } from './board-state.js';
 import { costsTime, keepTool, setTool, undoButton } from './board-status.js';
 import { howToCross, say } from './board-words.js';
 
+/** Where and when a finger last was on one of these. */
 let lastPress = { t: -1e4, x: 0, y: 0 };
 
-/* the last tap on a tool */
 const notePress = e => {
   lastPress = { t: performance.now(), x: e.clientX, y: e.clientY };
 };
 
+/** Calls fn as soon as the finger lands. */
 const onLanding = (b, fn) => {
   let last = -1e4;
   b.addEventListener('pointerdown', e => {
@@ -68,6 +69,7 @@ const sayNo = b => {
   audio.play('off');
 };
 
+/** The Undo button. */
 export const undo = () => {
   if (isLocked()) return;
   plain();
@@ -94,6 +96,7 @@ export const undo = () => {
   }
 };
 
+/** The Hint button. Pressed again while a hint is open, it does what the hint says. */
 export const hint = () => {
   if (isOver() || lesson.step || !RULES[view.game.mode].help) return;
   if (isHinting()) return doIt();
@@ -103,13 +106,14 @@ export const hint = () => {
   if (!isHinting()) sayNo($('#hint'));
 };
 
+/** The Find Pepper button. */
 export const find = () => {
   if (isOver() || lesson.step || !RULES[view.game.mode].help) return;
   plain();
   view.slipped = false;
   if (E.find()) {
     audio.play('ball', { yes: true });
-    move('hop');
+    movePepper('hop');
   } else if (!E.left('finds')) sayNo($('#find'));
 };
 

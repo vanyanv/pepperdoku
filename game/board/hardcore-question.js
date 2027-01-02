@@ -6,13 +6,11 @@ import * as ui from '../ui/screens.js';
 import { light, plain } from './board-highlight.js';
 import { playScreen } from './board-markup.js';
 import { focusSquare } from './board-squares.js';
-import { columnAt, rowAt, view } from './board-state.js';
+import { squareName, view } from './board-state.js';
 import { howManyLeft, say } from './board-words.js';
 
-/* Hardcore: a double tap, a hold and the Pepper tool only pick a square. Nothing counts before the answer to one question, so a slip of the finger never ends a run. */
 /** Is the question on the screen, and is it about this square? */
 export const isAsking = () => picked >= 0;
-
 export const isPicked = i => picked === i;
 
 let picked = -1,
@@ -20,6 +18,7 @@ let picked = -1,
 
 const sureEl = $('#sure');
 
+/** Picks a square and asks. tapped: a double tap did it, and its first tap had crossed the square off. */
 export function askIfSure(i, tapped) {
   if (tapped && view.game.hist.at(-1)?.every(e => e[0] === i)) E.undo(); // the first tap of the two had crossed it off
   picked = i;
@@ -30,13 +29,14 @@ export function askIfSure(i, tapped) {
   $('#sureT').textContent = 'Is she here?';
   ui.feel('light');
   audio.play('hint');
-  say(`Row ${rowAt(i) + 1}, column ${columnAt(i) + 1}. Are you sure?`);
+  say(`${squareName(i)}. Are you sure?`);
   if (performance.now() - view.touchedAt > 900)
     setTimeout(() => {
       if (picked === i) sureEl.querySelector('[data-sure=no]').focus({ preventScroll: true });
     }, 30);
 }
 
+/** Takes the question away without an answer, and says which square it was about, or -1. */
 export function dropQuestion() {
   if (picked < 0) return -1;
   const i = picked,

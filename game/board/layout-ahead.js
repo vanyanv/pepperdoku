@@ -26,11 +26,11 @@ import {
 } from './board-status.js';
 import { greet, isHardLevel } from './board-words.js';
 
-/** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
-    (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
-let poster = 0,
-  made = '';
+let poster = 0, // the poster of the home screen that is in front: 0 level, 1 daily, 2 rush
+  made = '', // the key of the board that lies there, ready
+  aheadT = 0;
 
+/** Everything that changes how a board is laid out. */
 export const layoutKey = lv =>
   [poster, lv.r, boardStyle(), hasPatterns(), night(), ui.worn(), innerWidth, innerHeight].join();
 
@@ -42,6 +42,8 @@ export const forgetLayout = () => {
 /** Does this board already lie there, with everything around it? */
 export const isLaidOut = lv => !!made && made === layoutKey(lv);
 
+/** The board the player is about to open, drawn and laid out while the home screen is quiet. The tap then only slides it in.
+    (Asking a hidden screen where something is makes the browser lay it out, and it stays that way.) */
 function layOutNext() {
   if (view.game || E.G || ui.cur === playScreen || !playScreen.hidden || poster > 2) return;
   const lv = poster === 2 ? { n: 5, r: 'aabbcaabbcaddbcaddeeadeee' } : E.peek(poster ? 'd' : E.S.lvl);
@@ -62,7 +64,10 @@ function layOutNext() {
   );
 }
 
-/** The words around the board too: setting them for the first time takes longer than all the squares. c: the board as it was left, when it was. */
+/**
+ * Draws a board on the hidden play screen. lv: the board, key: its layoutKey, ink: the color around it, still: is the screen it waits behind still there?,
+ * mode and id: what will be played, c: the board as it was left, when it was.
+ */
 export function layOut(lv, key, ink, still, mode, id, c) {
   made = '';
   playScreen.classList.toggle('duel', mode === 'v');
@@ -78,7 +83,9 @@ export function layOut(lv, key, ink, still, mode, id, c) {
   }, 50); // the browser lays out the squares by themselves first: with the words it was one job of 30 ms on a slow phone, while somebody swiped
 }
 
+/** The words around the board, too: setting them for the first time takes longer than all the squares. */
 function layOutAround(key, still, mode, id, c) {
+  // a game that isn't one: everything around the board reads it, and it is gone again at the end of this function
   const was = view.game;
   const st = c && !c.turn && c.st?.length === view.size * view.size ? [...c.st] : [];
   view.game = {
@@ -94,10 +101,8 @@ function layOutAround(key, still, mode, id, c) {
   for (let i = 0; i < view.size * view.size; i++) paint(i);
   showTitle();
   showLives();
-  if (!helpers[0].was || helpers[0].b.hidden !== isRush()) showTools();
-  /* what help costs is only known once it is open, and mostly the same as last time */ setTool(
-    toolButtons.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross',
-  );
+  if (!helpers[0].was || helpers[0].b.hidden !== isRush()) showTools(); // what help costs is only known once it is open, and mostly the same as last time
+  setTool(toolButtons.some(b => b.dataset.m === c?.tool) ? c.tool : 'cross');
   if (mode !== 'v') greet();
   showCount();
   foundEl.classList.toggle('hard', isHardLevel());
@@ -115,8 +120,7 @@ function layOutAround(key, still, mode, id, c) {
   }, 30); // the dear part, in a task of its own
 }
 
-let aheadT = 0;
-
+/** The board a player is about to open, in so many ms and when the browser is idle. */
 export const planLayout = ms => {
   clearTimeout(aheadT);
   aheadT = setTimeout(() => {

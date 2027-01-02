@@ -4,12 +4,13 @@ import { E } from '../../state/game.js';
 import * as ui from '../../ui/screens.js';
 import { lastBoard } from '../../board/board-answers.js';
 import { boardStyle, hasPatterns, view } from '../../board/board-state.js';
-import { leave, useWholeWindow } from './play-window.js';
+import { homePoster, leave, useWholeWindow } from './play-window.js';
 
+/** The board is lost. */
 export function showLost() {
   const k = view.size - view.game.found,
     e = view.game.mode === 'e',
-    i = { d: 1, l: 1, e: 2 }[view.game.mode] || 0,
+    i = homePoster(),
     board = lastBoard(view.game, boardStyle(), hasPatterns());
   audio.play('lose');
   useWholeWindow(false);

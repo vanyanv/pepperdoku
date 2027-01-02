@@ -4,20 +4,20 @@ import { audio } from '../sound/game-sounds.js';
 import * as ui from '../ui/screens.js';
 import { explains, forget, light, plain } from './board-highlight.js';
 import { playScreen } from './board-markup.js';
-import { columnAt, isOver, rowAt, view } from './board-state.js';
+import { isOver, squareName, view } from './board-state.js';
 import { showCost } from './board-status.js';
 import { aside, howManyLeft, say, saySoon } from './board-words.js';
 
 const bars = [$('#hintbar'), $('#tools')];
 
+/** The two buttons of a hint instead of the tools. what: what the first one does. */
 export const showHintBar = (on, what) => {
   if (what) $('#doit').textContent = what;
   bars[0].classList.toggle('off', !on);
   bars[1].classList.toggle('off', on);
 };
 
-const squaresInWords = c =>
-  c.length > 4 ? ` ${c.length} squares.` : c.map(i => ` Row ${rowAt(i) + 1}, column ${columnAt(i) + 1}.`).join('');
+const squaresInWords = c => (c.length > 4 ? ` ${c.length} squares.` : c.map(i => ` ${squareName(i)}.`).join(''));
 
 let hinting = false;
 
@@ -28,8 +28,10 @@ export const dropHint = () => {
   showHintBar(false);
 };
 
+/** Is a hint open? */
 export const isHinting = () => hinting;
 
+/** Shows the engine's hint, or with null puts it away. */
 export function showHint(h) {
   if (!view.game) return;
   if (!h) {
@@ -38,6 +40,7 @@ export function showHint(h) {
     plain();
     const had = bars[0].contains(document.activeElement);
     showHintBar(false);
+    // not inside the tap: moving the focus makes the browser work out the whole board at once
     if (had)
       setTimeout(() => {
         if (
@@ -48,12 +51,11 @@ export function showHint(h) {
         )
           $('#hint').focus({ preventScroll: true });
       }, 60);
-    /* not inside the tap: moving the focus makes the browser work out the whole board at once */ if (!isOver())
-      saySoon(howManyLeft());
+    if (!isOver()) saySoon(howManyLeft());
     return;
   }
-  if (explains()) forget();
-  /* the hint is the next touch, whoever asked for it */ hinting = true;
+  if (explains()) forget(); // the hint is the next touch, whoever asked for it
+  hinting = true;
   const t = new Set(h.cells),
     w = new Set(h.why);
   setTimeout(() => {

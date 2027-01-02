@@ -3,11 +3,8 @@ import { foundEl, messageEl, pepperEl } from './board-markup.js';
 
 /** Pepper and the number stand on the strip: where it grows they go up with it, the number smaller where the bar is in the way, and they are there whole or not at all. The browser says when it has another height, once that is laid out, so looking costs nothing. */
 const strip = messageEl.parentNode;
-
 const row3 = strip.closest('.count');
-
 const nook = pepperEl.parentNode;
-
 const digit = foundEl.firstChild;
 
 const fits = () => {

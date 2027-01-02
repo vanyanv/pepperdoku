@@ -8,14 +8,12 @@ import * as ui from '../../ui/screens.js';
 import { light, plain, plainLater } from '../../board/board-highlight.js';
 import { playScreen } from '../../board/board-markup.js';
 import { isHomeSquare } from '../../board/board-moves.js';
-import { move } from '../../board/board-pepper.js';
+import { movePepper } from '../../board/board-pepper.js';
 import { lesson } from '../../board/board-slots.js';
 import { columnAt, firstFound, isOver, rowAt, squaresWhere, view } from '../../board/board-state.js';
+import { letGo } from '../../board/board-touch.js';
 import { howManyLeft, say } from '../../board/board-words.js';
 
-/* The first board teaches itself, one rule at a time, each with its reason, and most of them by doing.
-   1 the color with one square: she must be there   2 her row: the player crosses it off   3 her column   4 nobody touches her   5 the next color with one free square
-   After that the player goes on alone, and Pepper only points when nothing happens for a while or a guess is wrong. A wrong guess costs nothing here. */
 /** No lesson on this board any more, and nobody points at anything later. */
 export const stopLesson = () => {
   clearTimeout(idleHint);
@@ -65,6 +63,23 @@ const oneFree = () => {
   return l?.kind === 'place' ? l : null;
 };
 
+/** Her row in the second step: what isn't crossed off yet calls for it. */
+const showHerRow = () => {
+  const row = rowAt(firstFound());
+  light(j => (rowAt(j) !== row ? ' dim' : view.game.st[j] ? '' : ' want'));
+};
+
+/** The player crosses off her row: the next step comes once it is full. */
+export function followStroke() {
+  const row = rowAt(firstFound());
+  if (squaresWhere(j => rowAt(j) === row && !view.game.st[j]).length) return showHerRow();
+  letGo();
+  setTimeout(() => {
+    if (lesson.step === 2) coach(3);
+  }, 450);
+}
+
+/** Goes to step k. */
 export function coach(k) {
   clearTimeout(idleHint);
   lesson.step = k;
@@ -91,7 +106,7 @@ export function coach(k) {
     lesson.aim = -1;
     const r = squaresWhere(j => rowAt(j) === rowAt(p));
     if (!r.some(j => !view.game.st[j])) return coach(3);
-    light(j => (rowAt(j) !== rowAt(p) ? ' dim' : view.game.st[j] ? '' : ' want'));
+    showHerRow();
     say('Found her! Only one in each row. Slide across the others to cross them off.', true);
   } else if (k === 3) {
     crossAll(squaresWhere(j => columnAt(j) === columnAt(p) && j !== p));
@@ -184,7 +199,7 @@ function whyNot(i) {
   say(c.text || 'Not here. Look for a color with only one free square.', true);
   ui.feel('error');
   audio.play('untap');
-  move('duck');
+  movePepper('duck');
   if (c.at >= 0) light(k => (k === i ? ' bad' : k === c.at ? ' at' : ' dim'));
   plainLater(2600);
   nudge(3200);

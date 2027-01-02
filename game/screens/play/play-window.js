@@ -16,9 +16,10 @@ ui.onShow(id => {
   }
 }, true);
 
-/** Where leaving this board leads, and what the button there says. */
+/** The poster of the home screen this board belongs to. */
 export const homePoster = () => ({ d: 1, l: 1, x: 2, e: 2, h: 2 })[view.game.mode] || 0;
 
+/** Ends the board and goes to poster i of the home screen. */
 export const leave = i => {
   stopEnd();
   E.quit();
