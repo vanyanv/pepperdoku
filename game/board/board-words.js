@@ -103,6 +103,7 @@ function recite() {
 
 /** Levels that are known to be hard, and the Big quilts. */
 export const isHardLevel = () => view.game.mode === 'j' && E.isHard(view.game.id);
+/** Levels on a board larger than usual. */
 export const isBigLevel = () => view.game.mode === 'j' && E.isBig(view.game.id);
 
 /** "3 still napping." */

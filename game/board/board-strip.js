@@ -24,7 +24,8 @@ const fits = () => {
   if (go) nook.style.translate = `0 ${-go}px`;
   const rise = num ? over : 0;
   if (rise !== go) foundEl.style.translate = `0 ${go - rise}px`;
-  /* it goes along with her, or less far */ if (num && small < 1) digit.style.scale = small;
+  // it goes along with her, or less far
+  if (num && small < 1) digit.style.scale = small;
   row3.classList.toggle('nocat', !cat);
   row3.classList.toggle('nonum', !num);
 };

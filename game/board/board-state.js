@@ -6,6 +6,7 @@ import { PEPPER } from '../rules/board-logic.js';
 import { E } from '../state/game.js';
 import { LOOKS } from './board-inks.js';
 
+/** The board on the screen: what every file in board/ reads and writes. */
 export const view = {
   /** The game that is drawn, one of the engine's (see state/open-board.js), or null */
   game: null,
@@ -39,12 +40,16 @@ export const view = {
 export const isOver = () => !view.game || view.game !== E.G || !!view.game.won || !!view.game.lost;
 /** Nothing can be done right now: it is over, or Pepper sits in the yarn for a while. */
 export const isLocked = () => isOver() || E.stuck() > 0;
+/** Is this a board of a rush? */
 export const isRush = () => !!E.R || view.laying === 'x';
+/** Is this a race against somebody? */
 export const isDuel = () => view.game?.mode === 'v';
+/** Is this a hardcore run? */
 export const isHardcore = () => view.game?.mode === 'h';
 
 /** Row and column of a square, counted from 0. */
 export const rowAt = i => (i / view.size) | 0;
+/** The column of square i, from 0. */
 export const columnAt = i => i % view.size;
 /** "Row 3, column 4" */
 export const squareName = i => `Row ${rowAt(i) + 1}, column ${columnAt(i) + 1}`;

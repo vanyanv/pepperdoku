@@ -11,6 +11,7 @@ import { howManyLeft, say } from './board-words.js';
 
 /** Is the question on the screen, and is it about this square? */
 export const isAsking = () => picked >= 0;
+/** Is the question about this square? */
 export const isPicked = i => picked === i;
 
 let picked = -1,
@@ -51,7 +52,7 @@ export function dropQuestion() {
 
 sureEl.addEventListener('click', e => {
   const b = e.target.closest('[data-sure]');
-  if (!b || performance.now() - askedAt < 280) return;
+  if (!b || performance.now() - askedAt < 280) return; // the first moment doesn't count: that tap was meant for what was there before
   const i = dropQuestion();
   if (i < 0) return;
   if (b.dataset.sure === 'yes') E.guess(i, false, true);
@@ -59,4 +60,4 @@ sureEl.addEventListener('click', e => {
     ui.feel('light', 1);
     say(howManyLeft());
   }
-}); // the first moment doesn't count: that tap was meant for what was there before
+});

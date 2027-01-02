@@ -3,6 +3,7 @@
 import { $ } from '../lib/dom.js';
 import * as ui from '../ui/screens.js';
 
+/** The play screen. */
 export const playScreen =
   $('#play') ||
   ui.app.insertBefore(
@@ -23,22 +24,39 @@ playScreen.innerHTML = `<div class="desk">
   <div class="under"><div id="tools"><button id="undo"><span>Undo</span></button><button id="hint"><span>Hint <b class="cn"></b></span><small hidden></small></button><button id="find"><span>Find<i> Pepper</i> <b class="cn"></b></span><small hidden></small></button><button data-say="meow"><span>Meow</span></button><button data-say="hiss"><span>Hiss</span></button></div>
   <div id="hintbar" class="off"><button id="doit">Do it</button><button id="nohint">Close</button></div><div id="lead" class="off"><button id="lead1">Next</button></div></div></div>`;
 
+/** The line for words in a race, under the two lanes. */
 export const duelLine = $('#word');
+/** The board: size and colors are set here, never on #app. */
 export const boardEl = $('#board');
+/** The squares. */
 export const cellsEl = $('#cells');
+/** The light under the finger. */
 export const pressEl = $('#press');
+/** The spare square that grows over a mark that just landed. */
 export const landingEl = $('#pop');
+/** The magnifier. */
 export const lensEl = $('#lens');
+/** The line of words over the board. */
 export const messageEl = $('#msg');
+/** How many are found. */
 export const foundEl = $('#found');
+/** Pepper over the board. */
 export const pepperEl = $('#watch');
+/** The clock. */
 export const timeEl = $('#time');
+/** The hearts. */
 export const livesEl = $('#lives');
+/** What the board is called. */
 export const nameEl = $('#name');
+/** How long Pepper is stuck after a wrong guess in a race or a rush. */
 export const stampEl = $('#stamp');
+/** The drawing of the patches. */
 export const artEl = $('#art');
+/** The drawing of the lines, over the squares. */
 export const linesEl = $('#lines');
+/** The nine squares of the magnifier. */
 export const lensPanes = [...lensEl.children];
+/** Cross, Maybe and Pepper. */
 export const toolButtons = [...playScreen.querySelectorAll('#mode button')];
 
 playScreen.style.setProperty(

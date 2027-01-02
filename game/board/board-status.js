@@ -104,6 +104,7 @@ export const keepTool = () => {
   }
 };
 
+/** The Undo button. */
 export const undoButton = $('#undo');
 /** Hint and Find Pepper, each with its button, its number (c), its price (s) and what was last written there (was). */
 export const helpers = [
