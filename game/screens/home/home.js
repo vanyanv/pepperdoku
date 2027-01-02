@@ -32,7 +32,8 @@ const MODES = placeOf('modes'),
   ON_POSTER = '.twin button,.bd,.treats button,button.treats';
 const setReachable = (elements, isReachable) =>
   elements.forEach(e => {
-    e.tabIndex = isReachable ? 0 : -1;
+    const tabIndex = isReachable ? 0 : -1;
+    if (e.tabIndex !== tabIndex) e.tabIndex = tabIndex;
   });
 const controlsOf = i => [
   ...(i === MODES ? [] : [posterElements[i].hit]),
@@ -92,7 +93,10 @@ function posters(isForced) {
   updateBands();
   changes.push(showFriendRows());
   updatePairs();
-  setReachable(posterElements[front.at].poster.querySelectorAll(ON_POSTER), currentScreen.id === 'home');
+  // some of the buttons are new
+  posterElements.forEach(({ poster }, i) =>
+    setReachable(poster.querySelectorAll(ON_POSTER), i === front.at && currentScreen.id === 'home'),
+  );
   if (changes.includes(true)) needsLayout = true;
   if (needsLayout && !homeScreen.hidden) layOut();
 }
