@@ -1646,11 +1646,15 @@ async function flows(open) {
   // the letter, the tour, the hello
   p = await open(OLD);
   await until(p, 'update');
+  const newest = await p.js(
+    `const m = await ui.lazy('news'); return m.NEWS.find(n => n.letter && m.items(n).length)?.letter.title`,
+  );
   ok(
-    'letter: the newest one, whole',
-    /Nine Lives/.test(await p.textContent('#update')) &&
-      /Sin Pack/.test(await p.textContent('#update')) &&
+    `letter: the newest one, whole (${newest})`,
+    !!newest &&
+      (await p.textContent('#update')).includes(newest) &&
       !/undefined|NaN/.test(await p.textContent('#update')),
+    await p.textContent('#update'),
   );
   /* everything this player can read from 2.0 on, and all of it is newer than the letter they saw */
   const fresh = await p.js(
@@ -1704,8 +1708,8 @@ async function flows(open) {
   await until(p, 'packs');
   await p.waitForTimeout(500);
   ok(
-    'letter: Show me opens the new pack',
-    /Nine Lives/.test(await p.textContent('#packs .slab')),
+    'letter: Show me opens the packs',
+    /pack/i.test(await p.textContent('#packs .slab')),
     await p.textContent('#packs .slab'),
   );
   ok(

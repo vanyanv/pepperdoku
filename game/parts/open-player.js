@@ -4,7 +4,6 @@ import { isSignedIn } from '../state/account/is-signed-in.js';
 import { $ } from '../lib/dom.js';
 import { JUST_PEPPER, pieceById } from '../rules/piece-catalog.js';
 import { TITLES, titleOf } from '../rules/ranks.js';
-// For now from a screen: it belongs in ui/settled.js
 import { settled } from '../ui/settled.js';
 import { feel } from '../ui/touch-feel.js';
 import { openScreen } from '../ui/open-screen.js';
@@ -75,7 +74,10 @@ export async function openPlayer(name, back = () => openScreen('table')) {
   const mine = ++opened,
     isStillOpen = () => mine === opened && currentScreen.id === 'who';
   let player = null;
-  openScreen('who', { name }, back);
+  const answerIsComing = people.book(name); // asked for at once, while the page itself may still be loading
+  answerIsComing.catch(() => {}); // heard below
+  await openScreen('who', { name }, back);
+  if (!isStillOpen()) return; // they went elsewhere, or the page could not be loaded, which the kit has said
 
   /** The list of friends comes late: then the page is shown again if it changes what you two are. */
   async function checkFriends() {
@@ -88,7 +90,7 @@ export async function openPlayer(name, back = () => openScreen('table')) {
   if (people.on() && !people.known() && isSignedIn()) checkFriends().catch(() => {}); // the page is fine without it
 
   try {
-    const answer = await people.book(name);
+    const answer = await answerIsComing;
     await settled();
     player = playerFromServer(answer);
     if (isStillOpen()) openScreen('who', player, back);
