@@ -36,7 +36,7 @@ export const comparedToUsual = facts =>
     : `Your usual is ${formatClock(facts.usualTime)}`;
 
 /** What opens another screen from here ends the board first. */
-const leaveTo = open => () => {
+export const leaveTo = open => () => {
   E.quit();
   view.game = null;
   open();

@@ -59,12 +59,12 @@
   right: calc(var(--w) * -0.2);
 }
 #end:has(.lastb) .poster .fit {
-  bottom: max(var(--numb), var(--slab) + var(--lb) + 112px * min(var(--tx), 1.35));
+  bottom: max(var(--numb), var(--slab) + var(--lift, 0px) + var(--lb) + 112px * min(var(--tx), 1.35));
 }
 .lastb {
   position: absolute;
   left: 0;
-  bottom: var(--slab);
+  bottom: calc(var(--slab) + var(--lift, 0px));
   width: calc(var(--lb) + 4px);
   background: var(--black);
   color: #fff;
@@ -125,6 +125,14 @@
   stroke: var(--black);
   stroke-width: 4px;
 }
+/* a short phone keeps room for the number */
+@media (max-height: 600px) {
+  #end:has(.lastb) {
+    --yarn: min(90cqw, 44cqh);
+    --lost: 38cqh;
+    --lb: min(44cqw, 24cqh);
+  }
+}
 @media (min-aspect-ratio: 1/1) and (max-height: 540px) {
   #end:has(.lastb) {
     --yarn: min(72cqh, 44cqw);
@@ -136,6 +144,9 @@
   }
   .lastb {
     left: var(--sl);
+  }
+  .lastb b {
+    font-stretch: 62%;
   }
   .lastb p {
     padding-bottom: 4px;

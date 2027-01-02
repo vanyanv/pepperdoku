@@ -1,7 +1,8 @@
 // The small print on the poster after a solved board: how it went, what it paid, what is left of the week.
 import { formatClock } from '../../lib/dates.js';
 import { counted } from '../../lib/numbers.js';
-import { MODE_TREATS_A_DAY, SEVENTH_DAILY_TREATS } from '../../rules/packs/treats.js';
+import { joinWords } from '../../lib/text.js';
+import { MODE_TREATS_A_DAY, PERFECT_LEVELS_A_DAY, SEVENTH_DAILY_TREATS } from '../../rules/packs/treats.js';
 import { cards } from '../../state/collection/collection.js';
 import { early, page } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
@@ -16,8 +17,8 @@ const dailiesIn = () => {
   return k % 7 || (k && E.S.daily[E.dayKey()] ? 7 : 0);
 };
 
-/** "1 mistake, 1 hint." */
-function helpInWords(d) {
+/** "1 mistake, 1 hint.", or "2 mistakes: no points." when that left none. */
+function helpInWords(d, { countsPoints }) {
   const l = [
     [d.misses, 'mistake'],
     [d.hints, 'hint'],
@@ -26,7 +27,14 @@ function helpInWords(d) {
     .filter(([n]) => n > 0)
     .map(([n, word]) => counted(n, word));
   if (d.losses && l.length) l[0] += ' in all'; // the tries before this one count, too
-  return l.length ? `${l.join(', ')}.` : '';
+  if (!l.length) return '';
+  return `${l.join(', ')}${countsPoints && !d.points ? ': no points' : ''}.`;
+}
+
+/** The daily has its time instead, and says this only when no points are left. */
+function howItWent(d, facts) {
+  if (facts.isDaily && (d.points || !facts.countsPoints)) return '';
+  return d.perfect ? 'No mistakes, no hints.' : helpInWords(d, facts);
 }
 
 /** How the time came about, or which one counts when this wasn't the first. */
@@ -43,16 +51,34 @@ function timeInWords(d, facts) {
   return l.length > 1 ? `${l.join(', ')}.` : '';
 }
 
-/** What the board paid, and why it paid nothing. */
+/** What the board brought: "20 points, 2 treats and a hint". Nothing when it brought nothing. */
+const gains = (d, { countsPoints, treats, gifts: { hints, finds } }) =>
+  joinWords(
+    [
+      countsPoints && d.points && counted(d.points, 'point'),
+      treats && counted(treats, 'treat'),
+      hints && (hints > 1 ? `${hints} hints` : 'a hint'),
+      finds && (finds > 1 ? `${finds} finds` : 'a Find Pepper'),
+    ].filter(Boolean),
+  );
+
+/** What it paid in all. */
+function gainsInWords(d, facts) {
+  const gained = gains(d, facts);
+  return gained && `${gained} for ${d.big ? 'a big one' : d.hard ? 'a hard one' : 'you'}.`;
+}
+
+/** What comes next of the treats, and why there were fewer or none. */
 function treatsInWords(d, { isDaily, isNewLevel, treats }) {
   if (isDaily && d.seventh) return `Seven daily puzzles! That brings ${SEVENTH_DAILY_TREATS} extra treats.`;
   if (isDaily && treats)
     return `${counted(7 - (dailiesIn() % 7), 'more daily puzzle')} for ${SEVENTH_DAILY_TREATS} extra treats.`;
-  if (treats) {
-    const why = d.big ? 'a big one' : d.hard ? 'a hard one' : 'you';
-    return `${counted(treats, 'treat')} for ${why}.${isNewLevel && early(BEGINNER_LEVELS) ? ' Treats open card packs.' : ''}`;
-  }
-  if ((!isNewLevel && d.mode !== 'e') || !page('cards')) return '';
+  if (isNewLevel && treats && early(BEGINNER_LEVELS)) return 'Treats open card packs.';
+  if (isNewLevel && treats === 1 && d.perfect) return `Only the first ${PERFECT_LEVELS_A_DAY} levels of a day pay 2.`;
+  if (treats || !page('cards')) return '';
+  if (d.again) return 'Played again, so no treats.';
+  if (d.mode === 'l') return 'Old puzzles bring no treats.';
+  if (!isNewLevel && d.mode !== 'e') return '';
   return (cards.today || 0) >= MODE_TREATS_A_DAY ? 'No more treats from boards today.' : 'No treats for this one.';
 }
 
@@ -60,17 +86,15 @@ function treatsInWords(d, { isDaily, isNewLevel, treats }) {
 const isTight = () => landscape.matches && innerHeight < 480 && app.classList.contains('large');
 
 function sentences(d, facts) {
-  const { isDaily, streak, treats } = facts;
+  const { isDaily, streak } = facts;
   if (isTight())
-    return [
-      timeInWords(d, facts) ||
-        (isDaily && d.seventh ? 'Seven daily puzzles!' : treats ? `${counted(treats, 'treat')}.` : ''),
-    ];
+    return [timeInWords(d, facts) || (isDaily && d.seventh ? 'Seven daily puzzles!' : gainsInWords(d, facts))];
   return [
     timeInWords(d, facts),
     d.mended ? `Streak mended: ${counted(d.mended, 'day')} in a row.` : '',
-    isDaily ? '' : d.perfect ? 'No mistakes, no hints.' : helpInWords(d),
+    howItWent(d, facts),
     streak > 1 ? `${streak} days in a row.` : '',
+    gainsInWords(d, facts),
     treatsInWords(d, facts),
     d.away ? 'Offline, so no leaderboard points.' : '',
   ];

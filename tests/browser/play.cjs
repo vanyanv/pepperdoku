@@ -330,7 +330,11 @@ const { launch } = require('../lib/browser.cjs'),
     );
     await t.p.tap('[data-a=yes]');
     await nap(900);
-    ok('then clears the board', await t.js(() => !E.G.st.some(Boolean)));
+    ok(
+      'then clears the board, but for what Find Pepper showed',
+      await t.js(() => E.G.shown.length === 1 && E.G.found === 1 && [...E.G.st].filter(v => v > 1).length === 1),
+      await t.js(() => [E.G.shown, [...E.G.st].join('')]),
+    );
     await t.js(() => {
       E.S.hints = 5;
       E.hint();
@@ -788,6 +792,8 @@ const { launch } = require('../lib/browser.cjs'),
             best: true,
             pic: 3,
             earn: '7 days in a row! Pepper brought extra hints and a find.',
+            gifts: { hints: 3, finds: 2 },
+            counts: true,
             seventh: true,
             points: 20,
             worth: 40,
