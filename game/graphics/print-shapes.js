@@ -2,9 +2,7 @@
 import { clamp } from '../lib/math.js';
 
 /** The inks that all cards share. */
-export const BLACK = '#0f0d0e',
-  WHITE = '#fff',
-  LIME = '#dcec3a';
+export const WHITE = '#fff';
 
 export const rectangle = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}Z`;
 export const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;

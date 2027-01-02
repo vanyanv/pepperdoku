@@ -6,9 +6,7 @@ import { byRun } from '../../rules/hardcore-ladder.js';
 import { formatClock } from '../../lib/dates.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
 import { headAddress } from '../../parts/pepper-pictures.js';
-import { LOOKS } from '../../board/board-inks.js';
-import { choosePrints, patchesOf } from '../../board/board-prints.js';
-import { printed } from '../../board/board-drawing.js';
+import { stillBoard } from '../../board/still-board.js';
 import { nth } from '../../rules/ranks.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
@@ -51,16 +49,12 @@ export function showFallen() {
 
 /* ---------- the board as it was ---------- */
 function boardHtml({ size, regions, found, guess, pepper }) {
-  const look = LOOKS.some(([id]) => id === E.S.set.look) ? E.S.set.look : 'q',
-    patches = patchesOf(regions),
-    picture = printed(size, patches, look, choosePrints(size, patches, look), E.S.plain !== true),
-    art = picture.art.replace(/(id="|url\(#)t/g, '$1wt'), // its own names for the prints, because the real board has them too
-    face = `<img src="${headAddress()}" alt="">`;
+  const face = `<img src="${headAddress()}" alt="">`;
   const rowOf = square => Math.floor(square / size),
     place = square => `style="left:${((square % size) / size) * 100}%;top:${(rowOf(square) / size) * 100}%"`,
     name = square => `row ${rowOf(square) + 1}, column ${(square % size) + 1}`;
   const others = found.filter(square => square !== pepper).map(square => `<i ${place(square)}>${face}</i>`);
-  return `<div class="was" role="img" aria-label="Your guess: ${name(guess)}. She was in ${name(pepper)}." style="--n:${size}"><svg viewBox="${picture.box}" aria-hidden="true">${art}${picture.lines}</svg>${others.join('')}<i class="home" ${place(pepper)}>${face}</i><i class="guess" ${place(guess)}></i></div>`;
+  return `<div class="was" role="img" aria-label="Your guess: ${name(guess)}. She was in ${name(pepper)}." style="--n:${size}">${stillBoard(size, regions, 'w')}${others.join('')}<i class="home" ${place(pepper)}>${face}</i><i class="guess" ${place(guess)}></i></div>`;
 }
 
 /* ---------- words ---------- */

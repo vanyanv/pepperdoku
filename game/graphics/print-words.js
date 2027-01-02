@@ -1,7 +1,8 @@
 // What is written on a card: her name, the story, and the line at the bottom. All of them find the width of the font that fits.
 // p: a pen of print-pen.js, c: the card.
 import { drawEye } from './print-eyes.js';
-import { BLACK, LIME, WHITE } from './print-shapes.js';
+import { BLACK, LIME } from '../data/inks.js';
+import { WHITE } from './print-shapes.js';
 
 /** A name in one or two even lines. max: this many letters still fit in one */
 export const splitName = (n, max = 13) => {

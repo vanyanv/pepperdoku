@@ -1,5 +1,6 @@
 // The graphics chip that draws the living Pepper: its canvas, and the pictures it holds.
 // The chip can take everything back at any time, on iPhones whenever the app was away. So it is asked before every use.
+import { setPlainTextureLook } from '../graphics/webgl-programs.js';
 import { createPepperProgram } from './pepper-shader.js';
 import { sky } from './sky-canvas.js';
 
@@ -78,10 +79,7 @@ function createTexture(image, isFlat) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !isFlat);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  setPlainTextureLook(gl);
   let failed;
   try {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);

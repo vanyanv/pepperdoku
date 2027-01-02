@@ -2,13 +2,13 @@
 // (outfit-effects.js), or, when they have no place at all, a stage in their color with one lamp.
 //
 // Comments and white space may change freely. Everything else is frozen by tests/golden-graphics.mjs.
+import { STAGE_INKS } from '../data/inks.js';
 import { hexOf } from '../lib/colors.js';
 import { pieceById } from '../rules/piece-catalog.js';
 import { SCENES } from './outfit-scenes.js';
 import { outfitShader } from './outfit-shader.js';
 
-const INK = { tomato: '#ff5a36', cobalt: '#4f7dff', marigold: '#ffbe14', pink: '#ff8fc0', leaf: '#3fbf6a' }, // the posters' inks
-  PALE = '#fff2d0',
+const PALE = '#fff2d0',
   PALE_LIGHT = [1, 0.95, 0.82];
 
 /** A place for an outfit that has none: a round stage in her color, and one lamp. */
@@ -40,7 +40,7 @@ function oldScene(piece) {
     glow: piece.glow ? hexOf(piece.glow.map(value => value * 255)) : PALE,
     at: [-0.005, 0.115, hasPlace ? 1.02 : 0.96],
     eyes: [0.396, 0.3846, 0.572, 0.3846, 0.054, 0.043],
-    ink: INK[piece.ink],
+    ink: STAGE_INKS[piece.ink],
     sway: hasPlace ? 0.5 : 0.3,
     foil: piece.kind > 14 ? 3 : piece.kind > 13 ? 2 : 1,
     functions: forStage(functions) + (hasPlace ? '' : STAGE),

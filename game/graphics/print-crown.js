@@ -1,5 +1,6 @@
 // What a card that is a crown, and an outfit that is as rare, have in common: gold, balls on the tips, and stones.
-import { BLACK, circle, gem } from './print-shapes.js';
+import { BLACK } from '../data/inks.js';
+import { circle, gem } from './print-shapes.js';
 
 /** What a crown is made of. */
 export const GOLD = '#efb233',

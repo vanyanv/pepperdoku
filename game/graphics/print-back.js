@@ -1,6 +1,7 @@
 // The back of every card: Pepper from behind. Her tail asks the question.
 import { furAlong, measurePath } from './print-fur.js';
-import { BLACK, LIME, WHITE, outline, rays, rectangle } from './print-shapes.js';
+import { BLACK, LIME } from '../data/inks.js';
+import { WHITE, outline, rays, rectangle } from './print-shapes.js';
 
 /** p: a pen of print-pen.js, c.shape: the outline of the card */
 export function printBack(p, c) {

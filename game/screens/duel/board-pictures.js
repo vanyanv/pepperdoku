@@ -1,9 +1,7 @@
 // How a board of each size looks, for choosing one. The real board is only made when both players are in.
 import { DUEL_SIZES } from '../../rules/duel-timing.js';
 import { E } from '../../state/game.js';
-import { LOOKS } from '../../board/board-inks.js';
-import { choosePrints, patchesOf } from '../../board/board-prints.js';
-import { printed } from '../../board/board-drawing.js';
+import { pickedLook, stillBoard } from '../../board/still-board.js';
 import { night } from '../../ui/night-mode.js';
 
 /** One board of each size: a letter for every square, the same letter for the same color. */
@@ -20,15 +18,9 @@ let count = 0;
 
 /** The picture of a board of that size, in this player's own style. Made once: the shuffle shows five of them in half a second. */
 export function exampleBoard(size) {
-  const look = LOOKS.some(([id]) => id === E.S.set.look) ? E.S.set.look : 'q',
-    hasPrints = E.S.plain !== true,
-    key = size + look + hasPrints + night();
+  const key = size + pickedLook() + (E.S.plain !== true) + night();
   if (drawn.has(key)) return drawn.get(key);
-  const patches = patchesOf(EXAMPLES[size]),
-    picture = printed(size, patches, look, choosePrints(size, patches, look), hasPrints),
-    prefix = `b${++count}t`, // its own names for the prints, because the real board has them too
-    art = picture.art.replace(/(id="|url\(#)t/g, `$1${prefix}`),
-    svg = `<svg viewBox="${picture.box}" aria-hidden="true">${art}${picture.lines}</svg>`;
+  const svg = stillBoard(size, EXAMPLES[size], `b${++count}`);
   drawn.set(key, svg);
   return svg;
 }

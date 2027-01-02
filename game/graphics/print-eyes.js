@@ -1,5 +1,6 @@
 // Her eyes: they say how rare a card is. The wider awake she is, the rarer.
-import { BLACK, LIME, WHITE, circle } from './print-shapes.js';
+import { BLACK, LIME } from '../data/inks.js';
+import { WHITE, circle } from './print-shapes.js';
 
 /** A pupil that is a star. place: (a, b) => a point, in parts of the eye */
 function star(place, outer) {

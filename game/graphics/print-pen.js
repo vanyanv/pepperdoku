@@ -1,6 +1,6 @@
 // Draws on both plates of a card at once: the inks, and what they are made of (red = foil, green = height, blue = where she may step over the print).
 // foil and height run from 0 to 1. The font is Anybody, which has to be loaded before: see card-print.js.
-import { BLACK } from './print-shapes.js';
+import { BLACK } from '../data/inks.js';
 
 /** The widths of the font: what a canvas calls them, and what they are in percent. */
 export const WIDTHS = [

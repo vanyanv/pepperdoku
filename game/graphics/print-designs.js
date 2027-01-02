@@ -3,7 +3,8 @@
 import { mixColors } from '../lib/colors.js';
 import { GOLD, GOLD_RAYS, GOLD_SHINE, drawCrownBalls, drawStone } from './print-crown.js';
 import { drawBigEyes, drawPeek } from './print-eyes.js';
-import { BLACK, LIME, WHITE, aroundWindow, earsWindow, outline, rays, rectangle } from './print-shapes.js';
+import { BLACK, LIME } from '../data/inks.js';
+import { WHITE, aroundWindow, earsWindow, outline, rays, rectangle } from './print-shapes.js';
 import { drawSeal, drawSign } from './print-signs.js';
 import { drawFoot, drawLabel, drawName, drawStory, splitName } from './print-words.js';
 
