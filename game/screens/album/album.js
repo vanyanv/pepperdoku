@@ -166,14 +166,16 @@ const HEAD_START = 50, // ms the finger is down: a head start for the large pict
   BACK_IN_PLACE = 280; // ms until a card that was put back lies in its place
 let fetching = 0;
 
-/** Back from a card: the page as it was, or where that card lies now. tile: what was tapped */
-function comeBack(screen, tile, { isMissing, again }) {
+/** Back from a card: the page as it was, or where that card lies now. tile: what was tapped. found: how many cards there were then */
+function comeBack(screen, tile, found, { isMissing, again }) {
   // what was looked at in between is no longer new
   for (const tag of screen.querySelectorAll('.kard > strong'))
     if (!cards.isNew(tag.parentNode.dataset.id)) tag.remove();
   const card = pieceById(tile.dataset.id),
     isSameAsBefore = tile.matches('.place') === !cards.own(card.id);
-  if (tile.isConnected && isGridCurrent('album') && isSameAsBefore) {
+  if (isSameAsBefore && cards.found !== found)
+    again(); // another one was found in between, by way of "Next"
+  else if (tile.isConnected && isGridCurrent('album') && isSameAsBefore) {
     showScreen('album', true);
     setTimeout(
       () => {
@@ -200,8 +202,9 @@ function listenToCards(screen, view, pages) {
   page.onclick = event => {
     const tile = event.target.closest('[data-id]');
     if (!tile) return;
-    const list = pages.pieces.map(piece => piece.id);
-    openScreen('one', tile.dataset.id, () => comeBack(screen, tile, view), list);
+    const list = pages.pieces.map(piece => piece.id),
+      { found } = cards;
+    openScreen('one', tile.dataset.id, () => comeBack(screen, tile, found, view), list);
   };
 }
 function listenToTabsAndOrder(screen, { again, isPackOpen }) {
