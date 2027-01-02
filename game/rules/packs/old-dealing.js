@@ -6,14 +6,15 @@ import { OLD_PACKS, OLD_REPEAT_TREATS, OLD_STARS, TREATS_TO_MAKE, oldPackOf } fr
 import { pieceOfStep, placeText } from './pack-log.js';
 import { FIRST_OUTFIT_KIND, KIND_NAMES, OUTFIT_SHARES, OUTFIT_WITHIN, isOutfitKind } from './rarity.js';
 
-const LEGENDARY = 4; // a kind
+const LEGENDARY = 4, // a kind
+  LAST_THINGS = 321; // how many of PIECES were out when the last old pack was sold. What came later was never in one, or old packs would be dealt anew
 const shelves = new WeakMap(), // list of pieces -> old pack -> kind -> what there is
   worked = new WeakMap(); // list of pieces -> odds that were worked out
 function shelvesOf(list) {
   let all = shelves.get(list);
   if (!all) {
     all = OLD_PACKS.map(() => KIND_NAMES.map(() => []));
-    for (const piece of list) all[piece.first]?.[piece.kind]?.push(piece);
+    for (const piece of list.slice(0, LAST_THINGS)) all[piece.first]?.[piece.kind]?.push(piece);
     shelves.set(list, all);
   }
   return all;

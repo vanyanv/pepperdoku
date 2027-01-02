@@ -353,9 +353,9 @@ export const PIECES = [
   ["n9_clockwork","Last one, lights out",7,4,28,"d"],
   ["n9_ember","What the fire kept",7,8,2,"d"],
   ["n9_opal","Moon for a pillow",7,8,25,"d"],
-  ["sin_greedy","Somebody dropped these",8,1,0,"d"],
-  ["sin_doors","In or out, forever",8,4,2,"d"],
-  ["sin_heart","Every number is hers",8,8,30,"d"],
+  ["sp_greedy","Somebody dropped these",8,1,0,"d"],
+  ["sp_doors","In or out, forever",8,4,2,"d"],
+  ["sp_heart","Every number is hers",8,8,30,"d"],
 ];
 export const PRIZES = [
   ["t_quilt","Quilt country",-1,1,40,"d","Finish level 25"],

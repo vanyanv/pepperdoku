@@ -1,11 +1,15 @@
 // The films and songs of cards, fetched before they are needed.
 import { cardFilm, cardSong } from '../../art.js';
+import { PACK_LOOKS } from '../../rules/piece-catalog.js';
 import { calm } from '../../ui/display-mode.js';
 
 /** The phone asks to save data: then nothing is fetched ahead, and cards keep still. */
 export const savesData = () => !!navigator.connection?.saveData;
 /** Does this card play a film here? */
 export const playsFilm = card => card.art === 'v' && !calm.matches && !savesData();
+
+/** Is it a movie with sound, which waits for "Watch"? The films of the family are short and silent, and run on and on. */
+export const isMovie = card => card.art === 'v' && !!PACK_LOOKS[card.pack]?.heard;
 
 const KEPT = 2; // the last two that came: the one behind "Next" is here before the tap
 /** id -> { film: a promise of a Blob, isHere, stop }. The latest is at the end. */

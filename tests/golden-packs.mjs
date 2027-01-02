@@ -16,7 +16,8 @@ const THINGS = 321;
 
 const game = (given, own) => import(given ? pathToFileURL(resolve(given)) : new URL(own, import.meta.url));
 const P = process.argv[2] ? await game(process.argv[2]) : await packRules(paths.files()),
-  LIST = (await game(process.argv[3], '../game/rules/piece-catalog.js')).LIST.slice(0, THINGS);
+  ALL = (await game(process.argv[3], '../game/rules/piece-catalog.js')).LIST,
+  LIST = ALL.slice(0, THINGS);
 
 let bad = 0;
 const ok = (name, pass, more = '') => {
@@ -84,6 +85,17 @@ for (let player = 0; player < 1500; player++) {
   replay.add(asText(P.collection({ ...rules, log, most: Infinity, free: Infinity })));
 }
 ok('the made-up players opened enough', steps === 330000 && done === 186177, [steps, done]);
+
+/* ---------- things that came later ---------- */
+// An old pack is worked out from the whole list, so a card that was added to it since must not be in there.
+let changed = 0;
+for (let player = 0; player < 300; player++) {
+  const seed = randomSeed(),
+    log = Array.from({ length: 120 }, (_, i) => OLD_LETTERS[(player + i * 7) % OLD_LETTERS.length]).join(''),
+    owned = list => asText(P.collection({ list, seed, from: -1, keys: '', most: Infinity, free: Infinity, log }));
+  if (owned(ALL) !== owned(LIST)) changed++;
+}
+ok('new things never come into packs that were opened before', ALL.length > THINGS && changed === 0, changed);
 
 /* ---------- the chances that are shown ---------- */
 const odds = fingerprint();

@@ -50,7 +50,7 @@ function showLargeCard(screen, piece, pieces, { onFlick, share }) {
 const MISSING = '<span class="fit rword"><span>Missing</span></span>';
 /** "★ Legendary, Classic." */
 const aboutPiece = piece => `${rarityMarks(piece.rung)} ${rarityName(piece)}, ${whereFound(piece)}.`;
-const howMany = count => (count > 1 ? ` You have ${count}.` : '');
+const howMany = count => (count > 1 ? ` You have ${count}: the extra ones became treats.` : '');
 const shareButton = share => ['Share', () => share.send()];
 
 /* ---------- a card ---------- */

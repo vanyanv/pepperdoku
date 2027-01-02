@@ -19,6 +19,7 @@ export const PACK_LIST = [
     ink: 'cobalt',
     when: 'Snow, Christmas and the day after',
     does: 'Crack the ice',
+    heard: true,
   },
   { id: 'christmas', name: 'Christmas', file: 'xmas', ink: 'tomato', joined: 'snowed' },
   { id: 'after', name: 'The Day After', file: 'after', ink: 'pink', joined: 'snowed' },
@@ -29,6 +30,7 @@ export const PACK_LIST = [
     ink: 'leaf',
     when: 'All the trouble at home',
     does: 'Claw it open',
+    heard: true,
   },
   { id: 'deluxe', name: 'Deluxe', file: 'deluxe', ink: 'marigold', joined: 'classic' },
   { id: 'tour', name: 'World Tour', file: 'tour', ink: 'sky', joined: 'dream' },
@@ -39,6 +41,7 @@ export const PACK_LIST = [
     ink: 'violet',
     when: 'Dreams and far places',
     does: 'Draw the star',
+    heard: true,
   },
   {
     id: 'nine',
@@ -70,11 +73,11 @@ export const PACK_LIST = [
  * For new cards in a pack, or a new pack, add a line at the end. The last line of a pack is the one it is opened by.
  */
 export const PACK_CONTENTS = [
-  { pack: 'snowed', things: 321 },
-  { pack: 'classic', things: 321 },
-  { pack: 'dream', things: 321 },
-  { pack: 'nine', things: 321 },
-  { pack: 'sin', things: 321 },
+  { pack: 'snowed', things: 350 },
+  { pack: 'classic', things: 350 },
+  { pack: 'dream', things: 350 },
+  { pack: 'nine', things: 350 },
+  { pack: 'sin', things: 350 },
 ];
 
 /** The packs that can be opened, the way they stand on the shelf and in the album. */

@@ -1,5 +1,5 @@
 # Puts new paintings into the packs, as cards the game prints itself: python3 tools/paintings.py <folder> [pictures|films|rows ...]     Needs Pillow, onnxruntime and ffmpeg.
-# The folder: cards.json ({ cards: [{ id, pack, rung, name, line, fx }] }), <id>.png for each (3:4), films/<id>.mp4 for a movie. DEPTH=<file>: the model that tells near from far, depth.onnx.
+# The folder: cards.json ({ cards: [{ id, pack, rung, name, line, fx, her }] }), <id>.png for each (3:4), films/<id>.mp4 for a movie. DEPTH=<file>: the model that tells near from far, depth.onnx.
 # Afterwards: a line for each pack in PACK_CONTENTS (game/data/pack-list.js), places in PICTURE_PLACES (game/data/prints-painted.js), node tools/print.cjs <ids>, node site/og.mjs.
 import json
 import os
@@ -17,6 +17,8 @@ SCENE = (960, 1280)
 DEPTH = (672, 896)
 MOVIE = 6  # a rung, see RUNGS in game/rules/packs/rarity.js
 KIND_OF_RUNG = [0, 1, 2, 3, 4, 8, 8]  # special art and movies are made as ultra rare
+GROUND = 0.7  # below this the ground comes up to the eye. It must not decide what is near, or Pepper is only half near and looks smudged
+HER_DEPTH = 0.72
 MODEL_WIDTH = 518
 MODEL_STEP = 14  # the model wants sides that can be divided by this
 
@@ -26,8 +28,8 @@ def save(picture, to, quality):
     os.replace(to + '.tmp', to)
 
 
-def depth_of(picture, model):
-    """How near everything is, white for near."""
+def depth_of(picture, model, her=None):
+    """How near everything is, white for near. her: a point on Pepper, 0 to 1, when the model takes something else for the nearest."""
     wanted = model.get_inputs()[0]
     width, height = MODEL_WIDTH, round(picture.height / picture.width * MODEL_WIDTH / MODEL_STEP) * MODEL_STEP
     if isinstance(wanted.shape[2], int):
@@ -35,19 +37,23 @@ def depth_of(picture, model):
     dots = np.asarray(picture.resize((width, height), Image.BICUBIC), np.float32) / 255
     dots = (dots - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
     near = model.run(None, {wanted.name: dots.transpose(2, 0, 1)[None].astype(np.float32)})[0].squeeze()
-    low, high = np.percentile(near, 1), np.percentile(near, 99)
+    low, high = np.percentile(near, 1), np.percentile(near[: round(len(near) * GROUND)], 97)
+    if her:
+        row, column = round(her[1] * (len(near) - 1)), round(her[0] * (near.shape[1] - 1))
+        high = low + (near[row, column] - low) / HER_DEPTH
     gray = Image.fromarray((np.clip((near - low) / (high - low), 0, 1) * 255).astype('uint8'))
     return gray.resize(DEPTH, Image.BICUBIC).filter(ImageFilter.GaussianBlur(2))
 
 
-def pictures(folder, ids):
+def pictures(folder, cards):
     import onnxruntime
 
     model = onnxruntime.InferenceSession(os.environ.get('DEPTH', 'depth.onnx'))
-    for card_id in ids:
+    for card in cards:
+        card_id = card['id']
         painting = Image.open(f'{folder}{card_id}.png').convert('RGB').resize(SCENE, Image.LANCZOS)
         save(painting, f'{CARDS}large/{card_id}-b.webp', 84)
-        save(depth_of(painting, model), f'{CARDS}depth/{card_id}.webp', 80)
+        save(depth_of(painting, model, card.get('her')), f'{CARDS}depth/{card_id}.webp', 80)
 
 
 def film(job):
@@ -66,7 +72,7 @@ def main():
     with open(folder + 'cards.json', encoding='utf-8') as f:
         cards = json.load(f)['cards']
     if 'pictures' in steps:
-        pictures(folder, [card['id'] for card in cards])
+        pictures(folder, cards)
     if 'films' in steps:
         with Pool(3) as pool:
             pool.map(film, [(f'{folder}films/{card["id"]}.mp4', card['id']) for card in cards if card['rung'] == MOVIE])

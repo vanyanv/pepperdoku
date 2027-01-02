@@ -2,17 +2,14 @@
 // Its picture lies there until the living card can take over, in the same place. Without a graphics chip the picture stays.
 import { DEPTH_FOLDER, LARGE_FOLDER } from '../../art.js';
 import { wait } from '../../lib/waiting.js';
-import { PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
+import { pieceById } from '../../rules/piece-catalog.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { calm } from '../../ui/display-mode.js';
 import { cardClass, cardFace, rarityName, smallPicture } from './card-face.js';
-import { dropOtherFilms, fetchFilm, playsFilm, savesData } from './card-films.js';
+import { dropOtherFilms, fetchFilm, isMovie, playsFilm, savesData } from './card-films.js';
 import { fitTitle } from './card-title.js';
 import { swingIn, tiltByFinger } from './card-touch.js';
 import { FilmOnCard } from './film-on-card.js';
-
-/** The number of the first pack whose cards were printed ahead. The films of these packs fill the whole card. */
-export const FIRST_PRINTED_AHEAD = PACK_LOOKS.findIndex(pack => pack.id === 'nine');
 
 const LIES_STILL = 560, // ms until a card that comes in lies still: nothing is built before that
   OWN_MOMENT = 20, // ms, so that building doesn't fall together with the end of the movement
@@ -137,7 +134,7 @@ async function mountWhenStill(element, piece, liesStill) {
 async function wakeCard(element, piece, { byHand, onFlick }) {
   dropOtherFilms(piece.id);
   const hasFilm = playsFilm(piece),
-    onlyOnRequest = byHand && piece.first >= FIRST_PRINTED_AHEAD,
+    onlyOnRequest = byHand && isMovie(piece),
     blob = hasFilm ? fetchFilm(piece.id, onlyOnRequest ? 'low' : 'high').catch(() => {}) : null,
     liesStill = wait(LIES_STILL);
   try {

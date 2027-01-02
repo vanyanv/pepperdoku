@@ -25,6 +25,8 @@ export const PRINTED_IDS = [...LIST, ...PRIZES].map(piece => piece.id);
 
 /** How many cards each pack has: the 30 in 4/30 */
 const cardsInPack = {};
+/** The cards that were printed ahead carry numbers that count their outfits. A card that joined such a pack later has none, or two would have the same. */
+const numberedAhead = new Set([...NINE_LIVES.keys(), ...SIN_PACK.keys()].map(id => pieceById(id).first));
 for (const { pack, n } of LIST) if (n) cardsInPack[pack] = Math.max(cardsInPack[pack] || 0, n);
 
 /** Where the hole for the ribbon is, by how rare the outfit is */
@@ -75,7 +77,7 @@ export function paintedCard(id, line = '') {
     line,
     pack: piece.pack,
     from: piece.pack < 0 ? 'Won by playing' : PACK_LOOKS[piece.pack].name,
-    no: piece.n ? `${piece.n}/${cardsInPack[piece.pack]}` : '',
+    no: piece.n && !numberedAhead.has(piece.pack) ? `${piece.n}/${cardsInPack[piece.pack]}` : '',
     step: usual.step ?? 0,
     outfit: piece.outfit,
     cut: piece.outfit || piece.art === 'f',

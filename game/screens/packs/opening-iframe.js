@@ -8,6 +8,7 @@ import { $ } from '../../lib/dom.js';
 import { FIRST_OUTFIT_KIND } from '../../rules/packs/rarity.js';
 import { PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
 import { rarityName } from '../../parts/card/card-face.js';
+import { isMovie } from '../../parts/card/card-films.js';
 import { lendCardToOpening } from '../../parts/card/live-card.js';
 import { inkColor, app } from '../../ui/app-element.js';
 import { onResize } from '../../ui/window-size.js';
@@ -135,7 +136,7 @@ export function pieceForFrame({ id }) {
     rung,
     kind: rarityName(piece),
     film: hasFilm ? fullAddress(cardFilm(id)) : '',
-    heard: hasFilm && PACK_LOOKS[piece.first].heard ? fullAddress(cardSong(id)) : '',
+    heard: isMovie(piece) ? fullAddress(cardSong(id)) : '',
   };
 }
 

@@ -1,6 +1,6 @@
 // What the page of an outfit says under it, and what its buttons do: wear it, or how to get it.
 import { PACK_PRICE } from '../../rules/packs/prices.js';
-import { pieceById } from '../../rules/piece-catalog.js';
+import { PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
 import { openScreen, goHome } from '../../ui/open-screen.js';
 import { openSheet, sheetRow, closeSheet } from '../../ui/sheet.js';
@@ -26,7 +26,7 @@ function noteOf(outfit, isHers, isOn) {
   if (outfit.by) return `${outfit.by} to get it.`;
   return cards.stars >= price
     ? `Yours for ${price} stars. You have ${cards.stars}.`
-    : `Yours for ${price} stars, and you have ${cards.stars}. Every pack you open gives you stars.`;
+    : `Find it in ${PACK_LOOKS[outfit.pack].name}, or get it for ${price} stars. You have ${cards.stars}.`;
 }
 /** The big button. */
 function mainAct(outfit, isHers, isOn) {

@@ -57,7 +57,7 @@ VIEW.inside = (pack, back = () => openScreen('packs', pack)) => {
           return;
         }
         feel('light', 1);
-        toast('You don’t have this one yet.');
+        toast(`Not yours yet. It can be in this pack, or you get it for ${cards.wish(card.id)} stars.`);
       };
     },
   };

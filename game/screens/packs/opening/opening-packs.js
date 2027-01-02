@@ -1,5 +1,5 @@
 // How each pack opens: its weather and its dark. And what the opening has to know about a card.
-import { cardScene, nineLivesSheet, outfitScene, sinPackSheet, stageScene } from '../../../art.js';
+import { cardScene, outfitScene, sheetsOf, stageScene } from '../../../art.js';
 import { glColorOf } from '../../../lib/colors.js';
 
 /** From this page back to the game's own, from where the addresses in art.js count */
@@ -118,7 +118,6 @@ export function roomOf(card) {
     if (card.world) return HOME + outfitScene(outfit);
     return /^f_(w9|sin)_/.test(card.id) ? HOME + stageScene(outfit) : '';
   }
-  if (/^l9_/.test(card.id)) return HOME + nineLivesSheet(card.id, 'bg');
-  if (/^sin_/.test(card.id)) return HOME + sinPackSheet(card.id, 'bg');
-  return HOME + cardScene(card.id);
+  const sheet = sheetsOf(card.id);
+  return HOME + (sheet ? sheet(card.id, 'bg') : cardScene(card.id));
 }

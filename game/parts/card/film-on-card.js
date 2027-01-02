@@ -1,10 +1,9 @@
 // The film of a card: it fades in over the painting, and "Watch" shows it on the whole screen.
 import { cardSmall } from '../../art.js';
-import { PACK_LOOKS } from '../../rules/piece-catalog.js';
 import { audio } from '../../sound/game-sounds.js';
 import { feel } from '../../ui/touch-feel.js';
 import { scaled } from '../../ui/text-size.js';
-import { fetchSong } from './card-films.js';
+import { fetchSong, isMovie } from './card-films.js';
 
 const FADE_IN = 700, // ms
   FADE_OUT = 450,
@@ -59,8 +58,7 @@ export class FilmOnCard {
   /** Once the card is there: plays the film as soon as it has come. canvas: gone when the screen is */
   async start(canvas) {
     const { piece, byHand, onlyOnRequest } = this;
-    if (!onlyOnRequest && byHand && PACK_LOOKS[piece.first].heard && audio.heard())
-      this.#firstSong = fetchSong(piece.id);
+    if (!onlyOnRequest && byHand && isMovie(piece) && audio.heard()) this.#firstSong = fetchSong(piece.id);
     const blob = await this.film;
     if (!blob || !canvas.isConnected) return;
     this.#url = URL.createObjectURL(blob);
