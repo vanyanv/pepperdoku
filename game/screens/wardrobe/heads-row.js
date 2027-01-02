@@ -1,9 +1,9 @@
 // The row of heads under an outfit: every outfit, one tap away.
 import { outfitPicture } from '../../art.js';
-import { afterFrame, wait } from '../../lib/waiting.js';
+import { wait } from '../../lib/waiting.js';
 import { cards } from '../../state/collection/collection.js';
 import * as ui from '../../ui/screens.js';
-import { whenZoomIsOver } from './grid-zoom.js';
+import { untilDrawn, whenZoomIsOver } from './grid-zoom.js';
 import { hurryPictures } from './outfit-pictures.js';
 
 const SEEN_AT_FIRST = 6, // heads to each side that can be seen in the first picture
@@ -41,7 +41,7 @@ export function createHeadsRow({ row, outfits, heads, id }) {
         .sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
     for (const [count, i] of missing.entries()) {
       if (!atOnce && count % IN_ONE_FRAME === 0) {
-        await afterFrame();
+        await untilDrawn();
         if (!row.isConnected) return;
       }
       const button = buttons.get(outfits[i].id);

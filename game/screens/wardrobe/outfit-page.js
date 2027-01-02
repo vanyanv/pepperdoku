@@ -1,7 +1,7 @@
 // One outfit up close: she wears it, in the place it belongs to, with all the others in a row below.
-import { wait, afterFrame } from '../../lib/waiting.js';
+import { wait } from '../../lib/waiting.js';
 import * as ui from '../../ui/screens.js';
-import { backToGrid, isZooming, waitUntil, whenZoomIsOver } from './grid-zoom.js';
+import { backToGrid, isZooming, untilDrawn, waitUntil, whenZoomIsOver } from './grid-zoom.js';
 import { createHeadsRow, headsHtml } from './heads-row.js';
 import { changeOutfit } from './outfit-change.js';
 import { wireFingers } from './outfit-fingers.js';
@@ -138,7 +138,7 @@ export function outfitPage(wantedId, now = '') {
       open = createOpenPage({ page, outfits, id, heads });
       if (!isFromGrid) {
         open.heads.fill();
-        waitUntil(comesUp ? wait(COMES_UP) : afterFrame());
+        waitUntil(comesUp ? wait(COMES_UP) : untilDrawn());
       }
       open.wireCardButton();
       page.querySelector('[data-all]').onclick = () => {

@@ -15,6 +15,9 @@ const ZOOM = { duration: 260, delay: -16, easing: 'cubic-bezier(.3,.7,.1,1)', fi
   HER_MIDDLE = 0.44,
   FROM_HER_MIDDLE = '50% 44%';
 
+/** Over when the next picture is on the glass. Waits longer for a slow phone than afterFrame() in lib/waiting.js. */
+export const untilDrawn = () => new Promise(after);
+
 let over = Promise.resolve(),
   zooming = false;
 /** Ends when nothing zooms. Until then nothing is drawn, built or read ahead. */

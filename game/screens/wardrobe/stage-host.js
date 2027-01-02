@@ -2,10 +2,10 @@
 // Where that can't be done the poster stays.
 import { pacer } from '../../graphics/draw-pace.js';
 import { $ } from '../../lib/dom.js';
-import { afterFrame, wait, within } from '../../lib/waiting.js';
+import { wait, within } from '../../lib/waiting.js';
 import { pieceById } from '../../rules/piece-catalog.js';
 import * as ui from '../../ui/screens.js';
-import { whenZoomIsOver } from './grid-zoom.js';
+import { untilDrawn, whenZoomIsOver } from './grid-zoom.js';
 import { loadStage, stopPosterLight } from './poster-life.js';
 
 const FADE_IN = 900, // milliseconds
@@ -133,7 +133,7 @@ export function createStageHost(page) {
       pictures = ahead(id);
       await whenZoomIsOver();
       await within(startLight(), POSTER_FIRST);
-      await afterFrame();
+      await untilDrawn();
       if (!isMine()) return;
       const canvas = document.createElement('canvas');
       stage = mountOutfit(canvas, id, {
@@ -147,7 +147,7 @@ export function createStageHost(page) {
       if (!canDraw || !isMine()) return;
       fitTo(stage);
       stage.render(performance.now());
-      await afterFrame(); // the first look takes longest, so nothing else happens in that frame
+      await untilDrawn(); // the first look takes longest, so nothing else happens in that frame
       if (!isMine()) return;
       const ready = stage;
       stage = null;
