@@ -56,6 +56,11 @@ function randomStep(era, i) {
   if (era === 1 || (era === 2 && i >= 110)) return today;
   return OLD_LETTERS[roll(OLD_LETTERS.length)];
 }
+/**
+ * The made-up players also try the line of PACK_CONTENTS after the last one there was when the fingerprints were taken, and are refused.
+ * New packs have such a line now. So they try one that no list will ever reach, and it still counts under its old name.
+ */
+const asTried = step => step.replace(/^([jJ])5$/, '$1z');
 
 /* ---------- 1,500 players with 220 steps each ---------- */
 const replay = fingerprint();
@@ -72,7 +77,7 @@ for (let player = 0; player < 1500; player++) {
   let log = '';
   for (let i = 0; i < 220; i++) {
     const step = randomStep(player % 3, i),
-      got = P.step(book, rules, step, roll(40) === 0);
+      got = P.step(book, rules, asTried(step), roll(40) === 0);
     steps++;
     if (got) {
       done++;
