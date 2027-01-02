@@ -30,6 +30,7 @@ const PROTO_ROUTES =
 const GAME_ROUTES = {
   hard: 'ui.go("table", "hard")',
   ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`home${i}`, `ui.home(${i})`])),
+  home5: 'people.refresh().then(() => ui.home(5))', // with the button for the requests
   play: 'E.play(0)',
   big: '(E.S.lvl = 4321, E.play(4321))',
   quilt: '(E.S.lvl = 4549, E.play(4549))',

@@ -334,6 +334,9 @@
   #wardrobe .suits .no {
     grid-column: span 30;
   }
+  #wardrobe .suits .own small {
+    letter-spacing: -0.045em;
+  }
 }
 @container (min-aspect-ratio:1/1) {
   .suits {

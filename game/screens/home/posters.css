@@ -176,10 +176,15 @@
 /* three of them: something new in front */
 .p-friends .twin > :first-child:not([hidden]) ~ button,
 .p-friends .twin > :first-child {
-  min-width: 44px;
+  flex: 1 1 auto; /* each as wide as its word needs, and what is left is shared */
+  min-width: max-content;
   padding: 0 4px;
   font-size: min(calc(18px * var(--tx)), 21px, max(15px, 5cqw));
   font-stretch: 72%;
+}
+.p-friends .twin > :first-child:not([hidden]) ~ button:last-child {
+  flex-basis: 44px;
+  min-width: 44px;
 }
 .heads {
   position: absolute;

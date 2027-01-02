@@ -49,7 +49,8 @@ const look = () => {
 export function watch() {
   E.on('people', tell);
   onShow(id => {
-    if (id === 'asks' && said && isToast(said)) toast(''); // it would lie on the tabs of the page that it speaks of
+    // it would lie on the tabs of the page that it speaks of, or on a board that was just begun
+    if ((id === 'asks' || BUSY.has(id)) && said && isToast(said)) toast('');
     tell();
     look();
   });
