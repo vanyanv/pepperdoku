@@ -53,11 +53,14 @@ export function fitNames(inside = currentScreen, like) {
   const names = [...inside.querySelectorAll(NAMES)];
   if (!names.length) return;
   measureRounding();
-  names.forEach(({ style }) => {
+  // `like` may have been fitted itself: the room for the others is measured at the size a name has from the start
+  const fitted = like && [like.style.fontSize, like.style.fontStretch];
+  [...names, ...(like ? [like] : [])].forEach(({ style }) => {
     if (style.fontSize || style.fontStretch) style.fontSize = style.fontStretch = '';
   });
   // rows of the table are all alike
   const model = like || (names[0].closest('.table') && names[0]),
     shared = model && boxOf(model);
+  if (fitted && !names.includes(like)) [like.style.fontSize, like.style.fontStretch] = fitted;
   names.map(name => [name, shared || boxOf(name)]).forEach(([name, box]) => fitName(name, box));
 }
