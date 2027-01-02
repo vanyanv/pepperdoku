@@ -1,0 +1,264 @@
+// Who can be raced: friends who are awake, friends who are asleep, and Pepper to practice with. A tab for each once there are friends.
+import { $ } from '../../lib/dom.js';
+import { escapeHtml } from '../../lib/text.js';
+import { people } from '../../state/account/account.js';
+import {
+  INK,
+  VIEW,
+  area,
+  arrows,
+  cat,
+  each,
+  feel,
+  go,
+  headOf,
+  large,
+  leaf,
+  onResize,
+  onShow,
+  onTabs,
+  pageOf,
+  roomy,
+  tabRow,
+  toast,
+  turnTo,
+} from '../../ui/screens.js';
+import { canCompete, isOpen, signUpButton } from '../../parts/mode-pieces.js';
+import { duelState } from './duel-state.js';
+import { canRace, outfitOf, recordInWords, timeToGo } from './duel-words.js';
+import { BOTS } from './practice-race.js';
+import { showReady } from './race-start.js';
+import { addFriend, hasNoFriends, setCalm, showMore, showRules } from './rivals-sheets.js';
+import { endedRuns, tellEndedRuns } from './run-news.js';
+import { leaveRivals } from './way-back.js';
+
+const isSheetOpen = () => !$('#sheet').hidden;
+
+/* ---------- who is there ---------- */
+const practicePeppers = () => BOTS.map(bot => ({ ...bot, awake: true, bot: true }));
+const everyone = () => {
+  const friends = (canCompete() && duelState.friendList?.friends) || [];
+  return [...[...friends].sort((a, b) => b.awake - a.awake), ...practicePeppers()];
+};
+
+/** Awake, or there is something to tell or to do about them. */
+const isUp = friend => !friend.bot && (friend.awake || friend.theirs || friend.racing || endedRuns.has(friend.id));
+
+/** What needs the player comes first: a run to beat, then one that has ended. */
+function urgency(friend) {
+  if (friend.theirs) return 0;
+  return endedRuns.has(friend.id) ? 1 : 2;
+}
+
+/** The tabs: [{ name, ink, count, rows }]. Without friends there is only practice. */
+function makeTabs() {
+  const all = everyone(),
+    up = all.filter(isUp).sort((a, b) => urgency(a) - urgency(b)),
+    asleep = all.filter(friend => !friend.bot && !isUp(friend)).sort((a, b) => canRace(b) - canRace(a)),
+    practice = { name: 'Practice', ink: 'tomato', count: null, rows: all.filter(friend => friend.bot) };
+  if (!up.length && !asleep.length) return [practice];
+  return [
+    { name: 'Now', ink: 'marigold', count: up.length, rows: up },
+    { name: 'Asleep', ink: 'ash', count: asleep.length, rows: asleep },
+    practice,
+  ];
+}
+
+/* ---------- what the page shows ---------- */
+/** What a friend's row says under the name. */
+function rowWords(friend) {
+  const ended = endedRuns.get(friend.id);
+  if (ended) return ended;
+  if (friend.theirs) return `Left you a race. ${timeToGo(friend.theirs.left)}.`;
+  if (friend.racing) return 'Racing now. You’re next.';
+  if (friend.awake) return recordInWords(friend).trim();
+  return friend.mine ? `Your run waits. ${timeToGo(friend.mine)}.` : `Asleep.${recordInWords(friend)}`;
+}
+
+function rowHtml(friend) {
+  const { bot } = friend,
+    cls = `line ${bot || isUp(friend) ? 'up' : 'off'}${bot ? ' bot' : ''}`,
+    button = canRace(friend) ? `<span class="tag">${bot ? 'Practice' : 'Race'}</span>` : '';
+  return `<button class="${cls}" data-id="${escapeHtml(friend.id)}"><img src="${headOf(outfitOf(friend))}" alt=""><span>${escapeHtml(friend.name)}<small>${bot ? friend.note : rowWords(friend)}</small></span>${button}</button>`;
+}
+
+let pickedTab = null, // until a tap says otherwise, the first tab with somebody in it opens by itself
+  firstRow = 0, // of the rows in this tab, where the page begins
+  rowsThatFit = 0;
+onShow(id => {
+  if (id !== 'home') return;
+  pickedTab = null;
+  firstRow = 0;
+});
+
+function openTab(tabs) {
+  if (tabs.length < 2) return 0;
+  return pickedTab ?? (tabs[0].rows.length ? 0 : 1);
+}
+const tabsHeight = tabs => (tabs.length > 1 ? 40 + large(16) : 0);
+const countRowsThatFit = tabs => Math.max(1, Math.floor(area(tabsHeight(tabs))[1] / large(98)));
+
+const emptyHtml = () =>
+  `<p class="pg-says">${pickedTab === 0 ? 'Nobody is awake right now. You can race them asleep, too.' : 'Nobody else is asleep.'}</p>`;
+const heroHtml = pose => `<div class="hero"><span class="fit"><span>1v1</span></span>${cat(pose, 112, 0, 50)}</div>`;
+
+/** The tab with Pepper alone, for somebody who has friends, too. */
+const isPracticeOpen = tabs => canCompete() && tabs.length > 1 && tabs[openTab(tabs)].name === 'Practice';
+
+/** The page as it has to be now: its tabs, which of them is open, which page of it, and the html. */
+function layOut() {
+  const tabs = makeTabs(),
+    open = openTab(tabs),
+    { ink, rows } = tabs[open],
+    perPage = countRowsThatFit(tabs),
+    pages = Math.max(1, Math.ceil(rows.length / perPage)),
+    page = Math.min(pages - 1, Math.floor(firstRow / perPage)),
+    onPage = rows.slice(page * perPage, (page + 1) * perPage);
+  rowsThatFit = perPage;
+  const tabsHtml =
+      tabs.length > 1
+        ? tabRow(
+            tabs.map(tab => [tab.name, tab.ink, tab.count]),
+            open,
+            'Friends',
+          )
+        : '',
+    hero = pages < 2 ? heroHtml(open === 1 && rows.length ? 'curl' : 'run') : '',
+    html = `${tabsHtml}<div class="pg-box"><div class="pg rival" style="--c:${INK(ink)};--r:${perPage}">${hero}${onPage.map(rowHtml).join('') || emptyHtml()}</div></div>`;
+  return {
+    open,
+    page,
+    pages,
+    perPage,
+    html,
+    isPracticeTab: isPracticeOpen(tabs),
+    key: html + page + pages + !!duelState.friendList?.calm, // tells whether anything is different
+  };
+}
+
+/** What Pepper says in the slab. */
+function noteWords(isPracticeTab) {
+  const list = duelState.friendList;
+  if (isPracticeTab) return 'Same board for both. The first to win two rounds wins.';
+  if (!people.api) return 'Race against Pepper. She has three speeds.';
+  if (!people.on())
+    return people.young()
+      ? 'Race against Pepper. Friends come later.'
+      : 'Race against Pepper, or sign up to race friends.';
+  if (!list) return 'Looking who is awake…';
+  if (list.calm) return 'You said no 1v1s today, so you look asleep.';
+  const waiting = list.friends.find(friend => friend.theirs);
+  if (waiting) return `${escapeHtml(waiting.name)} raced while you were away.`;
+  if (list.friends.some(friend => friend.awake)) return 'Awake or asleep, everyone can race.';
+  return list.friends.length
+    ? 'All asleep. Race now, their turn comes later.'
+    : 'Add a friend first, or practice with Pepper.';
+}
+
+/** Changes those words, and keeps the page number behind them. */
+export function showNote(words) {
+  const line = $('#rivals .slab i'),
+    text = words + (line?.textContent.match(/ Page \d+ of \d+\.$/)?.[0] || '');
+  if (!line || line.textContent === text) return;
+  line.innerHTML = text;
+  roomy($('#rivals'));
+}
+
+/* ---------- keeping it up to date ---------- */
+let wantedName = '', // somebody to open as soon as the list is there
+  shownKey = '';
+
+/** Draws the page again, and leaves the keyboard where it was. */
+function redraw() {
+  const focused = document.activeElement,
+    id = focused?.dataset?.id,
+    wasTab = focused?.matches?.('[role=tab]');
+  go('rivals', wantedName);
+  const again = id ? $(`#rivals [data-id="${CSS.escape(id)}"]`) : wasTab ? $('#rivals [aria-selected=true]') : null;
+  again?.focus({ preventScroll: true });
+}
+
+/** The list has changed, or was looked at again. While a question is open nothing moves under it: the next look does it. */
+export function refreshRivals() {
+  if (!isOpen('rivals')) return;
+  const list = duelState.friendList;
+  showNote(noteWords(isPracticeOpen(makeTabs()))); // first, because longer words leave less room for rows
+  if (layOut().key !== shownKey && !isSheetOpen()) {
+    redraw();
+    return;
+  }
+  if (wantedName && list) {
+    const friend = list.friends.find(friend => friend.name === wantedName);
+    wantedName = '';
+    if (friend) pick(friend);
+  }
+  if (list?.news?.length) tellEndedRuns(refreshRivals);
+}
+
+/** A tap on a row. */
+function pick(friend) {
+  if (canRace(friend)) {
+    showReady(friend);
+    return;
+  }
+  toast(
+    friend.racing
+      ? `${friend.name} is on the board right now. You’re next.`
+      : `Your run is waiting for ${friend.name}. ${timeToGo(friend.mine)}.`,
+    4000,
+  );
+}
+
+/* ---------- the screen ---------- */
+/** The buttons below, without the arrows. */
+function rivalsButtons() {
+  const practice = ['Practice', () => pick(practicePeppers()[0]), 'go'],
+    isCalm = () => !!duelState.friendList?.calm,
+    more = [isCalm() ? 'Wake me up' : 'More', () => (isCalm() ? changeCalm() : showMore(changeCalm))],
+    last = people.api ? [more] : [];
+  if (canCompete())
+    return [hasNoFriends() ? ['Add a friend', addFriend, 'go'] : ['Leaderboard', () => go('table')], ...last];
+  const second = people.api && !people.young() ? signUpButton('rivals') : ['How it works', showRules];
+  return [practice, second, ...last];
+}
+const changeCalm = () => setCalm(!duelState.friendList?.calm, refreshRivals);
+
+// name: a friend to open at once
+VIEW.rivals = name => {
+  wantedName = name || '';
+  const layout = layOut(),
+    { open, page, pages, isPracticeTab } = layout;
+  shownKey = layout.key;
+  const turnPage = to => {
+    firstRow = to * layout.perPage;
+    go('rivals', wantedName);
+  };
+  const pickTab = tab => {
+    pickedTab = tab;
+    firstRow = 0;
+    go('rivals', wantedName);
+  };
+  return {
+    ink: 'tomato',
+    cls: 'sign snug',
+    title: canCompete() && !isPracticeTab ? 'Race a friend' : 'Race Pepper',
+    note: noteWords(isPracticeTab) + pageOf(page, pages),
+    back: leaveRivals,
+    body: layout.html,
+    acts: arrows(page, pages, turnPage, ...rivalsButtons()),
+    wire: screen => {
+      onTabs(screen, tab => turnTo(() => pickTab(tab), tab > open ? 1 : -1));
+      leaf(screen, page, pages, turnPage);
+      each(screen, '[data-id]', button => {
+        const friend = everyone().find(friend => friend.id === button.dataset.id);
+        feel('light', 1);
+        if (friend) pick(friend);
+      });
+      const list = canCompete() && duelState.friendList;
+      if (list && (wantedName || list.news?.length)) refreshRivals();
+    },
+  };
+};
+onResize(() => {
+  if (isOpen('rivals') && !isSheetOpen() && countRowsThatFit(makeTabs()) !== rowsThatFit) go('rivals', wantedName);
+});
