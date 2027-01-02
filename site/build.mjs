@@ -96,7 +96,7 @@ const script = IS_APP ? '' : await shareScript(),
 if (!IS_APP) await addOfflineWorker({ ...offline, version: id, script, icons });
 
 /* ---------- checks, then write ---------- */
-checkAll({ framedPage, version: VERSION });
+checkAll({ framedPage, version: VERSION, first: scripts.first });
 write(OUT);
 if (!IS_APP)
   writeFileSync(

@@ -1,0 +1,30 @@
+# Everything a computer can check in a few minutes, on every push: style, layers, repeats, leftovers, the tests without a browser, and a build.
+# The long browser tests are for the day before a release: npm run test:browser
+name: Checks
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install
+        run: npm ci --ignore-scripts && (cd site && npm ci)
+      - name: Style, layers, repeats, leftovers
+        run: npm run check
+      - name: Tests without a browser
+        run: npm run test:node
+      - name: Build the website
+        run: OUT=$RUNNER_TEMP/v node site/build.mjs

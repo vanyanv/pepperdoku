@@ -6,11 +6,23 @@
     "game/**/*worker*.js",
     "site/*.mjs",
     "site/server/entry.js",
+    "site/api/*.js",
     "site/src/*.js",
     "tests/**/*.{mjs,cjs,js}",
-    "tools/**/*.{mjs,cjs}",
-    "app/*.mjs"
+    "app/*.mjs",
+    "tools/**/*.{mjs,cjs}"
   ],
   "project": ["game/**/*.js", "site/**/*.{js,mjs}", "tests/**/*.{js,mjs,cjs}"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreUnresolved": ["^/graphics/"],
+  "ignoreDependencies": [
+    "esbuild",
+    "botid",
+    "@neondatabase/serverless",
+    "obscenity",
+    "answers",
+    "@electric-sql/pglite",
+    "playwright"
+  ],
+  "ignoreBinaries": ["convert", "montage"]
 }

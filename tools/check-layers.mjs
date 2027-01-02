@@ -1,7 +1,8 @@
 // Does every file of the game import only what it may? The layers keep the code in one direction: a file may use its own folder and the layers before
-// it in LAYERS, never one after it. Usage: npm run check:layers   (or node tools/check-layers.mjs [game folder]). The website's build runs it, too, and only warns.
+// it in LAYERS, never one after it. Usage: npm run check:layers   (or node tools/check-layers.mjs [game folder]). The website's build runs it, too, and stops.
 //
-// It also looks for rings of imports, files of the same name, names that are not in kebab-case, and files that lie in no layer's folder.
+// It also looks for rings of imports, files of the same name, names that are not in kebab-case, files that lie in no layer's folder, and files that
+// grew too long to read in one go.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +28,9 @@ export const LAYERS = [
 ];
 /** These may reach every screen. */
 const KNOWS_ALL = /^(main\.js|start\/|screens\/[\w-]+\.js$)/;
+/** How many lines a file may have. One that needs more does two things: cut it in two. Lists and the code for the graphics chip may be longer. */
+const MOST_LINES = { js: 420, css: 520 },
+  MAY_BE_LONGER = /^data\/|-shader\.js$/;
 /** What site/ may import from the game: it has no page. */
 const FOR_SERVER = ['config.js', 'art.js', 'lib', 'data', 'rules'];
 
@@ -85,7 +89,7 @@ function rings(imports) {
   return found;
 }
 
-/** Returns { problems, unplaced, scripts }: sentences, the files in no layer's folder, and how many scripts there are. site: the website's folder, if its imports are to be checked, too */
+/** Returns { problems, scripts }: sentences, and how many scripts there are. site: the website's folder, if its imports are to be checked, too */
 export function checkLayers(game, site) {
   const scripts = listFiles(game, /\.js$/),
     problems = [],
@@ -106,11 +110,16 @@ export function checkLayers(game, site) {
   }
   for (const ring of rings(imports)) problems.push(`A ring of imports: ${ring.join(' > ')}`);
 
-  // While the files still lie flat there is nothing to say about places and names. The first screen in a folder ends that.
-  const unplaced = scripts.filter(path => layerOf(path) < 0),
-    isSorted = scripts.some(path => areaOf(path) && !path.includes('/opening/'));
+  for (const path of listFiles(game, /\.(js|css)$/)) {
+    const lines = readFileSync(join(game, path), 'utf8').split('\n').length - 1,
+      most = MOST_LINES[path.split('.').pop()];
+    if (lines > most && !MAY_BE_LONGER.test(path)) problems.push(`${path} has ${lines} lines, and ${most} is the most`);
+  }
+
+  // Older copies of the game, which a build may be given, have all their files in one folder: there is nothing to say about places and names.
+  const isSorted = scripts.some(path => areaOf(path) && !path.includes('/opening/'));
   if (isSorted) {
-    for (const path of unplaced) problems.push(`${path} is in no layer's folder`);
+    for (const path of scripts) if (layerOf(path) < 0) problems.push(`${path} is in no layer's folder`);
     const places = new Map();
     for (const path of scripts) places.set(basename(path), [...(places.get(basename(path)) || []), path]);
     for (const [name, paths] of places) {
@@ -126,14 +135,13 @@ export function checkLayers(game, site) {
         if (to.startsWith('game/') && !FOR_SERVER.includes(top(to.slice(5))))
           problems.push(`site/${from} imports ${to}: without a page only ${FOR_SERVER.join(', ')} work`);
       }
-  return { problems, unplaced, scripts: scripts.length };
+  return { problems, scripts: scripts.length };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = path => fileURLToPath(new URL(path, import.meta.url)),
-    { problems, unplaced, scripts } = checkLayers(process.argv[2] || at('../game'), at('../site'));
+    { problems, scripts } = checkLayers(process.argv[2] || at('../game'), at('../site'));
   for (const problem of problems) console.log('  ' + problem);
-  if (unplaced.length) console.log(`  ${unplaced.length} of ${scripts} scripts are in no layer's folder yet`);
   console.log(
     problems.length ? `${problems.length} problems` : `${scripts} scripts, and every import goes the right way`,
   );

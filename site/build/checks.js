@@ -62,14 +62,25 @@ function versionIsNoted(version) {
   console.warn('! ' + message);
 }
 
-/** version: the game's, from config.js */
-export function checkAll({ framedPage, version }) {
+/** What loads before the first screen decides how fast the game opens on a slow phone. What not every player needs at once belongs behind an import(). */
+const MOST_AT_START = 210; // KB, as sent before it is packed
+function startIsSmall(first) {
+  const size = [...first].reduce((sum, path) => sum + files.get(path).length, 0) / 1024;
+  if (size <= MOST_AT_START) return;
+  const message = `The scripts at the start are ${size.toFixed(0)} KB, and ${MOST_AT_START} is the most`;
+  if (!IS_COPY) fail(message);
+  console.warn('! ' + message);
+}
+
+/** version: the game's, from config.js. first: the scripts of the start */
+export function checkAll({ framedPage, version, first }) {
+  startIsSmall(first);
   noRealPhotos();
   addressesLead(framedPage);
   versionIsNoted(version);
   const { problems } = checkLayers(GAME);
-  if (problems.length)
-    console.warn(
-      `! ${problems.length} things are not where the layers want them, like ${problems[0]}. All of them: npm run check:layers`,
-    );
+  if (!problems.length) return;
+  const message = `${problems.length} things are not where the layers want them, like ${problems[0]}. All of them: npm run check:layers`;
+  if (!IS_COPY) fail(message);
+  console.warn('! ' + message);
 }
