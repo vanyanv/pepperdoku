@@ -2,7 +2,7 @@
 // Only the pack in front is built at once. The others are empty places until fillPlace() is called for them.
 import { packFront, packFrontSmall } from '../../art.js';
 import { cards } from '../../state/collection/collection.js';
-import { PACK_LOOKS, SHELF } from '../../rules/piece-catalog.js';
+import { PACK_LOOKS, SHELF, packTitle } from '../../rules/piece-catalog.js';
 import { inkColor, app } from '../../ui/app-element.js';
 import { fitText, titleStretches } from '../../ui/text-fit.js';
 import { onResize } from '../../ui/window-size.js';
@@ -35,11 +35,11 @@ export const isFrontReady = pack => touched.pack === pack && touched.isReady;
 
 /** One pack. withLarge: with the large picture from the start. Otherwise the grid's stands there, and the address of the large one waits in data-src. */
 function packHtml(pack, withLarge) {
-  const { does, file, name } = PACK_LOOKS[pack],
+  const { does, file } = PACK_LOOKS[pack],
     [large, small] = [packFront(file), packFrontSmall(file)],
     loading = withLarge ? 'fetchpriority="high"' : `fetchpriority="low" data-src="${large}"`,
     decoding = withLarge && isFrontReady(pack) ? 'sync' : 'async';
-  return `<span class="fit"><span>${does}</span></span><img class="w" ${loading} decoding="${decoding}" width="640" height="1130" style="background:url(${small}) 0 0/100% 100%" src="${withLarge ? large : small}" alt="${name} pack"><small class="tag">${foundIn(pack)}</small>`;
+  return `<span class="fit"><span>${does}</span></span><img class="w" ${loading} decoding="${decoding}" width="640" height="1130" style="background:url(${small}) 0 0/100% 100%" src="${withLarge ? large : small}" alt="${packTitle(PACK_LOOKS[pack])}"><small class="tag">${foundIn(pack)}</small>`;
 }
 
 const GRID_ICON =

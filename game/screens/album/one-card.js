@@ -6,7 +6,7 @@ import { largeCard } from '../../parts/card/live-card.js';
 import { fetchNextCard } from '../../parts/card/next-card.js';
 import { shareCard } from '../../parts/card/share-card.js';
 import { askToBuy } from '../../parts/card/wish-sheet.js';
-import { PACK_LOOKS, isFamily, pieceById } from '../../rules/piece-catalog.js';
+import { PACK_LOOKS, isFamily, packsInWords, pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
 import { feel } from '../../ui/touch-feel.js';
@@ -145,7 +145,6 @@ function wayToGetOutfit(outfit, back) {
 }
 /** It shows what it looks like all the same, on gray. */
 function missingOutfit(outfit, back) {
-  const pack = PACK_LOOKS[outfit.pack]?.name;
   return {
     ink: 'ash',
     cls: '',
@@ -154,7 +153,7 @@ function missingOutfit(outfit, back) {
     note:
       outfit.pack < 0
         ? `${outfit.by} to get it.`
-        : `${rarityMarks(outfit.rung)} Find it in ${pack} packs, or get it for ${cards.wish(outfit.id)} stars.`,
+        : `${rarityMarks(outfit.rung)} Find it in ${packsInWords(PACK_LOOKS[outfit.pack])}, or get it for ${cards.wish(outfit.id)} stars.`,
     body: `${MISSING}<div class="deal"></div>`,
     acts: [wayToGetOutfit(outfit, back), ['Try it on', () => openScreen('wardrobe', outfit.id)]],
     wire: screen => showLargeCard(screen, outfit, OUTFITS, {}),

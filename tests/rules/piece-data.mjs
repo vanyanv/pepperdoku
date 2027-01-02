@@ -1,6 +1,7 @@
 // Is a new card or pack written down completely? Checks the lists in game/data against each other and against the pictures: node tests/piece-data.mjs
 // The recipe for new cards and packs names every place; this finds the one that was forgotten.
 import { existsSync, readFileSync } from 'node:fs';
+import { packInWords, packTitle, packsInWords } from '../../game/rules/piece-catalog.js';
 import { MOVED_PIECES, PACK_CONTENTS, PACK_LIST, SHELF_ORDER } from '../../game/data/pack-list.js';
 import { PIECES, PRIZES } from '../../game/data/piece-list.js';
 import { NINE_LIVES_PRINTS } from '../../game/data/prints-nine-lives.js';
@@ -94,5 +95,13 @@ ok(
     sold.includes(id) ? [packBack(number), packOnShelf(file), packFront(file), packFrontSmall(file)] : [],
   ).filter(path => !isThere(path)),
 );
+const inWords = id => {
+  const pack = PACK_LIST.find(pack => pack.id === id);
+  return [packTitle(pack), packInWords(pack), packsInWords(pack)].join(', ');
+};
+ok('a pack in a sentence', [
+  ...(inWords('classic') === 'Classic pack, the Classic pack, Classic packs' ? [] : [inWords('classic')]),
+  ...(inWords('sin') === 'The Sin Pack, The Sin Pack, The Sin Pack' ? [] : [inWords('sin')]),
+]);
 console.log('piece data:', bad ? `${bad} FAILED` : 'all passed');
 process.exit(bad ? 1 : 0);

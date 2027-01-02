@@ -28,7 +28,7 @@ const CHECKS = {
   'tests/rules/keep.mjs': 6,
   'tests/rules/pace.mjs': 10,
   'tests/lib.test.mjs': 80,
-  'tests/rules/piece-data.mjs': 12,
+  'tests/rules/piece-data.mjs': 13,
   'tests/golden-graphics.mjs': 4,
 };
 /** A file that takes longer than this hangs. */

@@ -63,6 +63,13 @@ export const isFamily = piece => piece.rung === RUNG.FAMILY;
 
 /** How a pack looks, by its number. Prices are in packs/prices.js, odds in packs/todays-packs.js. */
 export const PACK_LOOKS = PACK_LIST;
+const saysPack = name => / pack$/i.test(name);
+/** A pack by its full name: "Classic pack", but "The Sin Pack", which says it already. */
+export const packTitle = ({ name }) => (saysPack(name) ? name : `${name} pack`);
+/** The same in the middle of a sentence: "the Classic pack", "The Sin Pack". */
+export const packInWords = pack => (saysPack(pack.name) ? pack.name : `the ${packTitle(pack)}`);
+/** All of a kind, after "in": "Classic packs", "The Sin Pack". */
+export const packsInWords = pack => (saysPack(pack.name) ? pack.name : `${packTitle(pack)}s`);
 /** The numbers of the packs that can be opened, the way they stand on the shelf, and of the pages of the album. */
 export const SHELF = SHELF_ORDER.map(packNumber),
   ALBUM_PAGES = [...SHELF, FAMILY_PACK];
