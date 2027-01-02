@@ -46,16 +46,22 @@ const startAt = (order, pack = NO_PACK, first = 0) => {
   place = { order, pack, first };
 };
 onShow(id => {
-  if (id === 'home') startAt('new');
+  if (id === 'home') {
+    startAt('new');
+    isForShelf = false;
+  }
 });
 /** What go('album', …) is given: a pack to open, or one of these. */
 const AS_IT_WAS = -1,
   NEWEST = -2,
-  PACKS = -3;
+  PACKS = -3,
+  FOR_SHELF = -4; // the newest, and how a card comes on the shelf
+let isForShelf = false;
 function enter(at) {
   if (at >= 0) startAt('pack', at);
   else if (at === PACKS) startAt('pack');
-  else if (at === NEWEST) startAt('new');
+  else if (at === NEWEST || at === FOR_SHELF) startAt('new');
+  if (at !== AS_IT_WAS) isForShelf = at === FOR_SHELF;
 }
 
 /* ---------- what is in it ---------- */
@@ -147,8 +153,10 @@ function shelf({ isMissing, left }) {
 
 function everyCard(view) {
   const pieces = place.order === 'rare' ? rarestFirst(newestCards()) : newestCards(),
-    says = page =>
-      page < pages.count - 1 && matchMedia('(pointer: coarse)').matches ? 'Swipe for more.' : 'All yours.',
+    says = page => {
+      if (isForShelf) return 'Tap a card, then Put on shelf.';
+      return page < pages.count - 1 && matchMedia('(pointer: coarse)').matches ? 'Swipe for more.' : 'All yours.';
+    },
     pages = makePages(view, pieces, says);
   return { body: pages.html(), note: pages.note(), buttons: pages.buttons(...usualButtons()), pages };
 }
@@ -160,6 +168,9 @@ let fetching = 0;
 
 /** Back from a card: the page as it was, or where that card lies now. tile: what was tapped */
 function comeBack(screen, tile, { isMissing, again }) {
+  // what was looked at in between is no longer new
+  for (const tag of screen.querySelectorAll('.kard > strong'))
+    if (!cards.isNew(tag.parentNode.dataset.id)) tag.remove();
   const card = pieceById(tile.dataset.id),
     isSameAsBefore = tile.matches('.place') === !cards.own(card.id);
   if (tile.isConnected && isGridCurrent('album') && isSameAsBefore) {
@@ -178,7 +189,7 @@ function comeBack(screen, tile, { isMissing, again }) {
     openScreen('album', AS_IT_WAS, false);
   }
 }
-function listenToCards(screen, view) {
+function listenToCards(screen, view, pages) {
   const page = screen.querySelector('.pg');
   page.onpointerdown = event => {
     const tile = event.target.closest('.kard');
@@ -188,7 +199,9 @@ function listenToCards(screen, view) {
   page.onpointercancel = () => clearTimeout(fetching);
   page.onclick = event => {
     const tile = event.target.closest('[data-id]');
-    if (tile) openScreen('one', tile.dataset.id, () => comeBack(screen, tile, view));
+    if (!tile) return;
+    const list = pages.pieces.map(piece => piece.id);
+    openScreen('one', tile.dataset.id, () => comeBack(screen, tile, view), list);
   };
 }
 function listenToTabsAndOrder(screen, { again, isPackOpen }) {
@@ -223,7 +236,7 @@ function listenToTabsAndOrder(screen, { again, isPackOpen }) {
   );
 }
 
-/** at: the pack to open, or AS_IT_WAS, NEWEST, PACKS. isMissing: what is missing instead of what is there */
+/** at: the pack to open, or AS_IT_WAS, NEWEST, PACKS, FOR_SHELF. isMissing: what is missing instead of what is there */
 VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
   enter(at);
   const { have, all } = cards.set(),
@@ -276,7 +289,7 @@ VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
       shown.share?.ahead([...screen.querySelectorAll('.acts button')].find(button => button.textContent === 'Share'));
       listenToTabsAndOrder(screen, view);
       shown.pages?.listen(screen);
-      listenToCards(screen, view);
+      listenToCards(screen, view, shown.pages);
     },
   };
 };

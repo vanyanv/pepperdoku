@@ -80,8 +80,8 @@ function parcelFor(pack, { fresh, isComplete }) {
   const top = fresh.reduce((best, piece) => (!best || piece.rung >= best.rung ? piece : best), null);
   return top && shareCard(top.id, true);
 }
-/** The next level first. Three at most: the cards are one tap away on each of the five. */
-function buttonsFor({ pack, stars }, sending) {
+/** The next level first. Three at most, and "My cards" is always one of them. Share makes room for another pack: it is on the page of each card. */
+function buttonsFor({ pack, stars }, sending, isComplete) {
   const main = [...(shop.next?.main || nextLevel()), 'go'],
     myCards = ['My cards', () => openScreen('album', -2)],
     share = sending && ['Share', () => sending.send()];
@@ -92,8 +92,8 @@ function buttonsFor({ pack, stars }, sending) {
     return [['Keep them safe', join, 'go'], myCards, ...(share ? [share] : [])];
   }
   const can = cards.can(pack);
-  if (!can) return [main, myCards, share || ['All packs', () => openScreen('packs')]];
-  return [main, [can === 'free' ? 'Next free one' : 'Open another', () => openPack(pack)], share || myCards];
+  if (!can || isComplete) return [main, myCards, share || ['All packs', () => openScreen('packs')]];
+  return [main, [can === 'free' ? 'Next free one' : 'Open another', () => openPack(pack)], myCards];
 }
 
 /* ---------- the view ---------- */
@@ -145,12 +145,20 @@ VIEW.haul = () => {
       if (!isAsking) leave();
     },
     body: bodyHtml(got, about),
-    acts: buttonsFor(haul, sending),
+    acts: buttonsFor(haul, sending, about.isComplete),
     wire(screen) {
-      onEach(screen, '.haul .kard', (_, i) => openScreen('one', got[i].id, () => openScreen('haul')));
+      onEach(screen, '.haul .kard', (_, i) =>
+        openScreen(
+          'one',
+          got[i].id,
+          () => openScreen('haul'),
+          got.map(({ id }) => id),
+        ),
+      );
       fitTitle(screen);
       wakeOne(screen, got);
-      sending?.ahead(screen.querySelector('.acts button:last-child'));
+      const last = screen.querySelector('.acts button:last-child');
+      if (last.textContent === 'Share') sending.ahead(last);
       if (isComplete) celebrate(haul);
     },
   };

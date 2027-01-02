@@ -11,7 +11,6 @@ import { onEach } from '../../ui/buttons.js';
 import { feel } from '../../ui/touch-feel.js';
 import { openScreen } from '../../ui/open-screen.js';
 import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
-import { toast } from '../../ui/toast.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { join } from '../../parts/join.js';
 import { askWhatToDo } from './friend-actions.js';
@@ -133,7 +132,15 @@ export function theirPage(player, back) {
     acts: actsOf(player, relation, back, again),
     wire: page => {
       wireTabPanels(page);
-      onEach(page, '[data-c]', button => toast(cardById(button.dataset.c).name));
+      onEach(page, '[data-c]', button =>
+        openScreen(
+          'one',
+          button.dataset.c,
+          again,
+          favoriteCards(player).map(card => card.id),
+          { name: player.name },
+        ),
+      );
       onEach(page, '[data-k]', button => {
         feel('light', 1);
         if (button.dataset.k === 'race') openScreen('rivals', player.name);

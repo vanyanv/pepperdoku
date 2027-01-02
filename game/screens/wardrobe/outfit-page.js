@@ -1,5 +1,6 @@
 // One outfit up close: she wears it, in the place it belongs to, with all the others in a row below.
 import { wait } from '../../lib/waiting.js';
+import { cards } from '../../state/collection/collection.js';
 import { feel } from '../../ui/touch-feel.js';
 import { openScreen } from '../../ui/open-screen.js';
 import { pepperInOutfit } from '../../parts/pepper-pictures.js';
@@ -50,7 +51,12 @@ function createOpenPage({ page, outfits, id, heads }) {
     button.onclick = () => {
       feel('light', 1);
       const shownId = open.id;
-      openScreen('one', shownId, () => openScreen('wardrobe', shownId));
+      openScreen(
+        'one',
+        shownId,
+        () => openScreen('wardrobe', shownId),
+        outfits.filter(outfit => outfit.id !== 'none' && cards.own(outfit.id)).map(outfit => outfit.id),
+      );
     };
   }
   /** The light on the poster, until Pepper herself is alive. The poster's ink stays as it is. */
@@ -120,6 +126,7 @@ export function outfitPage(wantedId, now = '') {
     heads = headsHtml(outfits, id),
     body = `<span class="fit"><span>${offer.outfit.name}</span></span>${pepperInOutfit(id, now)}${cardButton(offer.outfit)}${ALL_BUTTON}<div class="rail" role="group" aria-label="Outfits">${isFromGrid ? '' : heads}</div>`;
   let open = null;
+  cards.look(id);
   if (isFromGrid) {
     // the grid stays in the page until she covers it: moved, it would be laid out and drawn anew
     const grid = currentScreen.querySelector('.in');

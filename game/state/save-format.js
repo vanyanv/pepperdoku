@@ -35,6 +35,7 @@ export const freshSave = () => ({
   fast: {},
   cards: { seed: '', from: -1, keys: '', log: '', fav: '', at: 0 },
   ...emptyPurse(),
+  unseen: { ids: '', at: 0 },
   set: {
     sound: true,
     music: false,

@@ -1,5 +1,5 @@
 // All outfits on one screen, in two parts. Hers: large, in full color, and what she wears comes first and is as wide as it takes to fill the last row.
-// Still to find: smaller, on charcoal, only her outline in the outfit's ink.
+// Still to find: smaller, on charcoal, only her outline in the outfit's ink. Each has its whole name under it.
 import { cards } from '../../state/collection/collection.js';
 import { inkColor } from '../../ui/app-element.js';
 import { feel } from '../../ui/touch-feel.js';
@@ -23,9 +23,12 @@ const LONG_NAME = 16; // letters. A longer one is written smaller beside her, an
 
 function tile(outfit, { isOn, inRow: [upright, onSide], wide = [1, 1] }) {
   const isHers = cards.own(outfit.id),
+    isNew = cards.isNew(outfit.id),
     [width, widthOnSide] = wide,
-    state = isOn ? ', wearing it' : isHers ? ', yours' : ', not found yet';
-  return `<button class="${isHers ? 'own' : 'no'} ${width > 1 ? 'wide' : ''} ${widthOnSide > 1 ? 'wide2' : ''} ${isOn ? 'on' : ''} ${outfit.name.length > LONG_NAME ? 'long' : ''}" data-o="${outfit.id}" ${isHers ? '' : `data-n="${outfit.name}"`} style="--c:${inkColor(outfit.ink)};--a:${(COLUMNS / upright) * width};--b:${(COLUMNS / onSide) * widthOnSide}" aria-label="${outfit.name}${state}">${isOn ? `<em>Wearing<br>${outfit.name}</em>` : ''}${isHers ? `<small>${outfit.name}</small>` : ''}</button>`;
+    state = isOn ? ', wearing it' : isNew ? ', new' : isHers ? ', yours' : ', not found yet',
+    classes = [isHers ? 'own' : 'no', width > 1 && 'wide', widthOnSide > 1 && 'wide2', isOn && 'on', outfit.name.length > LONG_NAME && 'long'].filter(Boolean),
+    worn = isOn ? `<em>Wearing<b>${outfit.id === 'none' ? 'nothing' : outfit.name}</b></em>` : '';
+  return `<button class="${classes.join(' ')}" data-o="${outfit.id}" style="--c:${inkColor(outfit.ink)};--a:${(COLUMNS / upright) * width};--b:${(COLUMNS / onSide) * widthOnSide}" aria-label="${outfit.name}${state}">${worn}${isNew ? '<strong>New</strong>' : ''}<small>${outfit.name}</small></button>`;
 }
 const heading = (text, count) => `<h2>${text}<b>${count}</b></h2>`;
 
@@ -37,7 +40,7 @@ function gridHtml(hers, toFind) {
       `--rb:${rowsOf(hers.length, hersInRow[1])}`,
       `--ma:${rowsOf(toFind.length, toFindInRow[0]) || 1}`,
       `--mb:${rowsOf(toFind.length, toFindInRow[1]) || 1}`,
-      `--mc:${rowsOf(toFind.length, 6) || 1}`,
+      `--md:${rowsOf(toFind.length, 5) || 1}`,
     ].join(';'),
     hersHtml = hers
       .map((outfit, i) =>

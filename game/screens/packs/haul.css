@@ -115,3 +115,14 @@
     --a: min(15cqw, (82cqh - var(--st) - 60px)/1.36);
   }
 }
+
+/* three long ones in a row: "Open another" and "My cards" take a second line, and the big one has room for its words */
+@media (max-aspect-ratio: 1/1), (min-height: 541px) {
+  #haul .acts .go:nth-last-child(3) {
+    flex: 1.8 1 0;
+  }
+  #haul .acts .go:nth-last-child(3) ~ button {
+    flex: 1 1 0;
+    white-space: normal;
+  }
+}

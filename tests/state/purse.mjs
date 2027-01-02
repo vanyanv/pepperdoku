@@ -19,6 +19,9 @@ import {
   purseOf as purse,
 } from '../../game/state/collection/saved-purse.js';
 import { createCollection } from '../../game/state/collection/create-collection.js';
+import { addUnseen, dropUnseen, isUnseen, mergeUnseen } from '../../game/state/collection/unseen.js';
+import { freshSave, mergeSave } from '../../game/state/save-format.js';
+import { cleanSave } from '../../site/server/account/clean-save.js';
 import { madeUp } from '../lib/packs-list.mjs';
 let bad = 0;
 const ok = (n, c, x = '') => {
@@ -284,6 +287,31 @@ ok(
       c.today === 3 &&
       c.dailies === 1 &&
       c.day.toGo === 6,
+  );
+}
+{
+  // what says "New"
+  const s = freshSave();
+  ok('an old save has nothing new', !isUnseen(mergeSave(freshSave(), { lvl: 9 }), 'snow'));
+  addUnseen(s, ['snow', 'queen'], 10);
+  addUnseen(s, ['moon'], 20);
+  ok('new across packs', ['snow', 'queen', 'moon'].every(id => isUnseen(s, id)) && !isUnseen(s, 'now'));
+  ok('until it was looked at', dropUnseen(s, 'queen', 30) && !isUnseen(s, 'queen') && !dropUnseen(s, 'queen', 40));
+  ok('and after the game was closed', isUnseen(mergeSave(freshSave(), JSON.parse(J(s))), 'moon'));
+  const other = freshSave();
+  addUnseen(other, ['snow'], 25);
+  mergeUnseen(other, copy(s.unseen));
+  mergeUnseen(s, { ids: 'snow queen moon', at: 29 });
+  mergeUnseen(s, undefined);
+  ok('of two devices the later list counts', other.unseen.ids === 'snow moon' && s.unseen.ids === 'snow moon');
+  addUnseen(
+    s,
+    list.map(t => t.id),
+    50,
+  );
+  ok(
+    'the server keeps the longest list',
+    J(cleanSave({ unseen: s.unseen }).unseen) === J(s.unseen) && isUnseen(s, list.at(-1).id),
   );
 }
 console.log(bad ? 'FAILED ' + bad : 'purse: all passed');

@@ -41,6 +41,7 @@ const waysOn = again => ({
   stats: () => openScreen('stats', null, again),
   sees: () => openScreen('sees', again),
   album: () => openScreen('album'),
+  shelf: () => openScreen('album', -4),
   wardrobe: () => openScreen('wardrobe'),
   rivals: () => openScreen('rivals'),
   account: () => openScreen('account'),
@@ -51,7 +52,8 @@ const waysOn = again => ({
 function wireButtons(page, again) {
   const ways = waysOn(again);
   wireTabPanels(page);
-  onEach(page, '[data-c]', button => openScreen('one', button.dataset.c, again));
+  const shelf = [...page.querySelectorAll('[data-c]')].map(button => button.dataset.c);
+  onEach(page, '[data-c]', button => openScreen('one', button.dataset.c, again, shelf));
   onEach(page, '[data-k]', button => {
     feel('light', 1);
     ways[button.dataset.k]();
