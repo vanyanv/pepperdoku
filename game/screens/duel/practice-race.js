@@ -6,9 +6,9 @@ import { stuckAfter, stuckFor } from '../../rules/modes.js';
 
 /** pace: how long she takes, next to somebody who plays every day. */
 export const BOTS = [
-  { id: 'p-sleepy', name: 'Sleepy Pepper', wear: 'pyjamas', pace: 1.9, note: 'Practice. Slow. Good for a first race.' },
-  { id: 'p-awake', name: 'Awake Pepper', wear: 'bee', pace: 1.1, note: 'Practice. Medium speed.' },
-  { id: 'p-zoomy', name: 'Zoomy Pepper', wear: 'racer', pace: 0.6, note: 'Practice. Very hard to beat.' },
+  { id: 'p-sleepy', name: 'Sleepy Pepper', wear: 'pyjamas', pace: 1.9, note: 'Slow. Good for a first race.' },
+  { id: 'p-awake', name: 'Awake Pepper', wear: 'bee', pace: 1.1, note: 'Medium speed.' },
+  { id: 'p-zoomy', name: 'Zoomy Pepper', wear: 'racer', pace: 0.6, note: 'Very hard to beat.' },
 ];
 const EACH = { 2: 4500, 3: 8000, 4: 13000 },
   COUNT = 3000,
