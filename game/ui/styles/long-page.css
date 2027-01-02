@@ -273,11 +273,15 @@
   .in .page > :not(.hero) {
     padding-left: calc(16px + var(--sl));
   }
-  .in .page > .pf-cols {
+  .in .page > :is(.pf-cols, .pf-tabs) {
     padding-left: 0;
   }
-  .in .pf-tabs {
-    padding-left: var(--sl);
+  /* the whole page begins beside the notch, so nothing in it has to know of one */
+  .in > .tabbed {
+    left: var(--sl);
+  }
+  .in > .tabbed > * {
+    --sl: 0px;
   }
   .in .pf-cols > .pf-s {
     padding-left: calc(16px + var(--sl));

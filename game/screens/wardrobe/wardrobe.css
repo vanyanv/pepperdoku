@@ -344,6 +344,10 @@
     padding-left: var(--sl);
     height: calc(78px + var(--eb));
   }
+  #wardrobe .suits {
+    left: var(--sl);
+    bottom: var(--eb);
+  }
   #wardrobe .suits small,
   #wardrobe .suits .no::after {
     display: none;

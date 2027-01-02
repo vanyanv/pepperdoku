@@ -98,7 +98,19 @@
     padding-inline: 10px;
   }
 }
+@container (max-width:300px) {
+  .odds :is(th, td) {
+    padding-inline: 6px;
+  }
+  #panel .odds td {
+    font-stretch: 62%;
+  }
+  .odds .paws {
+    margin-right: 6px;
+  }
+}
 #stars .list {
+  container: wishes / inline-size;
   display: flex;
   flex-direction: column;
 }
@@ -123,6 +135,22 @@
 }
 #stars .wishrow {
   min-height: 52px;
+}
+/* Narrow, or large text (rem grows with it): the paws go above the name, and the price keeps its place. */
+@container wishes (max-width:18.5rem) {
+  #stars .wishrow {
+    display: grid;
+    grid-template-columns: 1fr fit-content(45%);
+    gap: 6px 10px;
+  }
+  #stars .wishrow > .paws {
+    justify-self: start;
+  }
+  #stars .wishrow > b {
+    grid-area: 1 / 2 / 3;
+    white-space: normal;
+    text-align: right;
+  }
 }
 #stars .kard.dim .face {
   opacity: 0.5;
