@@ -27,7 +27,7 @@ const FILES = {
   'share-scores': { checks: 197, built: true },
   duel: { checks: 276, built: true },
   'share-cards': { checks: 526, built: true },
-  whole: { checks: 176, built: true },
+  whole: { checks: 178, built: true },
   social: { checks: 1032 },
   shop: { checks: 631 },
   turn: { checks: 125 },

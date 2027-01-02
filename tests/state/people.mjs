@@ -809,6 +809,20 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
       await fig3.run(() => news.seen(['Ivo']));
       ok('then it is like the others', !(await fig3.run(() => news.isFresh('Ivo'))));
 
+      // the first friend of all, and the game was closed right after asking
+      const kit = await adult('Kit');
+      await kit.run(() => people.ask('Ivo'));
+      await kit.run(() => pause(1000));
+      const first = await kit.run(closed);
+      await kit.stop();
+      await ivo.run(() => people.pals());
+      await ivo.run(() => people.answer('Kit', true));
+      const kit2 = await device(first);
+      await kit2.run(() => people.refresh());
+      await kit2.run(() => news.look());
+      ok('the very first friend is news, too', (await kit2.run(() => news.untold().yes)).join() === 'Ivo');
+      await kit2.stop();
+
       // hidden and asked again
       await fig3.run(() => {
         people.hide('Ivo');

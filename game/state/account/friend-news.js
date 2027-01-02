@@ -23,7 +23,7 @@ function takeList() {
   if (!known) return;
   const pals = known.friends.map(friend => idOf(friend.name)),
     asking = known.requests.map(idOf),
-    before = JSON.stringify([acct.met, acct.knew]);
+    before = JSON.stringify([acct.met, acct.knew, acct.knows]);
   if (acct.knows)
     for (const friend of known.friends) {
       const id = idOf(friend.name);
@@ -33,12 +33,15 @@ function takeList() {
   acct.untold = [...acct.untold, ...asking.filter(id => !acct.met.includes(id))].filter(id => asking.includes(id));
   acct.fresh = acct.fresh.filter(entry => pals.includes(bare(entry)));
   Object.assign(acct, { met: asking, knew: pals, knows: true });
-  if (before !== JSON.stringify([acct.met, acct.knew])) E.save();
+  if (before !== JSON.stringify([acct.met, acct.knew, acct.knows])) E.save();
 }
 /** The list is fetched when these numbers are other ones than it had. */
 async function compare(asks, pals) {
   const { acct } = E.S;
-  if (!asks && !pals) Object.assign(acct, { met: [], knew: [], knows: true });
+  if (!asks && !pals && !acct.knows) {
+    acct.knows = true; // nobody yet: whoever comes from now on is new
+    E.save();
+  }
   if (acct.knows && asks === acct.met.length && pals === acct.knew.length) return;
   await people.loadPals();
   takeList();
