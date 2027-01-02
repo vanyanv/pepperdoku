@@ -97,4 +97,4 @@ const doubleTap = async (page, square) => {
   await nap(60);
 };
 
-module.exports = { PHONE, openPhone, openBuilt, button, spots, middle, doubleTap };
+module.exports = { PHONE, withNappingServer, openPhone, openBuilt, button, spots, middle, doubleTap };

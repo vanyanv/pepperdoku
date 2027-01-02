@@ -7,7 +7,7 @@ import { E } from '../../state/game.js';
 import { pressButton } from '../../ui/press-button.js';
 import { openPlayer } from '../../parts/open-player.js';
 import { inkColor } from '../../ui/app-element.js';
-import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { VIEW, openScreen, goHome, nowShows } from '../../ui/open-screen.js';
 import { afterPaint } from '../../ui/after-paint.js';
 import { colorAround } from '../../ui/show-screen.js';
 import { currentScreen } from '../../ui/current-screen.js';
@@ -118,6 +118,8 @@ function wireTabs(screen) {
 }
 /** Puts life into the list that is on the page, and fetches it anew. */
 function wireList(screen) {
+  const { span, friendsOnce } = choice;
+  nowShows('table', span, friendsOnce == null ? undefined : friendsOnce ? 'friends' : 'all'); // not the list a button promised before
   const ol = screen.querySelector('ol');
   ol.onscroll = () => {
     choice.scrolled = ol.scrollTop;
