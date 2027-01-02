@@ -2,7 +2,7 @@
 // Rules that the server checks, too, are not here but in rules/: limits.js, calendar.js, duel-timing.js, points.js.
 
 /** Shown in Settings. CHANGELOG.md says what each version brought, and the build stops when its newest entry is another one. */
-export const VERSION = '2.33.0';
+export const VERSION = '2.34.0';
 
 /** Where the website is. The app needs the whole address, for the server and the Privacy and Support pages. */
 export const SITE_URL = 'https://pepperdoku.vercel.app';

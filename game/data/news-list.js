@@ -20,6 +20,32 @@ const SETTINGS = { look: 0, board: 1, help: 3 };
 /** Newest first. */
 export const NEWS = [
   {
+    v: '2.34.0',
+    letter: {
+      title: 'Five packs, one way',
+      note: 'Every pack costs the same and has the same chances now. What you have stays yours.',
+      open: ['packs'],
+    },
+    items: [
+      {
+        name: 'Five packs',
+        text: 'Each is 15 treats. Deluxe, Christmas, The Day After and World Tour moved into them, with all their cards.',
+        open: ['packs'],
+      },
+      {
+        name: 'My family is in every pack',
+        text: 'Mom, Dad and seven Baby Peppers can be in any pack you open.',
+        open: ['album'],
+      },
+      {
+        name: '29 new cards',
+        text: 'Three of them are movies with sound. Look for me in a storm of flour, on the moon and up in the northern lights.',
+        open: ['packs'],
+      },
+      { name: 'Pick what you want', text: 'Stars get you any card or outfit you are missing.', open: ['stars'] },
+    ],
+  },
+  {
     v: '2.33.0',
     items: [
       {

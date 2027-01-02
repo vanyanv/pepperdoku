@@ -2,6 +2,18 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.34.0 (2027-01-01)
+- Five packs, 15 treats each, with one table of chances for all: Snowed In, Nine Lives, The Sin Pack, Classic and Make Believe. The cards of Christmas, The Day After, Deluxe and World Tour are in them now.
+- One ladder: Regular, Rare, Super rare, Full art, Legendary, Special art, Movie, Family. The marks stand beside a card, never on it.
+- Lizzy, Jack and the Baby Peppers are in every pack and have a page of their own in the album.
+- 29 new cards, three of them movies with sound. Every pack has a movie now, and every step of the ladder from super rare up.
+- Treats only open packs. Stars pick any missing card or outfit.
+- A legendary comes with the 30th pack at the latest, an outfit with the 90th, whatever packs they are.
+- Packs that were opened keep what was in them. Today's packs have letters of their own in the log.
+- An outfit that is tried on names its pack, and a gray card inside a pack says how to get it.
+- Faster everywhere, above all on iPhones. The code has a new order, see docs/architecture.md.
+- Going back to 2.33.0: it doesn't know the new letters, so fix forward once somebody has opened a pack. No database step; site and server together.
+
 ## 2.33.0 (2026-12-31)
 - 1v1: a wrong guess costs 5 seconds on an easy board, 10 on a medium one and 20 on a hard one. The second of a round costs twice that, any after it three times. It was always 5. Finding a Pepper doesn't bring it down, a new round does. The same goes for a run against a friend who is asleep and for practice; the line above the board says what the next one costs. The numbers are `STUCK` in `game/rules.js`.
 - The server still accepts a guess 5 seconds after a wrong one, because a page opened before this version knows only that. No database step, and runs that already wait stay as they are.

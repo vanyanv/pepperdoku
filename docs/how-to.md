@@ -77,7 +77,7 @@ What a player owns is not saved as a list. It is worked out again from a seed an
 
 **New cards or outfits in a pack that is out**
 
-1. Make the pictures with the tool of the pack (`tools/nine.py`, `tools/sin.py`, or `tools/cards.py` for painted cards). Then run `node tools/print.cjs <ids>`, `python3 tools/eyes.py` for outfits, and `node site/og.mjs` for shared links.
+1. Make the pictures with the tool of the pack (`tools/nine.py`, `tools/sin.py`, or `tools/paintings.py` for paintings that the game prints itself). Then run `node tools/print.cjs <ids>`, `python3 tools/eyes.py` for outfits, and `node site/og.mjs` for shared links.
 2. Add the rows at the end of `PIECES` in `game/data/piece-list.js`. Use `add_pieces(rows)` in `tools/piece_lists.py`, which refuses anything that would move an old row. The header of the list explains each place in a row.
 3. Add one sentence for each to `game/lines.json` (`add_lines` in the same tool).
 4. Say how each card shines: a row in `game/data/prints-nine-lives.js` or `game/data/prints-sin-pack.js` for cards that were printed ahead, or `PICTURE_FOILS` and `PICTURE_PLACES` in `game/data/prints-painted.js`.
@@ -91,7 +91,7 @@ What a player owns is not saved as a list. It is worked out again from a seed an
 9. Add its pictures: `back<number>.webp` and `w<file>.webp` in `game/art/cards/small/`, and `w<file>.webp`, `s<file>.webp`, `back<number>.webp` and `r<number>.webp` in `game/screens/packs/opening/a/`. `node tools/rear.cjs <number>` makes the last one.
 10. Some code still knows packs by name or number. Look at each of these:
     - `PACK_LOOKS` and `roomOf` in `game/screens/packs/opening/opening-packs.js`. The looks go by number, so the family (9) needs a row before the next pack (10) can have one.
-    - `FIRST_PRINTED_AHEAD` in `game/parts/card/live-card.js`, and its use in `game/parts/card/next-card.js`, where every later pack counts as the Sin Pack.
+    - `sheetsOf` in `game/art.js`, which knows by the start of an id which cards were printed ahead. A pack that the game prints itself needs nothing there.
     - `NINE_LIVES` and `SIN_PACK` in `game/rules/printed-cards.js`, and `mountOwned` in `game/graphics/owned-card.js`.
     - `SIGNS` and `OWN_PRINT` in `game/graphics/print-signs.js`. From number 7 on, a pack has no sign of its own.
     - The eyes in `game/screens/packs/opening/nine-eyes.js` and the horns in `game/screens/packs/opening/opening.js`, if it should have something like that.

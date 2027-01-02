@@ -48,7 +48,7 @@ export const PACK_LIST = [
     name: 'Nine Lives',
     file: 'nine',
     ink: 'violet',
-    when: 'Nine lives, eight movies',
+    when: 'Nine lives, nine movies',
     does: 'Wake the eyes',
     heard: true,
     livingPlaces: true,

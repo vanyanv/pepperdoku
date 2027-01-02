@@ -14,7 +14,7 @@ const CHECKS = {
   'tests/rules/why.mjs': 22,
   'tests/rules/levels.mjs': 8,
   'tests/server/server.test.mjs': 599,
-  'tests/golden-packs.mjs': 4,
+  'tests/golden-packs.mjs': 5,
   'tests/server/lists.test.mjs': 33,
   'tests/server/races.test.mjs': 108,
   'tests/server/hardcore.test.mjs': 57,
