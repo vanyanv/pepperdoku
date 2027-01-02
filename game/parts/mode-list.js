@@ -7,6 +7,11 @@ import * as ui from '../ui/screens.js';
 import { outfitPicture } from '../art.js';
 const { go, home, poseOf, some, still } = ui;
 
+/** Counts in E.S.met above this say: the player has been there. Below it, they count how often Pepper has brought the mode up. */
+const MOST_MENTIONS = 2,
+  BEEN_THERE = 9;
+const hasBeenTo = id => E.S.met[id] >= BEEN_THERE;
+
 /* what: the line on its band, until there is something better to say (fact, and lit when it can't wait).
    hey: the button after a win, from level `from` on, or sooner. known: the player has been there, so nobody needs to bring it up. */
 export const WAYS = [
@@ -32,7 +37,7 @@ export const WAYS = [
       E.S.cur.e ? 'A board is waiting for you' : E.S.endless.won ? `${some(E.S.endless.won, 'board')} done` : '',
     from: 18,
     hey: 'Can’t stop? Endless has any size.',
-    known: () => E.S.endless.won > 0 || E.S.met.endless > 8,
+    known: () => E.S.endless.won > 0 || hasBeenTo('endless'),
     go: () => go('endless'),
   },
   {
@@ -47,7 +52,7 @@ export const WAYS = [
     from: 25,
     sooner: () => people.on() && people.me().pals > 0,
     hey: '1v1: same board, who’s faster?',
-    known: () => E.S.met.duel > 8,
+    known: () => hasBeenTo('duel'),
     go: () => go('rivals'),
   },
   {
@@ -65,7 +70,7 @@ export const WAYS = [
     sooner: () =>
       E.S.lvl > 34 && [1, 2, 3].every(k => E.S.stars[E.S.lvl - k] === 3) /* three perfect boards in a row */,
     hey: 'So sure? Try me: Hardcore, one life.',
-    known: () => E.S.met.hard > 8,
+    known: () => hasBeenTo('hard'),
     go: () => go('hardcore'),
   },
 ];
@@ -98,8 +103,8 @@ function rules() {
 const ROOM = { endless: 'endless', rivals: 'duel', hardcore: 'hard' };
 ui.onShow(id => {
   const k = ROOM[id];
-  if (k && !(E.S.met[k] > 8)) {
-    E.S.met[k] = 9;
+  if (k && !hasBeenTo(k)) {
+    E.S.met[k] = BEEN_THERE;
     E.save();
   }
 });
@@ -110,7 +115,7 @@ export function meet() {
   if (m.day === E.dayKey()) return null;
   return (
     ways()
-      .filter(w => !w.known() && m[w.id] < 2 && (E.S.lvl >= w.from || (E.S.lvl > 4 && w.sooner?.())))
+      .filter(w => !w.known() && m[w.id] < MOST_MENTIONS && (E.S.lvl >= w.from || (E.S.lvl > 4 && w.sooner?.())))
       .sort((a, b) => m[a.id] - m[b.id])[0] || null
   );
 }

@@ -1,0 +1,29 @@
+// 1v1, the first time: two Peppers face to face. Shown once to players who have read the last letter, see `tease` in data/news.js.
+import { read } from '../../state/news-read.js';
+import * as ui from '../../ui/screens.js';
+const { INK, VIEW, go, home, pep, worn } = ui;
+
+const half = (side, outfit, ink, name) =>
+  `<div class="half ${side}" style="--c:${INK(ink)}">${pep(outfit)}<span class="fit"><span>${name}</span></span></div>`;
+/** Only a tap on a button counts as read, so somebody who closes the game first sees it again. */
+const readAnd = open => () => {
+  read();
+  open();
+};
+
+VIEW.duel = () => {
+  const mine = worn(),
+    theirs = mine === 'pirate' ? 'bee' : 'pirate';
+  return {
+    ink: 'k',
+    cls: 'duel',
+    title: '1v1 is here',
+    note: 'Race a friend on the same board. You pick the size, how hard it is and how it looks.',
+    back: readAnd(() => home()),
+    body: `<div class="split">${half('a', theirs, 'leaf', 'Friend')}${half('b', mine, 'marigold', 'You')}<span class="fit num"><span>1v1</span></span></div>`,
+    acts: [
+      ['Race a friend', readAnd(() => go('rivals')), 'go'],
+      ['Later', readAnd(() => home())],
+    ],
+  };
+};
