@@ -27,6 +27,7 @@ const PLACES = {
   packArt: /^screens\/packs\/opening\/a\//,
   large: /^art\/(cards\/large|outfits)\//,
   printed: /^art\/cards\/(large|medium)\//,
+  slowCards: /\/art\/cards\/(large|medium)\//,
   slow: /\/screens\/packs\/opening\/a\/|\/art\/cards\/large\//,
 };
 /** A pattern that hits no file takes nothing away, and its test would pass without having tested anything. */
@@ -283,12 +284,53 @@ const flows = open => ({
     await until(p, 'haul').catch(() => {});
     ok('back shows the cards', (await cur(p)) === 'haul');
     await p.js(`ui.home(0)`);
-    await nap(400);
-    ok('the frame is gone when nobody shops', await p.js(`return !q('#open iframe')`));
+    // without a graphics chip a card that is just being drawn takes over a second, and the frame goes after it
+    const isGone = await p.waitForSelector('#open iframe', { state: 'detached', timeout: 5000 }).then(
+      () => true,
+      () => false,
+    );
+    ok('the frame is gone when nobody shops', isGone);
     await p.reload();
     await nap(500);
     ok('kept after a reload', (await p.js(`return E.S.packs.log`)) === 'j0j0');
     ok('no errors', !p.errs.length, p.errs.join(' | '));
+    await p.context().close();
+  },
+  async bestlast() {
+    // a full art comes after a super rare and waits in the dark, and the torn bag moves while the cards are on their way
+    const p = await open({ W: 360, H: 560 });
+    await p.route(PLACES.slowCards, async route => {
+      await nap(6000);
+      await route.continue().catch(() => {});
+    });
+    const want = await p.js(
+      `const l=pack(0,g=>g.at(-1).rung===3&&g.at(-2).rung===2);ui.go('packs',0);return l.map(id=>item(id).name)`,
+    );
+    await nap(1500);
+    await p.click('#packs .acts button');
+    let isInTheDark = false;
+    const lamps = [];
+    for (let i = 0; i < 600 && (await cur(p)) === 'open'; i++) {
+      const now = await frame(p)
+        ?.evaluate(() => {
+          const button = document.querySelector('#bar button');
+          button?.click();
+          return {
+            isWaiting: !button && !document.querySelector('#deck .card'),
+            lamp: +document.querySelector('#lamp').style.opacity,
+            words: document.body.innerText,
+          };
+        })
+        .catch(() => null);
+      if (/found something/i.test(now?.words)) isInTheDark = true;
+      if (now?.isWaiting) lamps.push(now.lamp);
+      await nap(60);
+    }
+    ok('the best card waits in the dark', isInTheDark);
+    ok('the torn bag goes on beating while the cards are on their way', Math.max(...lamps) > 0.72, lamps.join());
+    const { names } = await p.js(five);
+    ok('the best card lies last among the five', names.at(-1).startsWith(want.at(-1)), names.join());
+    ok('no errors while the cards were late', !p.errs.length, p.errs.join(' | '));
     await p.context().close();
   },
   async every() {

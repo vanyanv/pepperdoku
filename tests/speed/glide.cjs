@@ -9,7 +9,7 @@ const ONLY = process.env.ONLY?.split(','),
   PAGE = process.env.PAGE && new RegExp(process.env.PAGE),
   JOBS = +process.env.JOBS || 4;
 /** Jumps on purpose: a blink, a stamp, a clock hand. `selector property`. */
-const FINE = /^$/;
+const FINE = / {2}opacity {2}steps\( {2}(blink|flip)$/;
 const watch = () => {
   const seen = new WeakSet(),
     GOOD = new Set(
