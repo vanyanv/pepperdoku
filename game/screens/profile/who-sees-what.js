@@ -1,4 +1,4 @@
-// What everybody, friends and nobody else gets to see of you. The words follow cardbook() in site/server/board.js, which decides it: change both.
+// What everybody, friends and nobody else gets to see of you. The words follow cardbook() in site/server/players/player-page.js, which decides it: change both.
 import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { playerFromServer } from '../../parts/open-player.js';
 import { people } from '../../state/account/account.js';

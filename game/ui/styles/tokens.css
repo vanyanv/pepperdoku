@@ -2,7 +2,7 @@
    Six inks, one black, one typeface. Flat, hard edges, no shadows.
    Inks (tomato, cobalt …) are places. The other colors have a job (--go, --quiet, --press …): take the one that does yours. A color that only one thing has stands there.
    Night gives most of them another value: night.css. Buttons keep theirs, a button is the same button at night.
-   Text that is read: font-size:calc(17px*var(--tx)). ui/screens.js sets --tx on #app from the phone's own text size (1 to 2), so a name that
+   Text that is read: font-size:calc(17px*var(--tx)). ui/text-size.js sets --tx on #app from the phone's own text size (1 to 2), so a name that
    contains var(--tx) can't stand here: it would be worked out once, with 1.
    Widths and heights in @media and @container can't be names. The ones to use:
      (max-height:540px) and (min-aspect-ratio:1/1)   a phone on its side: two panels

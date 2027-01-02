@@ -1,4 +1,4 @@
-// Friends: who they are and who asks. One asks, by nickname or by opening the other's link (friend-link.js), and the other says yes.
+// Friends: who they are and who asks. One asks, by nickname or by opening the other's link (friend-code.js), and the other says yes.
 // Nobody gets on a list without it. The server keeps the list; nothing of it is stored here.
 import { E } from '../game.js';
 import { within } from '../../lib/waiting.js';

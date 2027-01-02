@@ -1,5 +1,5 @@
 // How the cards of the game are printed, one design for each kind. The rarer, the more is foil and the less is paper. Outfits: print-tag.js, the back: print-back.js.
-// p: a pen of print-pen.js, c: the card, see data/card-prints.js. Order matters: what comes later lies on top.
+// p: a pen of print-pen.js, c: the card, see data/prints-painted.js. Order matters: what comes later lies on top.
 import { mixColors } from '../lib/colors.js';
 import { GOLD, GOLD_RAYS, GOLD_SHINE, drawCrownBalls, drawStone } from './print-crown.js';
 import { drawBigEyes, drawPeek } from './print-eyes.js';
@@ -153,5 +153,5 @@ function mega(p, c) {
   p.line(outline('crown', 7), BLACK, 14, 0, 0.3);
 }
 
-/** By `print` in data/card-prints.js. */
+/** By `print` in data/prints-painted.js. */
 export const DESIGNS = { regular, rare, super: superRare, full, legendary, gold, baby, ultra, mega };

@@ -332,6 +332,17 @@ const { launch } = require('../lib/browser.cjs'),
     await nap(900);
     ok('then clears the board', await t.js(() => !E.G.st.some(Boolean)));
     await t.js(() => {
+      E.S.hints = 5;
+      E.hint();
+    });
+    await nap(300);
+    await t.js(() => E.restart());
+    await nap(900);
+    ok(
+      'and a hint that was open goes with the old board',
+      await t.js(() => !E.G.hint && !document.querySelector('#tools').classList.contains('off')),
+    );
+    await t.js(() => {
       Object.defineProperty(document, 'hidden', { value: true, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });

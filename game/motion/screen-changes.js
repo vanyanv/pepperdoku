@@ -36,7 +36,7 @@ const stopPepperElsewhere = () => {
 };
 
 /**
- * ui.moves.enter, called by screens.js with the next screen in its place already.
+ * ui.moves.enter, called by ui/show-screen.js with the next screen in its place already.
  * @param {HTMLElement} next
  * @param {HTMLElement} before
  * @param {boolean} isBack   one step back, and not further in

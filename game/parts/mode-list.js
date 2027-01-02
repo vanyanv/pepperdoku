@@ -1,5 +1,5 @@
 // The other ways to play, side by side on the Modes poster, and how Pepper brings each one up: with one small button after a win, when a player is ready for it.
-// A new mode is one more entry in WAYS.
+// A new mode needs an entry in WAYS and more: see docs/how-to.md.
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { RULES } from '../rules/modes.js';

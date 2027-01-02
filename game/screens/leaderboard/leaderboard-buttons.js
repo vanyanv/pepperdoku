@@ -1,4 +1,4 @@
-// The buttons below the leaderboard: what helps you up on this list comes first. Each is [words, what it does, look], see buttons() in screens.js.
+// The buttons below the leaderboard: what helps you up on this list comes first. Each is [words, what it does, look], see buttonRow() in ui/buttons.js.
 import { formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';

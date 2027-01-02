@@ -30,7 +30,7 @@ function patchesOf(n) {
   }
   return ready;
 }
-// board-view.js draws the next board while home, or the poster after a board, is quiet. Then this is cut too, so the tap on Play finds it ready.
+// The play screen draws the next board while home, or the poster after a board, is quiet. Then this is cut too, so the tap on Play finds it ready.
 let cutting = 0;
 function cutAhead() {
   cutting ||= whenIdle(cutNow, 2000, 200);
@@ -45,7 +45,7 @@ function cutNow() {
     ready = null;
   }
 }
-// The drawing is made by board-view.js. When that one couldn't be loaded there is none, and everything else has to move all the same: so it is looked for again later.
+// The drawing is made by board/board-drawing.js. When that one couldn't be loaded there is none, and everything else has to move all the same: so it is looked for again later.
 let isWatching = false;
 function watchDrawing() {
   const drawing = !isWatching && $('#art');

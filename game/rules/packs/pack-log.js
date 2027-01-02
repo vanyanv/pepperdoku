@@ -3,7 +3,7 @@
 //   j and a character    opens a pack by today's rules, J the same with a free pack. The character is a line of PACK_CONTENTS (data/pack-list.js)
 //   k and a place        takes a thing for stars, at today's prices
 //   = and a place        something that was given. Only the server writes it
-//   a letter             opened a pack until 2.32, a capital with a free pack. See old-packs.js
+//   a letter             opened a pack until 2.32, a capital with a free pack. See old-pack-list.js
 //   + and a place        made a card from treats, until 2.32
 //   * and a place        took something for stars, until 2.32
 //

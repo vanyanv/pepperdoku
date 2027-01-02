@@ -3,7 +3,7 @@
 // This file only puts the parts together. Each part is a function that gets `game` and finds the others in it:
 //   save.js, save-owners.js  the saved game          open-board.js, board-loading.js  opening, keeping and leaving a board
 //   levels.js, board-maker.js  where boards come from     moves.js, clock.js, help.js, help-prices.js, perfect-paws.js  playing it
-//   daily.js, endless.js, rush.js, matches.js  ways to play       ending.js  what a finished board brings
+//   daily.js, endless-mode.js, rush.js, matches.js  ways to play       ending.js  what a finished board brings
 // A part may be called only once all of them are there, so none of them calls another while it is being made.
 import '../platform/iphone.js'; // the iPhone app may put a newer save back, and that has to happen before save.load() below
 import { VERSION } from '../config.js';

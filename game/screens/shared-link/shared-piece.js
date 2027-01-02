@@ -1,6 +1,6 @@
 // A shared card or outfit: what it is, and how to get one.
 import { INK_BY_LOOK, rarityName } from '../../parts/card/card-face.js';
-import { PACK_LOOKS } from '../../rules/piece-catalog.js';
+import { PACK_LOOKS, packTitle } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
 import { openScreen, goHome } from '../../ui/open-screen.js';
 import { firstLevelButton, isNewcomer } from './newcomer.js';
@@ -24,7 +24,7 @@ function buttonsFor(piece, { isOwned, isPrize, isKnown }, again) {
   return [mainButton(isPrize ? playForIt : findIt)];
 }
 function wordsFor(piece, { isOwned, isPrize, isKnown }) {
-  const where = isPrize ? 'won by playing' : `${PACK_LOOKS[piece.pack].name} pack`,
+  const where = isPrize ? 'won by playing' : packTitle(PACK_LOOKS[piece.pack]),
     what = `${rarityName(piece)}, ${where}.`,
     it = piece.outfit ? 'it' : 'her';
   if (isNewcomer()) return `${what} Pepper hides on every board. Find her, and playing brings you cards like this.`;

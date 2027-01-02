@@ -36,7 +36,7 @@ const FOR_SERVER = ['config.js', 'art.js', 'lib', 'data', 'rules'];
 
 const top = path => path.split('/')[0];
 const layerOf = path => LAYERS.indexOf(top(path));
-/** screens/packs/shop.js -> packs, screens/routes.js -> '' */
+/** screens/packs/pack-shop.js -> packs, screens/routes.js -> '' */
 const areaOf = path => (/^screens\/([^/]+)\//.exec(path) || [])[1] || '';
 
 /** Every file below a folder, as paths with / */

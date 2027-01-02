@@ -94,6 +94,10 @@ const save = {
       l.length > 100 && l.every((n, i) => n === i + 1),
       l.slice(0, 60).join(),
     );
+    const covered = await p.js(
+      `const out=[]; for (const name of ['settings','records','who']) { ui.go(name); await nap(500); const tabs=q('#'+name+' .pf-tabs'); if(!tabs){ out.push(name+' has no tabs'); continue; } const below=q('#'+name+' .pf-cols'); const by=tabs.getBoundingClientRect().bottom-below.getBoundingClientRect().top; if(by>1) out.push(name+' by '+Math.round(by)); } return out`,
+    );
+    ok(`${w}x${h}: tabs cover nothing of what is under them`, !covered.length, covered.join());
     ok(`${w}x${h}: no errors`, !p.errs.length, p.errs.join(' | '));
     await p.context().close();
   }

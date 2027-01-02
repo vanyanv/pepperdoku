@@ -1,5 +1,5 @@
 // The rules of every way to play, in one place: how many lives, whether there is help, what a wrong guess costs, and the words that say so.
-// The engine plays by this table and the screens read their words from it, so what a mode says is what it does. A new mode is one more entry in RULES.
+// The engine plays by this table and the screens read their words from it, so what a mode says is what it does. A new mode starts with an entry in RULES; docs/how-to.md has the other steps.
 import { MINUTE_MS } from '../lib/dates.js';
 import { counted } from '../lib/numbers.js';
 import { capitalize } from '../lib/text.js';

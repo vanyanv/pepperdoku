@@ -1,5 +1,5 @@
 // Sharing a card, an outfit or a whole pack: the picture, the words and the link that go together.
-import { PACK_LOOKS, isFamily, pieceById } from '../../rules/piece-catalog.js';
+import { PACK_LOOKS, isFamily, packInWords, pieceById } from '../../rules/piece-catalog.js';
 import { cards } from '../../state/collection/collection.js';
 import { postcard } from '../share-picture.js';
 import { INK_BY_LOOK, rarityName, whereFound } from './card-face.js';
@@ -7,12 +7,6 @@ import { CARDS_BY_PACK, rarestFirst } from './card-lists.js';
 
 /** The link for all of the family: it only says that they are in every pack. */
 const FAMILY_LINK = 'secret';
-
-/** A pack in the middle of a sentence: "the Classic pack", but "The Sin Pack", which says it in its name. */
-function packInWords(pack) {
-  const { name } = PACK_LOOKS[pack];
-  return / pack$/i.test(name) ? name : `the ${name} pack`;
-}
 
 /** What the Share button needs. ahead(button): the picture is drawn while the finger is down. send(): for the tap */
 function prepare(picture, words, link) {
@@ -41,7 +35,7 @@ export function shareCard(id, isNew) {
   const piece = pieceById(id);
   if (isFamily(piece)) return shareFamily();
   const by = `${rarityName(piece)}, ${whereFound(piece)}`,
-    source = piece.pack < 0 ? 'won by playing' : `from ${packInWords(piece.pack)}`,
+    source = piece.pack < 0 ? 'won by playing' : `from ${packInWords(PACK_LOOKS[piece.pack])}`,
     origin = `${rarityName(piece)}${piece.outfit ? '' : ' card'}, ${source}.`;
   if (piece.outfit) return shareOutfit(piece, by, origin);
   return prepare(
@@ -64,7 +58,7 @@ export function sharePack(pack) {
       by: 'Every one of them is mine',
       card: best.id,
     },
-    `All ${all.length} cards of ${isAllFamily ? 'Pepper’s family' : packInWords(pack)} are mine in PepperDoku.`,
+    `All ${all.length} cards of ${isAllFamily ? 'Pepper’s family' : packInWords(PACK_LOOKS[pack])} are mine in PepperDoku.`,
     isAllFamily ? FAMILY_LINK : best.id,
   );
 }

@@ -1,5 +1,5 @@
 // The inks as numbers, for what is drawn outside the page's styles: pictures to share, WebGL, previews of links. In the styles they are --tomato and so on.
-// Change one here and there together. At night the styles use others; a shared picture never does.
+// Change one here and there together (docs/how-to.md lists every copy). At night the styles use others; a shared picture never does.
 
 /** The inks by day. */
 export const DAY_INKS = {

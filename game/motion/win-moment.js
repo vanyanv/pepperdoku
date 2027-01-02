@@ -1,9 +1,9 @@
 // The one big moment: the square of the last Pepper opens and is the poster, and she is the big Pepper on it. Then the treats fill their row.
 //   by the clock, in ms after the last Pepper was found: 40 the others hop, top to bottom   340 she jumps   470 her square opens   930 she stands   about 1420 the last treat is in
 //   A tap, a key, a turned phone or another screen ends it at once: everything lies at its end already, the motion is only laid over it.
-//   Less motion: nothing of this runs, screens.js shows the poster at once.
+//   Less motion: nothing of this runs, parts/end-poster.js shows the poster at once.
 // On a computer the board has the whole window and the poster has not. The window stays as it is (#app.field) until the next screen, and the poster lies in
-// the middle of it: see moment.css.
+// the middle of it: see board/end.css.
 import { $, $$ } from '../lib/dom.js';
 import { clamp } from '../lib/math.js';
 import { E } from '../state/game.js';

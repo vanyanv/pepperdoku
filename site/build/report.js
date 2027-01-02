@@ -12,7 +12,7 @@ const size = paths => {
 /** version: the game's. id: this build's. scripts: from buildScripts(). offline: from offlineLists() */
 export function report({ version, id, scripts, offline, shared }) {
   const all = [...files.keys()],
-    soon = [...offline.soon, ...offline.sales.slice(0, 3).flatMap(([, pictures]) => pictures)];
+    { soon } = offline;
   console.log(`PepperDoku ${IS_APP ? version + ' for the app' : id}: ${files.size} files, ${size(all)}`);
   console.log(
     `  page ${size(['index.html'])}, scripts at the start ${size([...scripts.first])} of ${size(scripts.chunks)}, offline set ${size(offline.core)}, soon after ${size(soon)}`,

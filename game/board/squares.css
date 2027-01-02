@@ -164,7 +164,7 @@
   --f: var(--faint11);
 }
 
-/* A square is one thing with a picture on it: --X the cross, --Y the pale one for a square that steps back, both made in board-view.js. With layers of their own and a cut-out shape on each, a board full of crosses
+/* A square is one thing with a picture on it: --X the cross, --Y the pale one for a square that steps back, both made in the scripts beside this file. With layers of their own and a cut-out shape on each, a board full of crosses
    had 350 more things to go through at every touch and in every picture. Only the few squares that need more than one picture have layers. */
 .c::before,
 .c::after {

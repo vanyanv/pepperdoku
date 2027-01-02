@@ -6,7 +6,7 @@ import { FIRST_OUTFIT_KIND, isOutfitKind } from './rarity.js';
 /** What every pack costs in treats, and the stars it brings. */
 export const PACK_PRICE = 15,
   PACK_STARS = 1;
-/** Every pack there ever was, and the family, by number: { id, price, stars, open }. open: sold today. What an old pack cost is in old-packs.js. */
+/** Every pack there ever was, and the family, by number: { id, price, stars, open }. open: sold today. What an old pack cost is in old-pack-list.js. */
 export const PACKS = PACK_LIST.map(({ id }) => ({
   id,
   price: PACK_PRICE,

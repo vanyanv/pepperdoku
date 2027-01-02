@@ -98,7 +98,7 @@ export const FIXED = {
   },
 };
 /** Everything that gets a page and a picture: id -> { ink, pic, card, big, sub, title, text }. rules: what the files in SHARED_MODULES (build/names.js) export. */
-export function things({ LIST, PRIZES, PRIZES_CAN_BE_WON, PACK_LOOKS, RUNGS, isFamily }) {
+export function things({ LIST, PRIZES, PRIZES_CAN_BE_WON, PACK_LOOKS, RUNGS, isFamily, packInWords }) {
   const all = new Map();
   for (const c of [...LIST, ...(PRIZES_CAN_BE_WON ? PRIZES : [])])
     if (!isFamily(c)) {
@@ -106,7 +106,7 @@ export function things({ LIST, PRIZES, PRIZES_CAN_BE_WON, PACK_LOOKS, RUNGS, isF
       const pack = PACK_LOOKS[c.pack],
         kind = RUNGS[c.rung],
         from = pack
-          ? `From the ${pack.name} pack.`
+          ? `From ${packInWords(pack)}.`
           : `To earn, never in a pack: ${c.by[0].toLowerCase()}${c.by.slice(1)}.`;
       all.set(c.id, {
         ink: c.outfit ? c.ink : pack?.ink || 'marigold',

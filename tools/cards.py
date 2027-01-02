@@ -75,7 +75,7 @@ def outfit(job):
 
 
 def stand(job):
-    """The outfit as a card. outfit-world.js and wardrobe.css know how her picture lies on the place: it is 1/.913 as large as the frame, and the frame shows .87 of the place."""
+    """The outfit as a card. outfit-stage.js and wardrobe.css know how her picture lies on the place: it is 1/.913 as large as the frame, and the frame shows .87 of the place."""
     src, o = job; i = o['id']; a = Image.open(os.path.join(src, o['file'])).convert('RGBA'); k = min(625 / a.width, 722 / a.height); a = a.resize((round(a.width * k), round(a.height * k)), Image.LANCZOS)
     f = Image.new('RGBA', (640, 853)); f.paste(a, ((640 - a.width) // 2, 840 - a.height)); save(f, f'{GAME}art/cards/large/o_{i}-f.webp', 84)
     W, H = 960, 1280; w, h = round(W / .913), round(H / .913); her = Image.new('RGBA', (W, H)); her.paste(f.resize((w, h), Image.LANCZOS), ((W - w) // 2, round(-.11 * h)))

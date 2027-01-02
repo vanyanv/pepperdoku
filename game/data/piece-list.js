@@ -4,7 +4,7 @@
 // One row: id, name, the pack it came out in (its place in pack-list.js), kind (its place in KIND_NAMES, rules/packs/rarity.js), moving light in the opening, and
 // for a card what her big picture is made of: d one picture and where Pepper is in it, f Pepper on top of a room, v a film;
 // for an outfit (kind 10 and up) the ink her posters turn. Then, if there are any: how a prize is won, the painted place a fine outfit stands in
-// (see outfit-world.js), and the color of its light. Prizes have no pack: -1.
+// (see outfit-stage.js), and the color of its light. Prizes have no pack: -1.
 export const PIECES = [
   ["angel","Snow angel",0,0,0,"d"],
   ["mitten","Mitten thief",0,0,0,"d"],

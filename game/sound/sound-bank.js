@@ -20,7 +20,7 @@ export const soundOf = (name, variant = '') =>
   bank.get(keyOf(name, variant)) || storeSound(keyOf(name, variant), renderSound(name, variant));
 export const hasSounds = names => names.every(name => bank.has(name));
 
-/** Fills the bank. startWorker: gives a new worker that runs answerRenderJobs. */
+/** Fills the bank. startWorker: gives a new worker that runs game-sounds.js. */
 export function fillBank(startWorker) {
   let worker = null,
     watchdog = 0;

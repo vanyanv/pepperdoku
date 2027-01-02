@@ -22,7 +22,7 @@ const packButton = ({ pack, says, share }) => {
 export const packShelf = rows =>
   `<div class="pg-shelf${rows.length % 2 ? '' : ' even'}">${rows.map(packButton).join('')}</div>`;
 
-/** Instead of cards: one large word and Pepper. pose: as for cat() in screens.js */
+/** Instead of cards: one large word and Pepper. pose: as for pepperInPose() in parts/pepper-pictures.js */
 export const emptyPage = (word, pose) =>
   `<div class="nothing"><span class="fit"><span>${word}</span></span>${pepperInPose(...pose)}</div>`;
 export const EMPTY_POSE = ['box', 100, 0],

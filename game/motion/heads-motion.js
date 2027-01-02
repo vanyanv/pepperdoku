@@ -48,7 +48,7 @@ setInterval(() => {
 
 /**
  * All found. The others hop once, from top to bottom, as if they were counted, and the last one is the last: she stays in the air for the moment in which
- * her square opens. If nothing opens (a race goes on, or the next board of a rush is waited for) she comes down again. ui.moves.hop, called by board-view.js.
+ * her square opens. If nothing opens (a race goes on, or the next board of a rush is waited for) she comes down again. ui.moves.hop, called by the files in board/.
  * @param {HTMLElement[]} cells   every square of the board
  */
 export function hop(cells) {

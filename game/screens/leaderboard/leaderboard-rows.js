@@ -95,7 +95,7 @@ export function whatWinsRow() {
   const [icon, title, text] = WHAT_WINS[choice.span];
   return `<li class="band"><button data-how>${icon}<span><strong>${title}</strong><small>${text}</small></span>${ARROW}<span class="vh">How it counts</span></button></li>`;
 }
-/** Pepper says something where the rows would be. pose: see cat() in screens.js. extra: below it, HTML. */
+/** Pepper says something where the rows would be. pose: see pepperInPose() in parts/pepper-pictures.js. extra: below it, HTML. */
 export const pepperSays = (pose, text, extra = '', title = '') =>
   `<li class="says">${pepperInPose(pose, 50, 0)}${title && `<strong>${title}</strong>`}<p>${text}</p>${extra}</li>`;
 function nobodyYet() {

@@ -14,7 +14,7 @@ PIECES_HEAD = '''// Everything there is to find, and what can be won. Written by
 // One row: id, name, the pack it came out in (its place in pack-list.js), kind (its place in KIND_NAMES, rules/packs/rarity.js), moving light in the opening, and
 // for a card what her big picture is made of: d one picture and where Pepper is in it, f Pepper on top of a room, v a film;
 // for an outfit (kind 10 and up) the ink her posters turn. Then, if there are any: how a prize is won, the painted place a fine outfit stands in
-// (see outfit-world.js), and the color of its light. Prizes have no pack: -1.'''
+// (see outfit-stage.js), and the color of its light. Prizes have no pack: -1.'''
 NINE_HEAD = '''// How the cards of "Nine Lives" shine, one row each. They were printed ahead, each with a frame of its own (art/cards/nine-lives/), see mountCard in foil-card.js.
 // Written by tools/nine.py.'''
 SIN_HEAD = '''// How the cards of "The Sin Pack" shine, one row each. They were printed ahead (art/cards/sin-pack/), see mountCard in foil-card.js.

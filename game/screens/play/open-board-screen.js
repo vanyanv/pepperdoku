@@ -91,6 +91,7 @@ export function openBoard(g = E.G) {
   view.size = g.n;
   unstick();
   dropQuestion();
+  dropHint(); // a board that begins again may still have one open
   playScreen.classList.toggle('hc', isHardcore());
   hideWhatComesLater();
   playScreen.classList.toggle('duel', isDuel());

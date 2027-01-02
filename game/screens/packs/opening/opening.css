@@ -1,4 +1,4 @@
-/* Opening a pack, see open.js. From the back to the front: the room, Pepper in the dark, the cards, what flies, the words and buttons.
+/* Opening a pack, see opening.js. From the back to the front: the room, Pepper in the dark, the cards, what flies, the words and buttons.
    --ink and --deep are the pack's colors, --c the color of the card that matters now, --w the width of a card, --cx --cy its middle. */
 @font-face {
   font-family: Anybody;

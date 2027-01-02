@@ -2,7 +2,7 @@
    1 Lime (--go) is the one next step on a screen, and always a button. Never a ground, never "Close", "Never mind" or "How it works". No next step: no lime.
    2 White (--here) is what is picked or where you are, by day and by night. An open tab takes the color of its page. Every other button is quiet and dark.
    3 A button: class="btn", plus one of go, erase (can't be undone), small (in a row or on a page). Two or three side by side go in class="btns".
-   4 The buttons a page gets from ui/screens.js look the same without btn: acts [text, fn, 'go'], and in a sheet row(id, text, note, 'go'), 'quiet' or 'sure'.
+   4 The buttons a page gets from ui/buttons.js look the same without btn: acts [text, fn, 'go'], and in a sheet sheetRow(id, text, note, 'go'), 'quiet' or 'sure'.
    5 States come by themselves: hover (only with a mouse), keyboard focus, pressed (sinks by --lip), off (aria-disabled="true").
    6 Loading: add busy and aria-disabled="true", and write what it waits for as its text ("Getting it"). Three dots walk behind the words. Take both away when done.
    7 One of several: class="picker" (or seg) with aria-checked or aria-pressed on the picked one. A flat part under the finger turns --press.

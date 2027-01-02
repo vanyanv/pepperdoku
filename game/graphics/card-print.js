@@ -1,5 +1,5 @@
 // Prints a card the player owns, on the phone, in two canvases: its inks, and a plate that says what they are made of (red = foil, green = height,
-// blue = where she may step over the print). 1000 x 1400 units, the same drawing language as tools/plates.js. Nothing is loaded but the font.
+// blue = where she may step over the print). 1000 x 1400 units. Nothing is loaded but the font.
 import { makeDrawing } from '../lib/pictures.js';
 import { printBack } from './print-back.js';
 import { DESIGNS } from './print-designs.js';

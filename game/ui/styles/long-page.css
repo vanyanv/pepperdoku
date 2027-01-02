@@ -17,7 +17,7 @@
 .page > * {
   flex: none;
 }
-.page:not(:has(> .hero:first-child)) {
+.page:not(.tabbed, :has(> .hero:first-child)) {
   padding-top: var(--nt);
 }
 .hero {

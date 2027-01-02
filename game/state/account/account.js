@@ -6,7 +6,7 @@
 //   session.js, own-account.js  who plays here        server-calls.js, bot-check.js  asking the server
 //   age-question.js, sign-in.js, account-news.js      coming and going, and what the server tells about the account
 //   save-sync.js, merge-saves.js, synced-settings.js  the saved game        chest-seeds.js, packs-on-server.js  the collection
-//   daily-on-server.js, level-points.js, leaderboards.js  scores           friends.js, friend-link.js, hidden-players.js  other players
+//   daily-on-server.js, level-points.js, leaderboards.js  scores           friends.js, friend-code.js, hidden-players.js  other players
 //   send-reports.js, reports.js  players say what is wrong, and whoever looks after the game sees it
 // A part may be called only once all of them are there. At its start it may take out of `account` what was put in before it.
 //

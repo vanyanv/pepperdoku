@@ -132,7 +132,7 @@
   --room: calc((100cqw - var(--of)) * 0.75 - 40px);
 }
 
-/* ---------- What Pepper says ---------- say() in board-view.js writes into it, and nothing else does. #say can carry .wrong or .good: a mark in front of the words */
+/* ---------- What Pepper says ---------- say() in board-words.js writes into it, and nothing else does. #say can carry .wrong or .good: a mark in front of the words */
 #say {
   position: absolute;
   left: 0;
