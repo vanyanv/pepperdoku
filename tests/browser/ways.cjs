@@ -231,6 +231,26 @@ run(async (open, url) => {
   await p.click('#more');
   await p.waitForSelector('[data-a=tell]');
   ok('the Menu can share the game', (await p.textContent('[data-a=tell]')) === 'Share the game');
+  for (const width of [320, 360])
+    for (const large of [false, true]) {
+      await p.setViewportSize({ width, height: 640 });
+      await p.evaluate(large => {
+        pd.E.S.set.large = large;
+        pd.ui.text();
+      }, large);
+      await p.waitForTimeout(200);
+      const over = await p.$$eval('.quiets .btn', all =>
+        all
+          .filter(e => e.firstElementChild.getBoundingClientRect().width > e.clientWidth - 4)
+          .map(e => [e.textContent, e.firstElementChild.getBoundingClientRect().width, e.clientWidth]),
+      );
+      ok(`its words stay in their buttons at ${width} px${large ? ', bigger text' : ''}`, !over.length, over);
+    }
+  await p.evaluate(() => {
+    pd.E.S.set.large = false;
+    pd.ui.text();
+  });
+  await p.setViewportSize({ width: 390, height: 844 });
   await p.click('[data-a=how]');
   await p.waitForSelector('#panel [role=tab]');
   await p.click('#panel [role=tab]:nth-child(2)');

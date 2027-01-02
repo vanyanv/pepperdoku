@@ -92,8 +92,19 @@
 .quiets .btn > span {
   min-width: 0;
 }
+/* "Share the game" stays inside its button on the narrowest phones */
+@container (max-width: 370px) {
+  .quiets .btn {
+    font-stretch: 72%;
+  }
+}
 .large .quiets .btn {
   font-stretch: 66%;
+}
+@container (max-width: 370px) {
+  .large .quiets .btn {
+    font-stretch: 60%;
+  }
 }
 .large .tile b {
   font-size: min(calc(var(--t3) * var(--tx)), 6.8cqw, 34px);
