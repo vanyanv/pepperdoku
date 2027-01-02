@@ -1,0 +1,149 @@
+// The five cards that were in a pack. shop.haul has them.
+import { E } from '../../state/game.js';
+import { people } from '../../state/account/account.js';
+import { cards } from '../../state/collection/collection.js';
+import { early } from '../../state/first-steps.js';
+import { counted } from '../../lib/numbers.js';
+import { RUNG } from '../../rules/packs/rarity.js';
+import { LIST, PACK_LOOKS, pieceById } from '../../rules/piece-catalog.js';
+import { audio } from '../../sound/game-sounds.js';
+import { alive, face, kindOf, look, parcel, tight, whole as parcelOfPack } from '../album/album.js';
+import { FISH, VIEW, cur, each, feel, go, lazy, need } from '../../ui/screens.js';
+import { openPack } from './open-pack.js';
+import { goToCards, shop } from './pack-shop-state.js';
+import { nextLevel } from './pack-words.js';
+
+/** Until so many levels are solved, the page explains where the cards are. Until so many more, it only offers the next level and the cards. */
+const KNOWS_CARDS = 4,
+  KNOWS_PACKS = 8;
+/** An account is offered with somebody's very first pack, before so many levels. */
+const OFFER_ACCOUNT_BEFORE = 3;
+
+/* ---------- what was in it ---------- */
+
+/** Everything the page says about the five. */
+function summary({ pack, got }) {
+  const { have, all } = cards.set(pack),
+    fresh = got.filter(({ fresh }) => fresh).map(({ id }) => pieceById(id));
+  return {
+    have,
+    all,
+    fresh,
+    best: fresh.findLast(piece => piece.rung > RUNG.REGULAR),
+    isComplete: have === all && fresh.some(piece => piece.pack === pack && !piece.outfit),
+    isGolden: got.every(({ id }) => pieceById(id).rung >= RUNG.FULL_ART),
+  };
+}
+function titleFor({ have, all, fresh, isComplete, isGolden }) {
+  if (isComplete) return 'Set complete';
+  if (isGolden) return 'A golden pack';
+  return early(KNOWS_CARDS) ? `${fresh.length} new cards` : `${have} of ${all} cards`;
+}
+function noteForHaul({ pack, stars, back }, { have, all, fresh, isComplete }) {
+  const { name } = PACK_LOOKS[pack];
+  if (early(KNOWS_CARDS)) return `You have ${have} of the ${all} ${name} cards. Find them under Cards.`;
+  const cheapest = Math.min(...LIST.filter(({ id }) => !cards.own(id)).map(({ id }) => cards.wish(id))),
+    news = fresh.length ? `${name}: ${fresh.length} new.` : 'Nothing new.';
+  return [
+    isComplete ? `All ${all} of ${name} are yours.` : news,
+    `+${counted(stars, 'star')}${back ? `, +${counted(back, 'treat')} for cards you had` : ''}.`,
+    `You have ${counted(cards.stars, 'star')}${cards.stars >= cheapest ? ', enough to pick something' : ''}.`,
+    ...(cards.why(pack) === 'free' ? [`${counted(cards.free, 'free pack')} left.`] : []),
+  ].join(' ');
+}
+function cardHtml({ id, fresh, back }, i) {
+  const piece = pieceById(id),
+    label = `${piece.name}, ${kindOf(piece)}${fresh ? ', new' : `, ${counted(back, 'treat')} back`}`;
+  return `<button class="kard print ${look(piece)}" style="--i:${i}" aria-label="${label}">${face(piece)}<span class="new ${fresh ? '' : 'back2'}">${fresh ? 'New' : `${FISH}+${back}`}</span></button>`;
+}
+function bodyHtml(got, { isComplete, isGolden }) {
+  const word = isComplete ? 'All yours' : isGolden ? 'Golden!' : 'Yours';
+  return `<span class="fit rword"><span>${word}</span></span><div class="haul${got.length > 5 ? ' six' : ''}">${got.map(cardHtml).join('')}</div>`;
+}
+
+/* ---------- how it goes on ---------- */
+
+/** Where the X leads. */
+const leave = () => (shop.next?.back ? shop.next.back() : goToCards());
+
+/** What the player can send to a friend: the whole pack, or the best of what is new. */
+function parcelFor(pack, { fresh, isComplete }) {
+  if (isComplete) return parcelOfPack(pack);
+  const top = fresh.reduce((best, piece) => (!best || piece.rung >= best.rung ? piece : best), null);
+  return top && parcel(top.id, true);
+}
+/** The next level first. Three at most: the cards are one tap away on each of the five. */
+function buttonsFor({ pack, stars }, sending) {
+  const main = [...(shop.next?.main || nextLevel()), 'go'],
+    myCards = ['My cards', () => go('album', -2)],
+    share = sending && ['Share', () => sending.send()];
+  if (early(KNOWS_PACKS)) return [main, myCards];
+  const isFirstPack = E.S.lvl < OFFER_ACCOUNT_BEFORE && cards.stars <= stars;
+  if (people.api && !people.on() && !people.young?.() && isFirstPack) {
+    const join = async () => (await need('signin'))?.join(leave, () => go('haul'));
+    return [['Keep them safe', join, 'go'], myCards, ...(share ? [share] : [])];
+  }
+  const can = cards.can(pack);
+  if (!can) return [main, myCards, share || ['All packs', () => go('packs')]];
+  return [main, [can === 'free' ? 'Next free one' : 'Open another', () => openPack(pack)], share || myCards];
+}
+
+/* ---------- the view ---------- */
+
+/** Which card comes to life, by piece.r: the rarest, and an outfit before any card. */
+const LIVELY = [2, 3, 4, 5, 6, 7, 5, 0];
+const livelyOf = piece => (piece.r > 7 ? piece.r + 1 : LIVELY[piece.r]);
+/** One card comes to life once all of them lie still. */
+function wakeOne(screen, got) {
+  let chosen = -1;
+  const pieces = got.map(({ id }) => pieceById(id));
+  pieces.forEach((piece, i) => {
+    if (piece.r > 1 && (chosen < 0 || livelyOf(piece) >= livelyOf(pieces[chosen]))) chosen = i;
+  });
+  if (chosen < 0) return;
+  setTimeout(() => {
+    const card = screen.querySelectorAll('.haul .kard')[chosen];
+    if (card && cur === screen && shop.haul?.got === got) alive(card, pieces[chosen]);
+  }, 600);
+}
+/** Once for each pack, also when the player comes back to the page. */
+function celebrate(haul) {
+  if (haul.isCelebrated) return;
+  haul.isCelebrated = true;
+  setTimeout(() => {
+    audio.play('unlock');
+    feel('success');
+  }, 500);
+}
+
+let signIn = null; // sign-in-steps.js, once it is there
+VIEW.haul = () => {
+  const { haul } = shop,
+    { pack, got } = haul,
+    about = summary(haul),
+    { best, isComplete } = about,
+    sending = parcelFor(pack, about);
+  lazy('signin')
+    .then(steps => {
+      signIn = steps;
+    })
+    .catch(() => {});
+  return {
+    ink: PACK_LOOKS[pack].ink,
+    title: titleFor(about),
+    note: noteForHaul(haul, about),
+    back() {
+      const isAsking = best && signIn?.guardCard(best.id, leave);
+      if (!isAsking) leave();
+    },
+    body: bodyHtml(got, about),
+    acts: buttonsFor(haul, sending),
+    wire(screen) {
+      each(screen, '.haul .kard', (_, i) => go('one', got[i].id, () => go('haul')));
+      tight(screen);
+      wakeOne(screen, got);
+      sending?.ahead(screen.querySelector('.acts button:last-child'));
+      if (isComplete) celebrate(haul);
+    },
+  };
+};
