@@ -831,8 +831,7 @@ export const E = globalThis.standE ??= { G: null, R: null, VERSION: '2.0.0', get
 
     /* ---------- one device, two players ---------- */
     {
-      const d = await adult('Fay'),
-        pid = async n => (await sql`select pid from accounts where email = ${n + '@example.com'}`)[0].pid;
+      const d = await adult('Fay');
       await d.run(async () => {
         E.S.lvl = 40;
         E.S.stars = { 1: 3, 2: 3 };

@@ -308,7 +308,7 @@ const { launch } = require('../lib/browser.cjs'),
           return document.querySelector('#msg').getAnimations().length === 1;
         }),
       );
-      const dots = calm =>
+      const dots = () =>
         p.evaluate(() => {
           const b = document.createElement('button');
           b.className = 'btn go busy';

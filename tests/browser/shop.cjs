@@ -767,7 +767,7 @@ const flows = open => ({
       await p.js(`return asked.includes('art/cards/large/${id}.mp4')`),
       await p.js(`return asked.join()`),
     );
-    const n = await p.js(
+    await p.js(
       `const n=asked.length;qa('#one .acts button').find(b=>b.textContent.trim()==='Next').click();window.n=n;return n`,
     );
     await p.waitForFunction(() => window.ran > 0, null, { timeout: 15000 });
@@ -916,21 +916,19 @@ async function speed(open) {
     ok(`${n}: nothing holds the page for more than ${most} ms`, !r.long.some(x => x > most), r.long.join(' '));
     return r;
   };
-  const tap = (sel, id) =>
-    p.evaluate(
-      ([sel, id]) =>
-        new Promise(async done => {
-          const ui = await import(MODULES.ui),
-            e = document.querySelector(sel);
-          const t = performance.now();
-          e.click();
-          const js = performance.now() - t;
-          requestAnimationFrame(() =>
-            setTimeout(() => done([Math.round(js), Math.round(performance.now() - t), ui.cur.id])),
-          );
-        }),
-      [sel, id],
-    );
+  const tap = sel =>
+    p.evaluate(async sel => {
+      const ui = await import(MODULES.ui),
+        e = document.querySelector(sel);
+      return new Promise(done => {
+        const t = performance.now();
+        e.click();
+        const js = performance.now() - t;
+        requestAnimationFrame(() =>
+          setTimeout(() => done([Math.round(js), Math.round(performance.now() - t), ui.cur.id])),
+        );
+      });
+    }, sel);
   const swipe = async (x0, y0, x1, y1, n = 14) => {
     await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
     for (let i = 1; i <= n; i++) {

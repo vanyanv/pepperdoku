@@ -95,7 +95,6 @@ const http = require('http'),
         await p.evaluate(async f => {
           const i = free(1);
           E.cross(i);
-          const n = E.G.n;
           (0, eval)(`(${f})()`);
           return E.G.st[i] === 1 && same() && JSON.stringify(slot().st).includes('1');
         }, how.toString()),

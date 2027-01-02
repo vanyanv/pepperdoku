@@ -37,7 +37,6 @@ const fresh = () => ({
 });
 W = fresh();
 const how = { perfect: 61, one: 20, more: 9 },
-  pt = (n, i) => ({ rank: i + 1, name: n, points: 1240 - i * 77, levels: 200 - i, me: false, fav: 'moon*' }),
   me = () => ({
     email: 'you@example.com',
     name: W.name,
@@ -95,7 +94,7 @@ function list(q) {
       }))
       .sort((a, b) => a.total - b.total);
     if (f && rows.length > 4)
-      for (const n of [3, 4])
+      for (let n = 0; n < 2; n++)
         rows.push({
           ...rows.splice(
             rows.findIndex((r, i) => i > 2 && !r.me),
@@ -265,7 +264,7 @@ const DO = {
     ],
     reports: [{ id: 'a', name: EVIL, total: 2, names: 1, others: 1, was: [EVIL], odd: 'fast' }],
   }),
-  judge: b => ({ ...DO.review(), players: [], reports: [], troubles: [] }),
+  judge: () => ({ ...DO.review(), players: [], reports: [], troubles: [] }),
 };
 const TYPES = {
   js: 'text/javascript',
@@ -617,7 +616,6 @@ async function chrome(at) {
     return p;
   };
   const jobs = [];
-  const T = process.env.TX;
   if (process.env.PART !== 'flow')
     for (const [w, h, tx] of SIZES)
       if (!process.env.SIZE || process.env.SIZE === `${w}x${h}${tx || ''}`)

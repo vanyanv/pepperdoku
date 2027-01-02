@@ -295,8 +295,7 @@ ok(
       let log = '',
         dry = 0;
       for (let i = 0; i < 40; i++) {
-        const before = { ...b.own },
-          r = step(b, C, oldStep(OLD[k].id)).got;
+        const r = step(b, C, oldStep(OLD[k].id)).got;
         log += oldStep(OLD[k].id);
         if (r.length !== 5 || r.some(g => g.item.first !== k)) short++;
         if (!OLD[k].low && r.every(g => !g.item.kind)) plain++;
@@ -355,8 +354,7 @@ ok(
 {
   for (const [k, n] of Object.entries(STARS)) {
     const t = of(+k),
-      log = 'b'.repeat(n - 1),
-      had = [];
+      log = 'b'.repeat(n - 1);
     ok(
       `${KIND[k]}: ${n} stars`,
       !collection({ list, seed: S, log: log + oldStar(list, t) }).own[t.id] &&
@@ -590,10 +588,8 @@ ok(
       at.packs === 37 &&
       at.stars === b.stars + 1,
   );
-  const by = r => LIST.find(t => t.rung === r && !b.own[t.id]);
   for (const r of [0, 1, 2, 3, 4, 5, 6, 7]) {
-    const t = by(r) || LIST.find(t => t.rung === r),
-      n = CHOOSE[r],
+    const n = CHOOSE[r],
       log = 'J0'.repeat(n);
     const w = collection({ list: LIST, seed: S, log, free: 999 }),
       t2 = LIST.find(t => t.rung === r && !w.own[t.id]);

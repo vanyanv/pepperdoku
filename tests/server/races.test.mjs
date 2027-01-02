@@ -9,7 +9,7 @@ const ok = (n, c, x = '') => {
   if (!c) bad++;
   console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x));
 };
-const { db, sql } = await createDatabase();
+const { sql } = await createDatabase();
 let T = Date.parse('2026-12-28T10:00:00Z'),
   ip = 0;
 const names = { p1: 'Mia', p2: 'Zoe', p3: 'Pim' };
@@ -175,7 +175,7 @@ r = await as('p1', { do: 'race', race: id });
 ok('one all', r.wins.join() === '1,1' && r.round === 3 && r.log[1].them === null, r);
 T += 8000;
 await as('p2', { do: 'race', race: id });
-const v = await as('p1', { do: 'race', race: id });
+await as('p1', { do: 'race', race: id });
 T += 30000;
 await as('p2', { do: 'race', race: id, round: 0 });
 {
@@ -297,7 +297,7 @@ ok('and back', (await as('p1', { do: 'rivals' })).friends[0].awake);
   await as('p2', { do: 'raceleave', race: q.race });
   await sql`update friends set state = 'yes' where a = 'p3'`;
   await as('p3', { do: 'rivals' });
-  const pal = (await as('p1', { do: 'rivals' })).friends.find(f => f.name === 'Pim').id;
+  await as('p1', { do: 'rivals' });
   q = await as('p1', { do: 'raceask', id: zoe, n: 6, tier: 2 });
   await sql`insert into races (id, a, b, n, tier, at) values ('p', 'p3', 'p1', 6, 2, ${new Date(T)})`;
   r = await as('p1', { do: 'raceanswer', race: 'p', yes: true });
@@ -339,7 +339,7 @@ ok('and back', (await as('p1', { do: 'rivals' })).friends[0].awake);
   const leave = (n = 6, tier = 2) => as('p1', { do: 'runleave', id: zoe, n, tier }),
     take = race => as('p2', { do: 'runtake', race }),
     play = (me, id, moves, from = 0) => as(me, { do: 'race', race: id, round: 1, from, moves });
-  const all = async (me, v, at, live) => {
+  const all = async (me, v, at) => {
     const s = spots(v);
     T += 4500 + at;
     return play(

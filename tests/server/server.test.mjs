@@ -21,7 +21,6 @@ import {
   payTreats as pay,
 } from '../../game/rules/packs/treats.js';
 import { replayLog as collection } from '../../game/rules/packs/replay.js';
-import { freePacks } from '../../game/rules/packs/prices.js';
 import { giftStep, packSteps, packsInLog as packsIn, starStep } from '../../game/rules/packs/pack-log.js';
 import { madeUp } from '../lib/packs-list.mjs';
 import { pace } from '../../site/server/review/pace.js';
@@ -120,7 +119,6 @@ const get = async (q, key) =>
 const K = c => c.repeat(32),
   day = '2026-12-23',
   sol = answer(list, day),
-  n = sol.length,
   lg = (s, end, extra = []) => [
     ...extra,
     ...[...s].map((c, y) => [end - 1000 * (s.length - 1 - y), 'p', y * s.length + parseInt(c, 36)]),
@@ -1147,11 +1145,7 @@ ok('flood is slowed', last.s === 429);
 // found on 2026-12-24
 {
   const was = ip,
-    M = 6e4,
-    code = (email, from) => {
-      ip = from;
-      return as({ do: 'code', email });
-    };
+    M = 6e4;
   const A = accounts({ sql, auth, now: () => T, rude: () => false, daily: 500 }),
     ask = async (email, from) =>
       (
@@ -3101,8 +3095,8 @@ ok(
 
   // sign-in codes
   T += 864e5;
-  const vic = 'vic@example.com',
-    V = await join(vic, 'Vic');
+  const vic = 'vic@example.com';
+  await join(vic, 'Vic');
   T += 36e5;
   tried.length = 0;
   for (let i = 0; i < 30; i++) r = await acct({ do: 'enter', email: vic, otp: '000000' }, {}, `64.1.${i}.1`);

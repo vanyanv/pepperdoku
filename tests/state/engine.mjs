@@ -460,7 +460,7 @@ const lose = async E => {
 
 /* ---------- hints and finds ---------- */
 {
-  const { E, got } = await open({ lvl: 20, stars: { 0: 3 }, hints: 1, finds: 9, set: { near: false } });
+  const { E } = await open({ lvl: 20, stars: { 0: 3 }, hints: 1, finds: 9, set: { near: false } });
   await until(E.play());
   const G = E.G,
     homes = [...Array(G.n).keys()].map(y => homeIn(G, y));

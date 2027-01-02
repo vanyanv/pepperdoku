@@ -1,7 +1,6 @@
 // Nothing a player has may get lost on the way from the old game to the new one, or between two copies of it.
 import { mergeAccount as absorb } from '../../game/state/collection/purse-sync.js';
 import {
-  doStep as act,
   startJar as begin,
   emptyPurse as freshPurse,
   openPack as open,

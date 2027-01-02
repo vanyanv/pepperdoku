@@ -86,7 +86,7 @@ const paths = require('../paths.cjs'),
           !bad.length,
         );
         if (!big && W === 402) {
-          const [a, z] = await js(
+          const [a] = await js(
               'const g = E.G; return [...g.st.keys()].filter(i => !g.st[i] && parseInt(g.s[i / g.n | 0], 36) !== i % g.n)',
             ),
             home = await js('const g = E.G; return 3 * g.n + parseInt(g.s[3], 36)'),

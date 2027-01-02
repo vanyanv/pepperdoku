@@ -473,7 +473,7 @@ const miss = (name, why) => {
       await best(
         'swiping the posters',
         p,
-        async i => {
+        async () => {
           for (let k = 0; k < 3; k++) {
             const back = k > 1;
             await (sideways

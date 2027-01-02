@@ -104,7 +104,6 @@ ok(
     bookOf({ seed: S, log: 'x' }, 5).chests === 0,
 );
 {
-  const b = bookOf();
   const c = CARDS.find(c => c.r === 2);
   ok(
     'nor a card made with them',
@@ -133,7 +132,7 @@ for (const j of [undefined, {}, { seed: S }, { seed: S, log: 7 }, { seed: 'zz', 
 {
   const keys = ['1111111111111111', '2222222222222222'],
     K = { seed: S, from: 2, keys: keys.join(' ') },
-    J = (b, n) => JSON.stringify([b.own, b.shiny]),
+    J = b => JSON.stringify([b.own, b.shiny]),
     old = bookOf({ seed: S, log: 'xx' });
   ok('chests from before the server decided stay as they are', J(bookOf({ ...K, log: 'xx' })) === J(old));
   ok(

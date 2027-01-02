@@ -166,8 +166,7 @@ async function phone(save, { P, none, w = 390, h = 844, ...context } = {}) {
   };
   return p;
 }
-const LINK = 'https://pepperdoku.vercel.app/s/',
-  is = (t, got, want) => ok(`${t}: ${want}`, want.test(got), got);
+const is = (t, got, want) => ok(`${t}: ${want}`, want.test(got), got);
 const PARTS = {
   async boards() {
     // levels and endless

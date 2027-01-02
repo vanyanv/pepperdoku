@@ -141,7 +141,7 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
         return r.continue();
       });
       pages = 0;
-      rule = (q, k) => first === false && pages < 1 && q === main && '404';
+      rule = q => first === false && pages < 1 && q === main && '404';
       await p.goto(s.url);
       ok(await until(ready(p), 9000), 'an old page whose script is gone becomes the new one');
       await gone(p);
@@ -213,7 +213,6 @@ const SAVE = '{"lvl":4321,"seen":"99.0.0","age":{"ok":true,"under":0},"hints":4}
           ),
         9000,
       );
-      const f = '/' + /a\/boot-\w+\.js/.exec(page)[0];
       const changed = path.join(T, 'three');
       fs.cpSync(process.env.GAME || path.join(ROOT, 'game'), path.join(T, 'g'), { recursive: true });
       fs.appendFileSync(path.join(T, 'g/main.js'), '\nwindow.three = 1;');

@@ -86,7 +86,6 @@ const PARTS = {
     await nap(400);
     await p.touchscreen.tap(x, y);
     await nap(400);
-    const [hx, hy] = await p.at(S[0]);
     await p.dbl(S[0]);
     await p.tap('[data-sure=yes]');
     ok('the first moment doesn’t count', await p.asks());

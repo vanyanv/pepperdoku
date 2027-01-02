@@ -99,11 +99,7 @@ const NOT = /share|copy|save|delete|sign out|log out|reload|start over/i;
     };
     const list = () =>
       p.evaluate(() => {
-        const top = [...document.querySelectorAll('dialog[open],#panel')]
-            .filter(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden')
-            .at(-1),
-          seen = new Set(),
-          l = [];
+        const l = [];
         for (const e of document.querySelectorAll('button,[role=button],[role=tab],.kard')) {
           const r = e.getBoundingClientRect(),
             x = r.x + r.width / 2,

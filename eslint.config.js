@@ -17,7 +17,7 @@ export default [
     },
   },
   { files: ['site/**', 'tests/**', 'tools/**', 'app/**'], languageOptions: { globals: globals.node } },
-  // half of a browser test runs in the page, with the page's names
-  { files: ['tests/**'], rules: { 'no-undef': 'off' } },
+  // half of a browser test runs in the page, with the page's names, and a test fills the same variable again at each step
+  { files: ['tests/**'], rules: { 'no-undef': 'off', 'no-useless-assignment': 'off', 'prefer-const': 'off' } },
   { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs' } },
 ];
