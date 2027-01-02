@@ -1,9 +1,12 @@
 // Privacy, the short version.
 import { pageHead } from '../../parts/page-head.js';
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { people } from '../../state/account/account.js';
 import { VIEW, openScreen } from '../../ui/open-screen.js';
 import { pepperInPose } from '../../parts/pepper-pictures.js';
+import { onEach } from '../../ui/buttons.js';
 import { infoPage, openOutside } from './info-pages.js';
+import { openRow } from './setting-rows.js';
 
 const facts = () => [
   ['Your email', 'Only for signing in. Never shown, never sold.'],
@@ -26,6 +29,11 @@ VIEW.privacy = (back = () => openScreen('settings')) => ({
   back,
   body: `<div class="list plain">${pageHead('I can keep a secret', pepperInPose('shy', 84, -30), 'leaf')}${facts()
     .map(([title, text]) => `<div class="line two2"><span>${title}<small>${text}</small></span></div>`)
-    .join('')}${people.api ? infoPage('/privacy', 'The full policy') : ''}</div>`,
-  wire: openOutside,
+    .join(
+      '',
+    )}${isSignedIn() ? openRow('sees', 'Who sees what') : ''}${people.api ? infoPage('/privacy', 'The full policy') : ''}</div>`,
+  wire: screen => {
+    openOutside(screen);
+    onEach(screen, '[data-k=sees]', () => openScreen('sees', () => openScreen('privacy', back)));
+  },
 });

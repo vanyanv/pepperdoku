@@ -68,7 +68,7 @@ VIEW.nick = (isChange = false) => {
     ink: 'tomato',
     cls: 'sign',
     title: 'Your nickname',
-    note: 'The only thing about you that other players see.',
+    note: 'Others see it with your outfit, three cards and your scores. Never your email.',
     back: isChange ? () => openScreen('account') : leaveJoin,
     body: formStep(
       'Who’s this?',
