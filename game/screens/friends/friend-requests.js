@@ -7,7 +7,7 @@ import { people } from '../../state/account/account.js';
 import { news } from '../../state/account/friend-news.js';
 import { E } from '../../state/game.js';
 import { pressButton } from '../../ui/press-button.js';
-import { openPlayer, wornBy } from '../../parts/open-player.js';
+import { notWaiting, openPlayer, wornBy } from '../../parts/open-player.js';
 import { $ } from '../../lib/dom.js';
 import { inkColor } from '../../ui/app-element.js';
 import { VIEW, goHome, openScreen } from '../../ui/open-screen.js';
@@ -177,7 +177,7 @@ const sayYes = (button, name) =>
   change(
     button,
     () => people.answer(name, true),
-    () => toast(`${name} is your friend now.`),
+    () => toast(people.is(name) === 'friend' ? `${name} is your friend now.` : notWaiting(name)),
   );
 /** A no goes out when the page is left: until then it can be undone. */
 function sayNo(name, isNo) {

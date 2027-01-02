@@ -207,7 +207,7 @@ const DO = {
   },
   answer: b => {
     W.asks = W.asks.filter(n => n !== b.name);
-    if (b.yes) W.friends.push(b.name);
+    if (b.yes && !W.late) W.friends.push(b.name); // late: the request was taken back
     return pals();
   },
   asks: () => ({ ok: true, asks: W.asks.length, pals: W.friends.length }),
@@ -1138,6 +1138,23 @@ async function flows(open) {
   await p.click('[data-y] >> nth=0');
   await p.waitForFunction(() => document.querySelectorAll('[data-y]').length === 1);
   ok('yes makes a friend', W.friends.length === 3);
+  {
+    // taken back while the page still shows it
+    const friends = [...W.friends],
+      [asker] = W.asks;
+    W.late = true;
+    await p.waitForTimeout(350);
+    await p.click('[data-y]');
+    await p.waitForFunction(() => !document.querySelector('[data-y]'));
+    ok(
+      'a yes that comes too late makes no friend, and says so',
+      /isn’t on your list/.test(await toast(p)),
+      await toast(p),
+    );
+    Object.assign(W, { friends, asks: [asker], late: false });
+    await p.js(`await people.pals()`);
+    await p.waitForSelector('[data-y]');
+  }
   await p.waitForTimeout(350);
   await p.click('[data-x]');
   await p.waitForFunction(() => !document.querySelector('[data-y]'));

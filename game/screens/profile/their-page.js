@@ -2,7 +2,7 @@
 import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
-import { cardById, openPlayer, outfitOrPlain, sayFriends } from '../../parts/open-player.js';
+import { cardById, notWaiting, openPlayer, outfitOrPlain, sayFriends } from '../../parts/open-player.js';
 import { TITLES } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
@@ -11,6 +11,7 @@ import { onEach } from '../../ui/buttons.js';
 import { feel } from '../../ui/touch-feel.js';
 import { openScreen } from '../../ui/open-screen.js';
 import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
+import { toast } from '../../ui/toast.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { join } from '../../parts/join.js';
 import { askWhatToDo } from './friend-actions.js';
@@ -91,7 +92,8 @@ function friendAct(player, relation, back, again) {
     }
     pressButton(button, async () => {
       const answer = await (isAnswer ? people.answer(player.name, true) : people.ask(player.name));
-      sayFriends(isAnswer ? { name: player.name, now: true } : answer);
+      if (isAnswer && people.is(player.name) !== 'friend') toast(notWaiting(player.name));
+      else sayFriends(isAnswer ? { name: player.name, now: true } : answer);
       if (currentScreen.id !== 'who') return;
       // a friend's page has more on it
       if (isAnswer || answer.now) openPlayer(player.name, back);

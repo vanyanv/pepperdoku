@@ -102,6 +102,8 @@ export async function openPlayer(name, back = () => openScreen('table')) {
   }
 }
 
+/** Said after a yes that came too late: the request was taken back or is gone for another reason, which isn't told. */
+export const notWaiting = name => `${name} isn’t on your list any more.`;
 /** Says what came of asking somebody to be friends. answer: { name, now }, now: you are friends already. */
 export function sayFriends(answer) {
   feel('success', 1);
