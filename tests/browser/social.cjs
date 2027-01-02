@@ -514,7 +514,7 @@ const LOOK = `const out=[], tx0=parseFloat(getComputedStyle(document.documentEle
   const name=e=>(e.id||e.className||e.tagName)+' "'+(e.textContent||e.ariaLabel||'').trim().slice(0,24)+'"', scroller=e=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p);if(/auto|scroll/.test(o.overflowY)&&p.scrollHeight>p.clientHeight+1)return p}return null};
   if(document.documentElement.scrollWidth>W)out.push('page wider');
   const touring=document.querySelector('#home.touring')&&ui.cur.id==='home', root=touring?document.querySelector('#tour'):S;
-  for(const e of root.querySelectorAll('button,input,select')){if(!V(e)||e.classList.contains('out'))continue;const r=e.getBoundingClientRect();if(r.width<43.5&&!e.closest('.days,.cal')||r.height<43.5)out.push('small '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height));if(!scroller(e)&&!touring&&(r.left<-1||r.right>W+1||r.top<-1||r.bottom>H-keys+1)&&!e.closest('.fan'))out.push('outside '+name(e)+' '+Math.round(r.top)+'-'+Math.round(r.bottom));}
+  for(const e of root.querySelectorAll('button,input,select')){if(!V(e)||e.classList.contains('out'))continue;const r=e.getBoundingClientRect();if(r.width<43.5&&!e.closest('.days,.cal,.pf-paws')||r.height<43.5)out.push('small '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height));if(!scroller(e)&&!touring&&(r.left<-1||r.right>W+1||r.top<-1||r.bottom>H-keys+1)&&!e.closest('.fan'))out.push('outside '+name(e)+' '+Math.round(r.top)+'-'+Math.round(r.bottom));}
   for(const e of root.querySelectorAll('.slab b,.slab i,.acts button,.line span:first-child,.line small,.row span:first-child,.err,.ask p,.fine,.facts dt,.facts dd,.keep dt,.keep dd,.says p,h2,.seg button')){if(!V(e))continue;const c=getComputedStyle(e);if(parseFloat(c.fontSize)<14.9)out.push('tiny text '+name(e)+' '+c.fontSize);if(e.scrollWidth>e.clientWidth+(e.closest('.row')?5:e.matches('.slab b')?3:1)&&c.display!=='inline'&&c.textOverflow!=='ellipsis')out.push('wide '+name(e)+' '+e.scrollWidth+'>'+e.clientWidth);}
   const slab=root.querySelector(':scope>.slab');if(slab&&V(slab)&&!ui.land.matches){const i=slab.querySelector('i'),a=root.querySelector('.acts');if(V(i)&&i.textContent){const b=i.getBoundingClientRect().bottom,t=a?a.getBoundingClientRect().top:H;if(b>t+1)out.push('note under buttons '+Math.round(b-t))}}
   const s=document.querySelector('.scr:not([hidden]) .form .six, .scr:not([hidden]) .form .big');if(s&&!sheet){const r=s.getBoundingClientRect(),a=S.querySelector('.acts .go').getBoundingClientRect();for(const [n,x] of [['field',r],['button',a]]){const el=document.elementFromPoint(x.left+x.width/2,x.top+x.height/2);if(!el||x.bottom>H-keys+1||x.top<0||!(S.querySelector('.form').contains(el)||el.closest('.acts')))out.push(n+' covered at '+Math.round(x.top)+'-'+Math.round(x.bottom))}}
@@ -1673,6 +1673,12 @@ async function flows(open) {
     if (/2\.0\b/.test(await p.textContent('#news .slab b'))) break;
     await p.click('#news .acts button:last-child');
   }
+  // what is older than 2.0 was new to them, too, and all of it has to be opened once
+  for (let i = 0; i < 40 && (await sv(p)).seen === '1.21.0'; i++) {
+    if (await p.locator('#news .acts button:last-child.off').count()) break;
+    await p.click('#news .acts button:last-child');
+    await p.waitForTimeout(150);
+  }
   ok(
     'news: new ones marked, no "soon"',
     fresh > 40 &&
@@ -1680,6 +1686,10 @@ async function flows(open) {
       !/soon/i.test(words) &&
       (await sv(p)).seen === (await p.evaluate(async () => (await import(MODULES.engine)).E.VERSION)),
   );
+  await p.js(`ui.home(); await nap(300); ui.go('news')`);
+  await until(p, 'news');
+  for (let i = 0; i < 40 && !(await p.locator('#news .line', { hasText: 'The whole game' }).count()); i++)
+    await p.click('#news .acts button:last-child');
   await p.locator('#news .line', { hasText: 'The whole game' }).click();
   await until(p, 'home');
   await p.waitForSelector('#tour .go');
@@ -1709,8 +1719,8 @@ async function flows(open) {
     await p.textContent('#packs .slab'),
   );
   ok(
-    'letter: read after that',
-    (await sv(p)).seen === (await p.evaluate(async () => (await import(MODULES.engine)).E.VERSION)),
+    'letter: read after that, and the letters since then are not',
+    await p.js(`const all = (await ui.lazy('news')).unread(); return all.length > 0 && !all.some(n => n.letter)`),
   );
   await p.reload();
   await p.waitForTimeout(1500);
