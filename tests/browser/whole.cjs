@@ -126,9 +126,8 @@ class Phone {
   }
   /** News shows one update at a time, first the newest that wasn't read: from the newest of all to the one that has these words. False if there is none. */
   async older(words) {
-    await this.js(
-      `for (let b; (b = document.querySelector('#news .acts button:first-child:not(.off)')); ) { b.click(); await new Promise(r => setTimeout(r, 300)); }`,
-    );
+    const newer = `const b=$('#news .acts button:first-child:not(.off)');b?.click();return !!b`;
+    while (await this.js(newer)) await nap(300);
     for (let i = 0; i < 40; i++) {
       if ((await this.text('#news')).toLowerCase().includes(words.toLowerCase())) return true;
       const at = await this.text('#news .slab');
@@ -691,7 +690,7 @@ const GO = {
         (await p.js(`return document.querySelectorAll('#haul .kard').length`)) === 5,
       s.packs,
     );
-    ok('and can be shared', /Share/.test(await p.text('#haul')));
+    ok('and leads to her cards', /My cards/.test(await p.text('#haul'))); // sharing is on the page of each card while more packs wait
     await p.press('Back');
     await p.until('packs');
     await p.home();
@@ -786,7 +785,7 @@ const GO = {
       /^BUTTON 20 packs on me/.test(lines[0]) && /^BUTTON Six packs/.test(lines[1]),
       lines,
     );
-    ok('every line of it is a button', lines.every(l => l.startsWith('BUTTON')) && lines.length === 5, lines);
+    ok('every line of it is a button', lines.every(l => l.startsWith('BUTTON')) && lines.length === 7, lines);
     await p.until(`!Object.keys(sv().wins).length`).catch(() => {});
     let s = await p.sv();
     ok(
