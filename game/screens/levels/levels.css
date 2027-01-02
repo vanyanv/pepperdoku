@@ -229,14 +229,17 @@
     border-width: 0 3px;
   }
 }
-@container (min-width:421px) {
+@container (min-width:500px) {
   .lv-top.three :is(b, .btn) {
     font-stretch: 74%;
   }
 }
-.large .lv-top.three .btn {
-  font-stretch: 60%;
+/* bigger text needs the narrow letters there, too */
+.large .lv-top.three :is(b, .btn) {
+  font-stretch: 62%;
 }
-.large .lv-top.three span {
-  display: none;
+@container (max-width:350px) {
+  .large .lv-top.three b {
+    font-stretch: 54%;
+  }
 }

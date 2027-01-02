@@ -19,7 +19,7 @@ const FILES = {
   moment: { checks: 64 },
   pages: { checks: 53 },
   shell: { checks: 74 },
-  ways: { checks: 52 },
+  ways: { checks: 55 },
   screens: { checks: 111 },
   play: { checks: 190 },
   quick: { checks: 20, built: true },

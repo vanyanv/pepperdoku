@@ -129,10 +129,11 @@ export function createBoards(game) {
     return kept;
   }
 
-  /** Did the player begin this level, or this day, and leave it? Only looked at doesn't count. */
+  /** Did the player begin this level, or this day, and leave it? Only looked at doesn't count. A daily stays in the slot of today until another one is opened. */
   function isHalfDone(mode, id) {
-    const kept = game.progress.cur[slotOf(mode, id)];
-    return kept?.id === id && (/[1-4]/.test(kept.st) || kept.treats < 3 || kept.losses > 0);
+    const { cur } = game.progress,
+      kept = [cur[slotOf(mode, id)], mode === 'l' && cur.d].find(board => board?.id === id);
+    return !!kept && (/[1-4]/.test(kept.st) || kept.treats < 3 || kept.losses > 0);
   }
 
   /** No finger and no search goes on with the next board. */

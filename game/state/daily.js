@@ -122,5 +122,11 @@ export function createDaily(game) {
     return days ? { day: gap, days } : null;
   }
 
-  return { peekToday, today, playToday, playMissed, streak, mend };
+  /** Does leaving the daily of this day not stop its clock? The server adds the time away to a first try that counts, 5 minutes at most. Nobody under 13 has one there. */
+  function clockGoesOn(day) {
+    const { people, progress } = game;
+    return !!people.api && !people.young() && !progress.daily[day] && !progress.late[day];
+  }
+
+  return { peekToday, today, playToday, playMissed, streak, mend, clockGoesOn };
 }

@@ -87,6 +87,15 @@ run(async open => {
   ok('back in the calendar at the month that was turned to', (await p.textContent('#month .slab b')) === title, title);
 
   /* ---------- a missed day ---------- */
+  await p.evaluate(() => pd.ui.home(0));
+  await p.waitForTimeout(700);
+  ok(
+    'the keyboard stays on the poster in front',
+    await p.$$eval(
+      '.p-daily .mend button, .p-daily .twin button',
+      all => all.length > 1 && all.every(e => e.tabIndex < 0),
+    ),
+  );
   await p.evaluate(() => pd.ui.home(1));
   await p.waitForTimeout(700);
   let words = await p.textContent('.p-daily .mend');
@@ -173,6 +182,18 @@ run(async open => {
   }
   ok('the button goes from one to the next, and round', jumps.join() === '3,20,3', jumps);
   await shot(p, 'levels-left');
+  for (const large of [false, true]) {
+    const wide = await open(
+      { lvl: 12345, stars: Object.fromEntries(Array.from({ length: 1234 }, (_, i) => [i, 2])), set: { large } },
+      { viewport: { width: 740, height: 360 } },
+    );
+    await go(wide, 'levels');
+    const [edge, find] = await wide.evaluate(() =>
+      ['.lv-top', '[data-find]'].map(part => document.querySelector(`#levels ${part}`).getBoundingClientRect().right),
+    );
+    ok(`Find is not cut off on a phone on its side${large ? ', with bigger text' : ''}`, find <= edge, { edge, find });
+    await wide.context().close();
+  }
   p = await open({ lvl: 30, stars: threeStars(30) });
   await go(p, 'levels');
   ok(
