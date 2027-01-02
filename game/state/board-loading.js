@@ -31,7 +31,10 @@ export function createBoardLoading(game) {
     const mine = moveOn();
     const level = await showBusy(mine, async () => {
       try {
-        return (await game.levels.ready()) ? await getLevel() : null;
+        if (!(await game.levels.ready())) return null;
+        const level = await getLevel();
+        await game.help.ready();
+        return level;
       } catch {
         return null;
       }

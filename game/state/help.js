@@ -1,12 +1,13 @@
 // Hints and Find Pepper: what they show, and how many are left.
+import { wait } from '../lib/waiting.js';
 import { CROSS, EMPTY, MAYBE, PEPPER, answerColumn, rowOf, rulesOut } from '../rules/board-logic.js';
-import { nextStep } from '../rules/board-hints.js';
 import { RULES } from '../rules/modes.js';
 
 const MOST_IN_A_TRY = { hints: 3, finds: 1 }; // so stored hints and finds can't finish a level alone
 /** Hints cost nothing, and the clock and the prices stay out of the way, on so many first levels. */
 export const LEARNING_LEVELS = 10;
 const LEARNING_HINTS = 9; // shown while hints don't run out
+const LONGEST_WAIT = 4000; // ms a board waits for what works out the hints
 const LOOKING = 640; // ms until Find Pepper has found her
 
 const NOTHING_LEFT = {
@@ -21,9 +22,25 @@ const NOTHING_LEFT = {
 };
 
 export function createHelp(game) {
-  const { emit, say } = game.events;
+  const { emit, say, toast } = game.events;
   const { isOver } = game.boards;
+  let hints = null; // rules/board-hints.js. Nobody needs it before a board is open, so it comes after the first screen
+  let loadingHints = null;
   let isLooking = false; // Find Pepper is on its way
+
+  function loadHints() {
+    loadingHints ??= import('../rules/board-hints.js').then(
+      module => {
+        hints = module;
+      },
+      () => {
+        loadingHints = null; // the next one who asks tries again
+      },
+    );
+    return loadingHints;
+  }
+  /** Fetches what works out the hints. A board waits for it before it opens, so hint() can answer at once, but never for long: it can be played without. */
+  const ready = () => (hints ? Promise.resolve() : Promise.race([loadHints(), wait(LONGEST_WAIT)]));
 
   /** The very first level teaches itself, and its hints are free. */
   const isTeaching = () => {
@@ -84,10 +101,11 @@ export function createHelp(game) {
 
   /** The next thing a player could work out. isLesson: for the first lesson, which may name the wrong cross itself. */
   function findStep(isLesson) {
+    if (!hints) return null;
     const { n, r, s, st } = game.board;
     const step =
       (!isLesson && !isHintFree() && reminder()) ||
-      nextStep({ n, r, s, state: st.map(value => (value === MAYBE ? EMPTY : value)) });
+      hints.nextStep({ n, r, s, state: st.map(value => (value === MAYBE ? EMPTY : value)) });
     if (!step) return null;
     step.why ||= [];
     if (step.kind !== 'fix') return step;
@@ -118,6 +136,11 @@ export function createHelp(game) {
     game.clock.notePlayer();
     if (game.board.hint) {
       doHint();
+      return null;
+    }
+    if (!hints) {
+      loadHints();
+      toast('The hint did not load. Check your connection and tap again.', 5000);
       return null;
     }
     const step = findStep();
@@ -190,6 +213,8 @@ export function createHelp(game) {
   }
 
   return {
+    ready,
+    isReady: () => !!hints,
     isTeaching,
     isLearning,
     left,

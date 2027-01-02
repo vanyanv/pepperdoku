@@ -27,7 +27,11 @@ export function createEndless(game) {
       if (!game.boards.settle()) return false;
       const waiting = game.progress.cur.e;
       if (waiting?.lv?.r) {
-        game.loading.moveOn();
+        const ticket = game.loading.moveOn();
+        if (!game.help.isReady()) {
+          await game.loading.showBusy(ticket, game.help.ready);
+          if (!game.loading.isNewest(ticket)) return false;
+        }
         return game.boards.start('e', waiting.id, waiting.lv, game.boards.keptIn('e', waiting.id, waiting.lv));
       }
     }

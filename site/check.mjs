@@ -96,8 +96,11 @@ async function tab(ctx, name, save = { lvl: 3 }) {
       window.Worker = class extends W {
         constructor(u, o) {
           super(u, o);
-          const k = String(u).split('/').pop().split('-')[0],
-            c = (__w[k] ??= { sent: 0, failed: 0 });
+          const k = String(u)
+              .split('/')
+              .pop()
+              .replace(/-[^-]*$/, ''), // without the hash
+            c = (window.__w[k] ??= { sent: 0, failed: 0 });
           this.addEventListener('message', () => c.sent++);
           this.addEventListener('error', () => c.failed++);
         }
@@ -211,9 +214,10 @@ async function endless(p) {
   await at(p, 'endless');
   await p.locator('#endless .acts:not([inert]) .go').click();
   const on = await playing(p);
-  return [on, await p.evaluate(() => __w.gen)];
+  return [on, await p.evaluate(() => window.__w['board-maker-worker'])];
 }
-const audioDone = p => yes(p, () => __w.audio?.sent > 5 && !__w.audio.failed, null, 12000);
+const audioDone = p =>
+  yes(p, () => window.__w['game-sounds']?.sent > 5 && !window.__w['game-sounds'].failed, null, 12000);
 const stored = p =>
   p.evaluate(async () => {
     const o = {};
@@ -239,9 +243,12 @@ const jpg = b => {
     if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`;
 };
 async function links(browser, s) {
-  const { LIST, PRIZES, WINNABLE, kin } = await import(
-      pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'pieces.js'))
-    ),
+  const {
+      LIST,
+      PRIZES,
+      PRIZES_CAN_BE_WON: WINNABLE,
+      isFamily: kin,
+    } = await import(pathToFileURL(join(process.env.GAME || join(ROOT, '../game'), 'rules/piece-catalog.js'))),
     { FIXED } = await import('./share/texts.js'),
     hidden = [...LIST.filter(kin), ...(WINNABLE ? [] : PRIZES)],
     want = [...[...LIST, ...(WINNABLE ? PRIZES : [])].filter(c => !kin(c)).map(c => c.id), ...Object.keys(FIXED)];

@@ -95,7 +95,7 @@ function createGame() {
   events.on('people', () => {
     if (!boards.isOver()) events.emit('tools');
   });
-  levels.ready();
+  levels.ready().then(help.ready); // both are tried again when a board is opened
 
   return {
     /* the state. Screens read it. S: the saved game, G: the open board, R: the Rush being played */

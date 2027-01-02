@@ -1,7 +1,6 @@
 // Pepper Rush: small boards against the clock. game.rushRun is the run being played, or null:
 // { n: boards cleared, left: ms when this board began, was: the best before it, why: what ended it, treats }
 import { localDay } from '../lib/dates.js';
-import { generate } from '../rules/board-generator.js';
 import { BONUS, RUSH } from '../rules/modes.js';
 import { RUSH_LADDER } from '../rules/rush-ladder.js';
 
@@ -24,9 +23,11 @@ export function createRush(game) {
       const tooLate = new Promise((_, reject) => {
         timer = setTimeout(reject, LONGEST_WAIT);
       });
-      return (await Promise.race([game.boardMaker.makeBoard(wanted), tooLate])) || generate(wanted);
+      return (
+        (await Promise.race([game.boardMaker.makeBoard(wanted), tooLate])) || (await game.boardMaker.makeHere(wanted))
+      );
     } catch {
-      return generate(wanted);
+      return await game.boardMaker.makeHere(wanted);
     } finally {
       clearTimeout(timer);
     }

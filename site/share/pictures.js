@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DAY } from './texts.js';
+import { PREVIEW_INKS } from './texts.js';
 
 /** Raise this by one after a change to draw.js that shows. Then every picture counts as out of date, and node og.mjs makes them all again. */
 const DRAWING = 1;
@@ -24,7 +24,7 @@ const sum = (...parts) => {
 export function stamper(game) {
   const how = sum(`drawing ${DRAWING}`, JPG.join(' '), readFileSync(join(game, LETTERS)));
   return ({ ink, pic, big, sub, by }) =>
-    sum(how, readFileSync(join(game, pic)), JSON.stringify([DAY[ink], big, sub, by]));
+    sum(how, readFileSync(join(game, pic)), JSON.stringify([PREVIEW_INKS[ink], big, sub, by]));
 }
 
 /** What the pictures were made from: id -> stamp */

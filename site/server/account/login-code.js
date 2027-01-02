@@ -50,7 +50,6 @@ export function loginCode({ sql, salt, limit, auth, person, daily, unsure, revie
     const r = await auth('/email-otp/send-verification-otp', { email, type: 'sign-in' });
     if (!r.ok) {
       console.error('account code', r.status, r.code);
-      throw new Refuse('The code could not be sent. Please try again in a minute.', 502);
       throw new Refuse(NOT_SENT, 502);
     }
     const [bad] = await sql`delete from hits where k = ${troubleKey(email, salt)} returning k`;
