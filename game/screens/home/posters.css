@@ -176,8 +176,9 @@
 /* three of them: something new in front */
 .p-friends .twin > :first-child:not([hidden]) ~ button,
 .p-friends .twin > :first-child {
-  padding: 0 5px;
-  font-size: min(calc(18px * var(--tx)), 21px, 5cqw);
+  min-width: 44px;
+  padding: 0 4px;
+  font-size: min(calc(18px * var(--tx)), 21px, max(15px, 5cqw));
   font-stretch: 72%;
 }
 .heads {
@@ -425,5 +426,21 @@
 @media (max-height: 520px) and (max-aspect-ratio: 1/1) {
   .huge .p-level.fed {
     --tr: 0px;
+  }
+}
+/* the three buttons of Friends where there is little room: narrow letters */
+.large .p-friends .twin > :first-child:not([hidden]) ~ button,
+.large .p-friends .twin > :first-child {
+  font-size: min(20px, max(15px, 5cqw));
+  font-stretch: 56%;
+}
+@container (max-width:350px) {
+  .p-friends .twin:has(> :first-child:not([hidden])) {
+    gap: 4px;
+  }
+  .p-friends .twin > :first-child:not([hidden]) ~ button,
+  .p-friends .twin > :first-child {
+    padding: 0 1px;
+    font-stretch: 54%;
   }
 }

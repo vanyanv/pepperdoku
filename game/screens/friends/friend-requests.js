@@ -78,7 +78,7 @@ const tabsHeight = () => 40 + scaled(16),
   rowHeight = () => Math.max(74, scaled(62));
 function rowsThatFit() {
   const [, height] = roomOnScreen(tabsHeight() + lineHeight());
-  return Math.max(2, Math.floor(height / rowHeight()));
+  return Math.max(1, Math.floor(height / rowHeight()));
 }
 /** One player. The name opens their page. note: small, under the name. buttons: what else can be done */
 function row(name, { ink = 'paper', wear, note = '', buttons = '', cls = '' }) {

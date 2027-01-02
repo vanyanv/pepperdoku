@@ -1,4 +1,5 @@
 // Looks now and then whether somebody wants to be friends or has said yes, and says so once. Never during a puzzle: then it waits.
+import { counted } from '../../lib/numbers.js';
 import { AWAKE_MS } from '../../rules/duel-timing.js';
 import { news } from '../../state/account/friend-news.js';
 import { E } from '../../state/game.js';
@@ -16,8 +17,8 @@ const BUSY = new Set(['play', 'end', 'open', 'haul', 'versus', 'round', 'fallen'
   THINK_EVERY_MS = 15000;
 
 const isFree = () => !BUSY.has(currentScreen.id) && !document.hidden;
-/** "Vic", "Vic and Mia", "Vic and 2 others" */
-const whoIsIt = names => (names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(' and '));
+/** "Vic", or "Vic and 2 others": two long names don't fit a line. */
+const whoIsIt = ([first, ...rest]) => (rest.length ? `${first} and ${counted(rest.length, 'other')}` : first);
 
 let isTelling = false;
 async function tell() {

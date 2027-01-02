@@ -1340,7 +1340,7 @@ async function flows(open) {
         line = () => p.textContent('#toast').catch(() => '');
       await p.js(`await E.play()`);
       await until(p, 'play');
-      await p.waitForFunction(() => performance.getEntriesByType('resource').some(e => /friend-watch/.test(e.name)));
+      await p.waitForTimeout(5000); // the lookout for friends starts four seconds after the game
       W.asks = ['Moon Whisker'];
       await p.waitForTimeout(1500);
       ok('nobody is asked during a puzzle', !W.calls.includes('asks') && !/wants to be/.test(await line()));
