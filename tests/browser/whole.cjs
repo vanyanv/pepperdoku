@@ -773,7 +773,7 @@ const GO = {
     const lines = await p.js(
       `return [...document.querySelectorAll('#update .line')].map(e=>e.tagName+' '+e.innerText.replace(/\\n/g,': '))`,
     );
-    ok('the letter starts with the newest packs', /^BUTTON Nine Lives/.test(lines[0]), lines);
+    ok('the letter starts with the newest packs', /^BUTTON Five packs/.test(lines[0]), lines);
     ok('every line of it is a button', lines.every(l => l.startsWith('BUTTON')) && lines.length === 4, lines);
     await p.until(`!Object.keys(sv().wins).length`).catch(() => {});
     let s = await p.sv();

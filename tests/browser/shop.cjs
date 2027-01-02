@@ -99,6 +99,8 @@ const S = (setup, view) => `${setup};${view}`,
     albumnew: S('', `ui.go('album')`),
     onecut: S('all()', `ui.go('one',LIST.find(t=>t.kind===3).id)`),
     onedeep: S('all()', `ui.go('one',LIST.find(t=>t.art==='d').id)`),
+    onemovie: S('all()', `ui.go('one',LIST.find(t=>t.rung===6&&t.pack===0).id)`),
+    onespecial: S('all()', `ui.go('one',LIST.findLast(t=>t.rung===5&&t.pack===7).id)`),
     onemega: S('all()', `ui.go('one',LIST.find(t=>t.kind===9).id)`),
     onebaby: S('all()', `ui.go('one',LIST.find(t=>t.kind===6).id)`),
     onelong: S('all()', `ui.go('one',LIST.filter(t=>!t.outfit).sort((a,b)=>b.name.length-a.name.length)[0].id)`),
@@ -290,7 +292,7 @@ const flows = open => ({
     await p.context().close();
   },
   async every() {
-    const { PACKS } = await import(paths.file('packs', GAME));
+    const { PACKS } = await packRules(paths.files(GAME));
     for (let k = +process.env.FROM || 0; k < PACKS.length; k++) {
       if (!PACKS[k].open) continue;
       const p = await open({ W: 375, H: 667 });
@@ -785,12 +787,12 @@ const flows = open => ({
         rows = t
           .slice(0, at)
           .split('\n')
-          .filter(l => /^\s*\['\w+', (?:'(?:[^'\\]|\\.)*'|"[^"]*"), \d+, 1\d,/.test(l));
+          .filter(l => /^\s*\["\w+","[^"]*",\d+,1\d,/.test(l));
       await r.fulfill({
         response: x,
         body:
           t.slice(0, at) +
-          Array.from({ length: 10 }, (_, i) => rows.map(l => l.replace(/\['(\w+)'/, `['$1_${i}'`)).join('\n')).join(
+          Array.from({ length: 10 }, (_, i) => rows.map(l => l.replace(/\["(\w+)"/, `["$1_${i}"`)).join('\n')).join(
             '\n',
           ) +
           t.slice(at),

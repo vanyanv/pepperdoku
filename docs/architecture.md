@@ -52,6 +52,7 @@ A screen registers a function in `VIEW` (`ui/open-screen.js`) that returns its c
 | A missing file stops the build | One missing file switched off all movement, and only a warning said so |
 | At most 210 KB of scripts at the start | One careless import, or cutting files into too many pieces, makes the first visit slower |
 | Lists that saves count on only grow at the end | What somebody owns is worked out again from the lists at every start |
+| Packs of the past know only the things that were out then (`LAST_THINGS` in `old-dealing.js`, `things` in `PACK_CONTENTS`) | A new card in an old pack would change what was in every pack opened before. `tests/golden-packs.mjs` tries it |
 | A bug gets a test that fails without the fix | Tabs covered the top of five pages for weeks, and no test looked there |
 
 ## The checks
