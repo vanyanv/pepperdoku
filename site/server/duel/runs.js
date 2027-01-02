@@ -124,8 +124,13 @@ export function createRuns({ sql, now, stamp, limit, salt, viewRun, countRace })
         t = stamp();
       const [open] =
         await sql`insert into turns (id, a, b, n, tier, board, at, start, seen) values (${key}, ${pid}, ${p.pid}, ${n}, ${tier}, ${JSON.stringify(board)}::jsonb, ${t}::timestamptz, ${begin()}::timestamptz, ${t}::timestamptz) on conflict do nothing returning id`;
-      if (!open) throw new Refuse('You’re already on a run.', 409); // several asked for at once: one board, not a choice of them
-      return viewRun(await one(key, pid), pid);
+      // several asked for at once: one board, not a choice of them. Either another one was first, or it came right after and took the place of this one
+      const isTaken = () => new Refuse('You’re already on a run.', 409);
+      if (!open) throw isTaken();
+      const run = await one(key, pid).catch(problem => {
+        throw problem.status === 404 ? isTaken() : problem;
+      });
+      return viewRun(run, pid);
     },
     /** The friend's turn. The board opens only once, so nobody can look at it first and race it later. */
     async take({ account, race }) {
