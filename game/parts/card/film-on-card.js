@@ -33,6 +33,8 @@ const loopOf = url =>
 export class FilmOnCard {
   /** What plays on the card. */
   #video = null;
+  /** The address of the film in memory. The browser keeps the whole film for it until it is given back. */
+  #url = '';
   /** The sound that starts with the picture, and the one for the whole screen, which is kept. Promises. */
   #firstSong = null;
   #song = null;
@@ -60,12 +62,10 @@ export class FilmOnCard {
       this.#firstSong = fetchSong(piece.id);
     const blob = await this.film;
     if (!blob || !canvas.isConnected) return;
-    const player = loopOf(URL.createObjectURL(blob));
+    this.#url = URL.createObjectURL(blob);
+    const player = loopOf(this.#url);
     await player.play();
-    if (!canvas.isConnected) {
-      URL.revokeObjectURL(player.src);
-      return;
-    }
+    if (!canvas.isConnected) return; // free() was here
     if (onlyOnRequest) player.pause();
     else this.#video = player;
     if (byHand) addWatchButton(this.element, button => this.#showLarge(player, button));
@@ -170,11 +170,11 @@ export class FilmOnCard {
     button.focus({ preventScroll: true });
   }
 
-  /** The card is gone for good. */
+  /** The card is gone for good. Its film may never have played: it was not asked for, or the browser refused. */
   free() {
+    URL.revokeObjectURL(this.#url);
     if (!this.#video) return;
     if (this.byHand) audio.hushFilm();
     this.#video.pause();
-    URL.revokeObjectURL(this.#video.src);
   }
 }
