@@ -1,4 +1,4 @@
-// What moves in the paintings of the cards, by `fx` in data/pieces.js. living-paintings.js puts the one a card has into its program.
+// What moves in the paintings of the cards, by `fx` in data/piece-list.js. living-paintings.js puts the one a card has into its program.
 // u: 0 to 1 over the painting, s: the same in even units, b: its color, o: light on top, mk: where she is (0 to 1), L: how bright it is, bk: less of it on her,
 // t: seconds, k: how the card leans. The shapes are in effect-shapes.js, rain and pixp at the end of this file.
 //

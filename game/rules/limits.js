@@ -29,5 +29,5 @@ export const MOVES_AT_ONCE = 100;
 /** Finished levels that are sent at once. */
 export const LEVELS_AT_ONCE = 40;
 
-/** Characters in the log of the old chests. Everything they ever held follows from it. The log of the packs may be longer, see LONGEST in packs.js. */
+/** Characters in the log of the old chests. Everything they ever held follows from it. The log of the packs may be longer, see LONGEST_LOG in packs/pack-log.js. */
 export const CHEST_LOG_MOST = 60000;

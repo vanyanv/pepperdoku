@@ -1,9 +1,9 @@
 // Where the game's modules are. Tests ask for a module by what it is, so a file can move without every test being changed:
 // add its new place to the front of its line here. The first place that exists in the game folder (or on the address) is used.
 //   const paths = require('./paths.cjs');
-//   await import(paths.file('packs'))                       a module in Node, from ../game
-//   paths.file('packs', '/tmp/baseline/game')               the same from another copy of the game
-//   page.evaluate(p => import(p.packs), paths.urls(dir))    in the page: { engine: '/engine.js', ... }
+//   await import(paths.file('points'))                      a module in Node, from ../game
+//   paths.file('points', '/tmp/baseline/game')               the same from another copy of the game
+//   page.evaluate(p => import(p.points), paths.urls(dir))    in the page: { engine: '/engine.js', ... }
 //   await paths.urlsAt('http://localhost:8123/')            the same when only the address is known
 // For E, ui, cards and people prefer window.pd (main.js gives it on localhost): that needs no path at all.
 const fs = require('fs'),
@@ -16,7 +16,14 @@ const PLACES = {
   collection: ['/state/collection/collection.js', '/collection.js'],
   account: ['/state/account/account.js', '/account.js'],
   data: ['/rules/piece-catalog.js', '/data/pieces.js', '/data.js'],
-  packs: ['/rules/packs.js', '/packs.js'],
+  packs: ['/rules/packs.js', '/packs.js'], // only older copies of the game: see lib/pack-rules.cjs
+  packReplay: ['/rules/packs/replay.js'],
+  packLog: ['/rules/packs/pack-log.js'],
+  packOldDealing: ['/rules/packs/old-dealing.js'],
+  packPrices: ['/rules/packs/prices.js'],
+  packToday: ['/rules/packs/todays-packs.js'],
+  packRarity: ['/rules/packs/rarity.js'],
+  packBook: ['/rules/packs/book.js'],
   logic: ['/rules/board-logic.js', '/logic.js'],
   solver: ['/rules/board-solver.js', '/rules/board-logic.js', '/logic.js'],
   generator: ['/rules/board-generator.js', '/rules/board-logic.js', '/logic.js'],
@@ -41,6 +48,9 @@ const url = (name, game = GAME) => {
 };
 /** The same as a whole path on this computer. */
 const file = (name, game = GAME) => path.join(game, url(name, game));
+/** Every module of a game folder as a whole path. */
+const files = (game = GAME) =>
+  Object.fromEntries(Object.entries(urls(game)).map(([name, p]) => [name, path.join(game, p)]));
 /** Every module that is there: { engine: '/engine.js', ... }. */
 const urls = (game = GAME) =>
   Object.fromEntries(
@@ -60,4 +70,4 @@ const urlsAt = async address => {
     }
   return out;
 };
-module.exports = { GAME, PLACES, url, file, urls, urlsAt };
+module.exports = { GAME, PLACES, url, file, files, urls, urlsAt };

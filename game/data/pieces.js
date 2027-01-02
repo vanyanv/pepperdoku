@@ -5,7 +5,6 @@ export {
   LIST,
   PACK_LOOKS as LOOKS,
   PRIZES,
-  PRIZES_CAN_BE_WON as WINNABLE,
   SHELF,
   isFamily as kin,
   pieceById as item,

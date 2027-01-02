@@ -2,6 +2,7 @@
 // Every page gets window.MODULES, the addresses of the game's modules (tests/paths.cjs), so code in the page never needs a path:
 //   await page.evaluate(async () => (await import(MODULES.ui)).home(0))
 const fs = require('fs'),
+  { packRules } = require('./pack-rules.cjs'),
   paths = require('../paths.cjs');
 const INSTALLED = '/opt/node22/lib/node_modules/playwright',
   CHROME = '/usr/bin/google-chrome';
@@ -17,7 +18,7 @@ const playwright = (() => {
   throw Error('Playwright is not installed: npm install -g playwright, or PLAYWRIGHT=its folder');
 })();
 
-/** Gives every page of this browser window.MODULES. */
+/** Gives every page of this browser window.MODULES and window.packRules, see pack-rules.cjs. */
 const withModules = browser => {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async options => {
@@ -28,6 +29,7 @@ const withModules = browser => {
       },
       paths.urls(process.env.GAME || paths.GAME),
     );
+    await context.addInitScript({ content: `window.packRules = ${packRules}` });
     return context;
   };
   return browser;

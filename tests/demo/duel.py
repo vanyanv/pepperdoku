@@ -3,8 +3,8 @@ python3 tests/demo/duel.py /tmp/duel-page"""
 import glob, os, re, shutil, sys
 G = os.path.join(os.path.dirname(__file__), '../../game/'); O = sys.argv[1].rstrip('/') + '/'; shutil.rmtree(O, ignore_errors=True)
 def cp(f): os.makedirs(os.path.dirname(O + f), exist_ok=True); shutil.copy(G + f, O + f)
-for p in ['*.js', '*.css', 'art/poses/*.webp', 'anybody.woff2', 'levels.json']:
-    for f in glob.glob(G + p): cp(os.path.relpath(f, G))
+for p in ['**/*.js', '**/*.css', 'art/poses/*.webp', 'anybody.woff2', 'data/levels.json']:
+    for f in glob.glob(G + p, recursive=True): cp(os.path.relpath(f, G))
 for w in 'none pyjamas bee racer pirate frostqueen astronaut'.split(): cp(f'art/outfits/{w}.webp'); cp(f'art/outfits/{w}-h.webp')
 cp('art/outfits/none2.webp'); cp('art/outfits/wsnow.webp'); cp('art/cards/small/northern.webp'); cp('art/cards/small/globe.webp')
 h = open(G + 'index.html').read()

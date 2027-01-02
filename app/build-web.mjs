@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { VERSION } from '../game/config.js';
+import { SITE_URL, VERSION } from '../game/config.js';
 
 const at = p => fileURLToPath(new URL(p, import.meta.url));
 const { appId } = JSON.parse(readFileSync(at('capacitor.config.json'), 'utf8'));
@@ -14,7 +14,7 @@ const env = {
   ...process.env,
   APP: '1',
   OUT: at('www'),
-  API_URL: process.env.API_URL || 'https://pepperdoku.vercel.app',
+  API_URL: process.env.API_URL || SITE_URL,
 };
 execFileSync(process.execPath, [at('../site/build.mjs')], { env, stdio: 'inherit' });
 writeFileSync(

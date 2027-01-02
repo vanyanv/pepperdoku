@@ -27,10 +27,10 @@ h = h.replace('<script type="module" src="main.js">', shim + '<script type="modu
 h = h.replace('</body>', """<script type="module">
 import * as ui from './ui/screens.js';
 import { E } from './state/game.js';
-import { LIST } from './data/pieces.js';
-import * as K from './rules/packs.js';
-await E.ready(); if (NEW) { E.S.packs.seed ||= '0000000000bb5c0c'; } /* no server gives a new player seeds here, and the present after level 3 is a pack. With this one the first two packs hold cards whose pictures the short list has */ else { const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = '';
-for (let i = 0; i < 14; i++) if (K.step(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
+import { LIST } from './rules/piece-catalog.js';
+import * as K from './rules/packs/replay.js';
+await E.ready(); if (NEW) { E.S.packs.seed ||= '0000000000bb5c0c'; } /* no server gives a new player seeds here, and the present after level 3 is a pack. With this one the first two packs hold cards whose pictures the short list has */ else { const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.replayLog({ ...C, log: '' }); let log = '';
+for (let i = 0; i < 14; i++) if (K.takeStep(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
 Object.assign(E.S.jar, { on: true, was: 9999, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 0, log }); window.THEIRS = Object.fromEntries(LIST.filter((t, i) => i % 2).map(t => [t.id, 1])); E.emit('cards'); const { cards } = await import('./state/collection/collection.js'); E.S.jar.was -= cards.treats - 13; E.emit('cards'); ui.home(0); }
 </script>
 </body>""")

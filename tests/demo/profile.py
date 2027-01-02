@@ -6,8 +6,8 @@ def cp(f): os.makedirs(os.path.dirname(O + f), exist_ok=True); shutil.copy(G + f
 OUTFITS = 'pirate bee frostqueen cowgirl racer pyjamas'.split()
 CARDS = ['moon', 'globe', 'northern', 'bath'] + [c for c in sorted(os.path.basename(f)[:-5] for f in glob.glob(G + 'art/cards/small/*.webp')) if '_' not in c and '-' not in c and c not in ('moon', 'globe', 'northern', 'bath')][::6]
 EXTRA = ['angel', 'arcade'] if 'angel' not in CARDS else []
-for p in ['*.js', '*.css', 'art/poses/*.webp', 'anybody.woff2', 'levels.json', 'art/outfits/none*.webp', 'art/cards/small/n_*.webp', 'art/cards/small/back*.webp', 'art/cards/small/w[a-z]*.webp']:
-    for f in glob.glob(G + p): cp(os.path.relpath(f, G))
+for p in ['**/*.js', '**/*.css', 'art/poses/*.webp', 'anybody.woff2', 'data/levels.json', 'art/outfits/none*.webp', 'art/cards/small/n_*.webp', 'art/cards/small/back*.webp', 'art/cards/small/w[a-z]*.webp']:
+    for f in glob.glob(G + p, recursive=True): cp(os.path.relpath(f, G))
 for c in CARDS + EXTRA: cp(f'art/cards/small/{c}.webp')
 for w in OUTFITS:
     for f in glob.glob(G + f'art/outfits/{w}*.webp'): cp(os.path.relpath(f, G))

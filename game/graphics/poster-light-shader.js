@@ -30,7 +30,7 @@ const SHOW_MOTES = `
   r += vec4((halo(u)*.5+.5)*m, m);
 `;
 
-/** piece: an outfit of data/pieces.js. rarity: 0 to 5, a halo from 2, motes in it from 4 */
+/** piece: an outfit of data/piece-list.js. rarity: 0 to 5, a halo from 2, motes in it from 4 */
 export const posterFragment = (piece, rarity) => `precision highp float;
 varying vec2 cc0;
 uniform sampler2D B, F, V;

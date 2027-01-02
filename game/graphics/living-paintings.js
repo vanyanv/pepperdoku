@@ -20,7 +20,7 @@ vec3 lv_far(vec2 u, vec3 b) {
 }`;
 }
 
-/** The program text for one card or outfit of data/pieces.js, '' when nothing in it moves. */
+/** The program text for one card or outfit of data/piece-list.js, '' when nothing in it moves. */
 export function living(piece) {
   if (piece.outfit) return piece.world ? livingOutfit(piece) : '';
   const effect = PAINTING_EFFECTS[piece.fx];

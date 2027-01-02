@@ -598,7 +598,7 @@ const full = p =>
       import(MODULES.ui),
       import(MODULES.engine),
       import(MODULES.data),
-      import(MODULES.packs),
+      packRules(MODULES),
       fetch(MODULES.levels).then(r => r.json()),
     ]);
     for (const m of ['menus', 'news', 'shop', 'album', 'wardrobe', 'social', 'signin', 'tour', 'play'])

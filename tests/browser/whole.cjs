@@ -8,6 +8,7 @@ const fs = require('fs'),
   { launch } = require('../lib/browser.cjs'),
   { OLD_VERSION, build, sourceAt, tempFolder } = require('../lib/build.cjs'),
   { SHOTS } = require('../lib/pictures.cjs'),
+  { packRules } = require('../lib/pack-rules.cjs'),
   { signUp } = require('../lib/players.cjs'),
   { report } = require('../lib/report.cjs'),
   { TYPES } = require('../lib/serve.cjs'),
@@ -853,12 +854,12 @@ const GO = {
     await p.until(`cur()!=='haul'`);
     if ((await p.cur()) === 'guard') ok('no ask for somebody with an account', false);
     const suit = (await import(paths.file('data'))).LIST.find(x => x.kind === 10),
-      { starStep, makingStep } = await import(paths.file('packs'));
+      { starStep, makingStep } = await packRules(paths.files());
     void makingStep; // an outfit to wear: ten packs give ten stars, so the scene is set by the server's own rules: a book with more packs
     await p.home();
     s = await p.sv();
     const { LIST } = await import(paths.file('data')),
-      { collection } = await import(paths.file('packs'));
+      { collection } = await packRules(paths.files());
     let log = s.packs.log;
     const C = {
       list: LIST,
@@ -1943,7 +1944,7 @@ const GO = {
 
 /* ---------- all of it ---------- */
 (async () => {
-  K = await import(paths.file('packs'));
+  K = await packRules(paths.files());
   const live = sourceAt(process.env.LIVE || OLD_VERSION, path.join(T, 'live'));
   GO.live = live;
   const stand = await startStand(process.argv[2] || build({ SITE_URL: '' }), { env: { OLD: live, DUEL: '' } });

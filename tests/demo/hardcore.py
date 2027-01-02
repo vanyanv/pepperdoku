@@ -3,8 +3,8 @@ python3 tests/demo/hardcore.py /tmp/hardcore-page"""
 import glob, os, re, shutil, sys
 G = os.path.join(os.path.dirname(__file__), '../../game/'); O = sys.argv[1].rstrip('/') + '/'; shutil.rmtree(O, ignore_errors=True)
 def cp(f): os.makedirs(os.path.dirname(O + f), exist_ok=True); shutil.copy(G + f, O + f)
-for p in ['*.js', '*.css', 'art/poses/*.webp', 'anybody.woff2', 'levels.json', 'art/outfits/none*.webp', 'art/outfits/wsnow.webp', 'art/cards/small/n_*.webp', 'art/cards/small/back*.webp']:
-    for f in glob.glob(G + p): cp(os.path.relpath(f, G))
+for p in ['**/*.js', '**/*.css', 'art/poses/*.webp', 'anybody.woff2', 'data/levels.json', 'art/outfits/none*.webp', 'art/outfits/wsnow.webp', 'art/cards/small/n_*.webp', 'art/cards/small/back*.webp']:
+    for f in glob.glob(G + p, recursive=True): cp(os.path.relpath(f, G))
 for w in 'pirate bee frostqueen cowgirl'.split(): cp(f'art/outfits/{w}.webp'); cp(f'art/outfits/{w}-h.webp')
 h = open(G + 'index.html').read()
 h = re.sub(r'<title>[^<]*</title>', '<title>PepperDoku hardcore test</title><meta name="pd-api" content="/api/board">', h, count=1)

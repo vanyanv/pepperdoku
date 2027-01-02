@@ -13,7 +13,7 @@ import { SEED, dice, seedFor } from './dice.js';
 import { CHEST_LOG_MOST } from './limits.js';
 import { WELCOME_TREATS } from './packs/treats.js';
 
-export { SEED, PACKS_PER_SEED as BATCH, hasServerSeeds as hasSeeds, newSeed } from './dice.js'; // temporary: import them from dice.js
+export { SEED, PACKS_PER_SEED as BATCH, hasServerSeeds as hasSeeds } from './dice.js'; // temporary: import them from dice.js
 
 export const EDITIONS = [
   { id: 'x', name: 'Christmas', from: '2026-12-01', to: '2027-01-06' },

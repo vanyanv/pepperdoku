@@ -3,7 +3,7 @@ python3 tests/demo/tabs.py /tmp/tabs-page        (the large card pictures, the f
 import glob, os, re, shutil, sys
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/'); O = sys.argv[1].rstrip('/') + '/'; shutil.rmtree(O, ignore_errors=True)
 def cp(f, to=None): to = O + (to or f); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copy(G + f, to)
-for p in ['*.js', '*.css', 'art/poses/*.webp', '*.woff2', 'levels.json', 'art/cards/medium/*.webp', 'art/cards/small/*.webp', 'art/outfits/none*.webp', 'screens/packs/opening/**', 'levels/0.json', 'levels/1.json']:
+for p in ['**/*.js', '**/*.css', 'art/poses/*.webp', '*.woff2', 'data/levels.json', 'art/cards/medium/*.webp', 'art/cards/small/*.webp', 'art/outfits/none*.webp', 'screens/packs/opening/**', 'data/levels/0.json', 'data/levels/1.json']:
     for f in glob.glob(G + p, recursive=True): os.path.isfile(f) and cp(os.path.relpath(f, G))
 for w in 'bee pirate frostqueen cowgirl racer pyjamas'.split():
     for f in glob.glob(G + f'art/outfits/{w}*.webp'): cp(os.path.relpath(f, G))
@@ -28,10 +28,10 @@ h = h.replace('<script type="module" src="main.js">', shim + '<script type="modu
 h = h.replace('</body>', """<script type="module">
 import * as ui from './ui/screens.js';
 import { E } from './state/game.js';
-import { LIST } from './data/pieces.js';
-import * as K from './rules/packs.js';
-await E.ready(); const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = '';
-for (let i = 0; i < 60; i++) if (K.step(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
+import { LIST } from './rules/piece-catalog.js';
+import * as K from './rules/packs/replay.js';
+await E.ready(); const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.replayLog({ ...C, log: '' }); let log = '';
+for (let i = 0; i < 60; i++) if (K.takeStep(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
 Object.assign(E.S.jar, { on: true, was: 1348, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 0, log }); window.THEIRS = Object.fromEntries(LIST.filter((t, i) => i % 2).map(t => [t.id, 1])); E.emit('cards'); ui.home(0);
 </script>
 </body>""")

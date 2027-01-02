@@ -4,6 +4,7 @@ const fs = require('fs'),
   paths = require('../paths.cjs'),
   { launch } = require('../lib/browser.cjs'),
   { arrived } = require('../lib/in-the-page.cjs'),
+  { packRules } = require('../lib/pack-rules.cjs'),
   { SHOTS, picture } = require('../lib/pictures.cjs'),
   { report } = require('../lib/report.cjs'),
   { PAST_HELLO, threeStars } = require('../lib/saves.cjs'),
@@ -58,7 +59,7 @@ const STUB = how => {
 };
 
 (async () => {
-  const K = await import(paths.file('packs')),
+  const K = await packRules(paths.files()),
     { LIST, pieceById: item, isFamily: kin, SHELF, ALBUM_PAGES: ALBUM } = await import(paths.file('data'));
   /** A save that owns everything, or whatever the first packs of a kind brought. */
   const all = (() => {

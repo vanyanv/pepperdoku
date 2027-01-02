@@ -7,14 +7,16 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { packRules } from './lib/pack-rules.cjs';
+import paths from './paths.cjs';
 
 const STORED = { replay: '449c53f46f0719e3', odds: 'f9e49d7e1212ee79', prices: '149d90dbda3487b8' };
 /** The things that were in packs when the fingerprints were taken. New ones go to the end of the list and don't belong in here. */
 const THINGS = 321;
 
 const game = (given, own) => import(given ? pathToFileURL(resolve(given)) : new URL(own, import.meta.url));
-const P = await game(process.argv[2], '../game/rules/packs.js'),
-  LIST = (await game(process.argv[3], '../game/data/pieces.js')).LIST.slice(0, THINGS);
+const P = process.argv[2] ? await game(process.argv[2]) : await packRules(paths.files()),
+  LIST = (await game(process.argv[3], '../game/rules/piece-catalog.js')).LIST.slice(0, THINGS);
 
 let bad = 0;
 const ok = (name, pass, more = '') => {

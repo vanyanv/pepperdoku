@@ -1,4 +1,4 @@
-// Writes levels.json: { journey: [200 levels], daily: [420 levels] }. Usage: node build-levels.mjs
+// Writes game/data/levels.json: { journey: [200 levels], daily: [420 levels] }. Usage: node build-levels.mjs
 // Deterministic: the same code always writes the same file.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { generate } from '../../game/rules/board-generator.js';

@@ -1,5 +1,5 @@
 // What the finest outfits stand in and are made of: fire, snow, petals, stars, and cloth that shimmers. Tables of effects for the graphics chip, by the numbers in
-// data/pieces.js: `world` is the place, `fx` how her clothes move. outfit-shader.js puts the ones an outfit has into its program.
+// data/piece-list.js: `world` is the place, `fx` how her clothes move. outfit-shader.js puts the ones an outfit has into its program.
 // u: 0 to 1 over the picture, s: the same in even units, v: u from the middle, t: seconds, k: how it is tilted, b: the color so far, o: light on top of it,
 // e and l: direction and distance from her, fc2: 0 in front of her face. The shapes are in effect-shapes.js.
 //
