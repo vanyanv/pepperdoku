@@ -324,8 +324,15 @@
   }
 }
 @container (max-width:300px) {
-  .suits small {
-    font-size: 13px;
+  #wardrobe .suits {
+    grid-template-rows: none;
+    align-content: start;
+  }
+  #wardrobe .suits button {
+    height: 84px;
+  }
+  #wardrobe .suits .no {
+    grid-column: span 30;
   }
 }
 @container (min-aspect-ratio:1/1) {
@@ -362,6 +369,7 @@
   .suits .wide2 em {
     display: block;
     font-size: 16px;
+    font-stretch: 54%;
   }
   .suits h2 {
     font-size: 17px;
@@ -389,6 +397,10 @@
   }
   #wardrobe .suits .wide2 {
     grid-column: span 40;
+  }
+  #wardrobe .suits .wide2 em {
+    font-size: 15px;
+    font-stretch: 50%;
   }
   #wardrobe .suits small {
     font-stretch: 50%;

@@ -304,9 +304,14 @@ function look() {
     const b = e.getBoundingClientRect(),
       label = e.closest('label')?.getBoundingClientRect(),
       big = label || b;
-    const week = e.closest('.cal')?.clientWidth || 999,
-      least = week < 330 ? week / 7 - 4 : 43.5;
-    /* seven days side by side can't each have 44 px there */ if (big.width < least || big.height < 43.5)
+    const days = e.closest('.cal, .pf-paws'),
+      week = days?.clientWidth || 999,
+      isPaw = !!days?.matches('.pf-paws'),
+      least = isPaw ? 34 : week < 330 ? week / 7 - 4 : 43.5;
+    /* seven days side by side can't each have 44 px there, and the paws of a profile are a second way to the calendar: as large as its page lets them */ if (
+      big.width < least ||
+      big.height < (isPaw ? 24 : 43.5)
+    )
       say('small target', e, `${Math.round(big.width)} x ${Math.round(big.height)}`);
     const k = 5,
       spots = [

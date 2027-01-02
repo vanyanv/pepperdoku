@@ -881,6 +881,7 @@ const flows = open => ({
     const names = await p.js(`return qa('#haul .kard').map(e=>e.getAttribute('aria-label').split(', ')[0])`),
       seen = [];
     await p.click('#haul .kard');
+    await p.waitForSelector('#one .slab b');
     await nap(900);
     for (let i = 0; i < 5; i++) {
       seen.push(await title());

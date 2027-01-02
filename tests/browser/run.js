@@ -23,7 +23,7 @@ const FILES = {
   screens: { checks: 111 },
   play: { checks: 190 },
   quick: { checks: 20, built: true },
-  night: { checks: 214 },
+  night: { checks: 232 },
   hardcore: { checks: 121, built: true },
   'share-scores': { checks: 197, built: true },
   duel: { checks: 378, built: true },

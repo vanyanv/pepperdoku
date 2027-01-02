@@ -231,6 +231,12 @@
 }
 @container (min-width:421px) {
   .lv-top.three :is(b, .btn) {
-    font-stretch: 86%;
+    font-stretch: 74%;
   }
+}
+.large .lv-top.three .btn {
+  font-stretch: 60%;
+}
+.large .lv-top.three span {
+  display: none;
 }

@@ -465,6 +465,12 @@
   font-size: min(20px, max(15px, 5cqw));
   font-stretch: 56%;
 }
+@container (max-width:389px) {
+  .p-friends .twin > :first-child:not([hidden]) ~ button,
+  .p-friends .twin > :first-child {
+    font-stretch: 58%;
+  }
+}
 @container (max-width:350px) {
   .p-friends .twin:has(> :first-child:not([hidden])) {
     gap: 4px;

@@ -394,3 +394,27 @@
   font-size: 26px;
   line-height: 1;
 }
+/* the name beside it has less room */
+.bar:has(#ask:not([hidden])) #name {
+  padding-left: 8px;
+  font-stretch: 58%;
+}
+.bar:has(#ask:not([hidden])) #ask {
+  margin-right: 2px;
+}
+@container (max-width:300px) {
+  .bar:has(#ask:not([hidden])) #name {
+    display: none;
+  }
+  .bar:has(#ask:not([hidden])) #ask {
+    margin: 0 auto 0 8px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  .bar:has(#ask:not([hidden])) #name {
+    display: none;
+  }
+  .bar:has(#ask:not([hidden])) #ask {
+    margin: 0 auto 0 8px;
+  }
+}
