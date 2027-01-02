@@ -23,7 +23,7 @@ function titleOf(id, isHers, isOn) {
 function noteOf(outfit, isHers, isOn) {
   const price = cards.wish(outfit.id);
   if (outfit.id === 'none')
-    return isOn ? 'Pepper as she is, on every screen.' : `She takes ${pieceById(cards.wear).name} off.`;
+    return isOn ? 'Pepper as she is, on every screen.' : `She takes off “${pieceById(cards.wear).name}”.`;
   if (isOn) return 'On every screen, and on the board.';
   if (isHers) return 'Wear it, and the game changes color too.';
   if (outfit.by) return `${outfit.by} to get it.`;

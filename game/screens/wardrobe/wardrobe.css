@@ -245,8 +245,10 @@
   height: 26px;
   background: var(--k) var(--tick) center/18px no-repeat;
 }
-.suits .on.wide.long::after {
-  content: none;
+/* beside her stand the words, so there the tick is on her side */
+.suits .on.wide::after {
+  left: 0;
+  right: auto;
 }
 .suits .on:not(.wide)::before,
 .suits strong {
@@ -391,6 +393,13 @@
     grid-column: span 40;
   }
   #wardrobe .suits small {
+    font-stretch: 50%;
+  }
+}
+/* and the smallest: half of her place is hardly wider than the word */
+@media (max-width: 720px) and (min-aspect-ratio: 1/1) {
+  #wardrobe .suits em {
+    right: 0;
     font-stretch: 50%;
   }
 }
