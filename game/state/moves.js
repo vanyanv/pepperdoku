@@ -241,23 +241,20 @@ export function createMoves(game) {
     return 'found';
   }
 
-  /**
-   * Crosses off the squares around her, or every square she rules out, for whoever has that on.
-   * Not where both players do their own crossing off, and the first lesson does it around its first Pepper together with the player.
-   */
+  /** The free squares around her, or every one she rules out, for whoever has that crossed off. None where both players do their own crossing off. */
+  function crossedAround({ n, r, mode, st }, square) {
+    const { fill, near } = game.progress.set;
+    if (!RULES[mode].crosses || !(fill || near)) return [];
+    const isOut = i => (fill ? rulesOut(n, r, square, i) : touches(n, square, i));
+    return [...st.keys()].filter(i => (st[i] === EMPTY || st[i] === MAYBE) && isOut(i));
+  }
+
+  /** Crosses them off. The first lesson does it around its first Pepper together with the player. */
   function crossAround(square, changes) {
     const { board } = game;
-    const { fill, near } = game.progress.set;
-    if (!RULES[board.mode].crosses || !(fill || near)) return;
     if (game.help.isTeaching() && board.found === 1) return;
-    const squares = [];
-    for (let i = 0; i < board.st.length; i++) {
-      if (board.st[i] !== EMPTY && board.st[i] !== MAYBE) continue;
-      if (fill ? rulesOut(board.n, board.r, square, i) : touches(board.n, square, i)) {
-        put(i, CROSS, changes);
-        squares.push(i);
-      }
-    }
+    const squares = crossedAround(board, square);
+    for (const i of squares) put(i, CROSS, changes);
     tellSquares(squares, 'fill', square);
   }
 
@@ -289,5 +286,5 @@ export function createMoves(game) {
     commit(changes);
   }
 
-  return { cross, maybe, drawStroke, isDrawing, endStroke, guess, place, undo, markAll, log };
+  return { cross, maybe, drawStroke, isDrawing, endStroke, guess, place, undo, markAll, log, crossedAround };
 }

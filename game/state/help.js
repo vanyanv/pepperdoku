@@ -207,6 +207,7 @@ export function createHelp(game) {
     game.progress.finds--;
     board.finds++;
     board.used.finds++;
+    board.shown.push(square);
     game.moves.log('f');
     game.people.changed();
     game.moves.place(square, [], { isMeant: true, stays: true });

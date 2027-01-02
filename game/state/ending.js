@@ -155,6 +155,7 @@ export function createEnding(game) {
     const ms = Math.round(board.ms);
     const stars = Math.max(1, Math.min(board.treats, losses || hints + finds ? 2 : 3));
     const again = wasSolved(board);
+    const had = { hints: progress.hints, finds: progress.finds };
     const isQuickest = isNewToPlayer(board) && !hints && !finds; // with help, it is no quickest find either
     const result = {
       ms,
@@ -162,6 +163,7 @@ export function createEnding(game) {
       best: false, // the best time on this level
       pic: null, // a new picture
       earn: '', // hints and finds, in words
+      gifts: { hints: 0, finds: 0 }, // and how many
       points: 0,
       counts: false, // for the leaderboard
       mended: 0, // days in a row, when a missed day joined them again
@@ -171,6 +173,7 @@ export function createEnding(game) {
       big: false,
     };
     FINISH[mode](board, result);
+    for (const what in had) result.gifts[what] = progress[what] - had[what];
     if (isQuickest) progress.fast[n] = Math.min(ms, progress.fast[n] ?? NO_TIME);
     game.people.changed();
     game.save.write();

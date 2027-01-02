@@ -37,7 +37,7 @@ function squaresAsText({ st, bad }) {
  * A fresh board. Screens read these fields through E.G:
  * id: the level, the day, the seed or the run. slot: see above. n, r, s, t: size, patches, answer and difficulty as it is shown now. own, turn: the board as it was made, and how it is turned.
  * st: what each square holds. bad: 1 where a guess was wrong. hist: the steps of Undo. tool: what a tap does, kept for the screen.
- * treats: lives left. losses: how often all were lost. hints, finds: help on this board. used: help in this try. asked: the position the last paid hint was about.
+ * treats: lives left. losses: how often all were lost. hints, finds: help on this board. used: help in this try. shown: the squares where Find Pepper put her. asked: the position the last paid hint was about.
  * ms: time before the clock last started. added: what was added to the time of a daily. zero, stuck: 1v1 and hardcore: when it began, and until when nobody may guess, on this page's clock.
  * clean: rows found before the first mistake. hint: the open hint. why, last: the reason of the last wrong guess, and its square. won: when. log: the moves, for the server.
  */
@@ -53,6 +53,7 @@ const newBoard = ({ mode, id, slot, level, own, turn }) => ({
   turn,
   losses: 0,
   used: { hints: 0, finds: 0 },
+  shown: [],
   hush: 0, // until when a tap in a hurry doesn't count
   st: new Uint8Array(level.n * level.n),
   bad: new Uint8Array(level.n * level.n),
@@ -90,6 +91,7 @@ function restore(board, kept) {
   board.treats = Math.min(3, Math.floor(board.treats)) || 0;
   board.losses = kept.losses ?? (kept.refill ? 1 : 0); // refill: how 1.x said it
   board.used = { ...(kept.used || { hints: board.hints, finds: board.finds }) };
+  board.shown = Array.isArray(kept.shown) ? kept.shown.filter(square => board.st[square] === PEPPER) : [];
   board.log = Array.isArray(kept.log) ? kept.log : null;
 }
 
@@ -203,6 +205,7 @@ export function createBoards(game) {
       clean: answerText(board.clean),
       losses: board.losses,
       used: board.used,
+      shown: board.shown.length ? board.shown : undefined,
       ms: Math.round(game.clock.elapsed()),
       hist: board.hist.length ? board.hist.map(undoStepAsText).join(' ') : undefined,
       tool: board.tool || undefined,
@@ -234,8 +237,17 @@ export function createBoards(game) {
     emit('quit');
   }
 
+  /** The squares of a board with nothing on it but what Find Pepper showed, and the crosses that came with her. */
+  function onlyShown({ n, r, mode, shown }) {
+    const st = new Uint8Array(n * n);
+    for (const square of shown) st[square] = PEPPER;
+    for (const square of shown) for (const i of game.moves.crossedAround({ n, r, mode, st }, square)) st[i] = CROSS;
+    return st.join('');
+  }
+
   /**
-   * Starting over clears the board and nothing else: lives, help, time and mistakes stay with the level.
+   * Starting over clears the player's own marks and nothing else: lives, help, time and mistakes stay with the level, and so does a Pepper that
+   * Find Pepper showed. The moves stay, too, so the server finds every Pepper in them.
    * Only losing brings new lives, and then the board comes back turned.
    */
   async function restart() {
@@ -248,9 +260,9 @@ export function createBoards(game) {
       game.board = null;
       return game.endless.play(true);
     }
-    const { mode, id, n, own, hints, finds, asked, log, losses, treats, used, turn, clean } = board;
+    const { mode, id, n, own, hints, finds, asked, log, losses, treats, used, shown, turn, clean } = board;
     const kept = {
-      st: '0'.repeat(n * n),
+      st: treats > 0 ? onlyShown(board) : '0'.repeat(n * n),
       hints,
       finds,
       log,
@@ -258,7 +270,7 @@ export function createBoards(game) {
       ms: game.clock.elapsed(),
       ...(treats <= 0
         ? { treats: 3, losses: losses + 1, used: { hints: 0, finds: 0 }, turn: nextTurn(turn, n) }
-        : { treats, losses, used, turn, asked }),
+        : { treats, losses, used, shown, turn, asked }),
     };
     delete game.progress.cur[board.slot];
     game.clock.stop();

@@ -1450,5 +1450,67 @@ if (server) {
   );
 }
 
+/* ---------- starting over keeps what Find Pepper showed ---------- */
+{
+  let t = await open({ lvl: 42, hints: 6, finds: 4, set: { near: true } }),
+    { E } = t;
+  t.link();
+  await E.play(42);
+  await wait(900);
+  E.find();
+  await wait(900);
+  const her = [...E.G.st.keys()].find(square => E.G.st[square] === 2),
+    withHer = [...E.G.st].join(''),
+    own = homeIn(E.G, ((her / E.G.n) | 0) === 0 ? 1 : 0),
+    moves = () => E.G.log.length;
+  ok('Find Pepper puts her down, with the crosses around her', withHer.includes('1') && E.G.found === 1, withHer);
+  E.guess(own);
+  await wait(700);
+  E.cross([...E.G.st.keys()].find(square => !E.G.st[square]));
+  const was = moves();
+  await E.restart();
+  ok('Restart keeps her and those crosses, and nothing else', [...E.G.st].join('') === withHer && E.G.found === 1);
+  ok('the finds stay paid, and the moves stay for the server', E.S.finds === 3 && E.G.finds === 1 && moves() === was);
+  await wait(900);
+  E.quit();
+  E = (t = await open()).E;
+  t.link();
+  await E.play(42);
+  await wait(900);
+  E.cross([...E.G.st.keys()].find(square => !E.G.st[square]));
+  await E.restart();
+  ok('also after the game was closed in between', [...E.G.st].join('') === withHer);
+  await lose(E);
+  await E.restart();
+  ok('a board whose lives are gone starts empty, as before', E.G.losses === 1 && E.G.st.every(v => !v));
+  await wait(900);
+  await finish(E);
+  await wait(900);
+  ok('and it can be solved', t.got('win').length === 1);
+}
+
+/* ---------- a win says what it brought ---------- */
+{
+  const t = await open({ lvl: 41, hints: 5, finds: 2 }),
+    { E } = t;
+  t.link();
+  const won = [];
+  for (const level of [41, 42]) {
+    const before = E.S.hints + E.S.finds;
+    await E.play(level);
+    await finish(E);
+    await wait(900);
+    const { gifts } = t.got('win').at(-1);
+    won.push([gifts.hints + gifts.finds, E.S.hints + E.S.finds - before]);
+  }
+  ok('a win counts the hints and finds it brought', won.every(([said, got]) => said === got) && won[0][0] > 0, won);
+  E.S.endless.n = 6;
+  E.S.endless.tier = 1;
+  await until(E.playEndless(true));
+  E.guess(wrongIn(E.G));
+  E.quit();
+  ok('a board of Endless remembers how hard it was asked for', E.S.cur.e?.lv.tier === 1, E.S.cur.e?.lv);
+}
+
 console.log(bad ? `\n${bad} of ${count} FAILED` : `\nall ${count} passed`);
 process.exit(bad ? 1 : 0);
