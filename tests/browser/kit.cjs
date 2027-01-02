@@ -1,4 +1,4 @@
-// The kit in press.css: lime is one button on a screen or none, closing is never lime, picked is white, Hardcore is violet, and every state of a button looks its own.
+// The buttons in ui/styles/buttons.css: lime is one button on a screen or none, closing is never lime, picked is white, Hardcore is violet, and every state of a button looks its own.
 // node tests/browser/kit.cjs
 const { guest } = require('../lib/guest.cjs'),
   { nap } = require('../lib/wait.cjs'),

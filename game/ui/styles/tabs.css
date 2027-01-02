@@ -1,0 +1,57 @@
+/* Tabs on top of a page (.halves). */
+
+/* Tabs on top: what a page is about. The open one has the color of what is under it */
+.halves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--st) + var(--tab));
+  display: flex;
+  gap: 3px;
+  background: var(--k);
+  z-index: 2;
+  --tab: calc(40px + 16px * var(--tx));
+}
+.halves button {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(9px, 2cqw);
+  padding: var(--st) min(8px, 1.4cqw) 0;
+  color: var(--paper);
+  font-weight: 900;
+  font-size: min(calc(23px * var(--tx)), 30px, 6.2cqw);
+  font-stretch: 82%;
+  white-space: nowrap;
+}
+.halves b {
+  font-weight: 900;
+  background: var(--quiet);
+  padding: 2px min(8px, 1.6cqw);
+  font-size: max(15px, 0.78em);
+}
+.halves [aria-selected='true'] {
+  background: var(--c);
+  color: var(--k);
+}
+.halves [aria-selected='true'] b {
+  background: var(--k);
+  color: var(--paper);
+}
+div.halves > button:nth-last-child(n + 3),
+div.halves > :nth-last-child(n + 3) ~ button {
+  font-size: min(calc(20px * var(--tx)), 26px, max(15px, 4.7cqw));
+  font-stretch: 74%;
+}
+.halves button:is(:active, .down) {
+  background: var(--press);
+  color: var(--paper);
+}
+.sorts button {
+  min-height: 48px;
+  font-size: min(calc(17px * var(--tx)), 22px);
+}

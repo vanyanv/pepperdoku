@@ -1,0 +1,332 @@
+/* Packs: one of them up close, what you have to spend (.purse), the arrows, and the two layers that hold the grid and this. */
+
+.side {
+  position: absolute;
+  inset: 0 0 var(--low);
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.side::-webkit-scrollbar {
+  display: none;
+}
+.side > div {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  background: var(--ink);
+  overflow: hidden;
+  contain: strict;
+  height: 100%;
+  --lift: var(--under);
+  --top: calc(var(--st) + 56px);
+  --word: min(15cqh, 34cqw);
+}
+.side .fit {
+  left: 12px;
+  right: 12px;
+  top: var(--top);
+  height: var(--word);
+}
+.side .w {
+  position: absolute;
+  height: auto;
+  width: min(86cqw, 42cqh);
+  left: 50%;
+  top: calc(var(--top) + var(--word) - 14px);
+  transform: translateX(-50%) rotate(-5deg);
+}
+.side .tag {
+  position: absolute;
+  left: 0;
+  bottom: var(--under);
+  height: 48px;
+  display: flex;
+  align-items: center;
+  background: var(--k);
+  color: var(--paper);
+  font-size: min(calc(18px * var(--tx)), 26px);
+  font-weight: 900;
+  font-stretch: 86%;
+  padding: 0 14px;
+}
+.purse {
+  position: absolute;
+  left: 0;
+  top: var(--st);
+  height: 48px;
+  padding: 0 14px 0 10px;
+  background: var(--k);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 900;
+  font-size: 24px;
+  z-index: 4;
+}
+.purse svg:not(.fish) {
+  width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  flex: none;
+}
+.purse span {
+  display: grid;
+  line-height: 0.92;
+  justify-items: start;
+  text-align: left;
+}
+.purse small {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+.purse em {
+  font-style: normal;
+  background: var(--marigold);
+  color: var(--k);
+  padding: 3px 8px;
+  margin-left: 4px;
+  font-size: 19px;
+  white-space: nowrap;
+}
+.purse:is(:active, .down) {
+  background: var(--press);
+}
+.pips {
+  position: absolute;
+  right: 14px;
+  top: calc(var(--st) + 18px);
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.pips i {
+  width: 11px;
+  height: 11px;
+  border: 2.5px solid var(--k);
+}
+.pips i.on {
+  background: var(--k);
+}
+.scr .pips.less {
+  gap: 2px;
+  right: 8px;
+  top: calc(var(--st) + 19px);
+}
+.scr .pips.less i {
+  width: 9px;
+  height: 9px;
+  border-width: 2px;
+}
+.arr {
+  position: absolute;
+  top: calc((100cqh - var(--slab)) * 0.56);
+  width: 48px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  background: var(--k);
+  color: var(--paper);
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+}
+.arr.l {
+  left: 0;
+}
+.arr.r {
+  right: 0;
+}
+.arr svg {
+  width: 18px;
+}
+.arr:disabled {
+  visibility: hidden;
+}
+.arr:focus-visible {
+  opacity: 1;
+}
+.arr:is(:active, .down) {
+  background: var(--press);
+}
+@media (hover: hover) and (pointer: fine) {
+  .arr {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@container (max-width:330px) {
+  .purse {
+    font-size: 20px;
+    gap: 5px;
+    padding-right: 9px;
+  }
+  .purse em {
+    font-size: 16px;
+    padding: 3px 6px;
+  }
+  .purse svg:not(.fish) {
+    margin-left: 2px;
+  }
+  .pips {
+    right: 6px;
+    gap: 2px;
+  }
+  .pips i {
+    width: 8px;
+    height: 8px;
+    border-width: 2px;
+  }
+  .scr .pips.less {
+    top: calc(var(--st) + 54px);
+  }
+}
+.openf {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .in .purse {
+    padding-left: calc(10px + var(--sl));
+  }
+  .in .side .tag {
+    padding: 7px 14px calc(7px + var(--eb)) calc(14px + var(--sl));
+  }
+  #app #packs .in > * {
+    --slab: 0px;
+    --low: 0px;
+  }
+  .in .arr.l {
+    left: var(--sl);
+  }
+}
+.large .pick {
+  --row: calc(100px + 42px * var(--tx));
+}
+
+/* The two layers of this screen: the grid, and one pack up close. The one that isn't seen lies beside the window, ready. What a change of screen sets on the screen itself is set anew here, always to the same, so it ends here */
+.pk-all,
+.pk-one {
+  position: absolute;
+  inset: 0;
+  --ink: var(--k);
+  --an: 0;
+  --free: 0px;
+}
+.pk-all {
+  --slab: calc(66px + 40px * var(--tx) + var(--more, 0px) + var(--sb));
+  bottom: var(--slab);
+}
+#app:not(.large) .pk-all {
+  --slab: calc(46px + 40px * var(--tx) + var(--more, 0px) + var(--sb));
+}
+.pk-all > .pick {
+  bottom: 0;
+  --slab: 0px;
+  --more: 0px;
+}
+
+/* The packs up close reach as far down as the grid, behind the slab: so nothing has another size when one of them grows out of it or shrinks back. --under: how much of them the slab hides */
+.pk-one {
+  --slab: calc(68px + 40px * var(--tx) + var(--more, 0px) + var(--act) + var(--sb));
+  --low: calc(46px + 40px * var(--tx) + var(--sb));
+  --under: calc(var(--slab) - var(--low));
+}
+.large .pk-one {
+  --low: calc(66px + 40px * var(--tx) + var(--sb));
+}
+.dry {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+:is(.pk-all, .pk-one).off {
+  visibility: hidden;
+  transform: translateX(-102%);
+}
+.pk-all.ghost {
+  will-change: transform;
+}
+.pk-one.ghost {
+  pointer-events: none;
+  z-index: 3;
+  will-change: opacity;
+}
+.pk-one.ghost > :is(.purse, .zoom, .pips, .arr),
+.pk-one.ghost .now > :is(.fit, .tag) {
+  opacity: 0;
+}
+.pk-one.bare .now {
+  background: none;
+}
+.pk-one.bare .now .w {
+  will-change: transform;
+}
+.zoom {
+  position: absolute;
+  right: 0;
+  bottom: var(--slab);
+  height: 48px;
+  padding: 0 14px 0 12px;
+  background: var(--k);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 900;
+  font-size: min(calc(18px * var(--tx)), 26px);
+  font-stretch: 86%;
+  z-index: 3;
+}
+.zoom svg {
+  width: 22px;
+  height: 22px;
+}
+.zoom:is(:active, .down) {
+  background: var(--press);
+}
+@container (max-width:389px) {
+  .large .side .tag {
+    bottom: calc(48px + var(--under));
+  }
+  .zoom {
+    padding: 0 10px 0 9px;
+    gap: 7px;
+    font-stretch: 74%;
+  }
+  .side .tag {
+    font-stretch: 74%;
+    padding: 0 10px;
+  }
+}
+
+/* an opening on a wide screen: what is beside it goes dark */
+@media (min-width: 640px) and (min-height: 541px) {
+  body.opening::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 8, 14, 0.86);
+  }
+}
+
+/* The pack up close, in large text: its buttons stay on one line */
+.large #packs .acts button {
+  white-space: nowrap;
+  font-stretch: 58%;
+}
+.huge #packs .acts button {
+  white-space: normal;
+}

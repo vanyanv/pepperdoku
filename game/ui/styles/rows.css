@@ -1,0 +1,199 @@
+/* A page that scrolls (.list, .acchead on top of it), and its lines: .line, .set, .cap, .seven, .fish. */
+
+.fish {
+  width: 30px;
+  height: 22px;
+  flex: none;
+}
+.seven {
+  display: inline-flex;
+  gap: 4px;
+  flex: 1;
+  vertical-align: middle;
+}
+.seven i {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border: 3px solid currentColor;
+  background: none;
+}
+.seven i svg {
+  width: 17px;
+  height: 17px;
+  visibility: hidden;
+}
+.seven i.on {
+  background: var(--marigold);
+  border-color: var(--k);
+}
+.seven i.on svg {
+  visibility: visible;
+}
+
+/* A page that scrolls: a picture on top, then lines */
+.list {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.list::-webkit-scrollbar {
+  display: none;
+}
+.plain {
+  background: var(--paper);
+}
+.acchead {
+  position: relative;
+  height: calc(var(--st) + min(60cqw, 40cqh));
+  background: var(--c);
+  border-bottom: var(--line) solid var(--k);
+  overflow: hidden;
+  --u: min(1cqw, 0.667cqh);
+}
+.acchead .fit {
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 8px);
+  height: calc(17 * var(--u));
+  z-index: 1;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  font-weight: 850;
+  font-size: min(calc(19px * var(--tx)), max(19px, 10.5cqw));
+  line-height: 1.15;
+  font-stretch: 88%;
+  border-bottom: 3px solid var(--k);
+}
+.line > span:first-child {
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+.line small {
+  font-size: min(calc(15px * var(--tx)), max(15px, 8.2cqw));
+  font-weight: 700;
+  text-align: right;
+  min-width: min-content;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+.line small.addr {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line > b {
+  font-size: 34px;
+  font-weight: 900;
+  flex: none;
+}
+
+/* the note goes under the name when large words don't fit side by side */
+.large .line:has(> small) {
+  flex-wrap: wrap;
+  gap: 3px 14px;
+}
+.large .line {
+  font-stretch: 80%;
+}
+button.line:is(:active, .down),
+a.line:is(:active, .down) {
+  background: var(--press);
+  color: #fff;
+}
+.line .seven {
+  display: flex;
+  margin: 7px 0 5px;
+}
+.line .seven i {
+  flex: 1 1 0;
+  width: auto;
+  max-width: 27px;
+}
+.two2 span small {
+  display: block;
+  text-align: left;
+  margin-top: 3px;
+  font-weight: 650;
+  overflow-wrap: break-word;
+}
+.two2 em {
+  font-style: normal;
+  background: var(--tomato);
+  padding: 4px 9px;
+  font-weight: 900;
+  font-size: 15px;
+  flex: none;
+}
+.fine {
+  padding: 14px 16px;
+  font-size: calc(15px * var(--tx));
+  line-height: 1.35;
+}
+.set {
+  position: relative;
+  height: 36cqw;
+  background: var(--c);
+  border-block: var(--line) solid var(--k);
+  overflow: hidden;
+}
+.set:first-child {
+  border-top: 0;
+}
+.set .fit {
+  left: 12px;
+  right: 34cqw;
+  bottom: 40px;
+  height: 15cqw;
+}
+.set small {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  font-size: min(calc(16px * var(--tx)), 20px);
+  font-weight: 800;
+}
+.em {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* A heading between lines */
+.cap {
+  font-size: calc(19px * var(--tx));
+  font-weight: 850;
+  font-stretch: 88%;
+  padding: 16px 16px 8px;
+  border-bottom: var(--line) solid var(--k);
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .set {
+    height: 24cqw;
+  }
+  .in .list {
+    padding-left: var(--sl);
+  }
+  .in .list :is(.acchead, section, .set) {
+    margin-left: calc(-1 * var(--sl));
+  }
+  .in .list section {
+    padding-left: var(--sl);
+  }
+  .in .list button.acchead {
+    width: calc(100% + var(--sl));
+  }
+  .in .set small {
+    left: calc(14px + var(--sl));
+  }
+}

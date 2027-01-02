@@ -1,4 +1,4 @@
-// The screens of game/screens.css: the board's number and strip, the menu's tiles, Treats, Levels and the three rows on Friends.
+// The board's number and strip, the menu's tiles, Treats, Levels and the three rows on Friends.
 // node tests/browser/screens.cjs
 const { guest } = require('../lib/guest.cjs'),
   { boot, sized } = require('../lib/in-the-page.cjs'),

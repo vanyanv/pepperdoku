@@ -1,0 +1,174 @@
+/* Home: the tabs at the bottom (#index), and News and More beside the buttons (#more). */
+
+#index {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  height: calc(var(--nav) + var(--sb));
+  padding-bottom: var(--sb);
+  background: var(--k);
+  z-index: 6;
+}
+
+/* The tabs: their colors stay, in the icons, and fill the one that is open. So the loudest thing on the page is the button */
+#index button {
+  --on: var(--c);
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  background: var(--k);
+  color: var(--c);
+  border-top: 2px solid var(--quiet);
+}
+#index svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  --on: var(--k);
+}
+#index span {
+  font-weight: 850;
+  font-size: min(calc(15px * var(--tx)), 17px);
+  line-height: 1;
+  font-stretch: 76%;
+  white-space: nowrap;
+  color: var(--paper);
+}
+#index button:is(:active, .down) {
+  --on: var(--k);
+}
+#more {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  font-stretch: 84%;
+  line-height: 1;
+  z-index: 3;
+  right: 12px;
+  bottom: calc(var(--nav) + var(--sb) + 16px);
+  width: 62px;
+  height: calc(38px + 18px * var(--tx));
+  gap: 6px;
+}
+#more svg {
+  flex: none;
+  width: 26px;
+  height: 20px;
+}
+#index i {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  margin-left: 10px;
+  width: 15px;
+  height: 15px;
+  background: var(--tomato);
+  border: 3px solid var(--k);
+}
+#index .dot i {
+  display: block;
+}
+#index :nth-child(6).dot i {
+  background: var(--marigold);
+}
+#more i {
+  display: none;
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  background: var(--tomato);
+  border: 3px solid var(--k);
+  right: -5px;
+  top: -5px;
+}
+#more.dot i {
+  display: block;
+}
+@container (max-width:350px) {
+  #index span {
+    font-stretch: 54%;
+  }
+  #more {
+    font-stretch: 72%;
+    right: 10px;
+    width: 54px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #index span {
+    font-stretch: 58%;
+  }
+  #index {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    padding-right: var(--sr);
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  #index span,
+  .large #index span {
+    font-stretch: 50%;
+    font-size: 15px;
+  }
+}
+
+/* A new player starts with one page, so there is nothing to choose from yet: see state/first-steps.js. */
+#home.alone #index button {
+  visibility: hidden;
+}
+.touring #more {
+  display: none;
+}
+.alone #more {
+  display: flex;
+}
+#index button + button {
+  border-left: 0;
+}
+#index button[aria-current='page'] {
+  --on: var(--c);
+  background: var(--c);
+  color: var(--k);
+  border-top-color: var(--c);
+}
+#index button[aria-current='page'] svg {
+  --on: var(--c);
+}
+#index button[aria-current='page'] span {
+  color: var(--k);
+}
+#index button:is(:active, .down) {
+  background: var(--quiet);
+  color: var(--c);
+}
+#index button:is(:active, .down) span {
+  color: var(--paper);
+}
+@media (max-height: 620px) and (max-aspect-ratio: 1/1) {
+  #more {
+    bottom: calc(var(--nav) + var(--sb) + 14px);
+    height: calc(32px + 18px * var(--tx));
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #more {
+    bottom: auto;
+    top: calc(var(--st) - 2px);
+    right: calc(12px + var(--sr));
+    width: 62px;
+    height: 54px;
+  }
+}

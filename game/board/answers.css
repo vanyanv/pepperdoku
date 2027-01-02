@@ -1,4 +1,4 @@
-/* What the board answers: hints, the reason of a mistake and what it cost, what Undo changed, and the last board after a loss. See answers.js. Night values are at the end. */
+/* What the board answers: a hint, the reason of a mistake and what it cost, what Undo changed. See board/board-answers.js. Night values are at the end. */
 
 /* A hint: white squares with a black X and a black frame. A black square with a white X is always a mistake, on every kind of board */
 #cells .c.c.tgt {
@@ -21,25 +21,11 @@
   display: none;
 }
 [data-b='c'] #cells .c.c:is(.no, .bad) {
-  background: #0f0d0e;
+  background: var(--black);
   box-shadow: inset 0 0 0 2px #fff;
 }
 [data-b='c'] #cells .c.c:is(.no, .bad)::after {
   background: #fff;
-}
-#hintbar #doit {
-  font-stretch: 88%;
-}
-.large #hintbar #doit {
-  font-size: min(calc(24px * var(--tx)), 28px, max(15px, 6.4cqw));
-  font-stretch: 68%;
-}
-@container (max-width:350px) {
-  #hintbar #doit,
-  .large #hintbar #doit {
-    font-size: min(calc(21px * var(--tx)), max(15px, 6.4cqw));
-    font-stretch: 68%;
-  }
 }
 
 /* The reason: everything else is pale. out: what the found Peppers rule out in the framed row, whether the player crossed it off or not */
@@ -50,7 +36,7 @@
 }
 .sewn #cells .c.out::before {
   inset: 0;
-  background: #2a1524;
+  background: var(--plum);
   clip-path: var(--y);
   opacity: 0.62;
 }
@@ -109,7 +95,8 @@
   }
 }
 
-/* What it cost, near the square. answers.js knows its size (15 px around the words in all, 13 above and below) and says where it stands */
+/* What it cost, near the square. board-answers.js knows its size (15 px around the words in all, 13 above and below) and says where it stands.
+   The tag is there at once, without moving: the square, the board, Pepper and the heart move already */
 #cost {
   position: absolute;
   inset: 0;
@@ -161,103 +148,6 @@
   stroke: #fff;
   stroke-width: 3;
 }
-/* The tag stands there at once: the square, the board, Pepper and the heart move already */
-
-/* No lives left: the number they just looked at, and the last board beside Pepper */
-#end:has(.lastb) {
-  --yarn: min(108cqw, 56cqh);
-  --lost: min(94cqw, 51cqh);
-  --lb: min(47cqw, 31cqh);
-}
-#end:has(.lastb) .cat {
-  left: auto;
-  right: calc(var(--w) * -0.2);
-}
-#end:has(.lastb) .poster .fit {
-  bottom: max(var(--numb), var(--slab) + var(--lb) + 112px * min(var(--tx), 1.35));
-}
-.lastb {
-  position: absolute;
-  left: 0;
-  bottom: var(--slab);
-  width: calc(var(--lb) + 4px);
-  background: #0f0d0e;
-  color: #fff;
-  text-align: left;
-  z-index: 2;
-  padding-bottom: 4px;
-}
-.lastb b,
-.lastb p {
-  display: block;
-  padding: 9px 8px 8px 12px;
-  font-size: min(calc(17px * var(--tx)), 22px);
-  line-height: 1.12;
-  font-stretch: 80%;
-}
-.lastb b {
-  font-weight: 900;
-  font-stretch: 74%;
-  white-space: nowrap;
-}
-.large .lastb b {
-  font-size: max(15px, min(22px, calc(var(--lb) * 0.118)));
-  font-stretch: 62%;
-}
-.lastb p {
-  padding-top: 7px;
-}
-.lastb p {
-  font-size: min(calc(15px * var(--tx)), 20px);
-  font-weight: 750;
-}
-.lastb svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: hidden;
-}
-.lastb .no {
-  fill: #0f0d0e;
-}
-.lastb .pale {
-  fill: #fff;
-  opacity: 0.7;
-}
-.lastb .last1 {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 5;
-}
-.lastb path.u,
-.lastb path.o {
-  fill: none;
-  stroke-linecap: square;
-}
-.lastb .u {
-  stroke: #fff;
-  stroke-width: 7px;
-}
-.lastb .o {
-  stroke: #0f0d0e;
-  stroke-width: 4px;
-}
-@media (min-aspect-ratio: 1/1) and (max-height: 540px) {
-  #end:has(.lastb) {
-    --yarn: min(72cqh, 44cqw);
-    --lost: 30cqh;
-    --lb: max(108px, 33cqh);
-  }
-  #end:has(.lastb) .cat {
-    right: 0;
-  }
-  .lastb {
-    left: var(--sl);
-  }
-  .lastb p {
-    padding-bottom: 4px;
-  }
-}
 
 /* Night: the squares around are dark, and a mistake keeps its black square, now with a thin frame, so that white stays the hint's */
 @media (prefers-color-scheme: dark) {
@@ -279,11 +169,4 @@
   #mark.back .o {
     stroke: var(--paper);
   }
-  .lastb .pale {
-    fill: #0d0b10;
-    opacity: 0.66;
-  }
-  #tools small {
-    color: #f2bb45;
-  } /* what help costs, on a gray button */
 }
