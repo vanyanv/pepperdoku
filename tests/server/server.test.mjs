@@ -1908,6 +1908,8 @@ ok(
     await sql`update accounts set shown = null where pid = (select pid from players where name = 'Eve')`;
     await page('Eve', Ben); // worked out again from the saved game
     ok('also when the page was worked out again', (await page('Eve', Dan)).s === 404);
+    await sql`update accounts set shown = null where pid = (select pid from players where name = 'Eve')`;
+    ok('and right after a pack was opened', (await page('Eve', Dan)).s === 404);
     await hide({ at: 6, names: ['Dan'], ids: {} });
     ok('hidden only by nickname counts, too', (await page('Eve', Dan)).s === 404);
     await hide({ at: 7, names: [], ids: {} });

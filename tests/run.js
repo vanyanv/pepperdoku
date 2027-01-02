@@ -13,7 +13,7 @@ const CHECKS = {
   'tests/state/people.mjs': 228,
   'tests/rules/why.mjs': 22,
   'tests/rules/levels.mjs': 8,
-  'tests/server/server.test.mjs': 627,
+  'tests/server/server.test.mjs': 628,
   'tests/golden-packs.mjs': 5,
   'tests/server/lists.test.mjs': 33,
   'tests/server/races.test.mjs': 109,
