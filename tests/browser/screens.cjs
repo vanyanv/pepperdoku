@@ -203,6 +203,24 @@ run(async (open, url) => {
       (await read()) === '2 Leo 420 | 3 <b>Pim 300 | 4 You 5' ||
         (await read()) === '3 Leo 420 | 3 <b>Pim 300 | 4 You 5',
     );
+    // new rows are fitted like one that is there. That one may have been made smaller itself, and then the others were thought to fit as they were
+    const fits = await p.evaluate(async () => {
+      const ui = await import(MODULES.ui),
+        list = names =>
+          `<ol>${names.map(name => `<li><button data-n=""><span class="mid" style="display:block;width:96px"><b>${name}</b></span></button></li>`).join('')}</ol>`,
+        make = names => Object.assign(document.createElement('div'), { className: 'table', innerHTML: list(names) }),
+        there = make(['WWWWWWWWWWWWWW']),
+        more = make(['MidnightMochi7']);
+      document.querySelector('#app').append(there);
+      ui.names(there);
+      const sample = there.querySelector('b'),
+        before = sample.style.fontSize;
+      ui.names(more, sample);
+      const stretch = parseFloat(more.querySelector('b').style.fontStretch);
+      there.remove();
+      return stretch < 78 && !!before && sample.style.fontSize === before;
+    });
+    ok('a long name fits beside one that is longer', fits);
     ok('no errors', !p.errs.length);
     await p.context().close();
   }

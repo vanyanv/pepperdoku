@@ -1375,6 +1375,11 @@ async function flows(open) {
           .then(line, () => '');
       const told = await isTold();
       ok('back in the menus she says who asks', told.includes('Moon Whisker wants to be friends.'), told);
+      await p.js(`await E.play()`);
+      await until(p, 'play');
+      await p.waitForTimeout(600);
+      ok('the line doesn’t come along to the next board', !/wants to be/.test(await line()));
+      await p.js(`ui.home(0)`);
       await p.waitForTimeout(5500);
       await p.js(`document.querySelector('#toast').textContent = ''; ui.go('album'); ui.home(0)`);
       await p.waitForTimeout(2500);

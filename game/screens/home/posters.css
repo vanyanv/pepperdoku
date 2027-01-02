@@ -173,7 +173,7 @@
   min-width: max-content;
   padding: 0 8px;
 }
-/* three of them: something new in front */
+/* three of them: something new in front. Each begins as wide as its words, for the room is short on a phone on its side */
 .p-friends .twin > :first-child:not([hidden]) ~ button,
 .p-friends .twin > :first-child {
   flex: 1 1 auto; /* each as wide as its word needs, and what is left is shared */
@@ -310,6 +310,14 @@
 .pair .hit .twin > span {
   font-size: min(calc(26px * var(--tx)), 30px, 7cqw);
   font-stretch: 80%;
+}
+@container (max-width:375px) {
+  .twin button {
+    font-stretch: 68%;
+  }
+}
+.large .twin button {
+  font-stretch: 58%;
 }
 @container (max-width:350px) {
   .poster.pair {
@@ -451,8 +459,8 @@
   .twin > span.go {
     font-size: min(calc(26px * var(--tx)), 30px);
   }
-  .large .twin button {
-    font-stretch: 58%;
+  .p-friends .twin button {
+    font-stretch: 64%;
   }
   .poster.fed .in {
     --slab: var(--tr);

@@ -95,7 +95,13 @@
 /* "Share the game" stays inside its button on the narrowest phones */
 @container (max-width: 370px) {
   .quiets .btn {
-    font-stretch: 72%;
+    font-stretch: 70%;
+  }
+}
+@container (max-width: 300px) {
+  .quiets .btn.btn.btn {
+    font-size: min(calc(19px * var(--tx)), 20px);
+    font-stretch: 54%;
   }
 }
 .large .quiets .btn {

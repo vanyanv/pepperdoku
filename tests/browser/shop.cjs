@@ -1028,6 +1028,12 @@ const flows = open => ({
           `return qa('.suits [data-o]').filter(e=>{const n=[...e.querySelectorAll('small,em b')].find(x=>x.offsetWidth);return !n||n.scrollWidth>n.clientWidth||n.getBoundingClientRect().bottom>e.getBoundingClientRect().bottom+1}).map(e=>e.dataset.o)`,
         );
         ok(`${W}x${H}: every name in full, ${who}`, !bad.length, bad.join());
+        ok(
+          `${W}x${H}: the tick isn’t on the words, ${who}`,
+          await s.js(
+            `const e=q('.suits .on'),w=e.querySelector('em'),c=getComputedStyle(e,'::after');return !w.offsetWidth||parseFloat(c.left)+parseFloat(c.width)<=w.offsetLeft`,
+          ),
+        );
       }
       await s.context().close();
     }

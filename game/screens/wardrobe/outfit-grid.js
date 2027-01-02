@@ -19,7 +19,7 @@ function rowLengths(hers, toFind) {
 }
 const rowsOf = (count, inRow) => Math.ceil(count / inRow);
 
-const LONG_NAME = 16; // letters. A longer one is written smaller beside her, and has the place of the tick, too
+const LONG_NAME = 16; // letters. A longer one is written smaller beside her
 
 function tile(outfit, { isOn, inRow: [upright, onSide], wide = [1, 1] }) {
   const isHers = cards.own(outfit.id),
