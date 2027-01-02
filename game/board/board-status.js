@@ -1,5 +1,5 @@
 // What stands around the board: its name, the clock, the lives, how many are found, which tool is on, and what help is left.
-import { dayInWords, formatClock } from '../lib/dates.js';
+import { formatClock, shortDay } from '../lib/dates.js';
 import { $ } from '../lib/dom.js';
 import { counted, formatNumber } from '../lib/numbers.js';
 import { RULES } from '../rules/modes.js';
@@ -22,7 +22,7 @@ export const title = () =>
     : {
         j: () => `Level ${formatNumber(view.game.id + 1)}`,
         d: () => 'Daily',
-        l: () => dayInWords(view.game.id, { month: 'short', day: 'numeric' }), // the long name doesn't fit beside the clock
+        l: () => shortDay(view.game.id), // the long name doesn't fit beside the clock
         e: () => `${view.size} by ${view.size}`,
         v: () => duel.title || `Round ${view.game.id}`,
         h: () => `Board ${boardsCleared() + 1}`,
