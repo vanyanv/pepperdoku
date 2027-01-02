@@ -898,12 +898,13 @@ async function flows(open) {
     );
   for (let i = 0; i < 40 && +(await had()).split(',')[0] < 30; i++) await p.waitForTimeout(100);
   const all = (await had()).split(',');
-  ok('suits: all of them are hers to wear', all[0] === '49' && all[1] === '49', all);
+  ok('suits: all of them are hers to wear', all[0] === all[1] && +all[1] >= 52, all);
   await p.js(`ui.go('wardrobe')`);
   await until(p, 'wardrobe');
   ok(
     'suits: the wardrobe is full',
-    /All 49/.test(await p.textContent('#wardrobe .slab b')) && !(await p.locator('#wardrobe .suits .no').count()),
+    (await p.textContent('#wardrobe .slab b')).includes('All ' + all[1]) &&
+      !(await p.locator('#wardrobe .suits .no').count()),
   );
   await p.waitForTimeout(500);
   await picture(p, 'suits-all');
@@ -924,11 +925,12 @@ async function flows(open) {
   await picture(p, 'suits-account');
   await p.click('#account [data-k=suits]');
   await p.waitForTimeout(400);
-  const off = (await had()).split(',');
+  const off = (await had()).split(','),
+    WON_BY_PLAYING = 9; // outfits that no pack has
   ok(
     'suits: switched off, only what was found is left',
     off[0] === '0' &&
-      off[1] === '40' &&
+      +off[1] === +all[1] - WON_BY_PLAYING &&
       off[2] === 'none' &&
       off[3] === all[3] &&
       off[4] === all[4] &&

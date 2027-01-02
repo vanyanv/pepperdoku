@@ -1,6 +1,6 @@
 // Does every page run at 60 pictures a second? Opens each one from home, looks at it for a moment and scrolls it, on a slow phone and on a computer.
 // node tests/speed/fps.cjs           prints the worst second and the longest job of every page, and fails when one is over the budgets below
-//   ONLY=home,board,packs,cards,outfits,people,levels,rest   some parts      PAGE=album    pages whose name has that in it      VIEW=phone,desk   also tablet, small, large
+//   ONLY=home,board,packs,cards,outfits,gods,people,levels,rest   some parts      PAGE=album    pages whose name has that in it      VIEW=phone,desk   also tablet, small, large
 //   RUNS=4   how often a page may try: other programs only ever make it slower, so the first run within the budget counts      WHY=1   what the longest jobs did
 //   HZ=120   counts the places of a screen with 120 pictures a second (8.3 ms)
 //   NIGHT=1   in night mode      GAME=folder   another copy of the game      LOCK=folder   for several of these at once: they measure one after the other
@@ -33,7 +33,7 @@ const VIEWS = {
 };
 /** Pages that draw with WebGL. Without a graphics chip the page waits in "Commit" until that is drawn by hand, 70 ms at a time. That wait says nothing about a phone, so it is left out here. */
 const GL =
-  /^(opening|film|new |five cards|outfits|outfit, |living outfit|outfit card|album, card in|deep card|mega card)/;
+  /^(opening|film|new:? |five cards|outfits|outfit, |living outfit|outfit card|album, card in|deep card|mega card)/;
 /** [pictures in the worst second, longest job in ms]. Room for a busy moment of the computer, but not for a page that got slow. */
 const BUDGET =
     HZ > 60
@@ -242,6 +242,8 @@ const go = (id, ...a) => [`ui.go(${[id, ...a].map(x => JSON.stringify(x)).join()
   size = n => [`(async()=>{for(let i=0;i<1100;i++)if(E.levelInfo(i).n===${n})return E.play(i)})()`, 'play'];
 /** What can be in the biggest pack, and none of it is found, so its cards are gray. Only while that page is open. */
 const GRAY = `(async () => { if (!window.pdGray) { const { cards } = await import(MODULES.collection), own = cards.own.bind(cards), V = ui.VIEW, page = V.inside; let on = false; window.pdGray = true; cards.own = id => (on || ui.cur.id === 'inside') && LIST.find(t => t.id === id)?.pack === 8 ? 0 : own(id); V.inside = (...a) => { on = true; try { return page(...a); } finally { on = false; } }; } `;
+/** In the opening: the pack opens by itself. Strikes, film and the five cards follow. */
+const TEAR = `(async()=>{const find=()=>[...document.querySelector('#open iframe')?.contentDocument?.querySelectorAll('button')||[]].find(b=>/for me/.test(b.textContent));for(let i=0;i<100&&!find();i++)await nap(50);if(!find())throw Error('The pack never asked to be torn: '+ui.cur.id);find().click()})()`;
 const PARTS = {
   home: {
     ...Object.fromEntries(
@@ -391,6 +393,31 @@ const PARTS = {
     'new outfits': [`ui.go('wardrobe','sin_queen')`, 'wardrobe', 2500],
     'new outfit, next': [`ui.go('wardrobe','sin_halo')`, 'wardrobe', 2000, `ui.go('wardrobe','sin_queen')`],
     'living outfit': [`ui.go('wardrobe',LIST.find(t=>t.kind===14).id)`, 'wardrobe'],
+  },
+  gods: {
+    'new: one pack': go('packs', 10),
+    'new: zoom in': [`document.querySelector('[data-p="10"]').click()`, 'packs', 1700, `ui.go('packs')`],
+    'new: opening': [
+      TEAR,
+      'open',
+      13000,
+      `(async()=>{E.S.acct.on=false;ui.go('packs',10);await nap(1500);document.querySelector('#packs .acts button').click()})()`,
+    ],
+    'new: album page': go('album', 10),
+    'new: inside': go('inside', 10),
+    'new: layered card': one(`/^cg_/.test(t.id)&&!t.outfit`),
+    'new: layered card in': [
+      `document.querySelector('#album .kard:not(.no)').click()`,
+      'one',
+      1700,
+      `ui.go('album',10)`,
+    ],
+    ...Object.fromEntries(
+      [0, 1, 2].map(i => [
+        `new: outfit ${i + 1}`,
+        [`ui.go('wardrobe',LIST.filter(t=>t.pack===10&&t.outfit)[${i}].id)`, 'wardrobe', 2500],
+      ]),
+    ),
   },
   people: {
     ...Object.fromEntries(
