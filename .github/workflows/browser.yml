@@ -21,7 +21,7 @@ jobs:
         include:
           - { name: small files, run: node tests/browser/run.js kit first modes journey moment pages }
           - { name: screens, run: node tests/browser/run.js rules answers screens start upgrade }
-          - { name: play and shell, run: node tests/browser/run.js play shell }
+          - { name: play and shell, run: node tests/browser/run.js play shell ways }
           - { name: night and turn, run: node tests/browser/run.js night turn hardcore }
           - { name: duel, run: node tests/browser/run.js duel }
           - { name: sharing scores, run: node tests/browser/run.js share-scores }
