@@ -34,8 +34,11 @@ const level = i => {
     return { n, s: v.slice(n * n) };
   },
   spots = ({ n, s }) => [...s].map((c, y) => y * n + parseInt(c, 36));
+/* A new account has ten free packs until January 10, 2027. So that the journeys go the same way whenever this runs, every clock says January 6. Safari's engine keeps its own. */
+const SHIFT = WEB ? 0 : Date.UTC(2027, 0, 6, 20) - Date.now(),
+  today = () => Date.now() + SHIFT;
 const DAY = 864e5,
-  day = (t = Date.now()) => {
+  day = (t = today()) => {
     const d = new Date(t);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
@@ -212,7 +215,7 @@ class Phone {
   }
 }
 class Chrome extends Phone {
-  static async make({ state, c, ahead = 0, at = AT, size = [390, 844], calm, sw, pre } = {}) {
+  static async make({ state, c, ahead = SHIFT, at = AT, size = [390, 844], calm, sw, pre } = {}) {
     const p = new Chrome();
     p.c =
       c ||
@@ -441,7 +444,7 @@ async function veteran(email, name) {
     best = range(300, i => 30000 + i * 10),
     daily = Object.fromEntries(
       Array.from({ length: 9 }, (_, i) => [
-        day(Date.now() - (i + 1) * DAY),
+        day(today() - (i + 1) * DAY),
         { ms: 61000 + i, stars: 3, hints: 0, finds: 0 },
       ]),
     );
@@ -651,8 +654,8 @@ const GO = {
     await p.until('guard');
     t = await p.look();
     ok(
-      'she asks once after level 8, and says what joining by January 1 brings',
-      /Join by January 1/.test(t) && /10 free packs/.test(t),
+      'she asks once after level 8, and says what joining by January 10 brings',
+      /Join by January 10/.test(t) && /10 free packs/.test(t),
       t,
     );
     await p.press('Sign up');
@@ -773,8 +776,12 @@ const GO = {
     const lines = await p.js(
       `return [...document.querySelectorAll('#update .line')].map(e=>e.tagName+' '+e.innerText.replace(/\\n/g,': '))`,
     );
-    ok('the letter starts with the newest packs', /^BUTTON Five packs/.test(lines[0]), lines);
-    ok('every line of it is a button', lines.every(l => l.startsWith('BUTTON')) && lines.length === 4, lines);
+    ok(
+      'the letter starts with the newest packs',
+      /^BUTTON 20 packs on me/.test(lines[0]) && /^BUTTON Six packs/.test(lines[1]),
+      lines,
+    );
+    ok('every line of it is a button', lines.every(l => l.startsWith('BUTTON')) && lines.length === 5, lines);
     await p.until(`!Object.keys(sv().wins).length`).catch(() => {});
     let s = await p.sv();
     ok(
@@ -810,18 +817,18 @@ const GO = {
       await p.more('News');
       await p.until('news');
       t = await p.look();
-      ok('News has the packs as well', await p.older('Ten packs on me'));
+      ok('News has the packs as well', await p.older('20 packs on me'));
     } else {
       await p.press('Later');
       await p.until('home');
       await p.more('News');
       await p.until('news');
-      await p.older('Ten packs on me');
+      await p.older('20 packs on me');
     }
-    await p.press('Ten packs');
+    await p.press('20 packs');
     await p.until('gift');
     t = await p.look();
-    ok('its button leads to the present', /Ten on me/.test(t), t);
+    ok('its button leads to the present', /20 on me/.test(t), t);
     await p.press('Back');
     await p.until('home');
     await p.more('News');
@@ -838,14 +845,17 @@ const GO = {
     await p.until('packs');
     await p.look();
     await p.open1();
-    for (let i = 1; i < 10; i++) {
+    for (let i = 1; i < 20; i++) {
       await p.press('Next free one');
       await p.until(`['open','haul'].includes(cur())`);
       await p.skip();
     }
     t = await p.look();
     s = await p.sv();
-    ok('exactly ten free packs', s.packs.log === opened(10) && !/Next free/.test(t), [s.packs.log, t]);
+    ok('exactly twenty free packs: the ten of then and ten more', s.packs.log === opened(20) && !/Next free/.test(t), [
+      s.packs.log,
+      t,
+    ]);
     ok(
       'the treats are untouched, but for repeats',
       (await p.js(`return 1`)) && s.jar.was - v.book.spent + v.book.back === v.treats,
@@ -855,7 +865,7 @@ const GO = {
     if ((await p.cur()) === 'guard') ok('no ask for somebody with an account', false);
     const suit = (await import(paths.file('data'))).LIST.find(x => x.kind === 10),
       { starStep, makingStep } = await packRules(paths.files());
-    void makingStep; // an outfit to wear: ten packs give ten stars, so the scene is set by the server's own rules: a book with more packs
+    void makingStep; // an outfit to wear: twenty packs give twenty stars, so the scene is set by the server's own rules: a book with more packs
     await p.home();
     s = await p.sv();
     const { LIST } = await import(paths.file('data')),
@@ -867,7 +877,7 @@ const GO = {
       seed: '',
       from: 0,
       keys: s.packs.keys,
-      free: 10,
+      free: 20,
       most: 1e9,
     };
     let b = collection({ ...C, log });
@@ -1087,24 +1097,31 @@ const GO = {
     );
     ok(
       'with the free packs left that it says',
-      (await a.js(`return $('#home .p-cards').innerText`)).includes(String(10 - K.packsIn(u.packs.log))),
+      (await a.js(`return $('#home .p-cards').innerText`)).includes(`${10 - K.packsIn(u.packs.log)} free packs`),
       await a.js(`return $('#home .p-cards').innerText`),
     );
     a.clean();
     b.clean();
   },
-  /** Guests who sign up on both sides of January 2, 2027 Pacific. */
+  /** Guests who sign up before each present of free packs ends, and after the last one, in Pacific time. */
   async later() {
     for (const [name, at, n] of [
-      ['before', Date.UTC(2027, 0, 2, 7, 40), 10],
-      ['after', Date.UTC(2027, 0, 2, 8, 1), 0],
+      ['early', Date.UTC(2027, 0, 2, 7, 40), 20],
+      ['before', Date.UTC(2027, 0, 11, 7, 40), 10],
+      ['after', Date.UTC(2027, 0, 11, 8, 1), 0],
     ]) {
+      const many = n === 10 ? 'Ten' : String(n),
+        says = (text, words) => (n ? text.includes(words) : !/free pack|packs on me/i.test(text));
       const ahead = at - Date.now();
       await clock(ahead);
       const p = await phone({ ahead, state: saved(6, { seen: '1.20.1', join: { lvl: false, rare: 0, day: '' } }) });
       await p.until('update');
       let t = await p.look(`letter-${name}`);
-      ok(`${name}: a guest’s letter has no packs`, !/packs on me|free pack/i.test(t), t);
+      ok(
+        `${name}: a guest’s letter says what signing up brings, as long as it does`,
+        says(t, `${many} packs on me`),
+        t,
+      );
       await p.press('Later');
       await p.until('home');
       t = await p.js(`return $('#home').innerText`);
@@ -1115,13 +1132,13 @@ const GO = {
       await p.press('Play level 8');
       await p.until('guard');
       t = await p.look(`guard-${name}`);
-      ok(`${name}: the ask ${n ? 'tells of' : 'does not mention'} the packs`, /10 free packs/.test(t) === !!n, t);
+      ok(`${name}: the ask ${n ? 'tells of' : 'does not mention'} the packs`, says(t, `${n} free packs`), t);
       await p.press('Sign up');
       await p.until('age');
       await p.signIn(`${name}@example.com`, `Guest ${name}`);
       await nap(1800);
       t = await p.look(`hi-${name}`);
-      ok(`${name}: and so does the welcome`, /Ten free packs/.test(t) === !!n, t);
+      ok(`${name}: and so does the welcome`, says(t, `${many} free packs`), t);
       await p.press('Carry on');
       await p.until('play');
       await p.home();
@@ -1129,11 +1146,11 @@ const GO = {
       ok(`${name}: ${n} free packs`, s.packs.free === n && s.packs.keys, s.packs);
       ok(`${name}: the treats from before came along`, s.jar.was >= 18, s.jar);
       t = await p.js(`return $('#home .p-cards').innerText`);
-      ok(`${name}: the poster says so`, /10 free packs/.test(t) === !!n, t);
+      ok(`${name}: the poster says so`, says(t, `${n} free packs`), t);
       await p.more('News');
       await p.until('news');
       t = await p.look(`news-${name}`);
-      ok(`${name}: and the news`, (await p.older('Ten packs on me')) === !!n);
+      ok(`${name}: and the news`, (await p.older('packs on me')) === !!n);
       await p.press('Back');
       await p.until('home');
       await p.tab(3);
@@ -1949,7 +1966,10 @@ const GO = {
   GO.live = live;
   const stand = await startStand(process.argv[2] || build({ SITE_URL: '' }), { env: { OLD: live, DUEL: '' } });
   AT = stand.url;
-  ({ post, sql } = stand);
+  post = stand.post;
+  // the database keeps the real time, so what a test says about now() is moved like every other clock
+  sql = (...texts) =>
+    stand.sql(...texts.map(text => text.replaceAll('now()', `(now() + interval '${SHIFT} milliseconds')`)));
   if (!WEB) browser = await launch({ args: ['--no-sandbox'] });
   for (const k of Object.keys(GO).filter(
     k => typeof GO[k] === 'function' && k !== 'open' && (ONLY || (WEB ? ['new', 'old', 'out'] : [k])).includes(k),
@@ -1957,7 +1977,7 @@ const GO = {
     part = k;
     const t = Date.now();
     try {
-      await clock(0);
+      await clock(SHIFT);
       await server('new');
       await GO[k]();
     } catch (e) {

@@ -1,7 +1,8 @@
 // Pepper asks a player without an account to sign up: once about levels (when, is in parts/join.js), and when a pack held something rare.
+import { dayInWords } from '../../lib/dates.js';
 import { formatNumber, plural } from '../../lib/numbers.js';
 import { pieceById } from '../../rules/piece-catalog.js';
-import { FREE_PACKS_END } from '../../rules/calendar.js';
+import { presentForJoining } from '../../rules/packs/prices.js';
 import { cards } from '../../state/collection/collection.js';
 import { early } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
@@ -48,7 +49,8 @@ const showCard = (screen, id) =>
 VIEW.guard = (what = 'level', next) => {
   const isPiece = typeof what === 'object',
     done = () => (next ? next() : goHome(isPiece ? 3 : 0)),
-    offer = Date.now() < FREE_PACKS_END ? ' Join by January 1 and get 10 free packs.' : '',
+    present = presentForJoining(),
+    offer = present ? ` Join by ${dayInWords(present.lastDay)} and get ${present.packs} free packs.` : '',
     picture = isPiece && (what.outfit ? pepperInOutfit(what.id) : '<div class="deal" data-card></div>');
   return {
     ink: isPiece ? 'cobalt' : 'marigold',

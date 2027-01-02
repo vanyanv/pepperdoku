@@ -1,6 +1,6 @@
 // The player's treats and packs between this device, the server and the account: who is right when they differ.
 // The server is right about seeds, free packs and the log of an account. Of two days' treats the better one stays. What was picked last is worn.
-import { FREE_PACKS } from '../../rules/packs/prices.js';
+import { MOST_FREE_PACKS } from '../../rules/packs/prices.js';
 import { packSteps } from '../../rules/packs/pack-log.js';
 import { joinJars, tidyJar } from '../../rules/packs/treats.js';
 import { SEED } from '../../rules/dice.js';
@@ -25,7 +25,7 @@ export function takeSeeds(s, answer) {
   if (isAnew) s.packs.log = ''; // a guest's packs, and an account with packs of its own
   s.packs.seed = '';
   s.packs.keys = had.startsWith(keys) ? had : keys; // seeds that packs were opened with never go away
-  s.packs.free = Number.isInteger(answer.free) ? Math.max(0, Math.min(FREE_PACKS, answer.free)) : 0;
+  s.packs.free = Number.isInteger(answer.free) ? Math.max(0, Math.min(MOST_FREE_PACKS, answer.free)) : 0;
   if (Number.isFinite(answer.was) && answer.was >= 0) s.jar.was = Math.floor(answer.was);
   return isAnew ? 'anew' : true;
 }

@@ -1,5 +1,7 @@
 // Which news a player has read, and which of it is true for them. It loads together with the News page: data/news-list.js is long, so nothing of the start may import this.
 import { isSignedIn } from './account/is-signed-in.js';
+import { dayInWords } from '../lib/dates.js';
+import { presentForJoining } from '../rules/packs/prices.js';
 import { NEWS } from '../data/news-list.js';
 import { numberWord } from '../lib/numbers.js';
 import { people } from './account/account.js';
@@ -15,10 +17,13 @@ const FEATURES = {
   duel: () => people.api && !people.young() && people.duels,
   report: () => people.api && !people.young(),
   freePacks: () => cards.free > 0,
+  packsForJoining: () => people.api && !people.on() && !people.young() && !!presentForJoining(),
 };
 /** What stands for the words in braces. */
 const FILL = {
   '{your free packs}': () => `${numberWord(cards.free)} ${cards.free === 1 ? 'pack' : 'packs'}`,
+  '{packs for joining}': () => `${numberWord(presentForJoining().packs)} packs`,
+  '{the last day for them}': () => dayInWords(presentForJoining().lastDay),
   '{and the others}': () => (people.duels && !people.young() ? ', Endless and 1v1' : ' and Endless'),
 };
 const fill = text => text.replace(/\{[^}]+\}/g, words => FILL[words]());

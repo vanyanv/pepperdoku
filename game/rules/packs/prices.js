@@ -1,6 +1,7 @@
 // What packs cost today, what they bring, and what treats and stars buy.
 import { PACK_CONTENTS, PACK_LIST } from '../../data/pack-list.js';
-import { FREE_PACKS_END } from '../calendar.js';
+import { DAY_MS, utcDay } from '../../lib/dates.js';
+import { FREE_PACKS_END, MORE_FREE_PACKS_END } from '../calendar.js';
 import { FIRST_OUTFIT_KIND, isOutfitKind } from './rarity.js';
 
 /** What every pack costs in treats, and the stars it brings. */
@@ -27,7 +28,22 @@ export const starsFor = piece =>
 /** Treats a repeat gives back, by rung. All of a pack together never give back more than it cost. */
 export const REPEAT_TREATS = [1, 2, 4, 4, 8, 10, 15, 15, 15];
 
-/** What an account made before FREE_PACKS_END gets. */
-export const FREE_PACKS = 10;
-/** The free packs of an account. at: when the account was made. */
-export const freePacks = at => (Number.isFinite(at) && at < FREE_PACKS_END ? FREE_PACKS : 0);
+/**
+ * Presents of free packs: every account made before `end` has so many. An account's packs are always the sum of all of them, and the log tells how many are
+ * opened, so nothing is ever handed out and nobody can get one twice. A new present is a new line. The old ones stay.
+ */
+const PRESENTS = [
+  { end: FREE_PACKS_END, packs: 10 },
+  { end: MORE_FREE_PACKS_END, packs: 10 },
+];
+/** More than this nobody has. */
+export const MOST_FREE_PACKS = PRESENTS.reduce((sum, { packs }) => sum + packs, 0);
+/** The free packs of an account, opened or not. at: when the account was made. */
+export const freePacks = at =>
+  PRESENTS.reduce((sum, { end, packs }) => sum + (Number.isFinite(at) && at < end ? packs : 0), 0);
+/** What an account made now would get, { packs, lastDay }, or null. lastDay: as in lib/dates.js, by the clock in California. */
+export function presentForJoining(now = Date.now()) {
+  const packs = freePacks(now),
+    ends = PRESENTS.map(({ end }) => end).filter(end => now < end);
+  return packs ? { packs, lastDay: utcDay(Math.min(...ends) - DAY_MS) } : null;
+}
