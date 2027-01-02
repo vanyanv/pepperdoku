@@ -1,4 +1,5 @@
 // The daily calendar: every daily so far, also the ones that were missed.
+import { POSTER } from '../../data/numbered-places.js';
 import { blanksBeforeMonth, dayInWords, daysInMonth, formatClock, localDay } from '../../lib/dates.js';
 import { formatNumber, counted } from '../../lib/numbers.js';
 import { postcard } from '../../parts/share-picture.js';
@@ -133,7 +134,7 @@ VIEW.month = month => {
     ink: 'cobalt',
     title: `${dayInWords(shown + '-01', { month: 'long' })}${year === today.slice(0, 4) ? '' : ` ${year}`}`,
     cls: 'month',
-    start: () => goHome(1),
+    start: () => goHome(POSTER.daily),
     note: `${sevenNaps(inRow)}<span>${inRow === 7 ? 'All 7 done: 60 treats' : `${7 - inRow} more days for 60 treats`}</span>`,
     body: body(shown, today, E.mend()),
     acts: buttons(today),

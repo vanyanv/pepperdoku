@@ -1,5 +1,6 @@
 // All outfits on one screen, in two parts. Hers: large, in full color, and what she wears comes first and is as wide as it takes to fill the last row.
 // Still to find: smaller, on charcoal, only her outline in the outfit's ink. Each has its whole name under it.
+import { POSTER } from '../../data/numbered-places.js';
 import { cards } from '../../state/collection/collection.js';
 import { inkColor } from '../../ui/app-element.js';
 import { feel } from '../../ui/touch-feel.js';
@@ -70,7 +71,7 @@ export function outfitGrid() {
     note: toFind.length
       ? 'Tap one to try it on and see how to get it.'
       : 'She has every single one. Tap one to try it on.',
-    start: () => goHome(4),
+    start: () => goHome(POSTER.outfits),
     body: gridHtml(hers, toFind),
     wire: page => {
       hangPictures(page.querySelector('.suits'));

@@ -1,4 +1,5 @@
 // The five cards that were in a pack. shop.haul has them.
+import { ALBUM } from '../../data/numbered-places.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
@@ -83,7 +84,7 @@ function parcelFor(pack, { fresh, isComplete }) {
 /** The next level first. Three at most, and "My cards" is always one of them. Share makes room for another pack: it is on the page of each card. */
 function buttonsFor({ pack, stars }, sending, isComplete) {
   const main = [...(shop.next?.main || nextLevel()), 'go'],
-    myCards = ['My cards', () => openScreen('album', -2)],
+    myCards = ['My cards', () => openScreen('album', ALBUM.newest)],
     share = sending && ['Share', () => sending.send()];
   if (early(KNOWS_PACKS)) return [main, myCards];
   const isFirstPack = E.S.lvl < OFFER_ACCOUNT_BEFORE && cards.stars <= stars;

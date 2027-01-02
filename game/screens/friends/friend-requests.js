@@ -1,5 +1,6 @@
 // The Friends page, with a tab each for who asks, whom this player has asked, and all friends from A to Z. One load of this file brings everything about friends along.
 // Nicknames come from other players: they go through escapeHtml() or textContent, always.
+import { POSTER } from '../../data/numbered-places.js';
 import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
@@ -31,11 +32,10 @@ export { watch } from './friend-watch.js';
 export { inviteFriend } from '../../parts/invite-friend.js';
 
 const INKS = ['marigold', 'cobalt', 'pink', 'leaf', 'tomato', 'sky', 'violet'], // one after another
-  FRESH_MS = 15000, // a list that is younger isn't asked for again
-  FRIENDS_POSTER = 5;
+  FRESH_MS = 15000; // a list that is younger isn't asked for again
 
 const isHere = () => currentScreen.id === 'asks',
-  toPoster = () => goHome(FRIENDS_POSTER),
+  toPoster = () => goHome(POSTER.friends),
   again = () => openScreen('asks');
 let pickedTab = null, // 'asks', 'sent' or 'friends'. Until it is known who asks there is none
   goBack, // where the corner leads, when that isn't the page before

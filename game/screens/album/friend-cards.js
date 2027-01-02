@@ -1,4 +1,5 @@
 // What a friend has: all their cards, the ones that are new to the player, and their outfits. A tick: the player has it, too.
+import { POSTER } from '../../data/numbered-places.js';
 import { outfitTile } from '../../art.js';
 import { cardTile, ownedTick } from '../../parts/card/card-face.js';
 import { CARDS, CARDS_BY_PACK, OUTFITS, PRIZE_CARDS, rarestFirst } from '../../parts/card/card-lists.js';
@@ -89,7 +90,7 @@ function listenToTabsAndOrder(screen, { tabs, open, place, isPackOpen, again }) 
  * person: from theirs() in friend-requests.js, with `has`. tab: one of TAB, or true for the cards that are new to the player.
  * place: the order, the open pack (-1: the shelf) and the first card on the page
  */
-VIEW.theirs = (person, back = () => goHome(5), tab = TAB.ALL, place = START) => {
+VIEW.theirs = (person, back = () => goHome(POSTER.friends), tab = TAB.ALL, place = START) => {
   const things = sortThings(person),
     tabs = tabsFor(things);
   tab = +tab;

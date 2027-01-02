@@ -92,7 +92,7 @@ export const startTrip = () => {
   trip++;
 };
 
-/** The posters. poster: that one, 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. Without it, the one that was there. */
+/** The posters. poster: that one, from POSTER in data/numbered-places.js. Without it, the one that was there. */
 export const goHome = poster => {
   startTrip();
   showHome(poster);

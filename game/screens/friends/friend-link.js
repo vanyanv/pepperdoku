@@ -1,4 +1,5 @@
 // Somebody opened a friend's link: Pepper asks whether the two want to be friends.
+import { POSTER } from '../../data/numbered-places.js';
 import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
@@ -14,8 +15,6 @@ import { pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { toast } from '../../ui/toast.js';
 import { join } from '../../parts/join.js';
 
-const FRIENDS_POSTER = 5; // on the home screen
-
 /* ---------- a board or a pack that was started while the answer was on its way comes first ---------- */
 const waiting = [],
   isPlaying = () => currentScreen.id === 'play' || currentScreen.id === 'open',
@@ -26,7 +25,7 @@ onShow(() => {
 
 async function accept() {
   closeSheet();
-  goHome(FRIENDS_POSTER);
+  goHome(POSTER.friends);
   try {
     sayFriends(await people.accept());
   } catch (error) {

@@ -91,7 +91,7 @@ Screens by name: opening one, going back, going home. Every screen but home, the
 - `nowShows(id, ...args)` — The open page shows something else without having been opened anew, like another month: who comes back to it opens it with these.
 - `goBack()` — What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to.
 - `startTrip()` — Another screen opens by hand: whatever is still loading may not open over it any more.
-- `goHome(poster)` — The posters. poster: that one, 0 level, 1 daily, 2 modes, 3 cards, 4 outfits, 5 friends. Without it, the one that was there.
+- `goHome(poster)` — The posters. poster: that one, from POSTER in data/numbered-places.js. Without it, the one that was there.
 - `openScreen(id, ...args)` — Opens VIEW[id](...args) and returns its section. When its module is still on the way it returns a promise of that. Null when there is nothing to show.
 - `focusTitle(title)` — Puts the focus on the title of a new screen once that has been drawn, so the tap doesn't wait for it.
 
