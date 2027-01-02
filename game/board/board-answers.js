@@ -176,7 +176,6 @@ const PAW =
 /** The board as it was when the last life went, small, with the guess that took it and why. g: { n, r, st, bad, last, why }. last is -1 when the page was loaded since, and then nobody knows which it was. */
 export function lastBoard({ n, r, st, bad, last, why }, look, prints) {
   const S = 40,
-    N = n * S,
     patch = patchesOf(r),
     names = choosePrints(n, patch, look),
     pic = printed(n, patch, look, names, prints),
