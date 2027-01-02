@@ -775,6 +775,169 @@ const flows = open => ({
     ok('nothing went wrong on the way', !p.errs.length, p.errs.join());
     await p.context().close();
   },
+  async news() {
+    // "New" stays until the card was open, and Next goes through what the card was opened from
+    const p = await open(),
+      tags = () => p.js(`return qa('#album .kard>strong').length`),
+      title = () => p.js(`return q('#one .slab b').textContent`),
+      next = async () => {
+        await p.click('#one .acts button:text-is("Next")');
+        await nap(900);
+      };
+    await p.js(`rich();cards.open(0);cards.open(0);await HAUL(0)`);
+    const acts = await p.js(`return qa('#haul .acts button').map(b=>b.textContent)`);
+    ok(
+      'after a pack My cards is there beside Open another',
+      acts.slice(1).join() === 'Open another,My cards',
+      acts.join(),
+    );
+    const names = await p.js(`return qa('#haul .kard').map(e=>e.getAttribute('aria-label').split(', ')[0])`),
+      seen = [];
+    await p.click('#haul .kard');
+    await nap(900);
+    for (let i = 0; i < 5; i++) {
+      seen.push(await title());
+      await next();
+    }
+    ok(
+      'Next goes through the five of the pack',
+      seen.join() === names.join() && (await title()) === names[0],
+      seen.join(),
+    );
+    await p.js(`ui.go('album',-2)`);
+    await nap(900);
+    const have = await p.js(`return cards.found`),
+      left = await tags();
+    ok(
+      'the cards of every pack say New, but not those looked at',
+      left > 4 && left === have - new Set(names).size,
+      [left, have].join(),
+    );
+    await p.js(`E.saveNow();return 1`);
+    await p.reload();
+    await p.waitForFunction(() => document.querySelector('#pager .poster .slab b')?.textContent);
+    await p.js(`ui.go('album',-2)`);
+    await nap(1500);
+    ok('also after the game was closed', (await tags()) === left, await tags());
+    const [first, second] = await p.js(
+      `const l=qa('#album .kard'),i=l.findIndex(e=>e.querySelector('strong'));l[i].id='firstnew';return l.slice(i).map(e=>item(e.dataset.id).name)`,
+    );
+    await p.click('#firstnew');
+    await nap(900);
+    const from = await title();
+    await next();
+    ok('Next follows the album', from === first && (await title()) === second, [from, await title()].join());
+    await p.js(`ui.goBack()`);
+    await nap(700);
+    ok('the album hears of it', (await cur(p)) === 'album' && (await tags()) === left - 2);
+    await p.js(`ui.go('album',0,true)`);
+    await nap(900);
+    const gaps = await p.js(`return qa('#album [data-id]').map(e=>item(e.dataset.id).name)`);
+    await p.click('#album [data-id]');
+    await nap(900);
+    await next();
+    ok('and the missing ones', (await title()) === gaps[1], [await title(), gaps[1]].join());
+    ok('no errors', !p.errs.length, p.errs.join());
+    await p.context().close();
+  },
+  async shelf() {
+    const p = await open(),
+      press = async () => {
+        await p.click('#one .acts button:nth-child(2)');
+        await nap(200);
+        return p.js(
+          `return [q('#one .acts button:nth-child(2)').textContent,cards.fav().join(),q('#toast').textContent]`,
+        );
+      };
+    await p.js(`all();window.L=LIST.filter(t=>!t.outfit).map(t=>t.id);cards.setFav(L.slice(0,3));ui.go('one',L[4])`);
+    await nap(900);
+    const [ids, out] = await p.js(`return [L,item(L[2]).name]`);
+    let [button, fav, says] = await press();
+    ok(
+      'a fourth says which one came off',
+      button === 'Take off' && fav === [ids[4], ids[0], ids[1]].join() && says.includes(out),
+      says,
+    );
+    [button, fav, says] = await press();
+    ok(
+      'the same button takes it off',
+      button === 'Put on shelf' && fav === [ids[0], ids[1]].join() && says === 'Off your shelf.',
+      says,
+    );
+    await p.js(
+      `cards.setFav([]);await ui.go('who');await nap(500);qa('#who [role=tab]').at(-1).click();await nap(300);q('#who [data-k=shelf]').click()`,
+    );
+    await nap(900);
+    ok(
+      'an empty shelf says how to fill it',
+      (await p.js(`return q('#album .slab i').textContent`)).startsWith('Tap a card, then Put on shelf.'),
+    );
+    await p.js(`ui.go('theirs',{name:'Pim',has:Object.fromEntries(LIST.map(t=>[t.id,1]))})`);
+    await nap(900);
+    const theirs = await p.js(`return qa('#theirs [data-id]').slice(0,2).map(e=>item(e.dataset.id).name)`);
+    await p.click('#theirs [data-id]');
+    await nap(900);
+    const big = await p.js(
+      `return [!!q('#one .kard.big'),q('#one .slab b').textContent,qa('#one .acts button').map(b=>b.textContent).join(),q('#one .slab i').textContent]`,
+    );
+    ok(
+      'a friend’s card opens large, without your own buttons',
+      big[0] && big[1] === theirs[0] && big[2] === 'Next' && /Pim has this card, and so do you/.test(big[3]),
+      big,
+    );
+    await p.click('#one .acts button');
+    await nap(900);
+    ok('Next stays with the friend', (await p.js(`return q('#one .slab b').textContent`)) === theirs[1]);
+    await p.js(`ui.goBack()`);
+    await nap(600);
+    ok('and back is their page', (await cur(p)) === 'theirs');
+    ok('no errors', !p.errs.length, p.errs.join());
+    await p.context().close();
+  },
+  async dressed() {
+    // what she wears, taking it off, and the whole name of every outfit
+    for (const [W, H] of [
+      [280, 653],
+      [320, 568],
+      [390, 844],
+      [844, 390],
+      [1280, 800],
+    ]) {
+      const s = await open({ W, H });
+      for (const [who, code] of [
+        ['missing', ''],
+        ['hers', 'all();'],
+      ]) {
+        await s.js(`${code}ui.go('wardrobe')`);
+        await nap(600);
+        const bad = await s.js(
+          `return qa('.suits [data-o]').filter(e=>{const n=[...e.querySelectorAll('small,em b')].find(x=>x.offsetWidth);return !n||n.scrollWidth>n.clientWidth||n.getBoundingClientRect().bottom>e.getBoundingClientRect().bottom+1}).map(e=>e.dataset.o)`,
+        );
+        ok(`${W}x${H}: every name in full, ${who}`, !bad.length, bad.join());
+      }
+      await s.context().close();
+    }
+    const p = await open(),
+      poster = () => p.js(`return q('[data-suit] img').getAttribute('src')`);
+    await p.js(`all();cards.setWear('');ui.home(4)`);
+    await nap(300);
+    ok('the Outfits poster shows plain Pepper when she wears nothing', /none/.test(await poster()), await poster());
+    await p.js(`cards.setWear('bee');ui.home(4)`);
+    await nap(300);
+    ok('and what she wears', /bee/.test(await poster()), await poster());
+    await p.js(`ui.go('wardrobe')`);
+    await nap(700);
+    const ticks = `.filter(e=>/url|image/.test(getComputedStyle(e,'::after').backgroundImage)).map(e=>e.dataset.o).join()`;
+    ok('only the worn one has a tick', (await p.js(`return qa('.suits [data-o]')${ticks}`)) === 'bee');
+    await p.js(`ui.go('wardrobe','bee')`);
+    await nap(900);
+    ok('in the row, too', (await p.js(`return qa('.rail [data-o]')${ticks}`)) === 'bee');
+    await p.click('#wardrobe .acts button:text-is("Take it off")');
+    await nap(500);
+    ok('Take it off', await p.js(`return cards.wear==='none'&&/Just Pepper/.test(ui.cur.textContent)`));
+    ok('no errors', !p.errs.length, p.errs.join());
+    await p.context().close();
+  },
   async many() {
     // a wardrobe of hundreds: only the outfits near the screen have a picture
     const p = await open();

@@ -1,5 +1,6 @@
 // Another outfit on the page that is open. Everything but her picture changes at once. The picture, too: the small one when the sharp one is not there yet.
 // The old outfit only stays while neither is.
+import { cards } from '../../state/collection/collection.js';
 import { inkColor } from '../../ui/app-element.js';
 import { feel } from '../../ui/touch-feel.js';
 import { fitText, titleStretches, makeRoomForNote } from '../../ui/text-fit.js';
@@ -86,6 +87,7 @@ export async function changeOutfit(open, id) {
   const sharp = sharpPicture(id, true);
   open.readAhead.noteWay(id);
   open.id = id;
+  cards.look(id);
   feel('selection', 1);
   open.prepareLight();
   changeWords(open, offer, oldId);

@@ -4,7 +4,7 @@ import { currentScreen } from './current-screen.js';
 import { textWidths } from './letter-widths.js';
 
 /** Where such names stand. A new list with names gets a place here. */
-const NAMES = '#stars .nm,.rq b,#hidden .line>span,.table li b,.podium .nm';
+const NAMES = '#stars .nm,.rq b,#hidden .line>span,.table li b,.podium .nm,.suits em b';
 const SMALLEST = 15; // px
 
 /** Browsers on some computers round every letter up to whole pixels, so small text is wider than it should be there. How much, measured once. */

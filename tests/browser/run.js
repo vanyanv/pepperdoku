@@ -29,7 +29,7 @@ const FILES = {
   'share-cards': { checks: 526, built: true },
   whole: { checks: 176, built: true },
   social: { checks: 994 },
-  shop: { checks: 631 },
+  shop: { checks: 662 },
   turn: { checks: 125 },
   start: { checks: 31, built: true },
   upgrade: { checks: 28 },
