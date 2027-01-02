@@ -1,5 +1,6 @@
 // Joining: who is signed in, the way through signing up or in and what comes after it, and when Pepper asks a player to do it.
 // The steps themselves are screens, in screens/account. "No" is always possible, and the game goes on either way.
+import { isSignedIn } from '../state/account/is-signed-in.js';
 import { joinWords } from '../lib/text.js';
 import { counted, formatNumber } from '../lib/numbers.js';
 import { E } from '../state/game.js';
@@ -7,9 +8,6 @@ import { people } from '../state/account/account.js';
 import { cards } from '../state/collection/collection.js';
 import { currentScreen } from '../ui/current-screen.js';
 import { openScreen, goHome } from '../ui/open-screen.js';
-
-/** Signed in, and with a nickname: only then others can see this player. */
-export const isSignedIn = () => people.on() && !!E.S.me.name;
 
 /** What a player has to lose, in words: "Level 31, 12 cards and 8 days". */
 export function whatYouHave() {

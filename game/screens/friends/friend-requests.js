@@ -1,5 +1,6 @@
 // Who asks to be friends, whom this player has asked, and who may ask. One load of this file brings everything about friends along.
 // Nicknames come from other players: they go through escapeHtml() or textContent, always.
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
@@ -18,7 +19,7 @@ import { onResize } from '../../ui/window-size.js';
 import { onShow } from '../../ui/show-screen.js';
 import { toast } from '../../ui/toast.js';
 import { inviteFriend } from '../../parts/invite-friend.js';
-import { isSignedIn, join } from '../../parts/join.js';
+import { join } from '../../parts/join.js';
 import { settled } from '../../ui/settled.js';
 import './ask-by-name.js';
 

@@ -14,7 +14,7 @@ import { heard, meet } from '../../parts/mode-list.js';
 import { gave, later, news } from '../../parts/treat-row.js';
 import { view } from '../../board/board-state.js';
 import { leave } from './play-window.js';
-import { canJoin } from './won-facts.js';
+import { canJoin } from '../../parts/join.js';
 
 const TODAYS_RANKING = 'Today’s ranking';
 /** Which poster of the home screen a new page is on. */

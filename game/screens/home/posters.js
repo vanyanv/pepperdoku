@@ -8,6 +8,7 @@
 //   press                function: the words on its one large button. Or
 //   duo                  two buttons: [words, what it does, class, question whether it is there]
 //   hasTreats            the row of treats can stand on it
+import { goSignUp } from '../../parts/go-sign-up.js';
 import { DAILY_TREATS } from '../../rules/packs/treats.js';
 import { PACK_PRICE } from '../../rules/packs/prices.js';
 import { KINDS } from '../../rules/daily-rhythm.js';
@@ -20,7 +21,6 @@ import { lastWeek, thisWeek } from '../../state/last-week.js';
 import { openScreen, goHome } from '../../ui/open-screen.js';
 import { poseAddress } from '../../parts/pepper-pictures.js';
 import { toast } from '../../ui/toast.js';
-import { loadForPlayer } from '../../ui/screen-loader.js';
 
 const NEEDS_CONNECTION = 'That needs a connection.',
   TOO_YOUNG = 'Friends come later. Everything else is yours.';
@@ -118,11 +118,9 @@ function friendsNote() {
   return raceNote(thisWeek());
 }
 const signUp = () =>
-  loadForPlayer('signin').then(signIn =>
-    signIn?.join(
-      () => openScreen('table'),
-      () => goHome(FRIENDS_POSTER),
-    ),
+  goSignUp(
+    () => openScreen('table'),
+    () => goHome(FRIENDS_POSTER),
   );
 function openFriends() {
   if (lastWeek()) return openScreen('over', lastWeek());

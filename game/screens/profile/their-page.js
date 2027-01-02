@@ -1,7 +1,8 @@
 // Somebody else's page. A friend gets all of it, a stranger less, and until the server has answered there is only the name.
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { counted, formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
-import { cardById, isSignedIn, openPlayer, outfitOrPlain, sayFriends } from '../../parts/open-player.js';
+import { cardById, openPlayer, outfitOrPlain, sayFriends } from '../../parts/open-player.js';
 import { TITLES } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';

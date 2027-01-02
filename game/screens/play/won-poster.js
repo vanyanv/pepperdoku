@@ -21,7 +21,8 @@ import { view } from '../../board/board-state.js';
 import { layOut, layoutKey } from '../../board/layout-ahead.js';
 import { leave, useWholeWindow } from './play-window.js';
 import { shareCard, shareLink, shareText } from './share-texts.js';
-import { isTimeToAsk, wonFacts } from './won-facts.js';
+import { askAfterLevel } from '../../parts/join.js';
+import { wonFacts } from './won-facts.js';
 import { comparedToUsual, rememberNews, showPlaceToday, wonNews } from './won-news.js';
 import { wonNote } from './won-words.js';
 
@@ -47,15 +48,6 @@ function nextStep(d, level) {
     ],
     e: ['Another board', () => E.playEndless(true)],
   }[d.mode];
-}
-
-/** Asks somebody to sign up when it is time for that, and then `next` comes after it. True when she does. */
-function askToJoin(next) {
-  if (!isTimeToAsk()) return false;
-  E.S.join.lvl = true;
-  E.save();
-  openScreen('guard', 'level', next);
-  return true;
 }
 
 /** The very first win with something in it: there is only one way from here. */
@@ -135,7 +127,7 @@ export function showWon(d) {
   const [main, next] = nextStep(d, level),
     homePoster = isDaily || d.mode === 'l' ? 1 : d.mode === 'e' ? 2 : 0,
     orJoinFirst = go => () => {
-      if (!isNewLevel || !askToJoin(go)) go();
+      if (!isNewLevel || !askAfterLevel(go)) go();
     },
     onward = orJoinFirst(next),
     away = orJoinFirst(() => leave(homePoster)),

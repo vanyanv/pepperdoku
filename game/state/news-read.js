@@ -1,4 +1,5 @@
 // Which news a player has read, and which of it is true for them. It loads together with the News page: data/news-list.js is long, so nothing of the start may import this.
+import { isSignedIn } from './account/is-signed-in.js';
 import { NEWS } from '../data/news-list.js';
 import { numberWord } from '../lib/numbers.js';
 import { people } from './account/account.js';
@@ -9,7 +10,7 @@ import { E } from './game.js';
 const FEATURES = {
   leaderboard: () => people.api,
   account: () => people.on(),
-  nickname: () => people.on() && !!E.S.me.name,
+  nickname: isSignedIn,
   friends: () => people.on() && !people.young(),
   duel: () => people.api && !people.young() && people.duels,
   report: () => people.api && !people.young(),

@@ -1,10 +1,10 @@
 // What 1v1 and Hardcore have in common: both are played against a clock of the server's, and only who is signed in is on a list.
 // Everything here is small. It may not know the board, which comes after parts/ in the layers.
+import { goSignUp } from './go-sign-up.js';
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { currentScreen } from '../ui/current-screen.js';
 import { openScreen } from '../ui/open-screen.js';
-import { loadForPlayer } from '../ui/screen-loader.js';
 import { postcard } from './share-picture.js';
 
 /** Milliseconds on this page's own clock. Nobody can set it back, unlike the time of day. */
@@ -20,11 +20,9 @@ export const canCompete = () => people.on() && !people.young() && !!E.S.me.name;
 export const signUpButton = screen => [
   'Sign up',
   () =>
-    loadForPlayer('signin').then(module =>
-      module?.join(
-        () => openScreen(screen),
-        () => openScreen(screen),
-      ),
+    goSignUp(
+      () => openScreen(screen),
+      () => openScreen(screen),
     ),
 ];
 

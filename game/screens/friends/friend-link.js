@@ -1,4 +1,5 @@
 // Somebody opened a friend's link: Pepper asks whether the two want to be friends.
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { sayError } from '../../ui/press-button.js';
@@ -11,7 +12,7 @@ import { goHome } from '../../ui/open-screen.js';
 import { onShow } from '../../ui/show-screen.js';
 import { pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { toast } from '../../ui/toast.js';
-import { isSignedIn, join } from '../../parts/join.js';
+import { join } from '../../parts/join.js';
 
 const FRIENDS_POSTER = 5; // on the home screen
 

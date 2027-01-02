@@ -1,4 +1,5 @@
 // The menu: four large tiles and a few quiet buttons, on a sheet over the home screen.
+import { goSignUp } from '../../parts/go-sign-up.js';
 import { albumThumb } from '../../art.js';
 import { formatNumber, counted } from '../../lib/numbers.js';
 import * as install from '../../parts/install-sheet.js';
@@ -77,14 +78,7 @@ export function menu(unread = 0) {
     {
       ...Object.fromEntries(['news', 'levels', 'month', 'pictures', 'settings', 'account', 'who'].map(to)),
       how: () => loadForPlayer('play').then(board => board?.how(() => menu(unread))),
-      join: leave(() =>
-        loadForPlayer('signin').then(signIn =>
-          signIn?.join(
-            () => goHome(),
-            () => goHome(),
-          ),
-        ),
-      ),
+      join: leave(() => goSignUp()),
       put: install.open,
       pet: leave(() => {
         goHome(0);

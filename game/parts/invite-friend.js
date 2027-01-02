@@ -1,4 +1,5 @@
 // The sheet for adding a friend: the player's own link, or somebody's nickname.
+import { isSignedIn } from '../state/account/is-signed-in.js';
 import { people } from '../state/account/account.js';
 import { E } from '../state/game.js';
 import { isSecondTap } from '../ui/ask.js';
@@ -6,7 +7,7 @@ import { closeSheet, sheetRow, openSheet } from '../ui/sheet.js';
 import { openScreen } from '../ui/open-screen.js';
 import { toast } from '../ui/toast.js';
 import { pressButton } from '../ui/press-button.js';
-import { isSignedIn, join } from './join.js';
+import { join } from './join.js';
 import { postcard } from './share-picture.js';
 
 /** The player's own link. Fetched when it isn't here yet. */

@@ -2,7 +2,7 @@
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
-import { isSignedIn } from '../../parts/join.js';
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { $ } from '../../lib/dom.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { onEach, swapButtons } from '../../ui/buttons.js';

@@ -1,7 +1,7 @@
 // Every record: the quickest time for each size of board, where every size is a bed, and the rest. The best of them can be shared.
 import { dayInWords, formatClock } from '../../lib/dates.js';
 import { formatNumber } from '../../lib/numbers.js';
-import { isSignedIn } from '../../parts/open-player.js';
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { postcard } from '../../parts/share-picture.js';
 import { openScreen, goHome } from '../../ui/open-screen.js';
 import { wireTabPanels, tabPanels } from '../../ui/tabs.js';

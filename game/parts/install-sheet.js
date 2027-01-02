@@ -1,12 +1,11 @@
 // The game on the home screen: whether this browser can put it there, and the card that says how.
+import { goSignUp } from './go-sign-up.js';
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { native } from '../platform/iphone.js';
 import { openSheet, closeSheet, sheetRow } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { feel } from '../ui/touch-feel.js';
-import { loadForPlayer } from '../ui/screen-loader.js';
-import { goHome } from '../ui/open-screen.js';
 
 let question = null; // the browser's own question, for when the player wants it
 addEventListener('beforeinstallprompt', e => {
@@ -35,13 +34,6 @@ async function ask() {
   feel('success');
   toast('I’m on your home screen.');
 }
-const signUp = () =>
-  loadForPlayer('signin').then(signIn =>
-    signIn?.join(
-      () => goHome(),
-      () => goHome(),
-    ),
-  );
 const askSheet = () => ({
   text: 'Put PepperDoku on your home screen. It opens like an app, also without a connection.',
   rows: sheetRow('n', 'Not now') + sheetRow('y', 'Add to home screen', '', 'go'),
@@ -50,7 +42,7 @@ const askSheet = () => ({
 const signUpSheet = () => ({
   text: 'I can live on your home screen. Sign up first, because on an iPhone the new icon starts from zero. Log in there, and everything is back.',
   rows: sheetRow('n', 'Not now') + sheetRow('y', 'Sign up', 'or log in', 'go'),
-  yes: signUp,
+  yes: goSignUp,
 });
 const tellSheet = () => ({
   text: `Tap Share in your browser, then “Add to Home Screen”.${people.on() ? ' Log in there once, and everything is back.' : ''}`,

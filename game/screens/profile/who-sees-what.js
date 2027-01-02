@@ -1,5 +1,6 @@
 // What everybody, friends and nobody else gets to see of you. The words follow cardbook() in site/server/board.js, which decides it: change both.
-import { isSignedIn, playerFromServer } from '../../parts/open-player.js';
+import { isSignedIn } from '../../state/account/is-signed-in.js';
+import { playerFromServer } from '../../parts/open-player.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { pressButton } from '../../ui/press-button.js';

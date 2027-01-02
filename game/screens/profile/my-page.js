@@ -1,7 +1,8 @@
 // Your own page.
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
-import { isSignedIn, openPlayer, outfitOrPlain } from '../../parts/open-player.js';
+import { openPlayer, outfitOrPlain } from '../../parts/open-player.js';
 import { TITLES } from '../../rules/ranks.js';
 import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';

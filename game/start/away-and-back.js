@@ -1,4 +1,5 @@
 // The player leaves the game for a while and comes back: what has to be kept and planned before, and what may have changed since.
+import { planReminder } from '../state/plan-reminder.js';
 import { E } from '../state/game.js';
 import { people } from '../state/account/account.js';
 import { center } from '../state/game-center.js';
@@ -9,9 +10,6 @@ import { refreshHome } from '../ui/home-slot.js';
 import { goHome, openScreen } from '../ui/open-screen.js';
 import { isSheetOpen } from '../ui/sheet.js';
 import { standing } from '../screens/home/home.js';
-
-/** Plans the daily reminder in the iPhone app, or takes it back. */
-export const planReminder = () => native.remind(E.S.set.nap ? E.S.set.napAt : null, !!E.S.daily[E.dayKey()]);
 
 let day = E.dayKey(); // when the player was last here
 

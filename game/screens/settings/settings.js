@@ -1,4 +1,6 @@
 // Settings, in four tabs: how the game looks, the board, sound, help.
+import { goSignUp } from '../../parts/go-sign-up.js';
+import { planReminder } from '../../state/plan-reminder.js';
 import { LOOKS } from '../../board/board-inks.js';
 import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
 import { pepperInPose, pepperInOutfit } from '../../parts/pepper-pictures.js';
@@ -80,7 +82,6 @@ function apply(name) {
   if (name === 'calm') applyCalm();
   E.emit('set', name);
 }
-const planReminder = () => native.remind(E.S.set.nap ? E.S.set.napAt : null, !!E.S.daily[E.dayKey()]);
 
 /* ---------- the four tabs ---------- */
 const switches = tab =>
@@ -141,13 +142,6 @@ const pickStyle = screen =>
         screen.querySelector('[data-k=style]').lastElementChild.textContent = boardStyle();
     }),
   );
-const join = () =>
-  loadForPlayer('signin').then(signIn =>
-    signIn?.join(
-      () => goHome(),
-      () => goHome(),
-    ),
-  );
 async function openCenter(button) {
   const { live, text } = await center.open();
   button.firstElementChild.textContent = centerWords(live);
@@ -189,7 +183,7 @@ function wireRows(screen, back) {
     how: () => withBoard(board => board.how(closeSheet)),
     news: () => openScreen('news', () => openScreen('settings', back)),
     account: () => openScreen('account'),
-    join,
+    join: () => goSignUp(),
     hidden: () => openScreen('hidden'),
     privacy: () => openScreen('privacy'),
     trouble: reportTrouble,

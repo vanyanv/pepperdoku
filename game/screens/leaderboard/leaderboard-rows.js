@@ -8,7 +8,7 @@ import { HINT } from '../../rules/points.js';
 import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
-import { isSignedIn } from '../../parts/join.js';
+import { isSignedIn } from '../../state/account/is-signed-in.js';
 import { wornBy } from '../../parts/open-player.js';
 import { pepperInPose, headAddress } from '../../parts/pepper-pictures.js';
 import { landscape } from '../../ui/display-mode.js';

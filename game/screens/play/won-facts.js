@@ -4,6 +4,7 @@ import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { early, fresh } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
+import { isLevelAskDue } from '../../parts/join.js';
 import { countedRun } from './share-texts.js';
 
 /** Every so many levels the poster says how many are done. */
@@ -13,14 +14,6 @@ const USUAL_FROM = 30,
   USUAL_LEAST = 3;
 /** So many levels a new player solves before the poster has more on it than a well done. */
 export const BEGINNER_LEVELS = 6;
-
-/** Could this player sign up, and may they? */
-export const canJoin = () => !!people.api && !people.on() && !people.young() && navigator.onLine !== false;
-
-/** Somebody who is still learning isn't asked to sign up before level 8. */
-const joinLevel = () => (E.S.intro ? 8 : 3);
-/** Pepper asks once, after level 3 or 8, and never on the day she already asked about a card. */
-export const isTimeToAsk = () => canJoin() && !E.S.join.lvl && E.S.lvl >= joinLevel() && E.S.join.day !== E.dayKey();
 
 /** The time in the middle of the last dailies, or 0 when there are too few. */
 function usualDailyTime(today) {
@@ -50,7 +43,7 @@ export function wonFacts(d) {
     /** The page of the home screen that came with this win: [words, id] */
     newPage: isNewLevel && fresh(),
     treats: d.treats || 0,
-    asksToJoin: isNewLevel && isTimeToAsk(),
+    asksToJoin: isNewLevel && isLevelAskDue(),
     isRoundNumber: isNewLevel && level % ROUND_LEVELS === 0 && d.id === level - 1,
     streak: isDaily ? E.streak() : 0,
     usualTime: isDaily ? usualDailyTime(d.id) : 0,

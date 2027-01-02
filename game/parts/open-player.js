@@ -1,5 +1,6 @@
 // Opening a player's page from anywhere: from the lists, from a friend's name, from a race. The page itself is in screens/profile/.
 // Everybody else's numbers come from the server, which decides what a friend and what a stranger gets (cardbook() in site/server/board.js).
+import { isSignedIn } from '../state/account/is-signed-in.js';
 import { $ } from '../lib/dom.js';
 import { JUST_PEPPER, pieceById } from '../rules/piece-catalog.js';
 import { TITLES, titleOf } from '../rules/ranks.js';
@@ -26,8 +27,6 @@ export function cardById(id) {
 }
 /** What the Pepper of this player wears: always the id of an outfit that exists. */
 export const wornBy = player => outfitOrPlain(player?.wear).id;
-/** Whether somebody is signed in here and has a nickname. */
-export const isSignedIn = () => people.on() && !!E.S.me.name;
 
 /**
  * Somebody else, from the server's answer, as the profile shows them.

@@ -13,7 +13,8 @@ const fs = require('fs'),
   path = require('path'),
   zlib = require('zlib'),
   http = require('http'),
-  paths = require('./paths.cjs');
+  paths = require('./paths.cjs'),
+  { packRules } = require('./lib/pack-rules.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 
 const VIEWS = {
@@ -145,7 +146,7 @@ const answer = (u, b) => {
 /** The log of somebody who opened packs until every card was there. */
 async function everything(game) {
   const { LIST } = await import(paths.file('data', game)),
-    K = await import(paths.file('packs', game)),
+    K = await packRules(paths.files(game)),
     C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 },
     own = K.collection({ ...C, log: '' });
   let log = '';
