@@ -1,43 +1,139 @@
-// Who asks to be friends, adding a friend, and the page where the leaderboard is looked after. The leaderboard itself is in leaderboard.js, a player's page in profile.js.
-// Nicknames come from other players: they go through esc() or textContent, always.
-import { E } from '../../state/game.js';
+// Who asks to be friends, whom this player has asked, and who may ask. One load of this file brings everything about friends along.
+// Nicknames come from other players: they go through escapeHtml() or textContent, always.
+import { formatNumber } from '../../lib/numbers.js';
+import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
-import * as ui from '../../ui/screens.js';
-import { postcard } from '../../parts/share-picture.js';
-import { fail, met, press, wears, who } from '../profile/profile.js';
-import { frames, join, num, settled, typed, frame, wait, oops } from '../account/sign-in-steps.js';
-const { $, VIEW, INK, go, home, sheet, closeSheet, row, toast, feel, each, esc, pep, cat, some, headOf, onShow } = ui;
+import { E } from '../../state/game.js';
+import { press, wears } from '../profile/profile.js';
+import { inviteFriend } from '../../parts/invite-friend.js';
+import { isSignedIn, join } from '../../parts/join.js';
+import {
+  $,
+  INK,
+  VIEW,
+  area,
+  arrows,
+  cur,
+  each,
+  go,
+  headOf,
+  large,
+  leaf,
+  onResize,
+  onShow,
+  pageOf,
+  pep,
+  toast,
+} from '../../ui/screens.js';
+import { settled } from '../../ui/settled.js';
+import './ask-by-name.js';
+import '../review/review.js'; // until routes.js knows it as a screen of its own
 
-const here = id => ui.cur.id === id,
-  signedIn = () => people.on() && !!E.S.me.name;
+export { arrive } from './friend-link.js';
+// Temporary, until everybody imports these from where they are:
+export { who } from '../profile/profile.js';
+export { inviteFriend as invite } from '../../parts/invite-friend.js';
 
-export { who };
+const INKS = ['marigold', 'cobalt', 'pink', 'leaf', 'tomato', 'sky', 'violet'], // one after another
+  FRESH_MS = 15000; // a list that is younger isn't asked for again
 
-/* ---------- who asks ---------- */
-let working = false,
-  drawn = ''; /* drawn: what the page says now */
+const isHere = () => cur.id === 'asks';
+let isBusy = false, // an answer is on its way, which draws the page itself
+  drawn = '', // what the page says now
+  first = 0, // the row the page begins with
+  rowsDrawn = 0,
+  askedAt = 0;
+
+/* ---------- when it changes by itself ---------- */
+const wordsOf = view => view && [view.title, view.note, view.body, ...view.acts.map(act => act[0])].join('|');
 /** The page anew, once it lies still, and only when it says something else: whoever is about to tap keeps what is under the finger. */
-const anew = async () => {
-    await settled();
-    if (!here('asks') || working) return;
-    if (!signedIn() || said(VIEW.asks()) !== drawn) go('asks');
-  },
-  said = v => v && [v.title, v.note, v.body, ...v.acts.map(a => a[0])].join('|');
+async function refresh() {
+  await settled();
+  if (!isHere() || isBusy) return;
+  if (!isSignedIn() || wordsOf(VIEW.asks()) !== drawn) go('asks');
+}
 E.on('people', () => {
-  if (here('asks') && !working) anew();
+  if (isHere() && !isBusy) refresh();
 });
-let from = 0,
-  rowsOn = 0;
 onShow(id => {
-  if (id === 'table' || id === 'home') from = 0;
+  if (id === 'table' || id === 'home') first = 0;
 });
-const SHY = () => Math.max(64, ui.large(19) * 2.3 + 16),
-  fitting = () => {
-    const H = ui.area(SHY())[1];
-    return Math.max(2, Math.floor(H / Math.max(74, ui.large(62))));
-  };
+onResize(() => {
+  if (isHere() && $('#sheet').hidden && rowsThatFit() !== rowsDrawn) go('asks');
+});
+
+/* ---------- the rows ---------- */
+/** How high the switch below the rows is, and a row. The same sizes as .line and .rq in the styles. */
+const switchHeight = () => Math.max(64, large(19) * 2.3 + 16),
+  rowHeight = () => Math.max(74, large(62));
+function rowsThatFit() {
+  const [, height] = area(switchHeight());
+  return Math.max(2, Math.floor(height / rowHeight()));
+}
+function askRow(name, i, outfit) {
+  const html = escapeHtml(name),
+    hasLongWord = /\S{11}/.test(name);
+  return `<div class="rq${hasLongWord ? ' wide' : ''}" style="--c:${INK(INKS[i % INKS.length])}"><img src="${headOf(wears({ wear: outfit }))}" alt=""><b>${html}</b><button data-y="${html}" aria-label="Yes to ${html}">Yes</button><button data-x="${html}" aria-label="No thanks, ${html}">No</button></div>`;
+}
+const sentRow = name =>
+  `<div class="rq off" style="--c:var(--paper)"><b>${escapeHtml(name)}</b><small>You asked. Waiting for an answer</small></div>`;
+const hiddenRow = count =>
+  `<button class="rq off" style="--c:var(--paper)" data-off><b>Hidden players</b><small>${formatNumber(count)}</small></button>`;
+/** known: from people.known(), or null while the list isn't here. */
+function allRows(known) {
+  const hidden = people.hiddenNames().length;
+  return [
+    ...(known?.asks || []).map((name, i) => askRow(name, i, known.wears.get(name))),
+    ...(known?.sent || []).map(sentRow),
+    ...(hidden ? [hiddenRow(hidden)] : []),
+  ];
+}
+
+/* ---------- what a tap does ---------- */
+const answer = (button, name, isYes) =>
+  press(button, async () => {
+    isBusy = true;
+    try {
+      await people.answer(name, isYes);
+    } finally {
+      isBusy = false;
+    }
+    if (isHere()) go('asks');
+    toast(isYes ? `${name} is your friend now.` : 'Done. They won’t be told.');
+  });
+/** Who may ask: everybody, or only people with the link. Goes back when it couldn't be saved. */
+const switchShy = button =>
+  press(button, async () => {
+    const isOn = button.getAttribute('aria-checked') !== 'true';
+    button.setAttribute('aria-checked', isOn);
+    isBusy = true;
+    try {
+      await people.setShy(isOn);
+    } catch (error) {
+      button.setAttribute('aria-checked', !isOn);
+      throw error;
+    } finally {
+      isBusy = false;
+      if (isHere()) drawn = wordsOf(VIEW.asks());
+    }
+  });
+async function askServer(screen, isKnown) {
+  if (isKnown && Date.now() - askedAt <= FRESH_MS) return;
+  askedAt = Date.now();
+  try {
+    if (isKnown) await settled();
+    await people.pals();
+    if (!isKnown && isHere()) refresh();
+  } catch (error) {
+    if (isKnown || !isHere()) return;
+    screen.querySelector('.slab i').textContent = people.why(error);
+    screen.querySelector('.slab b').textContent = 'Not here yet';
+  }
+}
+
+/* ---------- the page ---------- */
 VIEW.asks = () => {
-  if (!signedIn()) {
+  if (!isSignedIn()) {
     setTimeout(() =>
       join(
         () => go('asks'),
@@ -46,314 +142,38 @@ VIEW.asks = () => {
     );
     return null;
   }
-  const j = people.known(),
-    n = j?.asks.length || 0,
-    off = people.hiddenNames();
-  const act = (b, fn, t) =>
-    press(b, async () => {
-      working = true;
-      try {
-        await fn();
-      } finally {
-        working = false;
-      }
-      if (here('asks')) go('asks');
-      toast(t);
-    });
-  const all = [
-    ...(j?.asks || []).map(
-      (name, i) =>
-        `<div class="rq${/\S{11}/.test(name) ? ' wide' : ''}" style="--c:${INK(['marigold', 'cobalt', 'pink', 'leaf', 'tomato', 'sky', 'violet'][i % 7])}"><img src="${headOf(wears({ wear: j.wears.get(name) }))}" alt=""><b>${esc(name)}</b><button data-y="${esc(name)}" aria-label="Yes to ${esc(name)}">Yes</button><button data-x="${esc(name)}" aria-label="No thanks, ${esc(name)}">No</button></div>`,
-    ),
-    ...(j?.sent || []).map(
-      name =>
-        `<div class="rq off" style="--c:var(--paper)"><b>${esc(name)}</b><small>You asked. Waiting for an answer</small></div>`,
-    ),
-    ...(off.length
-      ? [
-          `<button class="rq off" style="--c:var(--paper)" data-off><b>Hidden players</b><small>${num(off.length)}</small></button>`,
-        ]
-      : []),
-  ];
-  const per = (rowsOn = fitting()),
-    pages = Math.max(1, Math.ceil(all.length / per)),
-    page = Math.min(pages - 1, (from / per) | 0),
-    to = p => {
-      from = p * per;
+  const known = people.known(),
+    asking = known?.asks.length || 0,
+    rows = allRows(known),
+    perPage = rowsThatFit(),
+    pages = Math.max(1, Math.ceil(rows.length / perPage)),
+    page = Math.min(pages - 1, Math.floor(first / perPage)),
+    turnTo = to => {
+      first = to * perPage;
       go('asks');
     };
-  const v = {
+  rowsDrawn = perPage;
+  const pepper = asking
+    ? ''
+    : `<div class="hero"><span class="fit"><span>${known ? 'All done' : 'Hm…'}</span></span>${pep()}</div>`;
+  const view = {
     ink: 'leaf',
     cls: 'sign snug',
-    title: !j ? 'One moment…' : n ? `${num(n)} asking` : 'All answered',
-    note: `${n ? 'Say yes, and you’re friends.' : 'Nobody is waiting for you.'}${ui.pageOf(page, pages)}`,
+    title: !known ? 'One moment…' : asking ? `${formatNumber(asking)} asking` : 'All answered',
+    note: `${asking ? 'Say yes, and you’re friends.' : 'Nobody is waiting for you.'}${pageOf(page, pages)}`,
     back: () => go('table'),
-    body: `<div class="page"><div class="pg rqs" style="--c:var(--leaf);--r:${per}">${n ? '' : `<div class="hero"><span class="fit"><span>${j ? 'All done' : 'Hm…'}</span></span>${pep()}</div>`}${all.slice(page * per, (page + 1) * per).join('')}</div>
-      <button class="line" role="switch" aria-checked="${!!j?.shy}" data-shy ${j ? '' : 'aria-disabled="true"'}><span>Only people with my link can ask</span><span class="sw"></span></button></div>`,
-    acts: ui.arrows(page, pages, to, ['Add a friend', invite, 'go']),
-    wire: s => {
-      drawn = said(v);
-      each(s, '[data-y]', e => act(e, () => people.answer(e.dataset.y, true), `${e.dataset.y} is your friend now.`));
-      each(s, '[data-x]', e => act(e, () => people.answer(e.dataset.x, false), 'Done. They won’t be told.'));
-      each(s, '[data-off]', () => go('hidden'));
-      ui.leaf(s, page, pages, to);
-      each(s, '[data-shy]', e =>
-        press(e, async () => {
-          const v = e.getAttribute('aria-checked') !== 'true';
-          e.setAttribute('aria-checked', v);
-          working = true;
-          try {
-            await people.setShy(v);
-          } catch (x) {
-            e.setAttribute('aria-checked', !v);
-            throw x;
-          } finally {
-            working = false;
-            if (here('asks')) drawn = said(VIEW.asks());
-          }
-        }),
-      );
-      if (!j || Date.now() - pulled > 15000) {
-        pulled = Date.now();
-        (j ? settled() : Promise.resolve())
-          .then(() => people.pals())
-          .then(
-            () => {
-              if (!j && here('asks')) anew();
-            },
-            e => {
-              if (!j && here('asks')) {
-                s.querySelector('.slab i').textContent = people.why(e);
-                s.querySelector('.slab b').textContent = 'Not here yet';
-              }
-            },
-          );
-      }
+    body: `<div class="page"><div class="pg rqs" style="--c:var(--leaf);--r:${perPage}">${pepper}${rows.slice(page * perPage, (page + 1) * perPage).join('')}</div>
+      <button class="line" role="switch" aria-checked="${!!known?.shy}" data-shy ${known ? '' : 'aria-disabled="true"'}><span>Only people with my link can ask</span><span class="sw"></span></button></div>`,
+    acts: arrows(page, pages, turnTo, ['Add a friend', inviteFriend, 'go']),
+    wire: screen => {
+      drawn = wordsOf(view);
+      each(screen, '[data-y]', button => answer(button, button.dataset.y, true));
+      each(screen, '[data-x]', button => answer(button, button.dataset.x, false));
+      each(screen, '[data-off]', () => go('hidden'));
+      each(screen, '[data-shy]', switchShy);
+      leaf(screen, page, pages, turnTo);
+      askServer(screen, !!known);
     },
   };
-  return v;
-};
-ui.onResize(() => {
-  if (here('asks') && $('#sheet').hidden && fitting() !== rowsOn) go('asks');
-});
-let pulled = 0;
-
-/* ---------- adding a friend ---------- */
-export function invite() {
-  if (!signedIn())
-    return join(
-      () => {
-        go('table');
-        invite();
-      },
-      () => go('table'),
-    );
-  if (!people.known()?.link) people.pals().catch(() => {});
-  const card = postcard({ ink: 'cobalt', big: 'Meow!', title: E.S.me.name, by: 'wants to play PepperDoku with you' });
-  const post = link =>
-      card.send(`Be my friend on PepperDoku, the puzzle where you find Pepper the napping cat! ${link}`),
-    own = async () => {
-      const link = people.known()?.link || (await people.pals())?.link;
-      if (!link) throw Object.assign(new Error('Your link isn’t here yet. Try again in a moment.'), { told: true });
-      return link;
-    };
-  const p = sheet(
-    `<h2 class="ask2">Add a friend</h2><p>Send your link. They ask, you say yes, and then you see each other’s scores.</p>${row('asks', 'Requests')}${row('new', 'New link', 'The old one stops working')}${row('name', 'Ask by nickname')}${row('copy', 'Copy my link')}${row('send', 'Send my link', '', 'go')}`,
-    {
-      send: b => {
-        const link = people.known()?.link;
-        if (link) return post(link);
-        press(b, async () => {
-          await post(await own());
-        });
-      },
-      copy: b =>
-        press(b, async () => {
-          const link = await own();
-          try {
-            await navigator.clipboard.writeText(link);
-          } catch {
-            return void toast('This browser didn’t let me copy it. Send my link shows it in full.', 4500);
-          }
-          toast('Copied. Paste it anywhere.');
-        }), // some apps keep a picture and lose the words, so the link can go alone
-      name: () => {
-        closeSheet();
-        go('seek');
-      },
-      asks: () => {
-        closeSheet();
-        go('asks');
-      },
-      new: b => {
-        if (b.dataset.sure)
-          return press(b, async () => {
-            await people.newLink();
-            closeSheet();
-            toast('You have a new link. The old one no longer works.', 4000);
-          });
-        b.dataset.sure = 1;
-        b.classList.add('sure');
-        b.firstElementChild.textContent = 'Yes, change it';
-      },
-    },
-  );
-  card.ahead(p.querySelector('[data-a=send]'));
-}
-VIEW.seek = () => {
-  const send = () => {
-    const s = $('#seek'),
-      i = s.querySelector('input'),
-      n = i.value.trim();
-    if (!n) return oops(s, 'Type their nickname first.', i);
-    wait(
-      s,
-      'One moment…',
-      async () => {
-        const j = await people.ask(n);
-        if (here('seek')) go('table');
-        met(j);
-      },
-      i,
-    );
-  };
-  return {
-    ink: 'pink',
-    cls: 'sign',
-    title: 'Add a friend',
-    note: 'Type their nickname. When they say yes, you see each other’s points.',
-    back: () => go('table'),
-    body: frame(
-      'Ask away',
-      cat('wave', 108, -52),
-      '<label class="big"><span class="vh">Their nickname</span><input name="friend" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Their nickname"></label>',
-    ),
-    acts: [['Ask them', send, 'go']],
-    wire: s => {
-      typed(s, send);
-    },
-  };
-};
-/** A board or a pack that was started while the answer was on its way comes first. */
-const waits = [],
-  playing = () => /^(play|open)$/.test(ui.cur.id),
-  quiet = () => (playing() ? new Promise(r => waits.push(r)) : null);
-onShow(() => {
-  if (!playing()) waits.splice(0).forEach(f => f());
-});
-/** Somebody opened a friend's link. True when Pepper has something to ask or say about it. Everything stays in the link until it is answered, also through a reload. */
-export async function arrive() {
-  let j;
-  try {
-    j = await people.invited();
-  } catch (e) {
-    toast(people.why(e), 5000);
-    return false;
-  }
-  if (!j) return false;
-  await quiet();
-  if (j.me) {
-    toast('That’s your own link. Send it to a friend.', 4500);
-    return false;
-  }
-  if (j.friends) {
-    toast(`You and ${j.name} are friends already.`, 4000);
-    return false;
-  }
-  const ask = async () => {
-      closeSheet();
-      home(5);
-      try {
-        met(await people.accept());
-      } catch (e) {
-        fail(e);
-      }
-    },
-    ready = signedIn();
-  ask.quiet = () => people.accept().then(met, fail);
-  feel('success', 1);
-  sheet(
-    `<h2 class="ask2">Be friends with ${esc(j.name)}?</h2><p>Pepper asks ${esc(j.name)} first. After a yes, you two share a table and see how the other one is doing.</p>${row('n', 'No thanks')}${row('y', ready ? 'Ask to be friends' : 'Sign up and ask', '', 'go')}`,
-    {
-      n: () => {
-        people.decline();
-        closeSheet();
-      },
-      y: () => (ready ? ask() : join(ask, () => home())),
-    },
-    { ink: 'cobalt', shut: () => people.decline() },
-  );
-  $('#sheet .out').innerHTML = `<div class="duo">${pep(wears(j))}</div>`;
-  return true;
-}
-
-/* ---------- looking after the leaderboard ---------- */
-/** far: how many pieces to draw at once. The rest follows in a moment, and costs little: the browser looks at a card only when it comes near the screen, see .case in social.css. */
-VIEW.review = (page = null, far = Math.ceil(innerHeight / 120)) => {
-  const all = page
-    ? page.parts.flatMap((p, i) => [
-        `<h2 class="part-h">${esc(p.title)}</h2>`,
-        ...(p.list.length
-          ? p.list.map(
-              (r, k) =>
-                `<div class="case ${r.odd}"><b>${esc(r.name)}</b>${[r.why, ...r.signs]
-                  .filter(Boolean)
-                  .map(t => `<em>${esc(t)}</em>`)
-                  .join(
-                    '',
-                  )}<p>${esc(r.facts)}</p><div>${r.acts.map((a, n) => `<button data-at="${i} ${k} ${n}">${esc(a.text)}</button>`).join('')}</div></div>`,
-            )
-          : [`<p class="fine">${esc(p.none)}</p>`]),
-      ])
-    : ['<p class="fine first" role="status">Fetching the list…</p>'];
-  return {
-    ink: 'violet',
-    cls: 'sign',
-    title: 'Lookout',
-    note: 'Who waits for a look, and everybody on the board.',
-    back: () => go('account'),
-    body: `<div class="list plain cases">${all.splice(0, far).join('')}</div>`,
-    wire: s => {
-      if (!page)
-        return void people.review().then(
-          async j => {
-            await settled();
-            if (here('review')) go('review', j);
-          },
-          e => {
-            if (here('review')) s.querySelector('.fine').textContent = people.why(e);
-          },
-        );
-      const list = s.querySelector('.list');
-      (async () => {
-        while ((await settled(), await frames(7), all.length && list.isConnected && here('review')))
-          list.insertAdjacentHTML('beforeend', all.splice(0, 8).join(''));
-      })();
-      list.onclick = e => {
-        const b = e.target.closest('[data-at]');
-        if (!b) return;
-        const [i, k, n] = b.dataset.at.split(' '),
-          a = page.parts[i].list[k].acts[n];
-        if (a.twice && !b.dataset.sure) {
-          b.dataset.sure = 1;
-          b.textContent = 'Tap again to do it';
-          b.classList.add('sure');
-          return;
-        }
-        press(b, async () => {
-          const j = await people.judge(a),
-            y = list.scrollTop,
-            l = [...list.children],
-            top = l.findIndex(c => c.offsetTop + c.offsetHeight > y),
-            off = y - l[top].offsetTop;
-          if (!here('review')) return;
-          const n = go('review', j, top + far).querySelector('.list');
-          n.scrollTop =
-            off +
-            (n.children[top] || n.lastChild)
-              .offsetTop; /* by the card on top: how high those above it are is only a guess */
-        });
-      };
-    },
-  };
+  return view;
 };
