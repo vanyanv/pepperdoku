@@ -1,0 +1,344 @@
+/* What moves by itself, and how a pressed button feels. Only under .mx, which motion.js sets: not before it is there, and never for somebody who asked for less motion.
+   After every screen, because it must win over them where both are as specific. */
+
+/* The board is only invisible while it is away. Chrome (159) forgets now and then to show a part of it again that was moved by a script, and the board stays away: so they are told, not left to inherit it. (The posters stay visible: see #pager in base.css.)
+   Only classes and ids in here, no * and no tag: with one of those Chrome styles every element of a screen anew whenever anything gets or loses `hidden` */
+#play:not([hidden]) :is(.bar, .spot, .under, .talk, #mode, #mode [data-m], #name, #watch, #watch > .pep) {
+  visibility: visible;
+}
+#name,
+#play .talk {
+  transform-origin: 0 50%;
+}
+.mx #found {
+  transform-origin: 100% 0;
+  align-self: flex-start;
+  max-width: 100%;
+}
+.mx .huge #found {
+  transform-origin: 0 0;
+}
+.coming .count {
+  overflow: visible;
+}
+.coming .nook {
+  overflow: visible;
+}
+.coming .bar,
+.coming #mode,
+.coming .under {
+  z-index: 2;
+  position: relative;
+}
+
+/* on a screen that is away, or under a sheet, nothing goes on: see .away in start/test-names.js. .kard.k1: a square of the board has a class k1, too, and all of those were styled anew */
+.mx :is(.scr[inert], .away) :is(.cat, .crowd img, .kard.k1, .kard.k2, .w, .who, .kard.big),
+.mx :is(.scr[inert], .away) .in::before,
+.mx :is(.scr[inert], .away) .in::after,
+.mx :is(.scr[inert], .away) .art::after {
+  animation-play-state: paused !important;
+}
+
+/* a pressed button sinks, and springs back */
+.mx
+  :is(
+    .acts button,
+    #index button,
+    #mode button,
+    #tools button > *,
+    .corner,
+    .row,
+    .seg button,
+    .rail button,
+    .pick > [data-p],
+    .line > .sw,
+    #more,
+    .kard.sm
+  ) {
+  transition: scale 0.38s var(--bouncy);
+}
+.mx
+  :is(
+    .acts button,
+    #index button,
+    #mode button,
+    .corner,
+    .seg button,
+    .rail button,
+    .pick > [data-p],
+    #more,
+    .kard.sm
+  ).down {
+  scale: 0.92;
+  transition-duration: 0s;
+}
+.mx .sw::after {
+  transition: transform 0.34s var(--bouncy);
+}
+.mx .sw {
+  transition: background 0.12s;
+}
+.mx #mode button[aria-pressed='true'] > :first-child {
+  animation: mxpick 0.4s var(--bouncy);
+}
+@keyframes mxpick {
+  0% {
+    transform: scale(0.4) rotate(-30deg);
+  }
+} /* transform: see animate() in springs.js */
+
+/* posters have depth while they are swiped */
+@supports (animation-timeline: view()) {
+  .mx #pager .poster {
+    view-timeline: --pp inline;
+  }
+  .mx #pager .fit {
+    animation: mxnum linear both;
+    animation-timeline: --pp;
+  }
+  @keyframes mxnum {
+    0% {
+      translate: 46% 0;
+    }
+    50% {
+      translate: 0 0;
+    }
+    100% {
+      translate: -46% 0;
+    }
+  }
+}
+
+/* what stood still, or moved in jumps, breathes */
+.mx .on.p-daily .cat {
+  animation: mxbreathe 3.4s ease-in-out infinite;
+}
+@keyframes mxbreathe {
+  50% {
+    transform: scale(1.022, 1.035);
+  }
+}
+.mx .on .bd.duel .them {
+  animation: mxcrowd 1.5s ease-in-out infinite alternate;
+}
+.mx .on.p-cards .w {
+  animation: mxw 5s ease-in-out infinite;
+}
+@keyframes mxw {
+  50% {
+    transform: rotate(4deg) translateY(-2%);
+  }
+}
+.mx .on .crowd img {
+  animation: mxcrowd 1.5s ease-in-out infinite alternate;
+}
+.mx .on .crowd img:nth-child(2) {
+  animation-delay: -0.5s;
+  animation-duration: 1.8s;
+}
+.mx .on .crowd img:nth-child(3) {
+  animation-delay: -1.1s;
+  animation-duration: 1.3s;
+}
+.mx .on .crowd img:nth-child(4) {
+  animation-delay: -0.8s;
+  animation-duration: 2.1s;
+}
+@keyframes mxcrowd {
+  0% {
+    transform: translateY(1.5%) rotate(-1.2deg);
+  }
+  100% {
+    transform: translateY(-3%) rotate(1.4deg);
+  }
+}
+.mx #end.rest .cat {
+  animation: mxrest 3.6s infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes mxrest {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: rotate(-1.1deg);
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    transform: rotate(1.1deg) scale(1.012, 1.02);
+    animation-timing-function: ease-in;
+  }
+} /* from where she lands, and not before: two animations of one transform and the page has to do both */
+.mx :is(.acchead, .set) :is(.who, .cat) {
+  animation: mxsway 3.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes mxsway {
+  0%,
+  100% {
+    transform: rotate(-1.1deg);
+  }
+  50% {
+    transform: rotate(1.1deg) scale(1.012, 1.02);
+  }
+}
+
+/* foil catches the light, one pack after the other. A narrow strip that only slides, over the pack and not over the ink next to it; packs that aren't sold today stay dull. .lit: pack-shop.js, once the grid lies still, because these strips cost a third of opening a pack up close */
+.mx .lit .pick .art::after {
+  content: '';
+  position: absolute;
+  --pw: min(73cqh, 96cqw);
+  top: -10%;
+  bottom: -10%;
+  left: calc(50% - var(--pw) / 2);
+  width: calc(var(--pw) * 0.3);
+  background: linear-gradient(90deg, transparent, #ffffff8c 45%, #ffffff8c 55%, transparent);
+  transform: translateX(-160%) skewX(-14deg);
+  animation: mxglint 4.6s ease-in-out infinite;
+}
+.mx .lit .pick .wide .art::after {
+  --pw: min(73cqh, 54cqw);
+  left: 10px;
+}
+.mx .lit .pick > button:nth-of-type(2n) .art::after {
+  animation-delay: 0.35s;
+}
+.mx .lit .pick > button:nth-of-type(3n) .art::after {
+  animation-delay: 0.7s;
+}
+.mx .lit .pick > button:nth-of-type(5n) .art::after {
+  animation-delay: 1.1s;
+}
+@keyframes mxglint {
+  0%,
+  55% {
+    transform: translateX(-160%) skewX(-14deg);
+    opacity: 1;
+  }
+  78% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    transform: translateX(290%) skewX(-14deg);
+    opacity: 0;
+  }
+}
+
+/* up close it hangs by a thread: only the one in view, and from rest, so that growing out of the grid and back ends where it lies */
+.mx .side .w {
+  animation: mxhang 4.4s ease-in-out 0.3s infinite paused;
+}
+@keyframes mxhang {
+  25% {
+    rotate: 2.2deg;
+    translate: 0 -0.11%;
+  }
+  50% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+  75% {
+    rotate: -2deg;
+    translate: 0 -1.79%;
+  }
+}
+.mx .ghost .w {
+  animation: none;
+}
+.mx .side > .now .w {
+  animation-play-state: running;
+} /* .now: pack-shop.js. rotate and translate, because the way in and out moves its transform: two animations of the same thing at once and Chrome leaves both to the page, for as long as they last, and this one never ends */
+
+/* a large card floats, and stands still in the hand that holds it. Next: it slides in under the leaving page. Out of the album it turns over (screen-changes.js); .over is its back */
+.mx .deal .kard.big:not(.came) {
+  animation: mxdeal 0.4s var(--soft) backwards;
+}
+@keyframes mxdeal {
+  0% {
+    transform: translate(34%, 6%) rotate(7deg);
+  }
+}
+.mx #wardrobe .pep {
+  transform-origin: 50% 68%;
+}
+.mx .scr:is([inert], .away) :is(.art, .art::after, .w, .kard.big) {
+  animation-play-state: paused !important;
+}
+
+/* a sheet whose rows still rise is no longer than it will be */
+#panel.rising {
+  scrollbar-width: none;
+}
+#panel.rising::-webkit-scrollbar {
+  display: none;
+}
+
+/* numbers that grow have to be boxes */
+.mx .nums .far span {
+  display: inline-block;
+}
+.mx .pep.now {
+  animation: none;
+}
+.mx #lives .hit {
+  animation: none;
+}
+.mx .c.bad {
+  animation: mxbad 0.3s linear;
+}
+@keyframes mxbad {
+  0% {
+    transform: scale(1.3);
+  }
+  25% {
+    transform: translateX(-14%) scale(1.25);
+  }
+  50% {
+    transform: translateX(12%) scale(1.15);
+  }
+  75% {
+    transform: translateX(-7%) scale(1.06);
+  }
+}
+.mx .c.tgt.gx::after {
+  animation: mxtick 0.9s ease-in-out infinite;
+}
+@keyframes mxtick {
+  50% {
+    transform: scale(0.68);
+  }
+}
+.mx #toast[style*='visible'] {
+  animation: mxtoast 0.34s var(--soft);
+  box-shadow: 0 -14px var(--paper);
+}
+@keyframes mxtoast {
+  0% {
+    translate: 0 -100%;
+  }
+}
+
+/* what is yours: album-motion.js, wardrobe-motion.js */
+.mx .pg-grid {
+  perspective: 900px;
+}
+.mx .pg-grid > * {
+  transition:
+    scale 0.38s var(--bouncy),
+    rotate 0.16s ease-out;
+}
+.mx .acts button.down,
+.mx #more.down,
+.mx .btn.down {
+  scale: 1;
+}
+.mx #mode button.down {
+  scale: 1;
+}
+
+/* One thing moves on a page, and that is Pepper: the two cards on the poster lie still */
+.mx .on.p-cards :is(.k1, .k2) {
+  animation: none;
+}

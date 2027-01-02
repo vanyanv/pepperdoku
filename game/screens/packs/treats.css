@@ -1,0 +1,256 @@
+/* Treats, Stars and the odds. */
+
+.bowl {
+  display: block;
+  height: 22px;
+  border: 3px solid var(--k);
+  margin: 7px 0 5px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.bowl i {
+  display: block;
+  height: 100%;
+  background: var(--marigold);
+  transform-origin: 0 0;
+}
+#panel .odds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: min(calc(17px * var(--tx)), 25px);
+  font-weight: 800;
+}
+.odds :is(th, td) {
+  padding: 12px 16px;
+  border-top: 2px solid var(--hair);
+  font-weight: 800;
+  text-align: left;
+  line-height: 1.15;
+}
+.odds td {
+  text-align: right;
+  font-size: min(calc(22px * var(--tx)), 27px);
+  font-weight: 900;
+  font-stretch: 84%;
+}
+.odds th {
+  white-space: nowrap;
+}
+.odds .paws,
+.wishrow .paws,
+.slab i .paws {
+  background: var(--ri);
+  padding: 4px 7px;
+  --pw: 15px;
+  vertical-align: -5px;
+}
+.odds .paws {
+  margin-right: 10px;
+}
+.wishrow {
+  font-size: min(calc(22px * var(--tx)), 34px);
+  font-stretch: 84%;
+  border-color: var(--k);
+}
+.wishrow > span:not(.paws) {
+  flex: 1;
+  text-align: left;
+}
+.wishrow > .paws {
+  flex: none;
+  width: 86px;
+  justify-content: center;
+}
+.wishrow small {
+  display: block;
+  text-align: left;
+  margin-top: 2px;
+}
+.wishrow b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.wishrow b svg {
+  width: 20px;
+  height: 20px;
+}
+.wishrow b path {
+  fill: var(--violet);
+}
+.wishrow.dim b {
+  opacity: 0.6;
+}
+#panel .after {
+  padding-top: 12px;
+  border-top: 2px solid var(--hair);
+}
+@container (max-width:389px) {
+  #panel .odds {
+    font-size: min(calc(16px * var(--tx)), 20px);
+  }
+  #panel .odds td {
+    font-size: min(calc(19px * var(--tx)), 21px);
+    font-stretch: 74%;
+  }
+  .odds :is(th, td) {
+    padding-inline: 10px;
+  }
+}
+@container (max-width:300px) {
+  .odds :is(th, td) {
+    padding-inline: 6px;
+  }
+  #panel .odds td {
+    font-stretch: 62%;
+  }
+  .odds .paws {
+    margin-right: 6px;
+  }
+}
+#stars .list {
+  container: wishes / inline-size;
+  display: flex;
+  flex-direction: column;
+}
+#stars .list > * {
+  flex: none;
+}
+#stars .list > .acchead {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: calc(var(--st) + min(40cqw, 18cqh));
+  container-type: size;
+}
+#stars .acchead > * {
+  --u: min(1cqw, 1.02cqh);
+}
+#stars .acchead .fit {
+  left: 6%;
+  right: 6%;
+  top: calc(var(--st) + 2px);
+  height: calc((100% - var(--st)) * 0.56);
+  z-index: 0;
+}
+#stars .wishrow {
+  min-height: 52px;
+}
+/* Narrow, or large text (rem grows with it): the paws go above the name, and the price keeps its place. */
+@container wishes (max-width:18.5rem) {
+  #stars .wishrow {
+    display: grid;
+    grid-template-columns: 1fr fit-content(45%);
+    gap: 6px 10px;
+  }
+  #stars .wishrow > .paws {
+    justify-self: start;
+  }
+  #stars .wishrow > b {
+    grid-area: 1 / 2 / 3;
+    white-space: normal;
+    text-align: right;
+  }
+}
+#stars .kard.dim .face {
+  opacity: 0.5;
+}
+
+/* ---------- One kind of row ---------- how many, for what, and one short note. Treats */
+.pay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(28px + 38px * var(--tx));
+  padding: 8px 12px 8px 16px;
+  border-bottom: var(--thin) solid var(--k);
+}
+button.pay {
+  width: 100%;
+  text-align: left;
+}
+.pay > svg {
+  flex: none;
+  width: 12px;
+  height: 18px;
+}
+.pay:is(:active, .down) {
+  background: var(--k);
+  color: var(--paper);
+}
+.pay:last-child {
+  border-bottom: 0;
+}
+.pay > b {
+  flex: none;
+  width: calc(62px + 24px * var(--tx));
+  font-weight: 900;
+  font-size: min(calc(var(--t4) * var(--tx)), var(--t5));
+  line-height: 1;
+  font-stretch: var(--normal);
+  white-space: nowrap;
+}
+.pay > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 900;
+  font-size: min(calc(var(--t3) * var(--tx)), 32px);
+  line-height: 1.12;
+  font-stretch: 78%;
+  overflow-wrap: break-word;
+}
+.pay small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 700;
+  font-size: min(calc(var(--t2) * var(--tx)), 26px);
+  line-height: 1.2;
+  font-stretch: 84%;
+}
+.pay .bowl {
+  margin-top: 6px;
+}
+.large .pay > b {
+  font-stretch: 66%;
+}
+.large .pay > span,
+.large .pay small {
+  font-stretch: var(--narrow);
+}
+@container (max-width:350px) {
+  .pay {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .pay > b {
+    width: calc(50px + 22px * var(--tx));
+    font-stretch: 66%;
+  }
+  .pay > span,
+  .pay small {
+    font-stretch: 72%;
+  }
+}
+#treats .list {
+  display: flex;
+  flex-direction: column;
+}
+#treats .pay {
+  flex: none;
+}
+#treats .acchead {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: calc(var(--st) + min(56cqw, 24cqh));
+  container-type: size;
+}
+#treats .acchead > * {
+  --u: min(1cqw, 1.02cqh);
+}
+#treats .acchead .fit {
+  left: 6%;
+  right: 6%;
+  top: calc(var(--st) + 2px);
+  height: calc((100% - var(--st)) * 0.56);
+  z-index: 0;
+}

@@ -1,0 +1,251 @@
+/* The row of buttons at the bottom of a page (.acts). start/test-names.js makes it from a screen's list of buttons. Colors and how a button feels: buttons.css. */
+
+.acts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--act) + var(--sb));
+  display: flex;
+  background: var(--k);
+  color: var(--paper);
+  z-index: 4;
+  border-top: 0;
+  gap: 10px;
+  padding: 2px 12px calc(var(--sb) + 2px);
+}
+.acts button {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-weight: 900;
+  font-size: min(calc(18px * var(--tx)), 22px);
+  font-stretch: 86%;
+  text-align: center;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.acts .go {
+  flex: 1.7 1 auto;
+  font-size: min(calc(25px * var(--tx)), 30px);
+  font-stretch: 88%;
+}
+.acts button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--k);
+}
+.large {
+  --act: 66px;
+}
+.large .acts button {
+  padding: 0 3px;
+  font-stretch: 66%;
+  white-space: normal;
+}
+.large .acts .go {
+  font-stretch: 72%;
+}
+@container (max-width:385px) {
+  .acts button {
+    font-size: min(calc(16px * var(--tx)), 19px);
+    font-stretch: 76%;
+  }
+}
+@container (max-width:330px) {
+  .acts button {
+    font-size: min(calc(15px * var(--tx)), 17px);
+    font-stretch: 62%;
+    white-space: normal;
+    padding: 0 4px;
+  }
+}
+
+/* one page of several: big arrows beside the button in the middle */
+.acts .ar {
+  flex: 0 0 76px;
+}
+.acts .ar svg {
+  width: 18px;
+  height: 29px;
+}
+.acts .ar:first-child:has(+ .ar),
+.acts .ar + .ar {
+  flex: 1;
+}
+
+/* the first button stays the widest, whatever the others say */
+#one > .acts .go {
+  min-width: 40%;
+}
+#app {
+  --act: 78px;
+}
+#app.large {
+  --act: 86px;
+}
+.acts button:focus-visible,
+#hintbar button:focus-visible,
+#lead button:focus-visible,
+#sure button:focus-visible {
+  overflow: visible;
+}
+.acts button,
+.acts .go {
+  height: calc(var(--act) - 18px);
+}
+.acts button + button {
+  border-left: 0;
+}
+#one .acts .go {
+  font-stretch: 76%;
+}
+
+/* beside two or three others the letters get narrower, so "Open, 15 treats" and "Play level 9,001" stay inside */
+.acts .go:nth-last-child(n + 3) {
+  flex-grow: 2.4;
+  font-stretch: 72%;
+}
+.acts .go:nth-last-child(n + 4) {
+  min-width: 34%;
+  font-stretch: 60%;
+}
+.acts .go:nth-last-child(n + 4) ~ button {
+  font-stretch: 62%;
+  padding: 0 3px;
+  min-width: 44px;
+}
+.large .acts .go:nth-last-child(n + 4) ~ button {
+  font-stretch: 56%;
+  padding: 0 2px;
+  min-width: 46px;
+}
+@container (max-width:330px) {
+  .acts .go:nth-last-child(n + 4) ~ button {
+    font-stretch: 56%;
+    padding: 0 2px;
+  }
+}
+
+/* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. start/test-names.js says which */
+.acts .go.longgo:nth-last-child(n + 3) {
+  flex: 1 1 0;
+  min-width: 47%;
+  font-size: min(calc(20px * var(--tx)), 24px);
+  font-stretch: 66%;
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* between two arrows there is less room: they are as wide as a thumb, and the words share the rest */
+@media (max-aspect-ratio: 1/1), (min-height: 541px) {
+  .acts:has(.ar) .ar {
+    flex: 0 0 54px;
+  }
+  .acts:has(.ar) > .go,
+  .acts:has(.ar) > .go.longgo {
+    flex: 1.5 1 0;
+    min-width: 0;
+    font-size: min(calc(21px * var(--tx)), 24px);
+    font-stretch: 66%;
+    line-height: 1.05;
+    white-space: normal;
+  }
+  .acts > .ar ~ button:not(.go, .ar) {
+    flex: 1 1 0;
+    white-space: normal;
+  }
+}
+@container (max-width:385px) {
+  .acts .go.longgo:nth-last-child(n + 3) {
+    font-size: min(calc(18px * var(--tx)), 20px);
+  }
+}
+@container (max-width:350px) {
+  .huge .acts button:not(.go) {
+    font-stretch: 52%;
+  }
+  .acts {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+  .acts button {
+    min-width: 44px;
+    padding: 0 3px;
+  }
+  .acts .go {
+    font-size: min(calc(21px * var(--tx)), 24px);
+    font-stretch: 74%;
+  }
+  .acts .go:nth-last-child(n + 3) {
+    font-stretch: 64%;
+  }
+  .acts .go:nth-last-child(n + 4) {
+    font-stretch: 54%;
+    font-size: min(calc(19px * var(--tx)), 22px);
+  }
+}
+@media (max-height: 620px) and (max-aspect-ratio: 1/1) {
+  #app {
+    --act: 68px;
+  }
+}
+
+/* On its side: the buttons stand under each other on the right, each as high as slab.css counts for it (--act + 2px). Two arrows share a row */
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .scr > .acts {
+    left: auto;
+    width: calc(var(--side) + 1px);
+    height: auto;
+    flex-direction: column;
+    border-top: 0;
+    gap: 6px;
+    padding: 6px calc(12px + var(--sr)) var(--sb) 12px;
+  }
+  .acts:has(.ar) {
+    flex-flow: row wrap;
+  }
+  .acts:has(.ar) button {
+    width: 100%;
+  }
+  .scr.has:has(> .acts .ar) > .slab {
+    bottom: calc((var(--an) - 1) * (var(--act) + 2px) + var(--sb));
+  }
+  #app {
+    --act: 50px;
+    --lip: 4px;
+  }
+  #app.large {
+    --act: 56px;
+  }
+  .acts .go.longgo.longgo {
+    flex: none;
+    min-width: 0;
+    font-size: min(calc(22px * var(--tx)), 24px);
+    font-stretch: 60%;
+    white-space: nowrap;
+  }
+  .acts button,
+  .acts .go {
+    flex: none;
+    height: calc(var(--act) - 4px);
+    border: 0;
+  }
+  .acts:has(.ar) .ar {
+    order: 1;
+    max-width: none;
+    flex: 1 1 40%;
+    width: auto;
+  }
+  .acts .ar ~ .ar {
+    border: 0;
+  }
+  .acts .go {
+    font-size: min(calc(22px * var(--tx)), 26px);
+  }
+}

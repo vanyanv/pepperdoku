@@ -1,0 +1,413 @@
+/* The screen around the board: its rows, the bar on top, and how all of it stands on short, wide and tiny windows.
+   --B is the side of the board: as large as the width allows, or as the height leaves after the rows around it. Sizes come from the room #app has (cqw, cqh). */
+
+#app.field #panel {
+  left: 50%;
+  right: auto;
+  width: min(100%, 560px);
+  transform-origin: 50% 100%;
+  margin-left: max(-50%, -280px);
+}
+
+/* ---------- The board: how many are found, as a poster number ----------
+   --say is the strip with one line in it. It lies at the bottom of the room above the board and grows upward, over Pepper, so the board stays where it is.
+   The number stands high enough for a second line. */
+#play {
+  --bar: 52px;
+  --md: 72px;
+  --tl: 70px;
+  --talk: min(calc(80px + 95px * (var(--tx) - 1)), max(84px, 24cqh));
+  --B: min(100cqw, calc(100cqh - var(--st) - var(--sb) - var(--bar) - var(--md) - var(--tl) - var(--talk)));
+  --say: calc(24px + 21px * var(--tx));
+  --two: calc(21px * var(--tx));
+}
+.desk {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template:
+    var(--st) var(--bar) minmax(0, 1fr) var(--B) var(--md) calc(var(--tl) + var(--sb))
+    / minmax(0, 1fr);
+}
+
+/* Every row has a size of its own, so new words in one never lay out the others. */
+.bar,
+.count,
+.spot,
+#mode,
+.under {
+  contain: layout size;
+}
+
+/* The same for what lies loose in a row. Chrome then lays out only that and not the page: a new number, or the words for ears, cost 3 ms of a 8 ms picture on a slow phone. (For the rows themselves it doesn't: they stand in a grid.) */
+.nook,
+.saybox,
+#tools,
+#hintbar,
+#lead {
+  contain: layout size;
+}
+.vh.one {
+  contain: strict;
+}
+.saybox {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.bar {
+  grid-row: 2;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding-right: max(12px, var(--sr));
+}
+.bar button {
+  flex: none;
+  width: 60px;
+  background: var(--k);
+  color: var(--paper);
+  display: grid;
+  place-items: center;
+}
+.bar button svg {
+  width: 26px;
+  height: 26px;
+}
+.bar button:is(:active, .down) {
+  background: var(--press);
+}
+.bar p,
+.bar time {
+  align-self: center;
+  font-weight: 900;
+  font-size: min(calc(24px * var(--tx)), 30px, 7cqw);
+  line-height: 1.1;
+  font-stretch: 84%;
+  white-space: nowrap;
+}
+.bar p {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar time {
+  flex: none;
+  contain: layout size;
+  width: calc(var(--long, 4) * 0.66em + 20px);
+  height: 1.2em;
+  text-align: right;
+  padding: 0 12px 0 8px;
+  font-variant-numeric: tabular-nums;
+  transform-origin: 70% 50%;
+}
+.bar time.hurry {
+  background: var(--k);
+  color: var(--paper);
+  outline: 5px solid var(--k);
+  padding-right: 6px;
+  margin-right: 16px;
+}
+#name.far {
+  font-stretch: 72%;
+}
+@container (max-width:430px) {
+  .large #name.far span {
+    display: none;
+  }
+}
+@container (max-width:380px) {
+  #name.far span {
+    display: none;
+  }
+}
+#lives {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: auto;
+  min-width: 44px;
+  background: none;
+  color: inherit;
+  gap: 3px;
+}
+#lives svg {
+  width: min(28px, 7cqw);
+  height: min(28px, 7cqw);
+  fill: var(--k);
+  stroke: var(--k);
+  stroke-width: 2.6;
+}
+#lives .gone {
+  fill: none;
+}
+#lives .hit {
+  position: static;
+  animation: lose 0.36s steps(1);
+}
+@keyframes lose {
+  0% {
+    transform: scale(1.7);
+  }
+  30% {
+    transform: scale(1.3) rotate(-14deg);
+  }
+  60% {
+    transform: scale(1.15) rotate(10deg);
+  }
+}
+
+/* The two rows of tools: only where they stand. What is in them: tools.css */
+#mode {
+  grid-row: 5;
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.under {
+  grid-row: 6;
+  grid-column: 1;
+  color: var(--paper);
+  padding-bottom: var(--sb);
+}
+#tools,
+#hintbar {
+  position: absolute;
+  inset: 0 0 var(--sb);
+  display: flex;
+}
+.under > .off {
+  visibility: hidden;
+}
+.large .bar p {
+  font-stretch: 64%;
+}
+@container (max-width:340px) {
+  #name.far span {
+    display: none;
+  }
+  .bar button {
+    width: 52px;
+  }
+  .bar p,
+  .bar time {
+    font-size: 19px;
+    font-stretch: 66%;
+  }
+  .bar p {
+    padding-left: 10px;
+  }
+  .bar time {
+    padding: 0 8px 0 4px;
+  }
+}
+
+/* Short phones give the rows' air to the board */
+@media (max-height: 720px) {
+  #play {
+    --bar: 48px;
+    --md: 58px;
+    --tl: 54px;
+  }
+}
+@media (max-height: 600px) {
+  #play {
+    --bar: 46px;
+    --md: 51px;
+    --tl: 49px;
+    --st: max(4px, env(safe-area-inset-top, 0px));
+    --sb: max(6px, env(safe-area-inset-bottom, 0px));
+    --talk: min(calc(80px + 95px * (var(--tx) - 1)), max(76px, 17cqh));
+    --say: calc(13px + 20px * var(--tx));
+    --two: 0px;
+  }
+}
+@media (max-height: 520px) {
+  #play {
+    --bar: 44px;
+    --md: 49px;
+    --tl: 45px;
+    --talk: 76px;
+  }
+}
+@media (min-width: 700px) and (min-height: 600px) {
+  #play {
+    --talk: calc(104px + 95px * (var(--tx) - 1));
+  }
+}
+
+/* Wider than tall: the board stands on the left, as tall as the window, and everything else beside it. A big window that is almost square has a larger board with everything above and below it. */
+@media (min-aspect-ratio: 1/1) and (max-height: 1050px), (min-aspect-ratio: 7/6) {
+  #play {
+    --bar: 56px;
+    --md: 72px;
+    --tl: 82px;
+    --side: clamp(236px, 33vw, 560px);
+    --eb: env(safe-area-inset-bottom, 0px);
+    --et: env(safe-area-inset-top, 0px);
+    --B: min(calc(100cqh - var(--et) - var(--eb)), calc(100cqw - var(--sl) - var(--sr) - var(--side)));
+  }
+  .desk {
+    grid-template:
+      max(8px, var(--et)) var(--bar) minmax(0, 1fr) var(--md) calc(var(--tl) + var(--eb))
+      / calc(var(--sl) + var(--B))
+      minmax(0, 560px);
+    justify-content: center;
+    border-left: 0;
+  }
+  .spot {
+    grid-row: 1/-1;
+    grid-column: 1;
+    padding: var(--et) 0 var(--eb) var(--sl);
+  }
+  .bar {
+    grid-row: 2;
+    grid-column: 2;
+    padding-left: 4px;
+  }
+  .count {
+    grid-column: 2;
+  }
+  #mode {
+    grid-row: 4;
+    grid-column: 2;
+    margin-left: 4px;
+  }
+  .under {
+    grid-row: 5;
+    grid-column: 2;
+    margin-left: 4px;
+  }
+  #tools,
+  #hintbar {
+    inset: 0 var(--sr) var(--eb) 0;
+  }
+  .bar p,
+  .bar time {
+    font-size: min(calc(24px * var(--tx)), 30px);
+  }
+  #lives svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 540px) {
+  #play {
+    --bar: 48px;
+    --md: 56px;
+    --tl: 54px;
+    --side: max(236px, min(33vw, 340px));
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 960px) {
+  .bar button {
+    width: 52px;
+  }
+  .bar p {
+    font-stretch: 74%;
+    padding-left: 10px;
+  }
+  .bar p,
+  .bar time {
+    font-size: 21px;
+  }
+  #lives svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Beside the board the rows are as wide as that column, not as the window */
+@media (min-aspect-ratio: 1/1) and (min-width: 961px) and (max-width: 1300px) and (min-height: 541px) {
+  .bar button {
+    width: 52px;
+  }
+  .bar p {
+    font-stretch: 66%;
+    padding-left: 10px;
+  }
+  .bar p,
+  .bar time {
+    font-size: 22px;
+  }
+  .bar time {
+    padding: 0 8px 0 4px;
+  }
+  #lives {
+    gap: 1px;
+  }
+  #lives svg {
+    width: 23px;
+    height: 23px;
+  }
+  .large .bar p {
+    font-stretch: 60%;
+  }
+}
+
+/* A window that is narrow and still wider than tall: everything beside the board gets smaller */
+@media (min-aspect-ratio: 1/1) and (max-width: 720px) {
+  .bar {
+    padding-right: 8px;
+  }
+  .bar button {
+    width: 46px;
+  }
+  .bar p,
+  .large .bar p {
+    font-size: 17px;
+    font-stretch: 50%;
+    padding-left: 6px;
+  }
+  .bar time {
+    font-size: 18px;
+    font-stretch: 62%;
+    padding: 0 6px 0 4px;
+  }
+  #lives {
+    gap: 1px;
+  }
+  #lives svg {
+    width: 18px;
+    height: 18px;
+  }
+  #name.far span {
+    display: none;
+  }
+}
+@media (prefers-contrast: more) {
+  #say p {
+    font-weight: 850;
+  }
+  #tools button {
+    outline: 2px solid #fff;
+  }
+}
+#play.taught.scr :is(#mode *, #tools, #tools *, #time, #lives) {
+  visibility: hidden;
+}
+.bar #ask {
+  width: 44px;
+  height: 44px;
+  align-self: center;
+  margin: 0 10px 0 0;
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 1;
+}
+/* a word and the button for the rules beside the clock: where both don't fit, the button stays, and the color says which board it is */
+@container (max-width:430px) {
+  .bar #name.asks {
+    padding-left: 10px;
+    font-stretch: 58%;
+  }
+}
+@media (max-width: 300px), (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  .bar #name.asks {
+    font-size: 0;
+  }
+}

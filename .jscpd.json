@@ -1,0 +1,8 @@
+{
+  "path": ["game", "site"],
+  "format": ["javascript", "css"],
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/fn/**", "site/api/**"],
+  "minTokens": 50,
+  "threshold": 0.15,
+  "reporters": ["console"]
+}

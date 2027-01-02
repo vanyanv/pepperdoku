@@ -1,0 +1,159 @@
+/* The menu: four places as color tiles, the rest as quiet buttons. */
+
+#panel:has(.menu) {
+  padding-top: 0;
+  padding-bottom: calc(var(--sb) + 4px);
+}
+.tiles,
+.quiets {
+  container-type: inline-size;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.tile {
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(88px, 17.4cqh, 170px);
+  padding: 12px 8px 8px 12px;
+  background: var(--c);
+  color: var(--k);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.tile b {
+  font-weight: 900;
+  font-size: min(calc(var(--t3) * var(--tx)), 30px, 5.8cqw);
+  line-height: 1.1;
+  font-stretch: var(--normal);
+  white-space: nowrap;
+}
+.tile small {
+  position: relative;
+  z-index: 1;
+  font-size: min(calc(var(--t2) * var(--tx)), 25px, max(var(--t1), 4.8cqw));
+  font-weight: 750;
+  line-height: 1.15;
+  font-stretch: 84%;
+}
+.tile img {
+  position: absolute;
+  bottom: 0;
+  right: 3%;
+  height: 52%;
+}
+.tile .mc {
+  height: 66%;
+  right: -14%;
+}
+.tile .mw {
+  height: 60%;
+}
+.tile .ms {
+  height: 62%;
+}
+.tile .mp {
+  height: 52%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.tile:is(:active, .down) {
+  background: var(--press);
+  color: #fff;
+}
+.quiets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 10px;
+  padding: 14px 12px 6px;
+}
+.quiets .btn {
+  min-height: 50px;
+  padding: 4px 6px;
+}
+.quiets .btn:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.quiets small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t1);
+  font-weight: 700;
+  line-height: 1.1;
+  font-stretch: var(--narrow);
+  max-width: 40cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quiets .btn > span {
+  min-width: 0;
+}
+/* "Share the game" stays inside its button on the narrowest phones */
+@container (max-width: 370px) {
+  .quiets .btn {
+    font-stretch: 70%;
+  }
+}
+@container (max-width: 300px) {
+  .quiets .btn.btn.btn {
+    font-size: min(calc(19px * var(--tx)), 20px);
+    font-stretch: 54%;
+  }
+}
+.large .quiets .btn {
+  font-stretch: 66%;
+}
+@container (max-width: 370px) {
+  .large .quiets .btn {
+    font-stretch: 60%;
+  }
+}
+.large .tile b {
+  font-size: min(calc(var(--t3) * var(--tx)), 6.8cqw, 34px);
+  font-stretch: 60%;
+}
+.large .tile small {
+  font-size: min(calc(var(--t2) * var(--tx)), 6cqw, 28px);
+  font-stretch: 64%;
+}
+@media (max-height: 600px), (max-height: 700px) and (max-width: 300px) {
+  .quiets {
+    --lip: 4px;
+    gap: 9px 8px;
+    padding-top: 10px;
+  }
+  .quiets .btn {
+    min-height: 44px;
+  }
+  .tile {
+    padding-top: 8px;
+    min-height: 84px;
+  }
+  .tile img {
+    height: 44%;
+  }
+  .tile .mc {
+    height: 54%;
+    right: -15%;
+  }
+  .tile .mw {
+    height: 48%;
+    right: 0;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 540px) {
+  .tile img {
+    height: 62%;
+  }
+  .tile .mc {
+    height: 70%;
+    right: -4%;
+  }
+  .tile .mw {
+    height: 72%;
+  }
+}

@@ -1,0 +1,172 @@
+/* What the board answers: a hint, the reason of a mistake and what it cost, what Undo changed. See board/board-answers.js. Night values are at the end. */
+
+/* A hint: white squares with a black X and a black frame. A black square with a white X is always a mistake, on every kind of board */
+#cells .c.c.tgt {
+  background: #fff;
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--k);
+  z-index: 2;
+} /* no outline: the X in it beats, and Chrome would paint a square with an outline anew in every picture of that */
+#cells .c.tgt.tgt.tgt.tgt:not(.gp)::after {
+  background: var(--k);
+  opacity: 1;
+  clip-path: var(--x);
+}
+#cells .c.c.tgt.gp {
+  outline: 4px solid var(--k);
+  outline-offset: -4px;
+  box-shadow: none;
+}
+#cells .c.tgt::before {
+  display: none;
+}
+[data-b='c'] #cells .c.c:is(.no, .bad) {
+  background: var(--black);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+[data-b='c'] #cells .c.c:is(.no, .bad)::after {
+  background: #fff;
+}
+
+/* The reason: everything else is pale. out: what the found Peppers rule out in the framed row, whether the player crossed it off or not */
+#cells .c.out::after {
+  background: var(--m);
+  clip-path: var(--x);
+  opacity: 0.62;
+}
+.sewn #cells .c.out::before {
+  inset: 0;
+  background: var(--plum);
+  clip-path: var(--y);
+  opacity: 0.62;
+}
+[data-b='c'] #cells .c.out::after {
+  clip-path: inset(36%);
+}
+#mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: 3;
+  pointer-events: none;
+  visibility: hidden;
+  contain: layout size style;
+}
+#mark.on {
+  visibility: visible;
+}
+#mark path {
+  fill: none;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+#mark path,
+.lastb .u,
+.lastb .o {
+  vector-effect: non-scaling-stroke;
+}
+#mark .u {
+  stroke: #fff;
+  stroke-width: 12px;
+}
+#mark .o {
+  stroke: var(--k);
+  stroke-width: 7px;
+}
+#mark.back {
+  z-index: 4;
+}
+#mark.back .u {
+  stroke: var(--k);
+  stroke-width: 8px;
+}
+#mark.back .o {
+  stroke: #fff;
+  stroke-width: 4px;
+}
+#mark.fade {
+  animation: tookback 0.23s ease-out forwards;
+}
+@keyframes tookback {
+  100% {
+    opacity: 0;
+  }
+}
+
+/* What it cost, near the square. board-answers.js knows its size (15 px around the words in all, 13 above and below) and says where it stands.
+   The tag is there at once, without moving: the square, the board, Pepper and the heart move already */
+#cost {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout size style;
+}
+#cost.on {
+  visibility: visible;
+}
+#cost b {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 0.27em;
+  padding: 8px 10px;
+  background: var(--k);
+  color: #fff;
+  border: 3px solid #fff;
+  outline: 2px solid var(--k);
+  font-weight: 900;
+  line-height: 1;
+  font-stretch: 84%;
+  white-space: nowrap;
+}
+#cost b.thin {
+  font-stretch: 58%;
+  padding-inline: 5px;
+}
+#cost b.two {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+#cost span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#cost svg {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-block: -0.1em;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+/* Night: the squares around are dark, and a mistake keeps its black square, now with a thin frame, so that white stays the hint's */
+@media (prefers-color-scheme: dark) {
+  #cells .c.c.no,
+  #cells .c.c.bad,
+  #lens .c.c.no {
+    background: #0d0b10;
+    box-shadow: inset 0 0 0 2px var(--paper);
+  }
+  #cells .c.c.no::after,
+  #cells .c.c.bad::after,
+  #lens .c.c.no::after {
+    background: var(--paper);
+  }
+  #cells .c.c.tgt {
+    background: var(--paper);
+  }
+  #mark .u,
+  #mark.back .o {
+    stroke: var(--paper);
+  }
+}

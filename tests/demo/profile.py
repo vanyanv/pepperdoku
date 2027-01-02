@@ -4,14 +4,14 @@ import glob, json, os, re, shutil, sys
 G = os.path.join(os.path.dirname(__file__), '../../game/'); O = sys.argv[1].rstrip('/') + '/'; shutil.rmtree(O, ignore_errors=True)
 def cp(f): os.makedirs(os.path.dirname(O + f), exist_ok=True); shutil.copy(G + f, O + f)
 OUTFITS = 'pirate bee frostqueen cowgirl racer pyjamas'.split()
-CARDS = ['moon', 'globe', 'northern', 'bath'] + [c for c in sorted(os.path.basename(f)[:-5] for f in glob.glob(G + 't/*.webp')) if '_' not in c and '-' not in c and c not in ('moon', 'globe', 'northern', 'bath')][::6]
+CARDS = ['moon', 'globe', 'northern', 'bath'] + [c for c in sorted(os.path.basename(f)[:-5] for f in glob.glob(G + 'art/cards/small/*.webp')) if '_' not in c and '-' not in c and c not in ('moon', 'globe', 'northern', 'bath')][::6]
 EXTRA = ['angel', 'arcade'] if 'angel' not in CARDS else []
-for p in ['*.js', '*.css', 'b-*.webp', 'anybody.woff2', 'levels.json', 'fit/none*.webp', 't/n_*.webp', 't/back*.webp', 't/w[a-z]*.webp']:
-    for f in glob.glob(G + p): cp(os.path.relpath(f, G))
-for c in CARDS + EXTRA: cp(f't/{c}.webp')
+for p in ['**/*.js', '**/*.css', 'art/poses/*.webp', 'anybody.woff2', 'data/levels.json', 'art/outfits/none*.webp', 'art/cards/small/n_*.webp', 'art/cards/small/back*.webp', 'art/cards/small/w[a-z]*.webp']:
+    for f in glob.glob(G + p, recursive=True): cp(os.path.relpath(f, G))
+for c in CARDS + EXTRA: cp(f'art/cards/small/{c}.webp')
 for w in OUTFITS:
-    for f in glob.glob(G + f'fit/{w}*.webp'): cp(os.path.relpath(f, G))
-    if os.path.exists(G + f't/o_{w}.webp'): cp(f't/o_{w}.webp')
+    for f in glob.glob(G + f'art/outfits/{w}*.webp'): cp(os.path.relpath(f, G))
+    if os.path.exists(G + f'art/cards/small/o_{w}.webp'): cp(f'art/cards/small/o_{w}.webp')
 h = open(G + 'index.html').read()
 h = h.replace('<title>PepperDoku</title>', '<title>PepperDoku profile test</title>')
 h = re.sub(r'<meta name="claude:search"[^>]*>', '<meta name="claude:search" content="A tappable test of the new player profile in PepperDoku, a cat logic puzzle in the style of Star Battle and Queens. A made-up player with a big black cat in a pirate outfit, records, a calendar of paws, cards, friends and who sees what.">', h, count=1)
@@ -33,9 +33,9 @@ shim = """<script>history.pushState = () => { };
 h = h.replace('<script type="module" src="main.js">', shim + '<script type="module" src="main.js">'); assert shim in h
 h = h.replace('</body>', """<script type="module">
 // Only the profile is in this page: every way home leads back to it.
-import * as ui from './ui.js';
-import { cards } from './collection.js';
-import { people } from './account.js';
+import * as ui from './ui/screens.js';
+import { cards } from './state/collection/collection.js';
+import { people } from './state/account/account.js';
 let wear = 'pirate', fav = ['moon', 'globe', 'northern']; const own = new Set(OWN), put = (k, get) => Object.defineProperty(cards, k, { configurable: true, get });
 put('wear', () => wear); put('setWear', () => id => { wear = id; ui.dress(); return true; }); put('own', () => id => own.has(id)); put('fav', () => () => fav); put('found', () => CARDS); put('newest', () => [...own]); put('set', () => p => p == null ? { have: CARDS, all: 164 } : { have: p === 1 ? 17 : 3, all: 20 }); put('outfits', () => ({ have: 5, all: 37 }));
 ui.dress(); await ui.lazy('profile'); const start = () => ui.go('who'); ui.plug({ home: start }); start(); people.pals().catch(() => { }); people.refresh?.();

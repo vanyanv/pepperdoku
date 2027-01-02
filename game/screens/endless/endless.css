@@ -1,0 +1,109 @@
+/* Endless and its choices, and the pages with Pepper's pictures. */
+
+/* She makes room for the choices, so they fit without scrolling */
+#endless .list {
+  display: flex;
+  flex-direction: column;
+}
+#endless .list > * {
+  flex: none;
+}
+#endless .list > .acchead {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+@media (max-height: 700px) {
+  #endless .cap {
+    padding: 9px 16px 6px;
+  }
+  #endless .line {
+    min-height: 50px;
+  }
+}
+@media (max-height: 700px) and (max-width: 300px) {
+  .large #endless .list > .acchead {
+    display: none;
+  }
+  .large #endless .cap:first-of-type {
+    padding-top: calc(var(--st) + 12px);
+  }
+}
+@media (max-height: 600px) and (max-width: 479px), (max-height: 380px) {
+  #endless .list > .acchead {
+    display: none;
+  }
+  #endless .cap:first-of-type {
+    padding-top: calc(var(--st) + 12px);
+  }
+}
+#endless .seg button {
+  min-height: 64px;
+}
+#endless .seg button:has(small) {
+  font-size: 30px;
+  line-height: 1;
+}
+@container (max-width:479px) {
+  #endless .seg:has(small) {
+    flex-wrap: wrap;
+  }
+  #endless .seg button:has(small) {
+    flex: 1 0 22%;
+    border-left: 0;
+    box-shadow: calc(-1 * var(--line)) 0 0 var(--k);
+  }
+  #endless .seg button:has(small):nth-child(n + 5) {
+    border-top: var(--line) solid var(--k);
+  }
+}
+.pics {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+  background: var(--k);
+}
+.pics > * {
+  overflow: hidden;
+  contain: strict;
+}
+.pics img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pics button:is(:active, .down) {
+  outline: 6px solid var(--paper);
+  outline-offset: -6px;
+}
+.pics div {
+  background: #2a2628;
+  color: #cfc9ca;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.pics b {
+  font-size: min(23px, 5.6cqw);
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 70%;
+}
+.pics span {
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 74%;
+}
+.pic1 {
+  padding: 0 16px 14px;
+}
+.pic1 img {
+  width: 100%;
+  max-height: 56cqh;
+  object-fit: contain;
+}

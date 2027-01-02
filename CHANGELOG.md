@@ -2,6 +2,29 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.34.0 (2027-01-02)
+- Ten free packs for everybody with an account, for any pack, on top of what is left of the first ten. Every account made before the end of January 10, 2027 in California has them (`PRESENTS` in `game/rules/packs/prices.js`). Without an account Pepper says until when signing up brings them.
+- Six packs, 15 treats each, with one table of chances for all: Snowed In, Nine Lives, The Sin Pack, Classic, Make Believe and Cat Gods. The cards of Christmas, The Day After, Deluxe and World Tour are in them now.
+- One ladder: Regular, Rare, Super rare, Full art, Legendary, Special art, Movie, Family. The marks stand beside a card, never on it.
+- Lizzy, Jack and the Baby Peppers are in every pack and have a page of their own in the album.
+- 29 new cards, three of them movies with sound. Every pack has a movie now, and every step of the ladder from super rare up.
+- Treats only open packs. Stars pick any missing card or outfit.
+- A legendary comes with the 30th pack at the latest, an outfit with the 90th, whatever packs they are.
+- Packs that were opened keep what was in them. Today's packs have letters of their own in the log.
+- An outfit that is tried on names its pack, and a gray card inside a pack says how to get it.
+- Faster everywhere, above all on iPhones. The code has a new order, see docs/architecture.md.
+- Cat Gods is the sixth pack: 52 cards, three of them movies, 3 outfits, and an opening of its own.
+- Fixed: the best card of a Deluxe pack comes last, and the bag moves while it waits. A player's page no longer stays at "One moment…".
+- Friends: one page with the requests, whom you asked and all friends from A to Z. A request can be taken back, a wrong No undone, and a tap shows who is asking. Pepper says who wants to be friends and who said yes, never during a puzzle. Hiding asks first and works for both, on the server too (`site/server/friends/hidden-from.js`).
+- X and the phone's Back lead to the page somebody came from, and a second Back leaves the board. Both privacy switches are on one page.
+- The board: a win says its points, treats and help, Pause says what you own and leads to Settings and back, a tap on the hearts says what they mean, Restart keeps a Pepper that Find Pepper showed. Rush ends with its last board. Endless opens the size that is picked and asks before a board goes.
+- Levels lead to the ones that aren't perfect, half-done days and levels are marked, the calendar comes back to its month, and the Daily page says which missed day saves the streak.
+- New players: the lessons go by level, also after signing up, and the first daily explains its clock. How to play has a part for who is stuck. Every way to earn treats can be tapped.
+- 1v1: who wanted to race and who is racing stands in the row, and when nobody answers you can race at once and they later.
+- Cards and outfits: Next follows the list you came from, "New" stays until you've looked, the shelf can be emptied, friends' cards open large. Outfits shows what she wears, has "Take it off" and a name under each.
+- Signing up no longer says that cards were swapped when they weren't. News counts the letters that are new. Night mode goes with the account.
+- Going back to 2.33.0: it doesn't know the new letters, so fix forward once somebody has opened a pack. No database step; site and server together.
+
 ## 2.33.0 (2026-12-31)
 - 1v1: a wrong guess costs 5 seconds on an easy board, 10 on a medium one and 20 on a hard one. The second of a round costs twice that, any after it three times. It was always 5. Finding a Pepper doesn't bring it down, a new round does. The same goes for a run against a friend who is asleep and for practice; the line above the board says what the next one costs. The numbers are `STUCK` in `game/rules.js`.
 - The server still accepts a guess 5 seconds after a wrong one, because a page opened before this version knows only that. No database step, and runs that already wait stay as they are.

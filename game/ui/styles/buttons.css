@@ -1,0 +1,328 @@
+/* The buttons: what one looks like and does. Its colors have one job each, see tokens.css. Every screen uses these names, so a change here is a change everywhere.
+   1 Lime (--go) is the one next step on a screen, and always a button. Never a ground, never "Close", "Never mind" or "How it works". No next step: no lime.
+   2 White (--here) is what is picked or where you are, by day and by night. An open tab takes the color of its page. Every other button is quiet and dark.
+   3 A button: class="btn", plus one of go, erase (can't be undone), small (in a row or on a page). Two or three side by side go in class="btns".
+   4 The buttons a page gets from ui/buttons.js look the same without btn: acts [text, fn, 'go'], and in a sheet sheetRow(id, text, note, 'go'), 'quiet' or 'sure'.
+   5 States come by themselves: hover (only with a mouse), keyboard focus, pressed (sinks by --lip), off (aria-disabled="true").
+   6 Loading: add busy and aria-disabled="true", and write what it waits for as its text ("Getting it"). Three dots walk behind the words. Take both away when done.
+   7 One of several: class="picker" (or seg) with aria-checked or aria-pressed on the picked one. A flat part under the finger turns --press.
+   8 Lines: --thin between things of one kind, --line between areas, --seam on black.
+   9 Inks (tomato, cobalt …) are places. Hardcore's is --hardcore. Marigold is treats, tomato also "something waits" and --erase.
+   10 Night values stand in night.css. Buttons keep theirs: a button is the same button at night. */
+
+/* One of several: a black tray, and the picked one is white, by day and by night */
+.seg,
+.picker {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--k);
+}
+.line + .seg {
+  padding-top: 0;
+}
+.seg button,
+.picker button {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  font-weight: 900;
+  font-size: min(calc(19px * var(--tx)), 24px);
+  font-stretch: 86%;
+  text-align: center;
+  background: var(--off);
+  color: #fff;
+}
+.seg button:is(:active, .down),
+.picker button:is(:active, .down) {
+  background: var(--quiet);
+}
+.seg button[aria-pressed='true'],
+.seg button[aria-checked='true'],
+.picker button[aria-pressed='true'],
+.picker button[aria-checked='true'] {
+  background: var(--here);
+  color: var(--k);
+}
+.large .seg button {
+  font-stretch: 68%;
+}
+
+/* On: a white knob on the right. Off: a gray one on the left. The word stands in the room the knob leaves */
+.sw {
+  flex: none;
+  width: 72px;
+  height: 36px;
+  border: 3px solid var(--k);
+  background: var(--k);
+  position: relative;
+}
+.sw::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 24px;
+  background: var(--off-txt);
+}
+.sw::before {
+  content: 'Off';
+  content: 'Off'/'';
+  position: absolute;
+  right: 5px;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  color: var(--off-txt);
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 1;
+  font-stretch: 72%;
+}
+[aria-checked='true'] > .sw::after {
+  transform: translateX(36px);
+  background: #fff;
+}
+[aria-checked='true'] > .sw::before {
+  content: 'On';
+  content: 'On'/'';
+  left: 6px;
+  right: auto;
+  color: #fff;
+}
+.seg button small {
+  display: block;
+  font-size: 15px;
+  font-weight: 750;
+  font-stretch: 76%;
+  line-height: 1.1;
+}
+
+/* The button. The list holds the older places that are one, too; what is only about their size stays with them */
+.btn,
+.acts button,
+.twin > span,
+.twin > button,
+#more,
+.row.go,
+.row.quiet,
+.row.sure,
+#hintbar button,
+#lead button,
+#sure button,
+.table .says button {
+  --face: var(--quiet);
+  --over: var(--quiet-hover);
+  --low: var(--under);
+  background: var(--face);
+  color: #fff;
+  box-shadow: 0 var(--lip) 0 var(--low);
+}
+.btn.go,
+.acts .go,
+.twin .go,
+.row.go,
+#hintbar #doit,
+#lead button,
+#sure button:first-child,
+.table .says button {
+  --face: var(--go);
+  --over: var(--go-hover);
+  --low: var(--edge);
+  color: var(--k);
+}
+.btn.erase,
+.row.sure {
+  --face: var(--erase);
+  --over: var(--erase);
+  --low: var(--erase-edge);
+  color: var(--k);
+}
+.btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-weight: 900;
+  font-size: min(calc(18px * var(--tx)), 22px);
+  line-height: 1.1;
+  font-stretch: 86%;
+  text-align: center;
+  white-space: nowrap;
+}
+.btn.go {
+  flex-grow: 2;
+  font-size: min(calc(25px * var(--tx)), 30px);
+}
+.btn.small {
+  --lip: var(--lip2);
+  flex: none;
+  min-width: 84px;
+  min-height: 48px;
+}
+.btn.small.go {
+  font-size: min(calc(18px * var(--tx)), 22px);
+}
+.btns {
+  display: flex;
+  gap: 10px;
+  padding: 2px 12px calc(var(--lip) + 2px);
+}
+
+/* off, and loading, which keeps its color */
+.btn[aria-disabled='true']:not(.busy),
+.acts button[aria-disabled='true']:not(.busy),
+#sure button[aria-disabled='true'] {
+  background: var(--off);
+  color: var(--off-txt);
+  box-shadow: none;
+}
+.busy.busy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: default;
+  padding-right: 0;
+  padding-left: 0;
+}
+.busy::after {
+  content: '';
+  order: 2;
+  flex: none;
+  width: 28px;
+  height: 6px;
+  opacity: 0.35;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0/6px 6px no-repeat,
+    linear-gradient(currentColor, currentColor) 11px 0/6px 6px no-repeat,
+    linear-gradient(currentColor, currentColor) 22px 0/6px 6px no-repeat;
+}
+.busy::before {
+  content: '';
+  order: 3;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 0 -36px;
+  translate: 0 0;
+  background: currentColor;
+  animation: walk 1.4s ease-in-out infinite;
+}
+
+/* under a mouse */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not([aria-disabled='true']),
+  .acts button:hover:not([aria-disabled='true']),
+  .twin > button:hover,
+  .poster:hover .twin > .go,
+  #more:hover,
+  .row.go:hover,
+  .row.quiet:hover,
+  #hintbar button:hover,
+  #lead button:hover,
+  #sure button:hover,
+  .table .says button:hover {
+    background: var(--over);
+  }
+}
+
+/* under the finger */
+.btn:is(:active, .down):not([aria-disabled='true']),
+.acts button:is(:active, .down):not([aria-disabled='true']),
+.twin > button:is(:active, .down),
+.poster.down .twin > .go,
+#home button.poster:active .twin > .go,
+#more:is(:active, .down),
+.row.go:is(:active, .down),
+.row.quiet:is(:active, .down),
+.row.sure:is(:active, .down),
+#hintbar button:is(:active, .down),
+#lead button:is(:active, .down),
+#sure button:is(:active, .down),
+.table .says button:is(:active, .down) {
+  background: var(--face);
+  transform: translateY(var(--lip));
+  box-shadow: none;
+}
+
+/* with the keyboard: a black gap, then a white ring, around the button. Seen on lime, black and white. Flat parts keep the ring inside them (base.css) */
+.btn:focus-visible,
+.acts button:focus-visible,
+.twin > button:focus-visible,
+#more:focus-visible,
+.row.go:focus-visible,
+.row.quiet:focus-visible,
+.row.sure:focus-visible,
+#hintbar button:focus-visible,
+#lead button:focus-visible,
+#sure button:focus-visible,
+.table .says button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 3px;
+  box-shadow:
+    var(--ring),
+    0 var(--lip) 0 var(--low);
+  z-index: 1;
+}
+
+/* In a sheet: the last row is a button like any other */
+.row.go,
+.row.quiet,
+.row.sure {
+  width: calc(100% - 24px);
+  min-height: 56px;
+  margin: 12px 12px 8px;
+  padding: 6px 14px;
+  border: 0;
+  justify-content: center;
+  text-align: center;
+  font-size: min(calc(25px * var(--tx)), 30px);
+  line-height: 1.05;
+  font-stretch: 88%;
+}
+.row.quiet {
+  font-size: min(calc(20px * var(--tx)), 26px);
+}
+.row.sure {
+  margin-bottom: 20px;
+}
+
+/* Loading: the dark dot walks over the three pale ones, and rests on each. */
+@keyframes walk {
+  0%,
+  18% {
+    transform: none;
+  }
+  33%,
+  51% {
+    transform: translateX(11px);
+  }
+  66%,
+  84% {
+    transform: translateX(22px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.calm .busy::before {
+  display: none;
+}
+.calm .busy::after {
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .busy::before {
+    display: none;
+  }
+  .busy::after {
+    opacity: 0.8;
+  }
+}

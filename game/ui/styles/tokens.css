@@ -1,0 +1,94 @@
+/* The names every other sheet uses: the font, colors, lines, sizes, layers. Loaded first, and nothing in here draws anything.
+   Six inks, one black, one typeface. Flat, hard edges, no shadows.
+   Inks (tomato, cobalt …) are places. The other colors have a job (--go, --quiet, --press …): take the one that does yours. A color that only one thing has stands there.
+   Night gives most of them another value: night.css. Buttons keep theirs, a button is the same button at night.
+   Text that is read: font-size:calc(17px*var(--tx)). ui/text-size.js sets --tx on #app from the phone's own text size (1 to 2), so a name that
+   contains var(--tx) can't stand here: it would be worked out once, with 1.
+   Widths and heights in @media and @container can't be names. The ones to use:
+     (max-height:540px) and (min-aspect-ratio:1/1)   a phone on its side: two panels
+     (min-width:640px) and (min-height:541px)        a computer or a tablet
+     @container (max-width:385px), 350px, 330px      a narrow phone, a very narrow one, the smallest
+     (max-height:720px), 600px                       a short phone, a very short one */
+
+@font-face {
+  font-family: Anybody;
+  src: url(../../anybody.woff2) format('woff2');
+  font-weight: 400 900;
+  font-stretch: 50% 150%;
+  font-display: block;
+}
+:root {
+  /* ---------- places ---------- */
+  --tomato: #ff5a36;
+  --cobalt: #4f7dff;
+  --marigold: #ffbe14;
+  --pink: #ff8cbe;
+  --leaf: #2fbf6b;
+  --violet: #a578ff;
+  --sky: #8fc7ff;
+  --char: #2b2728;
+  --ash: #aaa2a4; /* not yours yet. Scripts name it: 'ash' as an ink */
+  --hardcore: var(--violet);
+  --gold: linear-gradient(110deg, #d99a12, #ffe9a0 45%, #e0a01c 70%, #ffd35a);
+  --pearl: linear-gradient(110deg, #fff, #ffe7a8 40%, #ffd1ee 70%, #cfe4ff);
+
+  /* ---------- black and white ---------- --k and --paper change at night. --black never does: what lies on a card or a picture */
+  --k: #0f0d0e;
+  --paper: #fff;
+  --page: #fff;
+  --black: #0f0d0e;
+  --plum: #2a1524; /* the seams of a sewn board */
+
+  /* ---------- buttons ---------- who uses which: buttons.css */
+  --go: #dcec3a;
+  --go-hover: #e9f66a;
+  --edge: #98a512;
+  --quiet: #4a4446;
+  --quiet-hover: #5b5356;
+  --under: #262123;
+  --erase: var(--tomato);
+  --erase-edge: #a3341b;
+  --off: #1f1b1d;
+  --off-txt: #a29c9d;
+  --here: #fff;
+  --press: #2b2628;
+
+  /* ---------- lines ---------- --seam and --hair are for lines on black */
+  --line: 5px;
+  --thin: 3px;
+  --seam: #6b6667;
+  --hair: #5b5657;
+  --lip: 6px;
+  --lip2: 4px;
+  --ring: 0 0 0 3px var(--k);
+
+  /* ---------- the room a phone leaves ---------- top, bottom, left and right, with the notch */
+  --nt: env(safe-area-inset-top, 0px);
+  --st: max(12px, env(safe-area-inset-top, 0px));
+  --sb: max(14px, env(safe-area-inset-bottom, 0px));
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+
+  /* ---------- type ---------- six sizes, each times --tx where it is read, and how wide the letters are. --slim is for bigger text, where a word would not fit otherwise */
+  --tx: 1;
+  --t1: 15px;
+  --t2: 17px;
+  --t3: 20px;
+  --t4: 25px;
+  --t5: 34px;
+  --t6: 46px;
+  --slim: 62%;
+  --narrow: 76%;
+  --normal: 88%;
+  --wide: 112%;
+
+  /* ---------- layers ---------- what lies over all screens. 1 to 9 are for inside of one screen and stand there as numbers */
+  --z-film: 14;
+  --z-wipe: 15;
+  --z-flown: 16;
+  --z-sheet: 20;
+  --z-toast: 30;
+  --z-shade: 99;
+
+  /* ---------- time ---------- --soft and --bouncy are springs: motion/springs.js works them out and sets them on <html> */
+}

@@ -1,0 +1,287 @@
+/* A long page with Pepper on top (.page .hero), with tabs or without: a player's page, settings, news, friends. On a computer she stays at the left (.broad). */
+
+/* A player's page: Pepper on top, then sections, each in one ink. Its pieces begin with pf-. A stranger's page is one screen, a long one scrolls */
+.page {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--paper);
+}
+.page::-webkit-scrollbar {
+  display: none;
+}
+.page > * {
+  flex: none;
+}
+.page:not(.tabbed, :has(> .hero:first-child)) {
+  padding-top: var(--nt);
+}
+.hero {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  background: var(--ink);
+}
+.page > .hero {
+  flex: 1 0 170px;
+}
+.hero .fit {
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 6px);
+  height: 22cqh;
+}
+.hero .pep {
+  --w: min(136cqw, 104cqh);
+  --b: calc(28cqh - var(--w) * 0.774);
+}
+.hero.pose {
+  border-bottom: var(--line) solid var(--k);
+}
+.hero .who {
+  width: calc(var(--w) * 1cqh);
+  left: calc(50cqw - var(--w) * 0.5cqh);
+  bottom: calc(var(--y) * 1cqh);
+}
+.fan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px 14px;
+}
+
+/* Tabs on top, one screen under each. What is left over goes to the last part, so its ink fills the screen. .roomy: only where there is room */
+.tabbed {
+  padding-top: calc(var(--st) + var(--pt));
+  --pt: 54px;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: contain;
+}
+.pf-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: calc(var(--st) + var(--pt));
+  gap: 3px;
+}
+.pf-tabs.pf-tabs button {
+  padding: var(--st) 3px 0;
+  font-size: min(calc(18px * var(--tx)), max(15px, 4.7cqw));
+  font-stretch: 78%;
+}
+.tabbed > .pf-cols {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.pf-tab {
+  display: none;
+}
+.pf-tab.on {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.pf-tab > * {
+  flex: none;
+}
+.pf-tab > .hero {
+  flex: 1 1 130px;
+  min-height: 130px;
+}
+.pf-tab > .wide {
+  display: none;
+}
+.weeks + .pf-quip {
+  padding-block: 6px;
+}
+.pf-tab > .pf-s:last-child {
+  flex: 1 0 auto;
+  border-bottom: 0;
+}
+:is(.pf-tab, .page) > .pf-s:has(+ :is(.pf-quip, .pf-switch)) {
+  flex: 1 0 auto;
+}
+.pf-tab > .hero ~ .pf-s {
+  flex: none !important;
+}
+@container (max-height:760px) {
+  .pf-tab > .hero {
+    min-height: 100px;
+  }
+}
+@container (max-height:600px) {
+  .pf-tab > .hero {
+    min-height: 96px;
+  }
+}
+
+/* On a computer Pepper stays at the left, with the buttons under her, and the tabs are beside her */
+@media (min-width: 1100px) and (min-height: 541px) {
+  #app.broad {
+    max-width: 1080px;
+  }
+  .broad > .scr:not(.long),
+  .broad > #sheet {
+    left: 50%;
+    right: auto;
+    width: max(480px, min(62vh, 780px));
+    translate: -50% 0;
+  }
+  .broad > .scr:not(.long) {
+    visibility: hidden;
+  }
+  .broad .long {
+    --left: 480px;
+    background: var(--paper);
+  }
+  .broad .long :is(.slab, .acts) {
+    right: auto;
+    width: var(--left);
+  }
+  .broad .long .corner {
+    right: calc(100% - var(--left));
+  }
+  .broad .long .page {
+    inset: 0 0 0 var(--left);
+    border-left: var(--line) solid var(--k);
+  }
+  .broad .long .hero {
+    position: fixed;
+    left: calc(50% - 540px);
+    top: 0;
+    width: var(--left);
+    height: calc(100% - var(--slab));
+  }
+  .broad .hero .pep {
+    --w: min(150cqw, 100cqh);
+  }
+  .broad .hero .fit {
+    height: min(20cqh, 150px);
+  }
+  .broad .pf-tab:first-child:not(.on) {
+    display: contents;
+  }
+  .broad .pf-tab:first-child:not(.on) > :not(.hero) {
+    display: none;
+  }
+  .broad .pf-tab > .hero ~ .pf-s {
+    flex: 1 0 auto !important;
+  }
+  .broad .pf-tab.on > .wide {
+    display: flex;
+  }
+  .broad .pf-facts {
+    border-top: 0;
+  }
+  .broad .pf-tabs button {
+    font-size: min(calc(18px * var(--tx)), 24px);
+  }
+}
+
+/* A page of lines with Pepper on top: she takes what is left over, and makes room when that is little */
+.snug .hero {
+  flex: 1 1 0;
+  min-height: 0;
+  background: var(--c);
+  border-bottom: var(--line) solid var(--k);
+}
+.snug .page > .hero {
+  background: var(--c);
+}
+.snug .hero .fit {
+  top: 8px;
+  height: min(24cqh, 72px);
+}
+.snug .page > .hero .fit {
+  top: calc(var(--st) + 6px);
+  height: min(22cqh, 110px);
+}
+.snug .hero .who {
+  --W: min(calc(var(--w) * 1cqh), 94cqw);
+  width: var(--W);
+  left: calc(50% - var(--W) / 2);
+}
+.snug .hero .pep {
+  --w: min(136cqw, 150cqh);
+}
+@container (max-height:110px) {
+  .hero.hero .fit {
+    display: none;
+  }
+}
+
+/* no room for her: only the color */
+@container (max-height:60px) {
+  .snug .hero > * {
+    visibility: hidden;
+  }
+}
+.snug .pf-tab > .line {
+  flex: 0 1 auto;
+}
+.snug .pf-tab.on {
+  background: var(--paper);
+}
+.snug .pf-tab > .fine {
+  padding-block: 10px;
+}
+.snug .page > .pg {
+  background: none;
+}
+@container (max-height:740px) {
+  .snug :is(.pf-tab, .page) > .line {
+    min-height: 52px;
+    padding-block: 6px;
+  }
+  .snug .line small {
+    line-height: 1.15;
+  }
+}
+@container (max-height:600px) {
+  .snug :is(.pf-tab, .page) > .line {
+    min-height: 46px;
+    padding-block: 3px;
+  }
+  .snug .pf-tab > .line small:not([data-about]) {
+    font-stretch: 70%;
+  }
+}
+
+/* on its side there is more width than height */
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .snug .pf-tab > .line.line {
+    min-height: 44px;
+    padding-block: 0;
+  }
+  .snug .pf-tab > .line small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .snug .pf-tab > .hero:has(~ .line:nth-child(6)) {
+    display: none;
+  }
+  .in .page > :not(.hero) {
+    padding-left: calc(16px + var(--sl));
+  }
+  .in .page > :is(.pf-cols, .pf-tabs) {
+    padding-left: 0;
+  }
+  /* the whole page begins beside the notch, so nothing in it has to know of one */
+  .in > .tabbed {
+    left: var(--sl);
+  }
+  .in > .tabbed > * {
+    --sl: 0px;
+  }
+  .in .pf-cols > .pf-s {
+    padding-left: calc(16px + var(--sl));
+  }
+  .in .page > .pf-facts {
+    padding-left: var(--sl);
+  }
+}

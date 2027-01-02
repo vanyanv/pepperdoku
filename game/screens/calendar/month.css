@@ -1,0 +1,206 @@
+/* The daily calendar. */
+
+/* how many weeks this month touches; six when nothing is said */
+.month .fit.w4 {
+  --rows: 4;
+}
+.month .fit.w5 {
+  --rows: 5;
+}
+
+/* on a phone the seven naps and the words under them always take 8 px more: said here, or every day is styled again once ui.roomy() finds out */
+@container (max-width:405px) {
+  #app:not(.large) .month {
+    --more: 8px;
+  }
+}
+.month {
+  --ch: max(41px, min(max(44px, (100cqw - 18px)/7), 7.8cqh, 64px));
+}
+.month .cal {
+  max-height: calc(100% - var(--slab));
+  overflow-y: auto;
+  scrollbar-width: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--slab);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--k);
+  z-index: 2;
+}
+.cal > i {
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 800;
+  font-style: normal;
+  color: var(--paper);
+}
+.cal > button,
+.cal > span {
+  position: relative;
+  height: calc(var(--ch) + 3px);
+  border: solid var(--k);
+  border-width: 0 3px 3px 0;
+  background-clip: padding-box;
+  background: var(--cobalt);
+  overflow: hidden;
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1;
+  padding: 5px 6px;
+  text-align: left;
+}
+.cal > button > span {
+  position: absolute;
+  inset: 0;
+  padding: 5px 6px;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  -webkit-text-stroke: 4px var(--c1, transparent);
+  paint-order: stroke fill;
+}
+.cal > .f {
+  background: #2f4fae;
+  color: #dfe6ff;
+}
+.cal > :is(.y, .l) > span {
+  background: var(--hd) calc(50% + var(--ch) * 0.0864) calc(var(--ch) * 0.1) / auto calc(var(--ch) * 1.08) no-repeat;
+} /* her head: every one is a square */
+.cal .y {
+  background: var(--marigold);
+  --c1: var(--marigold);
+}
+.cal .l {
+  background: var(--sky);
+  --c1: var(--sky);
+}
+.cal .t {
+  background: var(--paper);
+  --c1: var(--paper);
+}
+.cal .t:not(.y) > span {
+  font-size: 24px;
+}
+.cal .y.t {
+  background: var(--marigold);
+  --c1: var(--marigold);
+  outline: 4px solid var(--paper);
+  outline-offset: -4px;
+}
+.cal .m {
+  background: var(--pink);
+  --c1: var(--pink);
+}
+.cal .m::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 4px dashed var(--k);
+}
+/* half done: the two bars of a pause */
+.cal .h::before {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 6px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 15px;
+  border: solid currentColor;
+  border-width: 0 5px;
+}
+.cal .h.m::before {
+  right: 10px;
+  bottom: 11px;
+}
+.cal > button:is(:active, .down) {
+  background: var(--paper);
+}
+.turn {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  color: var(--paper);
+}
+.turn button {
+  width: 60px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.turn svg {
+  width: 24px;
+  height: 24px;
+}
+.turn button[aria-disabled] {
+  color: var(--seam);
+}
+.turn button:not([aria-disabled]):is(:active, .down) {
+  background: var(--press);
+}
+.turn .mendit {
+  flex: 1;
+  width: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.turn :is(p, .mendit) {
+  font-stretch: 78%;
+  font-size: min(calc(16px * var(--tx)), 20px);
+  font-weight: 800;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.1;
+}
+.month .fit {
+  left: 12px;
+  right: 12px;
+  top: calc(var(--st) + 8px);
+  bottom: calc(var(--slab) + 26px + 48px + var(--rows, 6) * (var(--ch) + 3px) + 14px);
+}
+.month .slab > i {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.month .slab .seven {
+  flex: none;
+  gap: 3px;
+}
+.month .slab .seven i {
+  width: 24px;
+  height: 24px;
+  border-width: 2.5px;
+}
+.month .slab .seven i.on {
+  border-color: var(--marigold);
+}
+.huge .turn :is(p, .mendit) {
+  font-stretch: 62%;
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .month .in > .cal {
+    padding: 0 0 var(--eb) var(--sl);
+  }
+  .month .w4 {
+    --rows: 4;
+  }
+  .month .w5 {
+    --rows: 5;
+  }
+  .month .cal {
+    --ch: max(41px, calc((100cqh - 90px - var(--eb)) / var(--rows, 6) - 3px));
+    top: 0;
+    max-height: none;
+    align-content: safe end;
+  }
+}

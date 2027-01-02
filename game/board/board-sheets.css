@@ -1,0 +1,174 @@
+/* The sheets over the board: pick a look for it, how to play, pause. */
+
+/* Board styles and the rules, on the sheet */
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 16px 14px;
+}
+.looks button {
+  display: block;
+  border: 4px solid var(--seam);
+  background: var(--k);
+  position: relative;
+}
+.looks svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  max-height: 17cqh;
+}
+.looks span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-weight: 900;
+  font-size: min(calc(20px * var(--tx)), 30px, 4.7cqw);
+  line-height: 1.05;
+  font-stretch: 80%;
+}
+.looks [aria-checked='true'] {
+  border-color: var(--paper);
+}
+.looks [aria-checked='true'] span {
+  background: var(--paper);
+  color: var(--k);
+}
+.looks [aria-checked='true'] span::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 32px;
+  height: 28px;
+  background: var(--paper);
+}
+.looks [aria-checked='true'] span::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  right: 7px;
+  top: 6px;
+  width: 17px;
+  height: 9px;
+  border: solid var(--k);
+  border-width: 0 0 4px 4px;
+  transform: rotate(-45deg);
+}
+.large .looks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.large .looks span {
+  font-size: min(calc(20px * var(--tx)), 30px, 8cqw);
+}
+#panel .about {
+  min-height: calc(74px * var(--tx));
+}
+/* the two tabs of How to play stand under its title */
+#panel .halves {
+  position: static;
+  height: var(--tab);
+  --tab: calc(36px + 12px * var(--tx));
+  --st: 0px;
+  margin-bottom: 12px;
+}
+.rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--line);
+  margin: 0 0 14px;
+}
+.rules figcaption {
+  font-size: min(calc(15px * var(--tx)), 20px);
+  line-height: 1.2;
+  padding: 7px 4px 0 8px;
+  font-stretch: 80%;
+}
+.mini {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  aspect-ratio: 1;
+  gap: 2px;
+  background: var(--k);
+}
+.mini i {
+  background: center/56% no-repeat;
+}
+.mini .x {
+  background-image: var(--x1);
+}
+.mini .p {
+  background-image: var(--hd);
+  background-size: 100% 100%;
+}
+.mini .b {
+  background-color: var(--k) !important;
+  background-image: var(--xw);
+}
+
+/* Pause: five lines, then what leaves the board, then the way back to it */
+.pausing .row:not(.go) {
+  min-height: 50px;
+  font-size: min(calc(25px * var(--tx)), 32px);
+}
+.pausing .btns {
+  flex-wrap: wrap;
+  gap: 16px 10px;
+  padding-top: 14px;
+  border-top: 2px solid var(--hair);
+}
+.pausing .btn {
+  flex-direction: column;
+  gap: 2px;
+}
+.pausing .btn.go {
+  flex: 1 0 100%;
+}
+.pausing .btn small {
+  font-size: min(calc(15px * var(--tx)), 20px);
+  font-weight: 750;
+  font-stretch: 78%;
+}
+.large .pausing .btn {
+  font-stretch: 70%;
+}
+.huge .pausing .btn {
+  white-space: normal;
+}
+@media (max-height: 600px) {
+  .pausing .row:not(.go) {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  #panel .pausing h2 {
+    padding-bottom: 4px;
+    font-stretch: 88%;
+  }
+  #panel .pausing p {
+    padding-bottom: 8px;
+    font-size: min(calc(17px * var(--tx)), 19px);
+    font-stretch: 76%;
+    line-height: 1.2;
+  }
+  .pausing .btns {
+    gap: 10px;
+    padding-top: 8px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #panel .pausing p {
+    font-size: min(calc(15px * var(--tx)), 20px);
+    font-stretch: 76%;
+  }
+  .pausing .btns {
+    flex-wrap: nowrap;
+  }
+  .pausing .btn.go {
+    flex: 1.6 1 0;
+  }
+  .pausing .btn small {
+    font-stretch: 64%;
+  }
+}

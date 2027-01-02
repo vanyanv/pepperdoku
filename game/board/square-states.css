@@ -1,0 +1,245 @@
+/* What a square looks like for a moment: pointed at, paled, under the finger, wanted by the first lesson. After squares.css, which these beat. */
+
+/* What a hint, a wrong guess or the first lesson points at. The rest steps back. */
+.c.dim:not(.p):not(.x):not(.m):not(.no) {
+  background: rgba(255, 255, 255, 0.8);
+}
+.c.dim.m {
+  background: rgba(255, 255, 255, 0.8);
+}
+[data-b='c'] .c.dim.m {
+  background: rgba(15, 13, 14, 0.74);
+}
+.c.dim.x:not(.no) {
+  background-image: var(--Y);
+}
+.c.dim:is(.x, .m)::after {
+  opacity: 0.3;
+}
+[data-b='a'] .c.dim.x:not(.no),
+[data-b='b'] .c.dim.x:not(.no),
+.sewn .c.dim.x:not(.no) {
+  background-color: var(--f);
+}
+[data-b='c'] .c.dim:not(.p):not(.x):not(.m) {
+  background: rgba(15, 13, 14, 0.74);
+}
+[data-b='c'] .c.dim.p:not(.no):not(.bad)::after {
+  clip-path: none;
+  background: var(--k);
+  opacity: 0.5;
+}
+.c.tgt {
+  background: var(--k);
+  z-index: 2;
+}
+.c.tgt.tgt.tgt.tgt::after {
+  background: var(--paper);
+  clip-path: var(--x);
+}
+.c.tgt.gx::after {
+  animation: tick 0.9s steps(1) infinite;
+}
+@keyframes tick {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: scale(0.74);
+  }
+}
+.c.tgt.gp {
+  background: var(--paper);
+  outline: 5px solid var(--k);
+  outline-offset: -5px;
+}
+.c.tgt.tgt.tgt.tgt.gp::after,
+[data-b='c'] .c.tgt.tgt.tgt.tgt.gp::after {
+  background: var(--hd) center/88% 88% no-repeat;
+  clip-path: none;
+}
+.c.at {
+  outline: 5px solid var(--k);
+  outline-offset: -1px;
+  background: var(--paper);
+  z-index: 3;
+}
+[data-b='c'] .c.tgt {
+  background: var(--paper);
+  outline: 4px solid var(--marigold);
+  outline-offset: -2px;
+}
+[data-b='c'] .c.tgt.tgt.tgt.tgt::after {
+  background: var(--k);
+}
+[data-b='c'] .c.at {
+  outline: 5px solid var(--marigold);
+}
+.r > .c:focus-visible {
+  outline: 4px solid var(--k);
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 7px var(--paper);
+  z-index: 4;
+}
+.r > .c.x:focus-visible,
+.r > .c.p:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Where the finger is, and what lifting it will do */
+#press {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--n));
+  height: calc(100% / var(--n));
+  background: var(--paper);
+  outline: 4px solid var(--k);
+  outline-offset: -2px;
+  z-index: 4;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform;
+}
+#press.gx {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M31 21L50 40 69 21 79 31 60 50 79 69 69 79 50 60 31 79 21 69 40 50 21 31z' fill='%230f0d0e'/%3E%3C/svg%3E")
+    center/100% 100% no-repeat var(--paper);
+}
+#press.gp {
+  background: var(--hd) center/96% 96% no-repeat var(--paper);
+}
+#press.gm {
+  background: var(--paw) center/66% no-repeat var(--paper);
+}
+#pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--n));
+  height: calc(100% / var(--n));
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+#pop.x {
+  background: var(--m);
+  clip-path: var(--x);
+}
+#pop.m {
+  background: var(--paw) center/66% no-repeat;
+}
+#pop.p {
+  background: var(--hd) center 100%/124% 124% no-repeat;
+}
+[data-b='c'] #pop.x {
+  clip-path: inset(36%);
+}
+#lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 138px;
+  height: 138px;
+  border: 5px solid var(--paper);
+  outline: 4px solid var(--k);
+  background: var(--k);
+  z-index: 6;
+  visibility: hidden;
+  pointer-events: none;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: 1px;
+  overflow: hidden;
+  will-change: transform;
+}
+#lens .c {
+  position: relative;
+  background: var(--c);
+}
+#lens .c.x {
+  background: var(--X) center/100% 100% no-repeat var(--g);
+}
+[data-b='c'] #lens .c.x {
+  background-size: 28% 28%;
+}
+#lens .c.m {
+  background: var(--paw) center/66% no-repeat var(--c);
+}
+#lens .c.no {
+  background: var(--k);
+}
+#lens .c.p {
+  background: var(--h);
+  outline: 0;
+}
+#lens .c.off {
+  background: var(--k);
+}
+#lens .c:nth-child(5) {
+  outline: 5px solid var(--k);
+  outline-offset: -5px;
+  z-index: 3;
+}
+#lens .c.gx {
+  background: var(--paper);
+}
+#lens .c.gx::after {
+  background: var(--k);
+  clip-path: var(--x);
+}
+#lens .c.gp {
+  background: var(--paper);
+}
+#lens .c.gp::after {
+  background: var(--hd) center/88% 88% no-repeat;
+  clip-path: none;
+}
+#lens .c.gm::after {
+  clip-path: none;
+}
+#lens .c.go {
+  background-image: none;
+}
+#stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  background: var(--k);
+  color: var(--paper);
+  border: 5px solid var(--paper);
+  outline: 5px solid var(--k);
+  padding: 0.16em 0.4em 0.2em;
+  font-weight: 900;
+  font-size: calc(var(--B) * 0.115);
+  line-height: 1;
+  font-stretch: 84%;
+  white-space: nowrap;
+  z-index: 7;
+  pointer-events: none;
+}
+.c.want {
+  z-index: 2;
+  outline: 5px solid var(--k);
+  outline-offset: -5px;
+}
+.c.want::before {
+  animation: none;
+}
+.c.want.one {
+  animation: oneup 1.1s ease-in-out infinite alternate;
+}
+@keyframes oneup {
+  to {
+    transform: scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c.want.one {
+    animation: none;
+  }
+}
+.calm .c.want.one {
+  animation: none;
+}

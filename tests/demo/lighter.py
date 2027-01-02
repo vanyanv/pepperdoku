@@ -11,6 +11,6 @@ ed('practice.js', ("export const BOTS = [", "export const PALS = [\n  { id: 'd-z
 ed('duel.js', ("import { BOTS, practice }", "import { BOTS, PALS, practice }"), ("[...(online() && list ? [...list.friends].sort((a, b) => b.awake - a.awake) : [])", "[...PALS"),
    ("const words = () =>", "const words = () => 1 ? 'Tap a friend to race.' :"), ("acts: [online() ?", "acts: [1 ? ['Add a friend', () => toast('Not in this test page.')] : online() ?"), ("...(people.api ? [['More', more]] : [])", "['More', more]"),
    ("f.bot ? practice : net", "practice"))
-os.makedirs(O + '/fit', exist_ok=True)
+os.makedirs(O + '/art/outfits', exist_ok=True)
 p = O + '/index.html'; s = open(p).read(); import re
 s = re.sub('<title>.*?</title>', '<title>PepperDoku 1v1, the lighter way</title>', s, count=1); open(p, 'w').write(s)

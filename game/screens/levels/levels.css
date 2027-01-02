@@ -1,0 +1,245 @@
+/* Levels: a title and a page full of squares. What is solved is in color, the next one white. */
+
+.lv-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: calc(var(--st) + 48px + 12px * var(--tx));
+  padding: var(--st) 16px 0;
+  background: var(--c);
+  border-bottom: 4px solid var(--k);
+  white-space: nowrap;
+}
+.lv-top b {
+  flex: 1;
+  font-size: min(calc(29px * var(--tx)), 8.4cqw);
+  font-weight: 900;
+  font-stretch: 86%;
+}
+.lv-top small {
+  font-size: min(calc(17px * var(--tx)), max(15px, 5cqw));
+  font-weight: 850;
+  font-stretch: 78%;
+}
+.nums {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--r), minmax(0, 1fr));
+  gap: 4px;
+  background: var(--c);
+  overflow: hidden;
+}
+.nums button {
+  position: relative;
+  background: var(--c);
+  font-weight: 900;
+  font-size: 26px;
+  text-align: center;
+  font-stretch: 86%;
+  line-height: 1;
+  overflow: hidden;
+  contain: strict;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.nums .l {
+  font-size: 23px;
+  font-stretch: 74%;
+}
+.nums .xl {
+  font-size: 22px;
+  font-stretch: 58%;
+}
+.nums i {
+  width: 15px;
+  height: 13px;
+  background: var(--heart) 0/15px 13px;
+  flex: none;
+}
+.nums .h2 {
+  width: 30px;
+}
+.nums .h3 {
+  width: 45px;
+}
+.nums em {
+  font-style: normal;
+  font-size: 15px;
+  line-height: 0.9;
+  font-weight: 850;
+  font-stretch: 72%;
+}
+.nums .half::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  box-sizing: border-box;
+  width: 11px;
+  height: 12px;
+  border: solid;
+  border-width: 0 4px;
+} /* half done: the two bars of a pause */
+.nums .cur {
+  background: var(--paper);
+  justify-content: flex-start;
+  padding-top: 5px;
+}
+.nums .cur span {
+  position: relative;
+  z-index: 1;
+}
+.nums .cur img {
+  position: absolute;
+  width: 52px;
+  left: calc(50% - 26px);
+  top: max(18px, calc(100% - 42px));
+  max-width: none;
+}
+.nums button:is(:active, .down),
+.nums .here {
+  background: var(--paper);
+  color: var(--k);
+}
+@container (max-width:560px) and (min-aspect-ratio:1/1) {
+  .nums .l {
+    font-size: 19px;
+    font-stretch: 62%;
+  }
+  .nums .xl {
+    font-size: 17px;
+    font-stretch: 52%;
+  }
+  .nums i {
+    width: 13px;
+    height: 11px;
+    background-size: 13px 11px;
+  }
+  .nums .h2 {
+    width: 26px;
+  }
+  .nums .h3 {
+    width: 39px;
+  }
+}
+
+/* ---------- Levels ---------- what is solved is in color, the next one white. Behind all the others Pepper sleeps: one picture, not one for each square */
+.lv-top .btn {
+  font-size: min(calc(18px * var(--tx)), 22px);
+  padding: 0 14px;
+  background: var(--k);
+  box-shadow: none;
+}
+.lv-top .btn:is(:active, .down) {
+  background: var(--press);
+  transform: none;
+}
+@container (max-width:420px) {
+  .lv-top b {
+    font-stretch: 70%;
+  }
+}
+@container (max-width:350px) {
+  .lv-top {
+    gap: 8px;
+    padding-right: 8px;
+  }
+  .lv-top b {
+    font-size: min(calc(var(--t4) * var(--tx)), 7.4cqw);
+    font-stretch: 62%;
+  }
+  .lv-top .btn {
+    font-stretch: 68%;
+    padding: 0 9px;
+    min-width: 0;
+  }
+}
+.large .lv-top {
+  gap: 8px;
+}
+.large .lv-top b {
+  font-stretch: 66%;
+}
+.large .lv-top .btn {
+  font-stretch: 66%;
+}
+.nums .nap {
+  position: absolute;
+  left: 50%;
+  top: var(--at);
+  width: 108%;
+  max-width: none;
+  translate: -50% -50%;
+}
+.nums :is(.done, .cur) {
+  outline: 4px solid var(--k);
+}
+.nums .far {
+  background: rgba(15, 13, 14, 0.68);
+  color: #fff;
+}
+.nums .far em {
+  color: var(--marigold);
+}
+.nums .far:is(:active, .down) {
+  background: var(--press);
+  color: #fff;
+}
+/* with a button for the levels that aren't perfect yet, each takes less */
+.lv-top.three {
+  gap: 8px;
+  padding-right: 8px;
+}
+.lv-top.three b {
+  font-size: min(calc(26px * var(--tx)), 6.6cqw);
+  font-stretch: 62%;
+}
+.lv-top.three .btn {
+  padding: 0 10px;
+  min-width: 48px;
+  font-size: max(15px, min(calc(17px * var(--tx)), 4.6cqw, 21px));
+  font-stretch: 66%;
+}
+@container (max-width:350px) {
+  .lv-top.three {
+    gap: 6px;
+    padding: var(--st) 6px 0 10px;
+  }
+  .lv-top.three b {
+    font-size: min(calc(20px * var(--tx)), 5.8cqw);
+    font-stretch: 54%;
+  }
+  .lv-top.three .btn {
+    padding: 0 7px;
+  }
+  .lv-top.three .xl span {
+    display: none;
+  }
+  .nums .half::after {
+    right: 2px;
+    top: 2px;
+    width: 8px;
+    border-width: 0 3px;
+  }
+}
+@container (min-width:500px) {
+  .lv-top.three :is(b, .btn) {
+    font-stretch: 74%;
+  }
+}
+/* bigger text needs the narrow letters there, too */
+.large .lv-top.three :is(b, .btn) {
+  font-stretch: 62%;
+}
+@container (max-width:350px) {
+  .large .lv-top.three b {
+    font-stretch: 54%;
+  }
+}

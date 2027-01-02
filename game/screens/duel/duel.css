@@ -1,0 +1,428 @@
+/* 1v1 before and after the board: your rivals, pick one, two halves that face each other, the countdown. */
+
+/* 1v1: two halves that face each other */
+.split {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  background: var(--k);
+  overflow: hidden;
+}
+.split .half {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  overflow: hidden;
+}
+.split .a {
+  clip-path: polygon(0 0, 100% 0, 100% calc(50% - 7cqw - 3px), 0 calc(50% + 7cqw - 3px));
+}
+.split .b {
+  clip-path: polygon(0 calc(50% + 7cqw + 3px), 100% calc(50% - 7cqw + 3px), 100% 100%, 0 100%);
+}
+.split .half .pep {
+  --w: min(118cqw, 66cqh);
+}
+.split .a .pep {
+  left: calc(67% - var(--w) * 0.484);
+  bottom: calc(76% - var(--w) * 0.774);
+}
+.split .b .pep {
+  left: calc(33% - var(--w) * 0.484);
+  bottom: calc(16% - var(--w) * 0.774);
+}
+.split .half .fit {
+  height: 44px;
+  width: min(46cqw, 330px);
+}
+.split .half .fit span {
+  -webkit-text-stroke-width: 7px;
+}
+.split .a .fit {
+  left: 12px;
+  top: calc(var(--st) + 10px);
+}
+.split .b .fit {
+  right: 12px;
+  bottom: 16px;
+}
+.split > .num {
+  z-index: 3;
+  left: calc(50% - 30cqw);
+  width: 60cqw;
+  top: calc(50% - 9cqh);
+  height: 18cqh;
+}
+.split .nap img {
+  position: absolute;
+  right: 3%;
+  top: 20%;
+  width: 60%;
+}
+
+/* 1v1: ready, asking and the countdown, with the board between the two */
+.pickb {
+  position: absolute;
+  z-index: 3;
+  left: calc(50% - min(23cqw, 13cqh));
+  top: calc(50% - min(25cqw, 14.5cqh));
+  width: min(46cqw, 26cqh);
+  padding: 0;
+  background: none;
+  display: block;
+  transform: rotate(-4deg);
+  transition: scale 0.12s;
+}
+.pickb:active {
+  scale: 0.96;
+}
+.pickb span {
+  display: block;
+}
+.pickb svg {
+  display: block;
+  width: 100%;
+  border: 5px solid var(--k);
+  background: var(--k);
+  border-radius: 10px;
+}
+.pickb b {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  margin: -14px auto 0;
+  position: relative;
+  left: 50%;
+  translate: -50%;
+  margin-left: 0;
+  background: var(--k);
+  color: var(--paper);
+  font-size: min(calc(18px * var(--tx)), 26px);
+  font-weight: 900;
+  font-stretch: 80%;
+  padding: 9px 13px;
+  line-height: 1;
+}
+.asking .pickb {
+  animation: nod 1s ease-in-out infinite;
+}
+@keyframes nod {
+  0%,
+  60%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  15% {
+    transform: rotate(3deg);
+  }
+  30% {
+    transform: rotate(-7deg);
+  }
+  45% {
+    transform: rotate(1deg);
+  }
+}
+.pickb.out {
+  animation: pickout 0.22s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+@keyframes pickout {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(16deg) scale(0);
+  }
+}
+#panel .live {
+  display: grid;
+  place-items: center;
+  padding: 4px 0 16px;
+}
+#panel .live svg {
+  width: min(52cqw, 230px, 30cqh);
+  border-radius: 12px;
+  display: block;
+}
+.size {
+  display: flex;
+  align-items: stretch;
+  background: var(--paper);
+  color: var(--k);
+  border-bottom: var(--line) solid var(--k);
+}
+.size b {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: min(calc(30px * var(--tx)), 40px);
+  font-weight: 900;
+  font-stretch: 90%;
+}
+.size button {
+  width: 84px;
+  min-height: 68px;
+  padding: 0;
+  background: linear-gradient(#fff, #fff) 50%/26px 6px no-repeat var(--quiet);
+}
+.size button:first-child {
+  border-right: var(--line) solid var(--k);
+}
+.size button:last-child {
+  background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff);
+  background-size:
+    26px 6px,
+    6px 26px;
+  border-left: var(--line) solid var(--k);
+}
+.size button:is(:active, .down) {
+  background-color: var(--press);
+}
+.size button[aria-disabled='true'] {
+  background-color: var(--off);
+  opacity: 0.45;
+}
+#panel .seg button {
+  min-height: 60px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .asking .pickb {
+    animation: none;
+  }
+  .pickb.out {
+    visibility: hidden;
+  }
+}
+.calm .pickb.out {
+  visibility: hidden;
+}
+@media not all and (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #versus.ready > .acts .go {
+    flex: 1 1 38%;
+  }
+  #versus.ready > .acts button + button {
+    flex: 1 1 34%;
+  }
+  #versus.ready > .acts button + button + button {
+    flex: 1 1 28%;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .split {
+    inset: 0;
+  }
+  .split .a {
+    clip-path: polygon(0 0, calc(50% + 27px) 0, calc(50% - 33px) 100%, 0 100%);
+  }
+  .split .b {
+    clip-path: polygon(calc(50% + 33px) 0, 100% 0, 100% 100%, calc(50% - 27px) 100%);
+  }
+  .split .half .pep {
+    --w: 86cqh;
+    bottom: calc(var(--w) * -0.3);
+  }
+  .split .a .pep {
+    left: calc(26% - var(--w) * 0.484);
+  }
+  .split .b .pep {
+    left: calc(76% - var(--w) * 0.484);
+  }
+  .split .nap img {
+    right: auto;
+    left: 24%;
+    translate: -50%;
+    top: auto;
+    bottom: 7%;
+    width: min(44%, 62cqh);
+  }
+  #app .split .half .fit {
+    width: 32cqw;
+    height: 38px;
+    top: calc(var(--st) + 10px);
+    bottom: auto;
+  }
+  #app .split .b .fit {
+    left: auto;
+    right: 12px;
+  }
+  #app .split > .num {
+    left: calc(50% - 18cqw);
+    width: 36cqw;
+    top: auto;
+    bottom: 16px;
+    height: 26cqh;
+  }
+}
+
+/* The list of rivals, and picking one */
+.rival {
+  display: grid;
+  grid-template-rows: repeat(var(--r), minmax(0, 1fr));
+}
+.rival:has(.hero) {
+  display: flex;
+  flex-direction: column;
+}
+.rival .line {
+  min-height: 0;
+  max-height: calc(122px * var(--tx));
+  height: 100%;
+  padding: 0 14px 0 0;
+  gap: 8px;
+  justify-content: flex-start;
+  overflow: hidden;
+  background: var(--c);
+  border-bottom-width: 4px;
+}
+.rival .hero ~ .line {
+  flex: 0 1 calc(116px * var(--tx));
+  height: auto;
+  min-height: calc(98px * var(--tx));
+}
+.rival .bot {
+  background: var(--paper);
+}
+.rival .off {
+  background: var(--paper);
+}
+.rival .line img {
+  width: min(112px, 27cqw);
+  height: auto;
+  flex: none;
+  align-self: flex-end;
+  margin: 0 0 -12px -2px;
+}
+.rival .line > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  font-size: min(calc(25px * var(--tx)), 34px, 7.4cqw);
+  font-weight: 900;
+  font-stretch: 78%;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.rival .line > span small {
+  display: block;
+  text-align: left;
+  font-size: min(calc(16px * var(--tx)), 22px);
+  font-weight: 750;
+  font-stretch: 84%;
+  margin-top: 4px;
+  overflow-wrap: normal;
+}
+.rival .line > .tag {
+  font-size: 19px;
+  font-weight: 900;
+  background: var(--quiet);
+  color: #fff;
+  padding: 13px 16px;
+  margin-bottom: 4px;
+  box-shadow: 0 var(--lip2) 0 var(--under);
+  flex: none;
+  font-stretch: 80%;
+}
+.rival .line:is(:active, .down) > .tag {
+  transform: translateY(var(--lip2));
+  box-shadow: none;
+}
+.pg-says {
+  flex: none;
+  padding: 18px 16px 22px;
+  font-size: calc(19px * var(--tx));
+  line-height: 1.2;
+  font-weight: 900;
+  background: var(--paper);
+}
+.split .rec {
+  position: absolute;
+  font-weight: 850;
+  font-size: 17px;
+  font-stretch: 80%;
+  line-height: 1.1;
+  background: var(--k);
+  color: var(--paper);
+  padding: 7px 12px;
+}
+.split .a .rec {
+  left: 0;
+  top: calc(var(--st) + 64px);
+}
+.split .b .rec {
+  right: 0;
+  bottom: 70px;
+}
+.on .split > .num {
+  left: calc(50% - 19cqw);
+  width: 38cqw;
+  top: calc(50% - 10cqh);
+  height: 20cqh;
+}
+.split .pt {
+  position: absolute;
+  z-index: 3;
+  width: min(32cqw, 18cqh);
+  height: 18cqh;
+}
+.split .pt.me {
+  right: 5cqw;
+  bottom: calc(110px + 2cqh);
+}
+.split .pt.they {
+  left: 5cqw;
+  top: calc(var(--st) + 112px);
+}
+#sheet .duo {
+  position: absolute;
+  inset: 0;
+}
+#sheet .duo .pep img {
+  left: 0;
+  top: 0;
+  width: 100%;
+}
+#sheet .duo .pep {
+  --w: 130cqw;
+  left: calc(50cqw - var(--w) * 0.484);
+  bottom: calc(100cqh - 62cqw - var(--w) * 0.774);
+}
+
+/* beside the sheet, not behind it */
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #sheet .duo .pep {
+    --w: min(66cqw, 136cqh);
+    left: calc(22.5cqw - var(--w) * 0.484);
+    bottom: calc(42cqh - var(--w) * 0.774);
+  }
+  .split .a .rec {
+    top: calc(var(--st) + 54px);
+  }
+  .split .b .rec {
+    bottom: auto;
+    top: calc(var(--st) + 54px);
+  }
+  .split .pt {
+    height: 24cqh;
+    width: 16cqw;
+  }
+  #app .split .pt.they {
+    left: calc(var(--sl) + 12px);
+    right: auto;
+    top: auto;
+    bottom: 14px;
+  }
+  #app .split .pt.me {
+    left: auto;
+    right: 12px;
+    bottom: 14px;
+  }
+  #panel .live {
+    display: none;
+  }
+  .pickb {
+    width: min(24cqw, 44cqh);
+    left: calc(50% - min(12cqw, 22cqh));
+    top: calc(48% - min(12cqw, 22cqh));
+  }
+}
+/* On the poster after a race: how the two stand keeps to one line, and the words beside it make room. */
+.extras .stands {
+  white-space: nowrap;
+}

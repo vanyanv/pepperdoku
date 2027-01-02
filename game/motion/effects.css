@@ -1,0 +1,249 @@
+/* What the scripts in motion/ put on the page for a moment: living Pepper's canvas, threads, scraps, glints, lights. */
+
+#fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--z-film);
+  pointer-events: none;
+}
+.rig {
+  position: absolute;
+  pointer-events: none;
+}
+.rigged > img {
+  opacity: 0 !important;
+  animation: none !important;
+}
+#watch .rig {
+  clip-path: polygon(0 0, 100% 0, 100% 55.8%, 79.3% 55.8%, 79.3% 100%, 0 100%);
+}
+.inkin {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+}
+.flown {
+  z-index: var(--z-flown);
+  transform-origin: 0 0;
+}
+.sew {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--k);
+}
+.sewn .sew {
+  background: var(--plum);
+}
+.sew svg {
+  position: absolute;
+  fill: none;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+.loose {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--n));
+  height: calc(100% / var(--n));
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M9 9L1.5 1.5M31 9l7.5-7.5M31 31l7.5 7.5M9 31l-7.5 7.5' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")
+    center/100% no-repeat;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  contain: strict;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #fff;
+}
+.crumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(20% / var(--n));
+  height: calc(20% / var(--n));
+  margin: calc(40% / var(--n));
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  background: #fff;
+  outline: 2px solid var(--k);
+}
+.crumb:nth-of-type(2n) {
+  background: #ffbe14;
+}
+.torn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  padding: 2px;
+  z-index: var(--z-film);
+  opacity: 0;
+  pointer-events: none;
+}
+.torn svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+  stroke: var(--k);
+  stroke-width: 3;
+}
+.over img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.over {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+/* treats land one at a time: win-moment.js */
+.fishes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: var(--z-film);
+  pointer-events: none;
+}
+.fishes i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 33px;
+  height: 25px;
+  margin: -12.5px 0 0 -16.5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 33 25'%3E%3Cpath fill='%23ffbe14' stroke='%230f0d0e' stroke-width='2.5' d='M2 11L10 3h9l5 5 5-5v16l-5-5-5 5h-9z'/%3E%3Cpath fill='%230f0d0e' d='M8 8h4v4H8z'/%3E%3C/svg%3E");
+}
+
+/* what is thrown: springs.js */
+.scraps {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: var(--z-film);
+  pointer-events: none;
+}
+.scraps i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  outline: 2.5px solid var(--k);
+  outline-offset: -1.25px;
+  transform: scale(0);
+}
+.glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+  pointer-events: none;
+}
+.glint i {
+  position: absolute;
+  inset: -10% auto -10% 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, #ffffffb3 50%, transparent);
+  will-change: transform;
+}
+.thud {
+  position: absolute;
+  border-radius: 9%;
+  z-index: 8;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 4px var(--g),
+    0 0 30px 12px var(--g);
+}
+.aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.aura i,
+.aura b {
+  position: absolute;
+  left: calc(var(--cw) * -1.15);
+  top: calc(var(--cw) * -1.15);
+  width: calc(var(--cw) * 2.3);
+  height: calc(var(--cw) * 2.3);
+  border-radius: 50%;
+}
+.aura i {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--g), #fff 55%), transparent);
+  opacity: var(--o);
+  animation: mxglow 3.2s ease-in-out infinite;
+}
+@keyframes mxglow {
+  50% {
+    transform: scale(1.07);
+  }
+}
+.aura b {
+  display: none;
+}
+.aura.top b,
+.spot2 b {
+  display: block;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--g), #fff 35%) 0 7deg, transparent 12deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 20%, transparent);
+  mask: radial-gradient(closest-side, #000 20%, transparent);
+  opacity: 0.55;
+  animation: mxturn 60s linear infinite;
+}
+@keyframes mxturn {
+  to {
+    rotate: 360deg;
+  }
+}
+.spot2 {
+  position: absolute;
+  pointer-events: none;
+}
+.spot2 i,
+.spot2 b {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.spot2 i {
+  background: radial-gradient(closest-side, transparent 55%, var(--g) 84%, transparent);
+}
+.spot2 b {
+  opacity: var(--o);
+}
+.lights {
+  position: absolute;
+  inset: 0;
+  background: #08060a;
+  opacity: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.mx .scr[inert] :is(.aura i, .aura b, .spot2 b) {
+  animation-play-state: paused !important;
+}
+.fishes i {
+  opacity: 0;
+}

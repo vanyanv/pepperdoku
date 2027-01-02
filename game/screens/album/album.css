@@ -1,0 +1,191 @@
+/* The album: packs on a shelf, suits, and what is missing. */
+
+.pg-shelf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(calc(24px + 26px * var(--tx)), 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  gap: 4px;
+  background: var(--k);
+}
+.pg-shelf button {
+  position: relative;
+  container-type: size;
+  contain: strict;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 0 42% 10px 10px;
+  background: var(--c);
+  overflow: hidden;
+}
+.pg-shelf:not(.even) button:first-child {
+  grid-column: 1/-1;
+}
+.pg-shelf img {
+  position: absolute;
+  right: -8px;
+  top: 8px;
+  height: calc(100% + 6px);
+  width: auto;
+  transform: rotate(4deg);
+  transform-origin: 50% 0;
+}
+.pg-shelf:not(.even) button:first-child img {
+  right: 8%;
+}
+.pg-shelf b {
+  max-width: calc(100cqw - 8px - min(50cqw, 58cqh));
+  font-weight: 900;
+  font-size: min(calc(22px * var(--tx)), 30px, max(15px, min(28cqh, 23cqw)));
+  line-height: 1.02;
+  font-stretch: 76%;
+}
+.pg-shelf:not(.even) button:first-child b {
+  max-width: none;
+  font-size: min(calc(36px * var(--tx)), 32cqh, 18cqw);
+}
+.pg-shelf small {
+  font-size: min(calc(16px * var(--tx)), 24px, max(15px, 18cqh));
+  font-weight: 850;
+  font-stretch: 76%;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.pg-bar {
+  display: block;
+  height: 13px;
+  border: 3px solid var(--k);
+  background: var(--paper);
+  flex: none;
+}
+.pg-bar i {
+  display: block;
+  height: 100%;
+  background: var(--k);
+}
+.pg-shelf button:is(:active, .down) {
+  background: var(--press);
+  color: #fff;
+}
+@container (max-height:84px) {
+  .pg-bar {
+    display: none;
+  }
+  .pg-shelf small {
+    margin-bottom: -3px;
+  }
+}
+@container (max-height:66px) {
+  .pg-shelf b,
+  .pg-shelf:not(.even) button:first-child b {
+    white-space: nowrap;
+    font-stretch: 58%;
+    font-size: min(calc(17px * var(--tx)), 22px);
+  }
+  .pg-shelf small {
+    font-size: min(calc(15px * var(--tx)), 18px);
+  }
+}
+.large .pg-shelf b {
+  font-stretch: 62%;
+}
+.large .pg-shelf small {
+  font-stretch: 60%;
+}
+.pg-suit {
+  position: relative;
+  border: 4px solid var(--k);
+  background: var(--c);
+  overflow: hidden;
+  padding: 0;
+}
+.pg-suit img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.pg-suit small {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: var(--k);
+  color: var(--paper);
+  font-weight: 800;
+  font-size: 15px;
+  font-stretch: 62%;
+  line-height: 1.1;
+  padding: 4px 6px;
+  text-align: center;
+}
+.pg-suit u {
+  left: 0;
+  top: 0;
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .pg-shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pg-shelf:not(.even) button:first-child {
+    grid-column: span 2;
+  }
+  .pg-shelf button:not(:first-child),
+  .pg-shelf.even button {
+    padding: 0 8px 8px;
+  }
+  .pg-shelf button:not(:first-child) img,
+  .pg-shelf.even button img {
+    height: 54%;
+    top: -6px;
+    right: 4px;
+  }
+  .pg-shelf button:not(:first-child) b,
+  .pg-shelf.even b {
+    font-size: min(19px, max(15px, 18cqw));
+    font-stretch: 66%;
+    white-space: nowrap;
+  }
+  .in :is(.pg-box, .pics) {
+    padding-left: var(--sl);
+  }
+  .in .halves button:first-child {
+    padding-left: max(var(--sl), 4px);
+  }
+}
+@container (min-width:341px) {
+  #one > .acts .go.longgo {
+    font-stretch: 70%;
+  }
+  #one > .acts .go.longgo ~ button {
+    font-stretch: 76%;
+  }
+}
+#shared > .acts .go {
+  min-width: 52%;
+}
+.kard strong {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  background: var(--marigold);
+  border: 3px solid var(--k);
+  padding: 3px 7px;
+  font-size: 15px;
+  font-weight: 900;
+  font-stretch: 80%;
+  line-height: 1;
+}
+.nothing .fit {
+  left: 12px;
+  right: 12px;
+  top: 16px;
+  height: 20cqh;
+}

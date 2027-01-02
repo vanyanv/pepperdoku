@@ -1,0 +1,231 @@
+/* Above the board: Pepper, how many of her are found, and the strip with what she says.
+   Type: six sizes, each times --tx where it is read, and three widths (--slim is for bigger text, where a word would not fit otherwise). */
+
+/* Pepper looks over the edge of the board and says what is going on. Her size follows the room above the board. */
+.count {
+  grid-row: 3;
+  position: relative;
+  container-type: size;
+  min-height: 0;
+  overflow: hidden;
+}
+.nook {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 640px;
+  bottom: var(--say);
+  --w: min(82cqw, (100cqh - var(--say)) * 1.9, 480px);
+}
+#watch {
+  position: absolute;
+  inset: 0;
+  transform-origin: 28% 100%;
+  will-change: transform;
+}
+#watch .pep {
+  left: calc(var(--w) * -0.224);
+  bottom: calc(var(--w) * -0.62);
+}
+#watch .pep img {
+  clip-path: polygon(0 0, 100% 0, 100% 46%, 79% 46%, 79% 100%, 0 100%);
+}
+#watch .pep .shut {
+  clip-path: none;
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 1050px), (min-aspect-ratio: 7/6) {
+  .nook {
+    right: var(--sr);
+  }
+}
+.talk {
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  height: min(100%, calc(var(--w) * 0.7));
+  display: flex;
+}
+#found {
+  --of: calc(30px + 28px * min(var(--tx), 1.4));
+  --room: calc(min(100cqw, 640px) - var(--w) * 0.56 - var(--of) - 22px);
+  --high: min(100cqh - var(--say) - var(--two) - 14px, var(--w) * 0.7, 170px);
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: fit-content;
+  margin-top: 6px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#found b {
+  position: relative;
+  top: 0.06em;
+  font-size: min(var(--high) / 0.7, var(--room) / 0.6);
+  line-height: 0.7;
+  font-stretch: 84%;
+  color: var(--paper);
+  -webkit-text-stroke: min(10px, 0.09em) var(--k);
+  paint-order: stroke fill;
+  font-kerning: none;
+  transform-origin: 100% 100%;
+}
+#found.two b {
+  font-size: min(var(--high) / 0.7, var(--room) / 0.86);
+  font-stretch: 60%;
+}
+#found span {
+  font-size: min(calc(var(--t4) * var(--tx)), var(--t5));
+  line-height: 0.8;
+  font-stretch: 84%;
+  white-space: pre;
+}
+#found.hard span::before {
+  content: 'Hard';
+  display: block;
+  width: fit-content;
+  margin: 0 0 10px;
+  padding: 5px 7px;
+  background: var(--k);
+  color: var(--paper);
+  font-size: max(var(--t1), 0.68em);
+  line-height: 1;
+}
+#found.hard.big span::before {
+  content: 'Big';
+}
+.wide #found {
+  --room: calc(min(100cqw, 640px) - var(--w) * 0.62 - var(--of) - 22px);
+}
+
+/* no height for both: while Pepper explains something, only her words */
+@container (max-height:150px) {
+  #found span {
+    font-size: min(calc(var(--t3) * var(--tx)), var(--t4));
+  }
+  #found.hard span::before {
+    margin-bottom: 5px;
+    padding: 3px 6px;
+  }
+  #found {
+    --high: calc(100cqh - var(--say) - 16px);
+  }
+  .count:has(.long, .mid) .talk {
+    opacity: 0;
+  }
+}
+.huge .nook {
+  --w: 0px;
+}
+.huge #watch {
+  display: none;
+}
+.huge .count:has(.long) .talk {
+  opacity: 0;
+}
+.huge .talk {
+  left: 14px;
+  right: auto;
+  height: 100%;
+}
+.huge #found {
+  --high: min(100cqh - var(--say) - var(--two) - 14px, 170px);
+  --room: calc((100cqw - var(--of)) * 0.75 - 40px);
+}
+
+/* ---------- What Pepper says ---------- say() in board-words.js writes into it, and nothing else does. #say can carry .wrong or .good: a mark in front of the words */
+#say {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: var(--say);
+  max-height: 100cqh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 16px 9px;
+  background: var(--k);
+  color: #fff;
+  z-index: 2;
+}
+#msg {
+  flex: 1;
+  min-width: 0;
+  font-size: min(calc(var(--t2) * var(--tx)), 26px, max(var(--t1), 7cqw));
+  line-height: 1.22;
+  font-weight: 700;
+  font-stretch: var(--normal);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+#msg.loud {
+  font-weight: 800;
+}
+#msg.long {
+  font-stretch: var(--narrow);
+}
+.vh.one {
+  white-space: nowrap;
+}
+#say:is(.wrong, .good)::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: var(--erase)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%230f0d0e' stroke-width='5'%3E%3Cpath d='M7 7l14 14M21 7L7 21'/%3E%3C/svg%3E");
+}
+#say.good::before {
+  background: var(--leaf)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%230f0d0e' stroke-width='5'%3E%3Cpath d='M5 14l6 6L23 8'/%3E%3C/svg%3E");
+}
+.duel #say {
+  display: none;
+}
+.duel #word {
+  background: var(--k);
+  color: #fff;
+  min-height: 40px;
+  padding-inline: 16px;
+  font-weight: 700;
+  font-stretch: var(--normal);
+  font-size: min(calc(var(--t2) * var(--tx)), 24px, max(var(--t1), 4.6cqw));
+}
+
+/* the smallest phone with large words: the words are what counts */
+@container (max-height:100px) {
+  .large #msg.long {
+    font-size: max(var(--t1), 5.6cqw);
+    line-height: 1.1;
+  }
+  .large #found {
+    visibility: hidden;
+  }
+}
+@media (max-height: 600px) {
+  #say {
+    padding-block: 4px 5px;
+  }
+  #msg {
+    line-height: 1.16;
+  }
+}
+.nocat #watch {
+  opacity: 0;
+}
+.nonum #found {
+  visibility: hidden;
+}
+.count:has(.lots) .talk {
+  transform: scale(0.84);
+  transform-origin: 100% 0;
+}
+.large .count:has(.lots) .talk {
+  opacity: 0;
+} /* the number stands clear of a third line */
+@media (min-aspect-ratio: 1/1) and (max-height: 540px) {
+  #say {
+    padding-right: max(16px, var(--sr));
+  }
+}

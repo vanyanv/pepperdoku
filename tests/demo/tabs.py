@@ -3,11 +3,11 @@ python3 tests/demo/tabs.py /tmp/tabs-page        (the large card pictures, the f
 import glob, os, re, shutil, sys
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/'); O = sys.argv[1].rstrip('/') + '/'; shutil.rmtree(O, ignore_errors=True)
 def cp(f, to=None): to = O + (to or f); os.makedirs(os.path.dirname(to), exist_ok=True); shutil.copy(G + f, to)
-for p in ['*.js', '*.css', '*.webp', '*.woff2', 'levels.json', 'm/*.webp', 't/*.webp', 'fit/none*.webp', 'open/**', 'levels/0.json', 'levels/1.json']:
+for p in ['**/*.js', '**/*.css', 'art/poses/*.webp', '*.woff2', 'data/levels.json', 'art/cards/medium/*.webp', 'art/cards/small/*.webp', 'art/outfits/none*.webp', 'screens/packs/opening/**', 'data/levels/0.json', 'data/levels/1.json']:
     for f in glob.glob(G + p, recursive=True): os.path.isfile(f) and cp(os.path.relpath(f, G))
 for w in 'bee pirate frostqueen cowgirl racer pyjamas'.split():
-    for f in glob.glob(G + f'fit/{w}*.webp'): cp(os.path.relpath(f, G))
-for f in glob.glob(G + 'album/*.webp'): cp(os.path.relpath(f, G), 'photos/' + os.path.basename(f))
+    for f in glob.glob(G + f'art/outfits/{w}*.webp'): cp(os.path.relpath(f, G))
+for f in glob.glob(G + 'art/album/*.webp'): cp(os.path.relpath(f, G))
 h = open(G + 'index.html').read()
 h = re.sub('<title>.*?</title>', '<title>PepperDoku tabs test</title><meta name="pd-api" content="/api/board"><meta name="pd-duel" content="1">', h, count=1, flags=re.S)
 h = re.sub(r'<meta name="claude:search"[^>]*>', '<meta name="claude:search" content="A tappable test of PepperDoku, a cat logic puzzle in the style of Star Battle and Queens, with tabs and pages instead of long scrolling: my cards, packs, levels, pictures, settings, news, friend requests. Made-up player and friends.">', h, count=1)
@@ -26,12 +26,12 @@ shim = """<script>history.pushState = () => { };
 """
 h = h.replace('<script type="module" src="main.js">', shim + '<script type="module" src="main.js">'); assert shim in h
 h = h.replace('</body>', """<script type="module">
-import * as ui from './ui.js';
-import { E } from './engine.js';
-import { LIST } from './data.js';
-import * as K from './packs.js';
-await E.ready(); const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.collection({ ...C, log: '' }); let log = '';
-for (let i = 0; i < 60; i++) if (K.step(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
+import * as ui from './ui/screens.js';
+import { E } from './state/game.js';
+import { LIST } from './rules/piece-catalog.js';
+import * as K from './rules/packs/replay.js';
+await E.ready(); const C = { list: LIST, seed: '00000000000000aa', from: -1, keys: '', most: 1e9, free: 0 }, own = K.replayLog({ ...C, log: '' }); let log = '';
+for (let i = 0; i < 60; i++) if (K.takeStep(own, C, 'abcdefg'[i % 7])) log += 'abcdefg'[i % 7];
 Object.assign(E.S.jar, { on: true, was: 1348, days: {} }); Object.assign(E.S.packs, { seed: C.seed, keys: '', free: 0, log }); window.THEIRS = Object.fromEntries(LIST.filter((t, i) => i % 2).map(t => [t.id, 1])); E.emit('cards'); ui.home(0);
 </script>
 </body>""")

@@ -1,0 +1,68 @@
+# The long browser tests, side by side on computers of GitHub: about ten minutes instead of two hours.
+# They run for a push whose last commit has [browser] in its message, and by hand once this file is on the default branch.
+# Not in here: what needs a quiet computer (speed) or Safari's engine.
+name: Browser tests
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]')
+    concurrency:
+      group: browser-${{ github.ref }}-${{ matrix.name }} # here and not above, or every small push would stop a round that is running
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: small files, run: node tests/browser/run.js kit first modes journey moment }
+          - { name: turning pages, run: CHROME= node tests/browser/pages.cjs } # in full Chrome a swipe from the edge may also go back a page
+          - { name: screens, run: node tests/browser/run.js rules answers screens start upgrade }
+          - { name: play and shell, run: node tests/browser/run.js play shell ways }
+          - { name: night and turn, run: node tests/browser/run.js night turn hardcore }
+          - { name: duel, run: node tests/browser/run.js duel }
+          - { name: sharing scores, run: node tests/browser/run.js share-scores }
+          - { name: sharing cards, run: node tests/browser/run.js share-cards }
+          - { name: every screen fits, run: node tests/browser/run.js fit quick }
+          - { name: whole journeys 1, run: 'ONLY=new,second,young,out,taps node tests/browser/whole.cjs $BUILT' }
+          - { name: whole journeys 2, run: 'ONLY=old,later,friends,trouble,mixed node tests/browser/whole.cjs $BUILT' }
+          - { name: friends and news, run: PART=flow node tests/browser/social.cjs }
+          - { name: pages look 1, run: 'PART=look SIZE=280x653,320x568,375x667 node tests/browser/social.cjs' }
+          - { name: pages look 2, run: 'PART=look SIZE=402x874,844x390,768x1024 node tests/browser/social.cjs' }
+          - { name: pages look 3, run: 'PART=look SIZE=1440x900,320x568x2,keys node tests/browser/social.cjs' }
+          - { name: pages look 4, run: 'PART=look SIZE=402x874x2,844x390x2 node tests/browser/social.cjs' }
+          - { name: shop, run: PART=flow node tests/browser/shop.cjs }
+          - { name: shop looks 1, run: 'PART=look SIZE=280x653,320x568,375x667,402x874 node tests/browser/shop.cjs' }
+          - { name: shop looks 2, run: 'PART=look SIZE=844x390,768x1024,1440x900 node tests/browser/shop.cjs' }
+          - {
+              name: shop looks 3,
+              run: 'PART=look SIZE=280x653x2,320x568x2,402x874x2,844x390x2 node tests/browser/shop.cjs',
+            }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # some tests build an older version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22 # the version the tests were written with
+      - name: Install
+        run: |
+          (cd site && npm ci)
+          mkdir -p $RUNNER_TEMP/browser && cd $RUNNER_TEMP/browser && npm init -y > /dev/null
+          npm install playwright@1.63.0 && npx playwright install --with-deps chromium
+          echo "PLAYWRIGHT=$RUNNER_TEMP/browser/node_modules/playwright" >> $GITHUB_ENV
+          # a Chrome of the version the tests were written with: older ones never ask again for a script that failed
+          npx --yes @puppeteer/browsers install chrome@159.0.8154.112 --path . > chrome.txt
+          echo "CHROME=$PWD/$(tail -1 chrome.txt | cut -d' ' -f2-)" >> $GITHUB_ENV
+      - name: Build the website
+        run: |
+          SITE_URL=https://pepperdoku.vercel.app/ SUPPORT_EMAIL=help@example.com OUT=$RUNNER_TEMP/v node site/build.mjs
+          echo "BUILT=$RUNNER_TEMP/v" >> $GITHUB_ENV
+      - name: Test
+        run: ${{ matrix.run }}

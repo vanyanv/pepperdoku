@@ -1,0 +1,267 @@
+/* A step of signing in or asking: a word and Pepper on top, a white field under her (.step .top .form), the six boxes of a code, two fields side by side. */
+
+/* A step: a word and Pepper on top, a white field under her. The field takes what it needs and she gets the rest, so with the
+   keyboard up, on a short phone or with large text she shrinks and nothing is covered. --u: her measure, 1cqw where there is room. */
+.scr:is(.sign, .player) {
+  top: var(--pan, 0px);
+  bottom: var(--keys, 0px);
+}
+.typing {
+  --sb: 0px;
+}
+.step {
+  position: absolute;
+  inset: 0 0 var(--slab);
+  display: flex;
+  flex-direction: column;
+}
+.top {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  overflow: hidden;
+}
+.top > * {
+  --u: min(1cqw, 0.667cqh);
+}
+.top .who {
+  width: calc(var(--w) * var(--u));
+  left: calc(var(--x) - var(--w) * 0.5 * var(--u));
+  bottom: calc(var(--y) * var(--u));
+}
+.top .who.fitted {
+  width: calc(var(--w) * var(--u));
+}
+.step .rword {
+  height: calc(17cqh - 8px);
+}
+@container (max-height:150px) {
+  .step .rword {
+    display: none;
+  }
+  .top > * {
+    --u: min(1cqw, 0.95cqh);
+  }
+}
+.tight .scr.sign {
+  --slab: calc(62px + var(--act) + var(--sb));
+}
+.tight .sign > .slab i {
+  display: none;
+}
+.form {
+  position: relative;
+  flex: none;
+  background: var(--paper);
+  border-top: var(--line) solid var(--k);
+}
+.form label {
+  display: flex;
+  align-items: center;
+  height: 83px;
+}
+.form input,
+.form select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font:
+    900 28px Anybody,
+    system-ui,
+    sans-serif;
+  font-stretch: 84%;
+  padding: 0 16px;
+  color: var(--k);
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.form input:focus-visible,
+.form select:focus-visible {
+  outline: 4px solid var(--k);
+  outline-offset: -4px;
+  box-shadow: none;
+}
+.form input::placeholder {
+  color: #6d6769;
+  opacity: 1;
+}
+.large .form input,
+.large .form select {
+  font-size: 32px;
+  font-stretch: 72%;
+}
+.err {
+  background: var(--k);
+  color: var(--paper);
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  font-size: calc(16px * var(--tx));
+  line-height: 1.2;
+  font-weight: 800;
+  padding: 8px 16px;
+}
+.tight .err {
+  font-size: min(calc(16px * var(--tx)), 18px);
+}
+.two {
+  display: flex;
+}
+.two label {
+  flex: 1.4;
+  min-width: 0;
+}
+.two label + label {
+  flex: 1;
+  border-left: var(--line) solid var(--k);
+}
+.form .two select {
+  padding: 0 40px 0 14px;
+  font-size: 26px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--k) 0) right 26px top 38px/10px 10px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--k) 0) right 16px top 38px/10px 10px no-repeat;
+}
+.form .six {
+  position: relative;
+}
+.form .six input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  caret-color: transparent;
+}
+.six i {
+  flex: 1;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 50px;
+  line-height: 1;
+}
+.six i + i {
+  border-left: 3px solid var(--k);
+}
+.six .at {
+  background: var(--marigold);
+}
+#code .acts button {
+  font-variant-numeric: tabular-nums;
+}
+.keep {
+  flex: none;
+  margin: 0;
+  display: flex;
+  background: var(--paper);
+  border-top: var(--line) solid var(--k);
+}
+.keep div {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 12px 14px;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.keep div + div {
+  border-left: var(--line) solid var(--k);
+}
+.keep dd {
+  margin: 0;
+  font-weight: 900;
+  font-size: 46px;
+  line-height: 1;
+}
+.keep dt {
+  font-size: min(calc(15px * var(--tx)), 22px);
+  line-height: 1.1;
+  font-weight: 800;
+  margin-top: 5px;
+  font-stretch: 80%;
+}
+.present {
+  position: absolute;
+  left: 50%;
+  top: calc(17cqh + 14px);
+  height: calc(83cqh - 26px);
+  max-width: 92cqw;
+  object-fit: contain;
+  transform: translateX(-50%) rotate(-5deg);
+  z-index: -1;
+}
+#guard .pep {
+  --w: min(205cqw, var(--free) * 1.2);
+}
+@container (max-width:350px) {
+  .form .two select {
+    font-size: 21px;
+    font-stretch: 70%;
+    padding: 0 30px 0 10px;
+    background-position:
+      right 18px top 38px,
+      right 8px top 38px;
+  }
+  .form input {
+    font-size: 25px;
+  }
+  .scr:is(.sign, .player, .pf) > .slab b {
+    font-size: 42px;
+  }
+}
+@container (max-width:310px) {
+  .scr:is(.sign, .player, .pf) > .slab b {
+    font-size: 36px;
+  }
+}
+@container (max-height:640px) and (max-aspect-ratio:1/1) {
+  .huge .scr.sign:has(.err:not([hidden])) {
+    --slab: calc(62px + var(--act) + var(--sb));
+  }
+  .huge .sign:has(.err:not([hidden])) > .slab i {
+    display: none;
+  }
+  .huge :is(#account, #update, #news) .acchead {
+    height: calc(var(--st) + 14px);
+  }
+  .huge :is(#account, #update, #news) .acchead > * {
+    display: none;
+  }
+  .huge #tour.first::before {
+    display: none;
+  }
+}
+
+/* On its side: the left panel has no slab under it */
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .tight .scr.sign {
+    --slab: 0px;
+  }
+  .tight .form label {
+    height: 62px;
+  }
+  .tight .err {
+    min-height: 42px;
+    padding: 4px 14px;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .tight .six i {
+    font-size: 40px;
+  }
+  .in :is(.form, .keep) {
+    padding: 0 0 var(--eb) var(--sl);
+  }
+  .in .form .err {
+    margin-left: calc(-1 * var(--sl));
+    padding-left: calc(16px + var(--sl));
+  }
+}

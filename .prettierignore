@@ -1,0 +1,30 @@
+# Pictures, builds and other people's code
+node_modules
+dist
+fn
+app/ios
+app/www
+site/vercel.json
+# Written by a script in tools/ or game/, never by hand
+game/data/piece-list.js
+game/data/prints-nine-lives.js
+game/data/prints-sin-pack.js
+game/data/prints-cat-gods.js
+game/data/pepper-eyes.js
+game/data/hard-levels.js
+game/data/levels.json
+game/data/levels
+site/server/before.json
+site/src/og
+site/src/icons/made-from.json
+tests/golden-*.json
+
+# Templates: the build fills in {{...}}
+site/src/sw.js
+site/src/vercel.base.json
+tools/*.json
+package-lock.json
+# The player's words and the log of versions keep their own line breaks
+*.md
+*.html
+game/lines.json
