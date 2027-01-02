@@ -49,6 +49,7 @@ export function hideWhatComesLater() {
     t = !!E.teaching && E.G === view.game;
   playScreen.classList.toggle('taught', t);
   $('#ask').hidden = !isFirstDaily() && (!j || t || !early(TOOLS.clock[0]));
+  nameEl.classList.toggle('asks', !$('#ask').hidden);
   lesson.hideButton();
   toolButtons[1].hidden = j && early(TOOLS.maybe[0]);
   playScreen.classList.toggle('nofind', j && early(TOOLS.find[0]));

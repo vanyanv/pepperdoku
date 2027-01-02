@@ -119,6 +119,11 @@
     display: none;
   }
 }
+@container (max-width:380px) {
+  #name.far span {
+    display: none;
+  }
+}
 #lives {
   flex: none;
   display: flex;
@@ -393,4 +398,16 @@
   font-weight: 900;
   font-size: 26px;
   line-height: 1;
+}
+/* a word and the button for the rules beside the clock: where both don't fit, the button stays, and the color says which board it is */
+@container (max-width:430px) {
+  .bar #name.asks {
+    padding-left: 10px;
+    font-stretch: 58%;
+  }
+}
+@media (max-width: 300px), (min-aspect-ratio: 1/1) and (max-width: 720px) {
+  .bar #name.asks {
+    font-size: 0;
+  }
 }
