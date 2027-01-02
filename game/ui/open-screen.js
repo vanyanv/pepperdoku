@@ -3,7 +3,9 @@
 // A screen registers itself:  VIEW.name = (...args) => ({ ink, cls, title, note, back, body, acts, wire })
 //   ink     color of the screen                       title, note, body   HTML: anything a player typed goes through escapeHtml() first
 //   cls     more classes for its section              acts                its buttons, see buttons.js
-//   back    what the corner button does. Without it: home. null: there is no way back
+//   back    what the corner button does. Without it: to the page this one was opened from. null: there is no way back
+//   start   where it leads without `back` when no page opened this one, after a board for example. Without it: home
+//   once    true: nobody comes back to it from the page it opens, like a present or a result
 //   wire    (section) => ... once it is in the page   keep                true: when the screen is open already its body stays, only the rest is new
 // and opens with openScreen('name', ...args). screens/routes.js has to know which module makes it.
 //
@@ -18,7 +20,7 @@ import { showHome } from './home-slot.js';
 import { CLOSE } from './icons.js';
 import { loadForPlayer, moduleOfScreen } from './screen-loader.js';
 import { closeSheet, isSheetOpen, leaveSheet } from './sheet.js';
-import { colorAround, fitWindow, showScreen } from './show-screen.js';
+import { colorAround, fitWindow, onShow, showScreen } from './show-screen.js';
 import { fitScreen } from './text-fit.js';
 
 /** Every screen that was loaded: name -> the function that describes it. */
@@ -30,15 +32,51 @@ const waysBack = {}; // screen -> what back does there
 export const setBack = (id, goThere) => {
   waysBack[id] = goThere;
 };
+
+/* The pages between home and the one in front, in the order they were opened: { id, args, isPassing }. A page is in here once, so nobody can go round in a circle.
+   isPassing: a form, a screen without a way back, or one that is shown only once. Nobody returns to those. Home and a board begin anew. */
+const trail = [];
+let beganAtHome = true;
+onShow(id => {
+  if (id !== 'home' && id !== 'play') return;
+  trail.length = 0;
+  beganAtHome = id === 'home';
+}, true);
+/** Was this page opened on the way here? */
+export const isOnTrail = id => trail.some(page => page.id === id);
+/** This page is left, and everything that was opened from it. */
+function leaveTrail(id) {
+  const at = trail.findIndex(page => page.id === id);
+  if (at >= 0) trail.length = at;
+}
+function addToTrail(id, args, isPassing) {
+  leaveTrail(id);
+  trail.push({ id, args, isPassing });
+}
+/** The open page shows something else without having been opened anew, like another month: who comes back to it opens it with these. */
+export const nowShows = (id, ...args) => {
+  const page = trail.find(page => page.id === id);
+  if (page) page.args = args;
+};
+/** To the page this one was opened from. start: see `start` above. */
+function toPageBefore(start) {
+  const page = trail.findLast(({ isPassing }) => !isPassing);
+  if (page) openScreen(page.id, ...page.args);
+  else if (beganAtHome || !start) goHome();
+  else start();
+}
+
 /** What the corner button, Escape and the phone's back gesture do: closes a sheet first, then leaves the screen. False when there is nothing to go back to. */
 export function goBack() {
   if (isSheetOpen()) {
     leaveSheet();
     return true;
   }
-  if (currentScreen.id === 'home') return false;
-  const wayBack = waysBack[currentScreen.id];
+  const { id } = currentScreen;
+  if (id === 'home') return false;
+  const wayBack = waysBack[id];
   if (wayBack === null) return true;
+  leaveTrail(id);
   (wayBack || (() => goHome()))();
   return true;
 }
@@ -107,13 +145,14 @@ export function openScreen(id, ...args) {
   const view = VIEW[id](...args);
   if (!view) return null;
   const section = $('#' + id) || makeSection(id);
-  waysBack[id] = view.back;
+  waysBack[id] = view.back === undefined ? () => toPageBefore(view.start) : view.back;
   fillSection(section, view);
   styleSection(section, view);
   if (view.acts) wireButtons(section, view.acts);
   const corner = section.querySelector(':scope>.corner'),
     title = section.querySelector('.slab b');
-  if (corner) corner.onclick = view.back || (() => goHome());
+  addToTrail(id, args, view.once || view.back === null || !!section.querySelector('form'));
+  if (corner) corner.onclick = goBack;
   colorAround(colorOf(section, view));
   if (currentScreen === section) {
     fitWindow(section);

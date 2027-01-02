@@ -153,7 +153,7 @@ VIEW.asks = () => {
     cls: 'sign snug',
     title: !known ? 'One moment…' : asking ? `${formatNumber(asking)} asking` : 'All answered',
     note: `${asking ? 'Say yes, and you’re friends.' : 'Nobody is waiting for you.'}${pageInWords(page, pages)}`,
-    back: () => openScreen('table'),
+    start: () => openScreen('table'),
     body: `<div class="page"><div class="pg rqs" style="--c:var(--leaf);--r:${perPage}">${pepper}${rows.slice(page * perPage, (page + 1) * perPage).join('')}</div>
       <button class="line" role="switch" aria-checked="${!!known?.shy}" data-shy ${known ? '' : 'aria-disabled="true"'}><span>Only people with my link can ask</span><span class="sw"></span></button></div>`,
     acts: pageButtons(page, pages, turnTo, ['Add a friend', inviteFriend, 'go']),

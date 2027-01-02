@@ -18,7 +18,7 @@ VIEW.hidden = () => {
     ink: 'paper',
     title: names.length ? counted(names.length, 'hidden player') : 'Nobody',
     note: names.length ? 'You don’t see them. They aren’t told.' : 'You see every player.',
-    back: () => openScreen('settings'),
+    start: () => openScreen('settings'),
     body: `<div class="list plain">${pageHead('Out of sight', pepperInPose('box', 84, -8), 'cobalt')}${names.map(hiddenRow).join('')}</div>`,
     wire: screen =>
       onEach(screen, '[data-i]', (_, i) => {

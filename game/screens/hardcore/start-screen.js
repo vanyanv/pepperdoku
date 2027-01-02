@@ -139,7 +139,7 @@ VIEW.hardcore = () => {
     cls: 'sign hcp',
     title,
     note: escapeHtml(note),
-    back: () => goHome(MODES_POSTER),
+    start: () => goHome(MODES_POSTER),
     acts: buttons,
     body: `<div class="list"><div class="acchead" style="--c:var(--hardcore)"><span class="fit"><span>One life</span></span>${pepperInPose('sit', 104, -20)}</div>${RULES.map(ruleHtml).join('')}</div>`,
     wire: () => {

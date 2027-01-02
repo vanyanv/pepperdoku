@@ -29,7 +29,7 @@ VIEW.seek = () => ({
   cls: 'sign',
   title: 'Add a friend',
   note: 'Type their nickname. When they say yes, you see each other’s points.',
-  back: () => openScreen('table'),
+  start: () => openScreen('table'),
   body: formStep(
     'Ask away',
     pepperInPose('wave', 108, -52),

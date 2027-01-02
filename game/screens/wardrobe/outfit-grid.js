@@ -59,7 +59,7 @@ export function outfitGrid() {
     note: toFind.length
       ? 'Tap one to try it on and see how to get it.'
       : 'She has every single one. Tap one to try it on.',
-    back: () => goHome(4),
+    start: () => goHome(4),
     body: gridHtml(hers, toFind),
     wire: page => {
       hangPictures(page.querySelector('.suits'));

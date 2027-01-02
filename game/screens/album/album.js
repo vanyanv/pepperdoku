@@ -258,7 +258,8 @@ VIEW.album = (at = AS_IT_WAS, isMissing = false) => {
   return {
     ink: isMissing ? 'k' : 'pink',
     cls: isMissing ? 'gone' : '',
-    back: shown.back || (() => goHome(3)),
+    back: shown.back,
+    start: () => goHome(3),
     title: shown.title || countWords,
     note: shown.note,
     acts: shown.buttons,

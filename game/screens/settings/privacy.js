@@ -18,12 +18,14 @@ const facts = () => [
   ],
 ];
 
-VIEW.privacy = (back = () => openScreen('settings')) => ({
+/** back: where its corner leads, when that isn't the page before. */
+VIEW.privacy = back => ({
   ink: 'leaf',
   cls: 'sign',
   title: 'Privacy',
   note: 'The short version.',
   back,
+  start: () => openScreen('settings'),
   body: `<div class="list plain">${pageHead('I can keep a secret', pepperInPose('shy', 84, -30), 'leaf')}${facts()
     .map(([title, text]) => `<div class="line two2"><span>${title}<small>${text}</small></span></div>`)
     .join('')}${people.api ? infoPage('/privacy', 'The full policy') : ''}</div>`,

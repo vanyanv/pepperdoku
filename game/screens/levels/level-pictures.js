@@ -3,7 +3,7 @@ import { albumPicture, albumThumb } from '../../art.js';
 import { formatNumber } from '../../lib/numbers.js';
 import { E } from '../../state/game.js';
 import { $ } from '../../lib/dom.js';
-import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { VIEW, openScreen } from '../../ui/open-screen.js';
 import { closeSheet, sheetRow, openSheet } from '../../ui/sheet.js';
 import { onEach } from '../../ui/buttons.js';
 import { feel } from '../../ui/touch-feel.js';
@@ -39,7 +39,6 @@ VIEW.pictures = open => {
     ink: 'k',
     title: 'Pictures',
     note: `You have ${have} of ${all.length}. You get them by solving levels.${next ? ` The next one comes at level ${formatNumber(next[0])}.` : ''}`,
-    back: () => goHome(),
     body: `<div class="pics" style="--n:${columnsFor(all.length)}">${all.map(tile).join('')}</div>`,
     wire: screen => {
       onEach(screen, '[data-p]', button => {

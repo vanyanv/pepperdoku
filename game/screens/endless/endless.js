@@ -49,7 +49,7 @@ VIEW.endless = () => {
     ink: 'pink',
     title: 'Endless',
     note: note(),
-    back: () => goHome(),
+    start: () => goHome(2),
     body: `<div class="list plain">${pageHead('Endless', pepperOnTop('yarn', 88, -18), 'pink')}<h3 class="cap">How big</h3>${strip('n', sizes, 'How big')}<h3 class="cap">How hard</h3>${strip('tier', TIERS, 'How hard')}<div class="line"><span>Puzzles solved</span><b>${formatNumber(E.S.endless.won)}</b></div></div>`,
     acts: waiting
       ? [

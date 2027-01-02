@@ -235,7 +235,7 @@ VIEW.rivals = name => {
     cls: 'sign snug',
     title: canCompete() && !isPracticeTab ? 'Race a friend' : 'Race Pepper',
     note: noteWords(isPracticeTab) + pageInWords(page, pages),
-    back: leaveRivals,
+    start: leaveRivals,
     body: layout.html,
     acts: pageButtons(page, pages, turnPage, ...rivalsButtons()),
     wire: screen => {
