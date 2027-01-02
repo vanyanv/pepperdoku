@@ -14,7 +14,8 @@ export const view = { cardWidth: 0 };
  * phase, time    'pack', 'out', 'deck', 'dark' or 'shown' ('' = nothing moves), and the seconds since it began
  * bag            the foil bag, see draw in pack-bag.js. Also turn, tx, ty, up, face, want: what its springs pull at. null once it is gone
  * deck, at       the cards on the table, see opening-cards.js, and which one is on top
- * ready          a promise for the deck
+ * prints         a promise for each card, as it lies on the table
+ * pictures       the same for its picture, for when the print comes late
  * best           the one that lies face down in the dark
  * pointer        the finger that is down, see opening-fingers.js
  * darkness, lamp, rays, shaking          how strong they should be. darknessNow, lampNow and raysNow run after them

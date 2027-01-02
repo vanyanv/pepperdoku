@@ -1,7 +1,9 @@
 // The cards and the bag of the next opening, made ahead. The page around this one prints the cards (parent.pdCard), so there is one chip and one set of pictures for both.
+import { cardSmall } from '../../../art.js';
 import { loadPicture } from '../../../lib/pictures.js';
 import { getFilmSound } from '../../../sound/recorded-sounds.js';
 import { page } from './opening-page.js';
+import { HOME } from './opening-packs.js';
 import { opening, pace, view } from './opening-state.js';
 import { rest } from './quiet-work.js';
 
@@ -10,7 +12,7 @@ export const CARD_PART = 0.8;
 
 /**
  * By key. Each is a promise for a card on the table:
- * card, canvas, foil         what pack-shop.js said about it, and what draws it (graphics/foil-card.js)
+ * card, canvas, foil         what pack-shop.js said about it, and what draws it (graphics/foil-card.js). isPicture: see pictureCard
  * element, x y r s, vx …     its place from the middle, turn and size, and how fast they change
  * isFaceDown, gone           gone: 0 it lies there, 1 it flies off, 2 it is off the screen
  * video, film, sound, song   film: how much of it is seen on the card, 0 to 1, missing until it plays. sound turns into song once it is heard
@@ -43,6 +45,53 @@ async function printCard(card) {
   fitCard(item);
   foil.render(performance.now());
   return item;
+}
+
+/* ---------- a card whose print is still on its way ----------
+   Its print is up to eight sheets for the graphics chip, and a slow phone needs seconds for five of those. Nobody waits for them: its picture lies there until then. */
+const BACK = new URL(HOME + cardSmall('back'), location.href).href;
+
+/** Takes every order a living card takes, and does nothing. */
+const stillFoil = () =>
+  Object.fromEntries(
+    ['set', 'size', 'render', 'draw', 'tilt', 'press', 'film', 'turn', 'flip'].map(name => [name, () => {}]),
+  );
+
+/** A card on the table, as in `cards`, made of its picture. Same picture as among the five cards afterwards, so it is only fetched once. */
+export async function pictureCard(card, isFaceDown) {
+  const canvas = new Image();
+  canvas.src = isFaceDown ? BACK : card.face;
+  await canvas.decode();
+  return { card, canvas, foil: stillFoil(), isPicture: true };
+}
+
+/** The print takes the place of the picture, wherever the card is by now. */
+export function takePrint(item, { canvas, foil }) {
+  canvas.style.filter = item.canvas.style.filter;
+  item.canvas.replaceWith(canvas);
+  Object.assign(item, { canvas, foil, isPicture: false, width: 0 });
+  fitCard(item);
+  foil.set(0, 0, item.isFaceDown ? 1 : 0);
+  foil.render(performance.now());
+  foil.draw();
+}
+
+const AT_ONCE = 3; // prints made at the same time. All five together, and the first one is done as late as the last
+
+/**
+ * Makes the prints of a hand in the order they are needed: the first card, the best one, the others. isWanted: asked before each.
+ * Gives a promise for each card of the hand.
+ */
+export function printHand(hand, isWanted) {
+  const order = [...new Set([0, hand.length - 1, ...hand.keys()])],
+    prints = [];
+  order.forEach((place, turn) => {
+    const before = prints[order[turn - AT_ONCE]] ?? Promise.resolve(),
+      print = () => (isWanted() ? loadCard(hand[place]) : Promise.reject(Error('nobody waits for it')));
+    prints[place] = before.then(print, print);
+    prints[place].catch(() => {}); // whoever needs it hears it
+  });
+  return prints;
 }
 
 /** One that failed is forgotten, so the next ask tries again. */

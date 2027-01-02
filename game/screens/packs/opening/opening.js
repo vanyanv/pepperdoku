@@ -20,12 +20,14 @@ import {
   forgetCard,
   keptKeys,
   knownKeys,
-  loadCard,
+  pictureCard,
+  printHand,
   wearPack,
   withKeys,
 } from './opening-cards.js';
 import { leave } from './opening-end.js';
 import './opening-fingers.js';
+import { startsFaceDown } from './great-card.js';
 import { startFrames } from './opening-frame.js';
 import { glowOf, PACK_LOOKS } from './opening-packs.js';
 import { elements, page, tellShop } from './opening-page.js';
@@ -95,8 +97,9 @@ async function startOpening(pack, hand) {
   await new Promise(done => requestAnimationFrame(done));
   if (run !== page.run) return;
   tellShop('playing');
-  opening.ready = Promise.all(hand.map(loadCard));
-  opening.ready.catch(() => {}); // pack-steps.js asks again, and hears it then
+  opening.pictures = hand.map(card => pictureCard(card, startsFaceDown(card) && card === hand.at(-1)));
+  for (const picture of opening.pictures) picture.catch(() => {}); // pack-steps.js asks again, and hears it then
+  opening.prints = printHand(hand, () => run === page.run);
   try {
     await inTime(wearPack(pack), 7000);
   } catch {
@@ -150,7 +153,8 @@ async function warm(message) {
     await rest();
     if (!isWanted()) return;
     await wearPack(PACK_LOOKS[message.p]);
-    for (const card of [hand[0], hand.at(-1), ...hand.slice(1, -1)]) if (isWanted()) await loadCard(card);
+    for (const { face } of hand) new Image().src = face;
+    await Promise.allSettled(printHand(hand, isWanted));
     if (isWanted()) for (const file of ['night', 'night-shut', 'night-iris']) new Image().src = `a/${file}.webp`;
   } catch {} // then it is made when it is opened
 }

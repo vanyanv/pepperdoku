@@ -355,6 +355,12 @@ html:not(.keys) :focus-visible {
   height: 100%;
   display: block;
 }
+.card img {
+  position: absolute;
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+}
 .card::before {
   content: '';
   position: absolute;

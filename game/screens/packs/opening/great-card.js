@@ -16,6 +16,7 @@ import { showNineEyes } from './nine-eyes.js';
 const EYES_AT_FIRST = '#ccff2e',
   HALF_TURN = Math.PI,
   HEARTBEAT_MS = 950,
+  PRINT_WITHIN = 7, // seconds. Nothing but the print can be turned over, so without it the five cards are shown
   TOP_RARITY = 7; // rarer than this: everything is larger and comes in three waves
 
 /** Starts the turn by itself, as if by a finger. */
@@ -308,7 +309,10 @@ export function darkFrame(seconds) {
   opening.thump = (opening.thump || 0) * Math.exp(-seconds * 6);
   const open = eyesOpen(time, seconds);
   if (time > 1.22 && !opening.areEyesLit) lightEyes();
-  if (time > 1.75 && !opening.isCardUp) raiseCard();
+  if (time > 1.75 && !opening.isCardUp) {
+    if (!item.isPicture) raiseCard();
+    else if (time > PRINT_WITHIN) return leave(); // until its print is there she only looks
+  }
   opening.purr.set(opening.isTurned ? 0 : Math.min(1, time * 0.8));
   moveFace(seconds, open);
   if (opening.isCardUp) {
