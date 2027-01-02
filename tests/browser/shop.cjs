@@ -934,6 +934,22 @@ const flows = open => ({
       'one that was bought on the way is no longer missing',
       await p.js(`return cards.own('${bought}')>0&&ui.cur.id==='album'&&!q('#album [data-id="${bought}"]')`),
     );
+    await p.js(`ui.go('inside',0)`);
+    await nap(700);
+    const mine = await p.js(
+      `return LIST.filter(t=>!t.outfit&&cards.own(t.id)&&(t.pack===0||kin(t))).sort((a,b)=>a.rung-b.rung).map(t=>t.name)`,
+    );
+    await p.js(
+      `for(let i=q('#inside .pg-strip').children.length;i>1;i--){ui.cur.move(1);await nap(500)}const mine=()=>qa('#inside .pg-leaf:not([inert]) .kard:not(.gray)');for(let i=0;i<9&&!mine().length;i++){ui.cur.move(-1);await nap(500)}mine().at(-1).click()`,
+    );
+    await nap(900);
+    const began = await title();
+    await next();
+    ok(
+      'Next stays in the pack that was looked into, and begins again after its last card',
+      began === mine.at(-1) && (await title()) === mine[0],
+      [began, await title(), ...mine].join(),
+    );
     ok('no errors', !p.errs.length, p.errs.join());
     await p.context().close();
   },
