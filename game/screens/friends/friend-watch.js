@@ -8,7 +8,7 @@ import { sinceTouch } from '../../ui/last-touch.js';
 import { settled } from '../../ui/settled.js';
 import { isSheetOpen } from '../../ui/sheet.js';
 import { onShow } from '../../ui/show-screen.js';
-import { toast } from '../../ui/toast.js';
+import { isToast, toast } from '../../ui/toast.js';
 
 /** A board, what comes right after it, a race, and a pack that is being opened. */
 const BUSY = new Set(['play', 'end', 'open', 'haul', 'versus', 'round', 'fallen']),
@@ -20,7 +20,8 @@ const isFree = () => !BUSY.has(currentScreen.id) && !document.hidden;
 /** "Vic", or "Vic and 2 others": two long names don't fit a line. */
 const whoIsIt = ([first, ...rest]) => (rest.length ? `${first} and ${counted(rest.length, 'other')}` : first);
 
-let isTelling = false;
+let isTelling = false,
+  line = ''; // what it said last
 async function tell() {
   if (isTelling) return;
   isTelling = true;
@@ -29,8 +30,10 @@ async function tell() {
   // whoever looks at the requests sees them there
   if (asks.length && currentScreen.id === 'asks') news.told('asks');
   else if (isFree() && !isSheetOpen() && (yes.length || asks.length)) {
-    if (yes.length) toast(`${whoIsIt(yes)} said yes. You’re friends now.`, TOLD_MS);
-    else toast(`${whoIsIt(asks)} ${asks.length === 1 ? 'wants' : 'want'} to be friends.`, TOLD_MS);
+    line = yes.length
+      ? `${whoIsIt(yes)} said yes. You’re friends now.`
+      : `${whoIsIt(asks)} ${asks.length === 1 ? 'wants' : 'want'} to be friends.`;
+    toast(line, TOLD_MS);
     news.told(yes.length ? 'yes' : 'asks');
     await new Promise(done => setTimeout(done, TOLD_MS));
   }
@@ -44,6 +47,7 @@ const look = () => {
 export function watch() {
   E.on('people', tell);
   onShow(() => {
+    if (line && BUSY.has(currentScreen.id) && isToast(line)) toast(''); // it would lie over the board and its pause button
     tell();
     look();
   });
