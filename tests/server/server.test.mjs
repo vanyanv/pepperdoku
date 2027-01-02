@@ -1889,6 +1889,20 @@ ok(
       after,
     );
     ok('an older game gets the same', !(await see('span=best', Dan)).rows.some(row => row.name === 'Eve'));
+    {
+      const today = new Date(T).toISOString().slice(0, 10);
+      await ask({ do: 'start', day: today }, Dan);
+      T += 10000;
+      await sql`insert into scores (pid, day, ms, misses, hints, finds, total) select pid, ${today}::date, 5000, 0, 0, 0, 5000 from players where name = 'Eve'`;
+      r = await ask({ do: 'finish', day: today, ms: 9000, log: lg(answer(list, today), 9000) }, Dan);
+      ok(
+        'nor are they in the answer to a finished daily',
+        r.ok && r.rows.some(row => row.me) && !r.rows.some(row => row.name === 'Eve') && r.me.rank === 1,
+        r,
+      );
+      await sql`delete from scores where day = ${today}::date and pid in (select pid from players where name in ('Eve', 'Dan'))`;
+      await sql`delete from runs where day = ${today}::date and pid in (select pid from players where name in ('Eve', 'Dan'))`;
+    }
     ok('nobody else notices', (await page('Eve', Ben)).name === 'Eve');
     ok('and nobody is told who is hidden', !JSON.stringify(await page('Eve', Ben)).includes(danForEve));
     await sql`update accounts set shown = null where pid = (select pid from players where name = 'Eve')`;

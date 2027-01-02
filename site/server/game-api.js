@@ -63,7 +63,7 @@ export function gameApi({
     reviews = review({ ...base, levels, depths }),
     monday = () => tops.monday(Math.floor(base.now() / DAY_MS));
   const actions = joinActions(
-    daily({ ...base, since, days, guests, leaderboard }),
+    daily({ ...base, since, days, guests, leaderboard, hidden }),
     levelActions({ ...base, levels, before, watched, guests, tops, onSolved: reviews.check }),
     collectionActions({ box, own, guests }),
     reports({ ...base, guests }),
