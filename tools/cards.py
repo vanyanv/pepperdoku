@@ -1,8 +1,8 @@
 """Everything the game needs to show the cards and outfits, from one folder of the cards thread.
 
-    python3 tools/cards.py <folder> [--posters <folder with finished art/outfits/*.webp>] [--force]
+    python3 tools/cards.py <folder> [--posters <folder with finished art/outfits/*.webp>]
 
-The folder holds list.json, cards/ and outfits/. This writes game/data/pieces.js and
+The folder holds list.json, cards/ and outfits/. This adds what is new to game/data/piece-list.js (see piece_lists.py) and writes
     art/cards/small/<id>.webp     300 x 400   the album                       art/cards/small/back<n>.webp, art/cards/small/w<pack>.webp   backs and packs, small
     art/cards/medium/<id>.webp     480 x 640   what a pack held
     art/cards/large/<id>-b.webp   840 x 1120  one card and the opening        art/cards/large/<id>-d.webp    where Pepper is, soft (white, seen through its alpha)
@@ -13,14 +13,14 @@ The folder holds list.json, cards/ and outfits/. This writes game/data/pieces.js
     art/cards/medium/o_<id>.webp   480 x 640   what a pack held               art/cards/large/o_<id>-f.webp  640 x 853   her, on nothing
     art/cards/small/o_<id>.webp   180 x 240   small                          art/cards/large/o_<id>-b.webp  720 x 960   the place
     art/outfits/<id>-w.webp 176 x 176   her head in that place
-A picture is only made again when its source changed. tools/cards.lock.json remembers that, and the order of the list:
-packs.js finds things by their place, so what is there keeps its place, its pack and its kind, and new things go to the end.
+A picture is only made again when its source changed. tools/cards.lock.json remembers that.
 """
 import argparse, hashlib, json, os, subprocess, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+import piece_lists
 
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../game/'); LOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cards.lock.json')
 VERSION = 1  # one more makes every picture again
@@ -96,9 +96,9 @@ def ink(src, o):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('folder'); ap.add_argument('--posters'); ap.add_argument('--force', action='store_true', help='forget the old order: only while no pack is out'); A = ap.parse_args(); src = A.folder
-    L = json.load(open(os.path.join(src, 'list.json'))); lock = json.load(open(LOCK)) if os.path.exists(LOCK) else {'order': [], 'earned': [], 'made': {}}
-    if L['packs'] != PACK: sys.exit('The packs in list.json are not the ones packs.js knows')
+    ap = argparse.ArgumentParser(); ap.add_argument('folder'); ap.add_argument('--posters'); A = ap.parse_args(); src = A.folder
+    L = json.load(open(os.path.join(src, 'list.json'))); lock = json.load(open(LOCK)) if os.path.exists(LOCK) else {'made': {}}
+    if L['packs'] != PACK: sys.exit('The packs in list.json are not the first ones of game/data/pack-list.js')
     items, earned, jobs, new = {}, {}, [], NEUTRAL[:]; tidy = lambda s: s.replace("'", '’')
     for c in L['cards']:
         i, name = c['id'], c['name']
@@ -113,10 +113,6 @@ def main():
         else: earned[o['id']] = [row[0], row[1], -1, *row[3:], o['earnedBy'], *place]
         jobs.append((outfit, (src, o, A.posters), [o['file']])); jobs.append((stand, (src, o), [o[k] for k in ('file', 'background') if o.get(k)]))
     if len(items) + len(earned) != len(L['cards']) + len(L['outfits']) or items.keys() & earned.keys(): sys.exit('An id is used twice')
-    was = [] if A.force else lock['order']; bad = [w for w in was if w[0] not in items or items[w[0]][2:4] != w[1:]]
-    if bad: sys.exit(f'These are gone, or moved to another pack or kind, and that would change cards players own: {bad}')
-    if [i for i in items if i not in [w[0] for w in was]]: sys.exit('ITEMS is closed since Nine Lives came out: new things go at the end of MORE in cards.tail.js, or they would change what players own')
-    order = [w[0] for w in was]; order += [i for i in items if i not in order]; first = [i for i in lock['earned'] if i in earned]; first += [i for i in earned if i not in first]
 
     todo, made = [], {}
     for f, job, files in jobs:
@@ -133,15 +129,9 @@ def main():
     for n in 'snow xmas after classic deluxe tour dream'.split():
         w = Image.open(f'{GAME}screens/packs/opening/a/w{n}.webp').convert('RGBA'); save(w.resize((260, round(260 * w.height / w.width)), Image.LANCZOS), f'{GAME}art/cards/small/w{n}.webp', 78)
 
-    line = lambda r: '  ' + json.dumps(r, ensure_ascii=False, separators=(',', ':')) + ','
-    open(GAME + 'data/pieces.js', 'w').write('\n'.join(['''// Made by tools/cards.py. Don't edit it by hand, and never change the order: packs.js finds things by their place in ITEMS.
-// One row: id, name, pack (a place in PACKS of packs.js), kind (a place in KIND of packs.js), moving light in the opening, and
-// for a card what her big picture is made of: d one picture and where Pepper is in it, f Pepper on top of a room, v a film;
-// for an outfit (kind 10 and up) the ink her posters turn. Things to earn have no pack, and say how. The finest outfits end with the
-// place they stand in and the color of their light, see world.js.''',
-        'const ITEMS = [', *[line(items[i]) for i in order], '];', 'const EARNED = [', *[line(earned[i]) for i in first], '];', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cards.tail.js')).read()]))
-    json.dump({'note': 'Made by cards.py: the order of everything in packs (append only), and which source each picture was made from.', 'order': [[i, *items[i][2:4]] for i in order], 'earned': first, 'made': made}, open(LOCK, 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(f'\n{sum(items[i][3] < 10 for i in order)} cards and {sum(items[i][3] > 9 for i in order)} outfits in packs, {len(first)} to earn. {len(todo)} made again.')
+    piece_lists.add_pieces(list(items.values()), list(earned.values()))
+    with open(LOCK, 'w', encoding='utf-8') as f: json.dump({'note': 'Made by cards.py: which source each picture was made from.', 'made': made}, f, ensure_ascii=False, separators=(',', ':'))
+    print(f'{len(todo)} made again.')
 
 
 if __name__ == '__main__': main()
