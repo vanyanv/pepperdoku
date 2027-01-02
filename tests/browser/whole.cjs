@@ -34,7 +34,7 @@ const level = i => {
     return { n, s: v.slice(n * n) };
   },
   spots = ({ n, s }) => [...s].map((c, y) => y * n + parseInt(c, 36));
-/* A new account has ten free packs until January 10, 2027. So that the journeys go the same way whenever this runs, every clock says January 6. Safari's engine keeps its own. */
+/* A new account has 15 free packs until January 10, 2027. So that the journeys go the same way whenever this runs, every clock says January 6. Safari's engine keeps its own. */
 const SHIFT = WEB ? 0 : Date.UTC(2027, 0, 6, 20) - Date.now(),
   today = () => Date.now() + SHIFT;
 const DAY = 864e5,
@@ -657,7 +657,7 @@ const GO = {
     t = await p.look();
     ok(
       'she asks once after level 8, and says what joining by January 10 brings',
-      /Join by January 10/.test(t) && /10 free packs/.test(t),
+      /Join by January 10/.test(t) && /15 free packs/.test(t),
       t,
     );
     await p.press('Sign up');
@@ -666,7 +666,7 @@ const GO = {
     await p.signIn(`new${WEB ? 2 : 1}@example.com`, WEB ? 'Safari Cat' : 'Brand New');
     await p.until(`/free packs/.test($('#hi').innerText)`);
     t = await p.look();
-    ok('the welcome tells of the ten packs once they are there', /Ten free packs/.test(t), t);
+    ok('the welcome tells of the packs once they are there', /15 free packs/.test(t), t);
     await p.press('Carry on');
     await p.until('play');
     await p.look('level9');
@@ -675,7 +675,7 @@ const GO = {
     await p.look('pause');
     await p.press('Home');
     await p.until('home');
-    ok('home knows the free packs', /10 free packs/.test(await p.js(`return $('#home').innerText`)));
+    ok('home knows the free packs', /15 free packs/.test(await p.js(`return $('#home').innerText`)));
     await p.tab(3);
     await p.tap('.p-cards');
     await p.until('packs');
@@ -782,10 +782,10 @@ const GO = {
     );
     ok(
       'the letter starts with the newest packs',
-      /^BUTTON 20 packs on me/.test(lines[0]) && /^BUTTON Six packs/.test(lines[1]),
+      /^BUTTON 25 packs on me/.test(lines[0]) && /^BUTTON Far From Dinner/.test(lines[1]),
       lines,
     );
-    ok('every line of it is a button', lines.every(l => l.startsWith('BUTTON')) && lines.length === 7, lines);
+    ok('every line of it is a button', lines.every(l => l.startsWith('BUTTON')) && lines.length === 4, lines);
     await p.until(`!Object.keys(sv().wins).length`).catch(() => {});
     let s = await p.sv();
     ok(
@@ -821,18 +821,18 @@ const GO = {
       await p.more('News');
       await p.until('news');
       t = await p.look();
-      ok('News has the packs as well', await p.older('20 packs on me'));
+      ok('News has the packs as well', await p.older('25 packs on me'));
     } else {
       await p.press('Later');
       await p.until('home');
       await p.more('News');
       await p.until('news');
-      await p.older('20 packs on me');
+      await p.older('25 packs on me');
     }
-    await p.press('20 packs');
+    await p.press('25 packs');
     await p.until('gift');
     t = await p.look();
-    ok('its button leads to the present', /20 on me/.test(t), t);
+    ok('its button leads to the present', /25 on me/.test(t), t);
     await p.press('Back');
     await p.until('news'); // X leads to where somebody came from
     await p.home();
@@ -850,14 +850,14 @@ const GO = {
     await p.until('packs');
     await p.look();
     await p.open1();
-    for (let i = 1; i < 20; i++) {
+    for (let i = 1; i < 25; i++) {
       await p.press('Next free one');
       await p.until(`['open','haul'].includes(cur())`);
       await p.skip();
     }
     t = await p.look();
     s = await p.sv();
-    ok('exactly twenty free packs: the ten of then and ten more', s.packs.log === opened(20) && !/Next free/.test(t), [
+    ok('exactly 25 free packs: ten, ten more and five more', s.packs.log === opened(25) && !/Next free/.test(t), [
       s.packs.log,
       t,
     ]);
@@ -870,7 +870,7 @@ const GO = {
     if ((await p.cur()) === 'guard') ok('no ask for somebody with an account', false);
     const suit = (await import(paths.file('data'))).LIST.find(x => x.kind === 10),
       { starStep, makingStep } = await packRules(paths.files());
-    void makingStep; // an outfit to wear: twenty packs give twenty stars, so the scene is set by the server's own rules: a book with more packs
+    void makingStep; // an outfit to wear: 25 packs give 25 stars, so the scene is set by the server's own rules: a book with more packs
     await p.home();
     s = await p.sv();
     const { LIST } = await import(paths.file('data')),
@@ -882,7 +882,7 @@ const GO = {
       seed: '',
       from: 0,
       keys: s.packs.keys,
-      free: 20,
+      free: 25,
       most: 1e9,
     };
     let b = collection({ ...C, log });
@@ -1102,7 +1102,7 @@ const GO = {
     );
     ok(
       'with the free packs left that it says',
-      (await a.js(`return $('#home .p-cards').innerText`)).includes(`${10 - K.packsIn(u.packs.log)} free packs`),
+      (await a.js(`return $('#home .p-cards').innerText`)).includes(`${15 - K.packsIn(u.packs.log)} free packs`),
       await a.js(`return $('#home .p-cards').innerText`),
     );
     a.clean();
@@ -1111,11 +1111,11 @@ const GO = {
   /** Guests who sign up before each present of free packs ends, and after the last one, in Pacific time. */
   async later() {
     for (const [name, at, n] of [
-      ['early', Date.UTC(2027, 0, 2, 7, 40), 20],
-      ['before', Date.UTC(2027, 0, 11, 7, 40), 10],
+      ['early', Date.UTC(2027, 0, 2, 7, 40), 25],
+      ['before', Date.UTC(2027, 0, 11, 7, 40), 15],
       ['after', Date.UTC(2027, 0, 11, 8, 1), 0],
     ]) {
-      const many = n === 10 ? 'Ten' : String(n),
+      const many = String(n),
         says = (text, words) => (n ? text.includes(words) : !/free pack|packs on me/i.test(text));
       const ahead = at - Date.now();
       await clock(ahead);
@@ -1434,7 +1434,7 @@ const GO = {
     await p.until('home');
     await p.until(`sv().packs.keys`);
     s = await p.sv();
-    ok('with level and packs', s.lvl === 15 && s.packs.free === 10 && s.me.name === 'Still Here', [
+    ok('with level and packs', s.lvl === 15 && s.packs.free === 15 && s.me.name === 'Still Here', [
       s.lvl,
       s.packs,
       s.me,
@@ -1579,9 +1579,9 @@ const GO = {
     await p.home();
     p.line = 0;
     await p.reload();
-    await p.until(`sv().packs.free===10`).catch(() => {});
-    ok('the ten packs come when the line is back', (await p.sv()).packs.free === 10);
-    await p.until(`/10 free packs/.test($('#home .p-cards').innerText)`);
+    await p.until(`sv().packs.free===15`).catch(() => {});
+    ok('the free packs come when the line is back', (await p.sv()).packs.free === 15);
+    await p.until(`/15 free packs/.test($('#home .p-cards').innerText)`);
     p.line = 2500;
     await p.tab(5);
     await p.tap('.p-friends .twin button:nth-child(2)');
@@ -1646,7 +1646,7 @@ const GO = {
       (await a.sv()).packs.log === opened(1) && (await b.sv()).packs.log === opened(1),
       [(await a.sv()).packs.log, (await b.sv()).packs.log],
     );
-    await a.until(`/9 free packs/.test($('#home .p-cards').innerText)`);
+    await a.until(`/14 free packs/.test($('#home .p-cards').innerText)`);
     await b.p.bringToFront();
     await b.tap('#more');
     await nap(300);
@@ -1920,9 +1920,9 @@ const GO = {
     p.clean();
     await server('new');
     await p.reload();
-    await p.until(`sv().packs.keys&&sv().packs.free===20`, 12000);
+    await p.until(`sv().packs.keys&&sv().packs.free===25`, 12000);
     s = await p.sv();
-    ok('with the new server the packs come', s.packs.free === 20 && s.lvl === 303, s.packs);
+    ok('with the new server the packs come', s.packs.free === 25 && s.lvl === 303, s.packs);
     ok('and all treats are there', s.jar.was - v.book.spent + v.book.back >= v.treats, [s.jar, v.treats]);
     await p.tab(3);
     await p.tap('.p-cards');
@@ -1961,7 +1961,7 @@ const GO = {
     await p.until('home');
     await nap(2000);
     s = await p.sv();
-    ok('and the new game still has them', s.packs.log === opened(1) && s.packs.free === 20 && s.lvl === 303, s.packs);
+    ok('and the new game still has them', s.packs.log === opened(1) && s.packs.free === 25 && s.lvl === 303, s.packs);
     p.clean();
   },
 };

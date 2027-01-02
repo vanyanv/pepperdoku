@@ -2,6 +2,15 @@
 
 Versions are `big.feature.fix`: the middle number goes up for new features, the last for fixes.
 
+## 2.35.0 (2027-01-02)
+- Far From Dinner is the seventh pack: 52 cards, three of them movies with sound, and 3 outfits. It costs 15 treats and has the chances of every other pack.
+- Fifteen of its cards answer to a finger: food floats away, a light goes round a planet, a black hole bends the card. A button under each does the same.
+- Its opening: hold the pack, it counts down, flies and falls into a black hole. In calm mode it just opens.
+- Five more free packs for everybody with an account, for any pack, on top of what is left of the others. Every account made before the end of January 10, 2027 in California has them (`PRESENTS` in `game/rules/packs/prices.js`).
+- Packs that were opened keep what was in them. The new pack is a new line of `PACK_CONTENTS`.
+- The website writes the list of all pieces shorter, so the start stays under 210 KB.
+- Going back to 2.34.0: it doesn't know the new pack, so fix forward once somebody has opened one. No database step; site and server together, because the server deals the packs.
+
 ## 2.34.0 (2027-01-02)
 - Ten free packs for everybody with an account, for any pack, on top of what is left of the first ten. Every account made before the end of January 10, 2027 in California has them (`PRESENTS` in `game/rules/packs/prices.js`). Without an account Pepper says until when signing up brings them.
 - Six packs, 15 treats each, with one table of chances for all: Snowed In, Nine Lives, The Sin Pack, Classic, Make Believe and Cat Gods. The cards of Christmas, The Day After, Deluxe and World Tour are in them now.

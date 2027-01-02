@@ -35,6 +35,7 @@ export const REPEAT_TREATS = [1, 2, 4, 4, 8, 10, 15, 15, 15];
 const PRESENTS = [
   { end: FREE_PACKS_END, packs: 10 },
   { end: MORE_FREE_PACKS_END, packs: 10 },
+  { end: MORE_FREE_PACKS_END, packs: 5 }, // with Far From Dinner, until the same moment: whoever joins reads one number and one day
 ];
 /** More than this nobody has. */
 export const MOST_FREE_PACKS = PRESENTS.reduce((sum, { packs }) => sum + packs, 0);

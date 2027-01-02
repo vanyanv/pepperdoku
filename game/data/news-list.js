@@ -20,6 +20,43 @@ const SETTINGS = { look: 0, board: 1, help: 3 };
 /** Newest first. */
 export const NEWS = [
   {
+    v: '2.35.0',
+    letter: {
+      title: 'A pack from space',
+      note: 'Far From Dinner is here. Hold it, and it takes off.',
+      open: ['packs', 11],
+    },
+    items: [
+      {
+        feature: 'freePacks',
+        name: '{your free packs} on me',
+        text: 'Five more for everybody who plays with an account. They work for any pack.',
+        open: ['gift'],
+      },
+      {
+        feature: 'packsForJoining',
+        name: '{packs for joining} on me',
+        text: 'Sign up for free by {the last day for them}, and they are yours.',
+        open: ['guard'],
+      },
+      {
+        name: 'Far From Dinner',
+        text: '52 cards and 3 outfits from space. Three of the cards are movies with sound.',
+        open: ['packs', 11],
+      },
+      {
+        name: 'Cards you can play with',
+        text: 'Move a finger over the rare ones. My food floats away, and a black hole bends the card.',
+        open: ['packs', 11],
+      },
+      {
+        name: 'Seven packs, one price',
+        text: 'Each is 15 treats. Deluxe, Christmas, The Day After and World Tour moved into the others, with all their cards.',
+        open: ['packs'],
+      },
+    ],
+  },
+  {
     v: '2.34.0',
     letter: {
       title: 'Six packs, one way',

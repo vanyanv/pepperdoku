@@ -422,10 +422,10 @@ ok(
     inSeason(OLD[0], '2027-07-01'),
 );
 ok(
-  'twenty free packs for an account from before the end of January 1 in California, ten until the end of January 10, then none',
-  freePacks(Date.parse('2027-01-01T23:59:59-08:00')) === 20 &&
-    freePacks(Date.parse('2027-01-02T00:00:00-08:00')) === 10 &&
-    freePacks(Date.parse('2027-01-10T23:59:59-08:00')) === 10 &&
+  '25 free packs for an account from before the end of January 1 in California, 15 until the end of January 10, then none',
+  freePacks(Date.parse('2027-01-01T23:59:59-08:00')) === 25 &&
+    freePacks(Date.parse('2027-01-02T00:00:00-08:00')) === 15 &&
+    freePacks(Date.parse('2027-01-10T23:59:59-08:00')) === 15 &&
     freePacks(Date.parse('2027-01-11T00:00:00-08:00')) === 0 &&
     freePacks(NaN) === 0 &&
     freePacks(null) === 0,
@@ -434,7 +434,7 @@ ok(
   const now = presentForJoining(Date.parse('2027-01-10T23:59:59-08:00'));
   ok(
     'who joins hears how many and until when, and nothing once it is over',
-    now.packs === 10 &&
+    now.packs === 15 &&
       now.lastDay === '2027-01-10' &&
       presentForJoining(Date.parse('2027-01-11T00:00:00-08:00')) === null,
     now,

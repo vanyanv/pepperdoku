@@ -43,5 +43,5 @@ export const SERVER_DEALS_FROM = '2026-12-26';
 export const LEVELS_WATCHED_FROM = '2026-12-29';
 /** The end of January 1, 2027 in California: an account made before this moment has ten free packs, and keeps them. */
 export const FREE_PACKS_END = Date.UTC(2027, 0, 2, 8);
-/** The end of January 10, 2027 in California: the same for ten more, which came with 2.34.0. It has to be after that release, so nobody who has an account then misses them. The offer to sign up for them ends with it, too. */
+/** The end of January 10, 2027 in California: the same for ten more, which came with 2.34.0, and five more with 2.35.0. It has to be after those releases, so nobody who has an account then misses them. The offer to sign up for them ends with it, too. */
 export const MORE_FREE_PACKS_END = Date.UTC(2027, 0, 11, 8);
