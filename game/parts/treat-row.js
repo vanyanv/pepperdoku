@@ -5,20 +5,20 @@
 //   .treats .cell      fifteen of them, one for each treat a pack costs. .on: the player has it. .new: this board brought it
 //   .treats [data-open]  Open, only while .ready
 import { formatNumber } from '../lib/numbers.js';
+import { PACK_PRICE } from '../rules/packs/prices.js';
 import { E } from '../state/game.js';
 import { cards } from '../state/collection/collection.js';
 import { page } from '../state/first-steps.js';
 import * as ui from '../ui/screens.js';
 
-export const PACK = 15,
-  NEAR = 10; // NEAR: from that many treats on, home shows the row, too
+const NEAR = 10; // from that many treats on, home shows the row, too
 /** paid: what this board brought. On home the whole row is a button until there is something to open. */
 export function treatRow({ paid = 0, home } = {}) {
   const have = cards.treats,
     free = cards.free,
-    packs = (have / PACK) | 0,
+    packs = (have / PACK_PRICE) | 0,
     ready = packs > 0 || free > 0,
-    on = Math.min(PACK, have),
+    on = Math.min(PACK_PRICE, have),
     was = have - paid;
   const words =
       packs > 1
@@ -29,10 +29,10 @@ export function treatRow({ paid = 0, home } = {}) {
             ? `${free} free packs`
             : free
               ? 'Free pack ready'
-              : `${PACK - have} more<br>for a pack`,
-    said = `${paid ? `${ui.some(paid, 'treat')} earned. ` : ''}You have ${ui.some(have, 'treat')}. ${ready ? words : `${PACK - have} more for a pack`}.`;
+              : `${PACK_PRICE - have} more<br>for a pack`,
+    said = `${paid ? `${ui.some(paid, 'treat')} earned. ` : ''}You have ${ui.some(have, 'treat')}. ${ready ? words : `${PACK_PRICE - have} more for a pack`}.`;
   const tag = home && !ready ? 'button' : 'div',
-    inside = `${ui.FISH}<b>${paid ? `+${paid}` : formatNumber(have)}</b><span class="cells">${Array.from({ length: PACK }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
+    inside = `${ui.FISH}<b>${paid ? `+${paid}` : formatNumber(have)}</b><span class="cells">${Array.from({ length: PACK_PRICE }, (_, i) => `<i class="cell${i < on ? ' on' : ''}${i < on && i >= was ? ' new' : ''}"></i>`).join('')}</span><small>${words}</small>`;
   return `<${tag} class="treats${ready ? ' ready' : ''}"${tag === 'button' ? ` aria-label="${said} See the packs"` : ''}>${tag === 'button' ? inside : `<span class="vh">${said}</span><span class="what" aria-hidden="true">${inside}</span>`}${ready ? '<button class="btn small" data-open aria-label="Open a pack">Open</button>' : ''}</${tag}>`;
 }
 /** Open shows the pack up close, where it is paid. go: { main: [words, fn], back }, how it goes on after the pack. */

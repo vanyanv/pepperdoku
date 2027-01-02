@@ -1,0 +1,47 @@
+// Pepper's free packs: the first one of a new player, and those for being here early.
+import { outfitPicture } from '../../art.js';
+import { numberWord } from '../../lib/numbers.js';
+import { cards } from '../../state/collection/collection.js';
+import { early } from '../../state/first-steps.js';
+import { E } from '../../state/game.js';
+import * as ui from '../../ui/screens.js';
+const { VIEW, go, home, toast } = ui;
+
+const FIRST_PACK_BEFORE = 8, // levels: until then the pack is the present of the first steps, opened right here
+  CARDS_POSTER = 3;
+
+VIEW.gift = () => {
+  const isFirst = early(FIRST_PACK_BEFORE),
+    packs = cards.free || (isFirst && cards.can(0) ? 1 : 0);
+  if (!packs) {
+    home(CARDS_POSTER);
+    return null;
+  }
+  const many = packs > 1;
+  return {
+    ink: 'leaf',
+    cls: 'gift',
+    title: many ? `${numberWord(packs)} on me` : E.S.lvl < 2 || isFirst ? 'Your first pack' : 'One on me',
+    note: isFirst
+      ? 'Five cards of me, to keep. Play more and you find more.'
+      : many
+        ? `${numberWord(packs)} free packs, for being here early. Open one now, keep the rest.`
+        : 'A free pack. Go on, open it.',
+    back: () => {
+      home(CARDS_POSTER);
+      toast(many ? 'Your free packs are waiting here.' : 'Your free pack is waiting here.');
+    },
+    body: `<div class="step"><div class="top"><span class="fit rword"><span>For you</span></span><img class="present" src="${outfitPicture('wsnow')}" alt="A pack of cards"></div></div>`,
+    acts: [
+      isFirst
+        ? ['Open it', () => ui.need('shop').then(shop => shop?.present()), 'go']
+        : ['Open one', () => go('packs', 0), 'go'],
+    ],
+    wire: () => {
+      if (isFirst)
+        ui.lazy('shop')
+          .then(shop => shop.wrap())
+          .catch(() => {});
+    },
+  };
+};
