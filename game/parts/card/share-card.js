@@ -8,8 +8,11 @@ import { CARDS_BY_PACK, rarestFirst } from './card-lists.js';
 /** The link for all of the family: it only says that they are in every pack. */
 const FAMILY_LINK = 'secret';
 
-/** A pack in the middle of a sentence. */
-const packInWords = pack => `the ${PACK_LOOKS[pack].name} pack`;
+/** A pack in the middle of a sentence: "the Classic pack", but "The Sin Pack", which says it in its name. */
+function packInWords(pack) {
+  const { name } = PACK_LOOKS[pack];
+  return / pack$/i.test(name) ? name : `the ${name} pack`;
+}
 
 /** What the Share button needs. ahead(button): the picture is drawn while the finger is down. send(): for the tap */
 function prepare(picture, words, link) {
