@@ -4,12 +4,13 @@ import { escapeHtml } from '../../lib/text.js';
 import { E } from '../../state/game.js';
 import { people } from '../../state/account/account.js';
 import { onShow } from '../../ui/show-screen.js';
+import { news } from '../../state/account/friend-news.js';
 import { refreshHome } from '../../ui/home-slot.js';
 import { toast } from '../../ui/toast.js';
 import { isOpen, now } from '../../parts/mode-pieces.js';
 import { duelState, friendRow } from './duel-state.js';
 import { isFree } from './duel-words.js';
-import { greetNewFriends, offerRun, showInvitation } from './invitations.js';
+import { offerRun, showInvitation } from './invitations.js';
 import { hasOwnPace, lookIn, mayLook, nextWait, setLook, stopLooking } from './look-schedule.js';
 import { askNow, beginRace } from './race.js';
 import { serverRace } from './race-calls.js';
@@ -53,7 +54,7 @@ async function lookOnce() {
   }
   if (isOpen('rivals')) refreshRivals();
   noticeWakeUp();
-  greetNewFriends(list);
+  news.hear({ asks: list.asks, pals: list.friends.length }).catch(() => {});
   showInvitation(list.ask);
   if (!list.ask) offerRun(list);
   return false;

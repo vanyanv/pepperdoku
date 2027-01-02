@@ -59,6 +59,10 @@ The small drawings that screens share, as HTML. A drawing that only one screen h
 - `pageArrow(way)` — The arrow to another page. way: -1 points left, 1 right.
 - `sevenNaps(found)` — The seven naps of the daily, `found` of them in color.
 
+### ui/last-touch.js
+When the player last touched the game. Who has put the phone away needn't be asked for, and the server neither.
+- `sinceTouch()` — How many milliseconds ago.
+
 ### ui/letter-widths.js
 How wide every letter of the game's font is, so text can be fitted by arithmetic, without asking the page.
 - `textWidths(text)` — The widths of a text at 1 px, for font-stretch 50, 100 and 150.

@@ -700,7 +700,7 @@ const GO = {
       d = (await p.sv()).dealt[k];
     await p.solve({ n: d.n, s: solve(d.n, d.r) }, 1250);
     t = await p.look('dailywin');
-    await p.press('Today’s ranking');
+    await p.press('Leaderboard');
     await p.until('table');
     await p.until(`/You’re [0-9]|double-check/.test($('#table .slab').innerText)`);
     t = await p.look('today');
@@ -718,15 +718,17 @@ const GO = {
     await p.look();
     await p.fill('#seek input', 'moon whisker');
     await p.press('Ask them');
-    await p.until('table');
+    await p.until('asks');
     t = await p.look();
     ok('the ask is on its way', /off to ask Moon Whisker/.test(t), t);
     await pal.board({ do: 'answer', name: WEB ? 'Safari Cat' : 'Brand New', yes: true });
     await p.reload();
-    await nap(2600);
     ok(
       'and after the yes, she says so',
-      /new friend/.test(await p.text('#toast')) || /Friends/.test(await p.text('#home')),
+      await p.until(`/Moon Whisker said yes/.test($('#toast')?.textContent || '')`, 20000).then(
+        () => true,
+        () => false,
+      ),
       await p.text('#toast'),
     );
     s = await p.sv();
@@ -928,7 +930,7 @@ const GO = {
       book,
     );
     await p.tab(5);
-    await p.tap('.p-friends');
+    await p.tap('.p-friends .twin button:nth-child(2)');
     await p.until('table');
     await nap(700);
     await p.look('friends');
@@ -973,7 +975,7 @@ const GO = {
         },
       });
       await q2.tab(5);
-      await q2.tap('.p-friends');
+      await q2.tap('.p-friends .twin button:nth-child(2)');
       await q2.until(`/Old Friend/.test($('#table').innerText)`);
       ok(
         'the friend sees the outfit in the table',
@@ -1242,7 +1244,7 @@ const GO = {
     await a.until('home');
     await a.js(`navigator.share=undefined;navigator.clipboard.writeText=t=>{window.shared=t;return Promise.resolve()}`);
     await a.tab(5);
-    await a.tap('.p-friends');
+    await a.tap('.p-friends .twin button:nth-child(2)');
     await a.until('table');
     await a.press('Add a friend');
     await nap(700);
@@ -1269,12 +1271,12 @@ const GO = {
     await nap(1200);
     await a.tab(5);
     t = await a.look('home-asks');
-    await a.tap('.p-friends');
+    await a.tap('.p-friends .twin button:nth-child(2)');
     await a.until('table');
     await nap(500);
     t = await a.look('one-asks');
-    ok('the table says one is asking', /1 asking/.test(t), t);
-    await a.press('1 asking');
+    ok('the leaderboard says that there is a request', /1 request/.test(t), t);
+    await a.press('1 request');
     await a.until('asks');
     await a.until(`/Ben Loaf/.test($('#asks').innerText)`);
     await a.look();
@@ -1289,7 +1291,7 @@ const GO = {
     await b.until('home');
     await nap(1200);
     await b.tab(5);
-    await b.tap('.p-friends');
+    await b.tap('.p-friends .twin button:nth-child(2)');
     await b.until('table');
     await b.until(`/Anna Paws/.test($('#table').innerText)`);
     await b.tap('#table [data-n="Anna Paws"]');
@@ -1309,6 +1311,10 @@ const GO = {
     await b.press('More');
     await nap(300);
     await b.press('Hide');
+    await nap(300);
+    t = await b.look('hide-asks');
+    ok('hiding a friend asks first', /won’t be friends any more/.test(t), t);
+    await b.tap('#panel [data-a=y]');
     await b.until('table');
     await nap(900);
     t = await b.look('hidden-table');
@@ -1334,7 +1340,7 @@ const GO = {
     await b.look('shown');
     await b.home();
     await b.tab(5);
-    await b.tap('.p-friends');
+    await b.tap('.p-friends .twin button:nth-child(2)');
     await b.until('table');
     await b.press('Everyone');
     await b.until(`/Anna Paws/.test($('#table ol').innerText)`);
@@ -1358,7 +1364,7 @@ const GO = {
     );
     ok('and the link is out of the address', !/friend/.test(await g.js('return location.hash')));
     await g.tab(5);
-    await g.tap('.p-friends');
+    await g.tap('.p-friends .twin button:nth-child(2)');
     await g.until('table');
     await g.press('Add a friend');
     await g.press('Ask by nickname');
@@ -1373,13 +1379,10 @@ const GO = {
     await g.look('myself');
     await g.fill('#seek input', 'ben loaf');
     await g.press('Ask them');
-    await g.until('table');
-    await g.press('Add a friend');
-    await nap(300);
-    await g.press('Requests');
     await g.until('asks');
     await nap(500);
-    await g.look('sent');
+    t = await g.look('sent');
+    ok('whom you asked stands on the page with the friends', /Ben Loaf/i.test(t), t);
     a.clean();
     b.clean();
     g.clean();
@@ -1542,7 +1545,7 @@ const GO = {
     for (const w of ['dead', 'broken', 'hotel']) {
       p.line = w;
       await p.tab(5);
-      await p.tap('.p-friends');
+      await p.tap('.p-friends .twin button:nth-child(2)');
       await p.until('table');
       await p.until(`/Try again/.test($('#table ol').innerText)||$('#toast').style.visibility==='visible'`, 16000);
       await p.look(`table-${w}`);
@@ -1578,7 +1581,7 @@ const GO = {
     await p.until(`/10 free packs/.test($('#home .p-cards').innerText)`);
     p.line = 2500;
     await p.tab(5);
-    await p.tap('.p-friends');
+    await p.tap('.p-friends .twin button:nth-child(2)');
     await p.until('table');
     await nap(500);
     t = await p.look('table-slow');
@@ -1767,7 +1770,8 @@ const GO = {
       poster: {
         endless: [2, '.bd.endless'],
         rivals: [2, '.bd.duel'],
-        table: [5, '.p-friends'],
+        table: [5, '.p-friends .twin button:nth-child(2)'],
+        asks: [5, '.p-friends .hit'],
         packs: [3, '.p-cards'],
         wardrobe: [4, '.p-outfits'],
       },
@@ -1777,11 +1781,11 @@ const GO = {
       await p.tab(via.poster[s][0]);
       await p.tap(via.poster[s][1]);
     } else if (s === 'news') await p.more('News');
-    else if (s === 'seek' || s === 'asks') {
+    else if (s === 'seek') {
       await this.open(p, 'table');
       await p.press('Add a friend');
       await nap(300);
-      await p.press(s === 'seek' ? 'Ask by nickname' : 'Requests');
+      await p.press('Ask by nickname');
     } else if (via.in[s]) {
       const [from, w, at] = via.in[s];
       await this.open(p, from);
@@ -1904,7 +1908,7 @@ const GO = {
     await p.look('packs-old-server');
     await p.home();
     await p.tab(5);
-    await p.tap('.p-friends');
+    await p.tap('.p-friends .twin button:nth-child(2)');
     await p.until('table');
     await p.press('Everyone');
     await p.until(`/Mix Match/.test($('#table ol').innerText)`);

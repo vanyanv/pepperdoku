@@ -443,7 +443,7 @@ const PARTS = {
     await n.evaluate(() => pd.ui.home(5));
     await n
       .waitForFunction(
-        () => /You and Moon Cup are friends now/.test(document.querySelector('#toast')?.textContent || ''),
+        () => /Moon Cup said yes\. You’re friends now/.test(document.querySelector('#toast')?.textContent || ''),
         null,
         { timeout: 26000 },
       )

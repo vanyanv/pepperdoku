@@ -372,6 +372,10 @@
     padding-left: var(--sl);
     height: calc(78px + var(--eb));
   }
+  #wardrobe .suits {
+    left: var(--sl);
+    bottom: var(--eb);
+  }
 }
 /* a phone on its side: six in a row, as high as a name of two lines needs, and the rest by scrolling */
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {

@@ -70,7 +70,8 @@ const row = (key, name) => `<button class="line" data-k="${key}"><span>${name}</
 function accountRows(me) {
   return [
     `<button class="line" data-k="name"><span>Nickname</span><small>${escapeHtml(me.name || 'Pick one')}</small></button>`,
-    `<div class="line"><span>Email</span><small class="addr">${emailHtml(me.email)}</small></div>`,
+    row('sees', 'Who sees what'),
+    `<div class="line fact"><span>Email<small>It can’t be changed yet.</small></span><small class="addr">${emailHtml(me.email)}</small></div>`,
     me.boss ? row('review', 'Look after the leaderboard') : '',
     me.suits
       ? `<button class="line two2" data-k="suits" role="switch" aria-checked="${me.lent}"><span>Try every outfit</span><span class="sw"></span></button>`
@@ -88,6 +89,7 @@ VIEW.account = () => {
   }
   const actions = {
     name: () => openScreen('nick', !!me.name),
+    sees: () => openScreen('sees', () => openScreen('account')),
     review: () => openScreen('review'),
     suits: () => switchOutfits(!me.lent),
     out: signOut,

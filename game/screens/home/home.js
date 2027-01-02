@@ -2,10 +2,9 @@
 // What the posters say is in posters.js, what they look like in poster-elements.js and poster-pictures.js. This file moves them and keeps them up to date.
 import { hasJustPetted, letPet, stopPetting } from '../../parts/pet-pepper.js';
 import { homeTreats } from '../../parts/treat-row.js';
-import { people } from '../../state/account/account.js';
 import { page as hasCome } from '../../state/first-steps.js';
 import { E } from '../../state/game.js';
-import { askStandings, lastWeek } from '../../state/last-week.js';
+import { askStandings } from '../../state/last-week.js';
 import { inkColor, pager } from '../../ui/app-element.js';
 import { calm, landscape } from '../../ui/display-mode.js';
 import { feel } from '../../ui/touch-feel.js';
@@ -70,19 +69,18 @@ function showTreats() {
 /** Of two buttons the green one is the next thing to do. Some are only there for some players. */
 function updatePairs() {
   POSTERS.forEach((poster, i) =>
-    poster.duo?.forEach(([, , , isThere], k) => {
-      if (isThere) posterElements[i].duo[k].hidden = !isThere();
+    poster.duo?.forEach(([words, , , isThere], k) => {
+      const button = posterElements[i].duo[k];
+      if (isThere) button.hidden = !isThere();
+      if (typeof words === 'function') setText(button, words());
     }),
   );
   const [myCards, openPack] = elementsOf('cards').duo,
     canOpen = packsWaiting() > 0;
   myCards.classList.toggle('go', !canOpen);
   openPack.classList.toggle('go', canOpen);
-  const [leaderboard, race] = elementsOf('friends').duo,
-    // a race that waits, or somebody who is awake: the words above say "Tap 1v1"
-    shouldRace = !lastWeek() && people.on() && !!(people.run || people.awake) && !race.hidden;
-  leaderboard.classList.toggle('go', !shouldRace);
-  race.classList.toggle('go', shouldRace);
+  const [news, leaderboard] = elementsOf('friends').duo;
+  leaderboard.classList.toggle('go', news.hidden);
 }
 /** Only what changed is written, and nothing is measured while another screen is in front. */
 function posters(isForced) {

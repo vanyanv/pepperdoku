@@ -115,8 +115,20 @@
   font-stretch: 60%;
 }
 .acts .go:nth-last-child(n + 4) ~ button {
-  font-stretch: 68%;
+  font-stretch: 62%;
   padding: 0 3px;
+  min-width: 44px;
+}
+.large .acts .go:nth-last-child(n + 4) ~ button {
+  font-stretch: 56%;
+  padding: 0 2px;
+  min-width: 46px;
+}
+@container (max-width:330px) {
+  .acts .go:nth-last-child(n + 4) ~ button {
+    font-stretch: 56%;
+    padding: 0 2px;
+  }
 }
 
 /* more words than such a button holds in one size, "Race Tuna Tornado" or "Play level 12,341": smaller, and a long name takes a second line. start/test-names.js says which */

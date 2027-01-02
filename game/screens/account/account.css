@@ -18,3 +18,16 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+/* something to read among rows that can be tapped */
+#account .line.fact {
+  font-weight: 700;
+}
+.line.fact {
+  background: #ebe7e8;
+}
+#account .fact > span small {
+  display: block;
+  text-align: left;
+  margin-top: 2px;
+}

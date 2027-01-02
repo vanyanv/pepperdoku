@@ -14,6 +14,7 @@ import {
 } from '../../../game/rules/packs/treats.js';
 import { replayLog } from '../../../game/rules/packs/replay.js';
 import { freePacks } from '../../../game/rules/packs/prices.js';
+import { hiddenPlayersIn } from '../friends/hidden-from.js';
 import { SEALED, inChristmasSeason, isFestiveChest, isFestivePack } from './christmas.js';
 import { chestSeed, packSeed } from './seeds.js';
 
@@ -77,7 +78,8 @@ export function showcases({ now, list }) {
     a = { ...a, save: asObject(a.save) };
     const days = Math.max(0, Math.ceil((now() - Math.min(a.at, a.since ?? a.at)) / DAY_MS));
     const old = shown(a, Math.min(150 + 3 * a.levels + 60 * days, earned(a.save))),
-      liked = favourite(asObject(a.save.cards).fav, old);
+      liked = favourite(asObject(a.save.cards).fav, old),
+      hides = hiddenPlayersIn(a.save.hide);
     // naps and Rush are counted on the phone, so they are capped at what somebody could have done
     const all = {
       v: SHOWN,
@@ -90,6 +92,7 @@ export function showcases({ now, list }) {
       head: liked,
       naps: asCount(a.save.naps, 2000 + 12 * a.levels + 2000 * days),
       rush: asCount(a.save.rushBest, 60),
+      ...(hides.length && { hides }), // for the server alone, see friends/hidden-from.js
     };
     if (!list.length || !a.jar) return all; // Five-card packs, once there is a list of what they hold. Playing by their rules, a day pays up to 30 for the daily and what believedTreats() takes for the rest
     const { own, steps } = found(

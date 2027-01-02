@@ -18,18 +18,19 @@ function send() {
   }
   const request = async () => {
     const answer = await people.ask(name);
-    if (currentScreen.id === 'seek') openScreen('table');
+    if (currentScreen.id === 'seek') openScreen('asks', answer.now ? 'friends' : 'sent');
     sayFriends(answer);
   };
   sendForm(screen, 'One moment…', request, field);
 }
 
-VIEW.seek = () => ({
+// back: where the corner leads
+VIEW.seek = (back = () => openScreen('asks')) => ({
   ink: 'pink',
   cls: 'sign',
   title: 'Add a friend',
   note: 'Type their nickname. When they say yes, you see each other’s points.',
-  back: () => openScreen('table'),
+  back,
   body: formStep(
     'Ask away',
     pepperInPose('wave', 108, -52),

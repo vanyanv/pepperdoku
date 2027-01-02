@@ -41,7 +41,7 @@ function askAbout(friend) {
     isReady = isSignedIn();
   feel('success', 1);
   openSheet(
-    `<h2 class="ask2">Be friends with ${name}?</h2><p>Pepper asks ${name} first. After a yes, you two share a table and see how the other one is doing.</p>${sheetRow('n', 'No thanks')}${sheetRow('y', isReady ? 'Ask to be friends' : 'Sign up and ask', '', 'go')}`,
+    `<h2 class="ask2">Be friends with ${name}?</h2><p>Pepper asks ${name} first. After a yes, you see each other’s points on the leaderboard.</p>${sheetRow('n', 'No thanks')}${sheetRow('y', isReady ? 'Ask to be friends' : 'Sign up and ask', '', 'go')}`,
     {
       n: () => {
         people.decline();

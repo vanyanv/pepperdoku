@@ -22,10 +22,10 @@ export const awakeActions = ({ sql, now, stamp, salt, favourites, running, viewR
       t = now(),
       gone = stamp(t - RACE.away),
       me =
-        sql`update players set here = ${stamp()}::timestamptz where pid = ${pid} returning calm > ${stamp()}::timestamptz as calm`.then(
-          ([p]) => !!p?.calm,
+        sql`update players set here = ${stamp()}::timestamptz where pid = ${pid} returning calm > ${stamp()}::timestamptz as calm, (select count(*)::int from friends f join players q on q.pid = f.a where f.b = ${pid} and f.state = 'asked' and q.name is not null) as asks`.then(
+          ([p]) => p,
         );
-    const [rows, [ask], asks, calm, { by, news, on }, busy] = await Promise.all([
+    const [rows, [ask], asks, mine, { by, news, on }, busy] = await Promise.all([
         sql`select p.pid, p.name, p.levels, ${LOOK} as shown, p.here, p.calm > ${stamp()}::timestamptz as calm, coalesce(s.won, 0) as won, coalesce(s.lost, 0) as lost,
         exists (select 1 from races r where r.state = 'on' and (r.a = p.pid and r.seen_a > ${gone}::timestamptz or r.b = p.pid and r.seen_b > ${gone}::timestamptz)) or exists (select 1 from turns t where (t.a = p.pid and t.state = 'run' or t.b = p.pid and t.state = 'turn') and t.seen > ${gone}::timestamptz) as busy from friends f join players p on p.pid = ${friendOf(pid)} left join accounts a on a.pid = p.pid
         left join (select case when a = ${pid} then b else a end as pid, count(*) filter (where (won = 'a') = (a = ${pid}))::int as won, count(*) filter (where (won = 'a') <> (a = ${pid}))::int as lost from races where (a = ${pid} or b = ${pid}) and state = 'done' and won is not null group by 1) s on s.pid = p.pid
@@ -34,11 +34,14 @@ export const awakeActions = ({ sql, now, stamp, salt, favourites, running, viewR
         // the last thing between this player and each friend: their ask, or a race of the two
         sql`select distinct on (pid) * from (select case when a = ${pid} then b else a end as pid, b = ${pid} as to_me, at, seen_a, state, why from races where (a = ${pid} or b = ${pid}) and at > ${stamp(t - DAY_MS)}::timestamptz and (b = ${pid} or state in ('on', 'done'))) r order by pid, at desc`,
         me,
-        waiting(pid, me),
+        waiting(
+          pid,
+          me.then(p => !!p?.calm),
+        ),
         running(pid),
       ]),
       look = await favourites(rows),
-      missed = calm
+      missed = mine?.calm
         ? new Map()
         : new Map(
             asks
@@ -49,7 +52,8 @@ export const awakeActions = ({ sql, now, stamp, salt, favourites, running, viewR
       nameOf = new Map(rows.map(p => [p.pid, p]));
     return {
       ok: true,
-      calm,
+      calm: !!mine?.calm,
+      asks: mine?.asks || 0, // who wants to be friends, so the game needs no question of its own for that
       on: busy || on,
       news: news
         .filter(n => nameOf.has(n.pid))

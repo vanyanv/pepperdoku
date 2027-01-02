@@ -1,40 +1,50 @@
-// Who asks to be friends, whom this player has asked, and who may ask. One load of this file brings everything about friends along.
+// The Friends page, with a tab each for who asks, whom this player has asked, and all friends from A to Z. One load of this file brings everything about friends along.
 // Nicknames come from other players: they go through escapeHtml() or textContent, always.
 import { isSignedIn } from '../../state/account/is-signed-in.js';
-import { formatNumber } from '../../lib/numbers.js';
+import { counted, formatNumber } from '../../lib/numbers.js';
 import { escapeHtml } from '../../lib/text.js';
 import { people } from '../../state/account/account.js';
+import { news } from '../../state/account/friend-news.js';
 import { E } from '../../state/game.js';
 import { pressButton } from '../../ui/press-button.js';
-import { wornBy } from '../../parts/open-player.js';
+import { openPlayer, wornBy } from '../../parts/open-player.js';
 import { $ } from '../../lib/dom.js';
 import { inkColor } from '../../ui/app-element.js';
-import { VIEW, openScreen } from '../../ui/open-screen.js';
-import { roomOnScreen, pageButtons, swipePages, pageInWords } from '../../ui/pages.js';
+import { VIEW, goHome, openScreen } from '../../ui/open-screen.js';
+import { roomOnScreen, pageButtons, swipePages, pageInWords, turnPage } from '../../ui/pages.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { onEach } from '../../ui/buttons.js';
 import { headAddress, pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { scaled } from '../../ui/text-size.js';
 import { onResize } from '../../ui/window-size.js';
 import { onShow } from '../../ui/show-screen.js';
+import { onTabs, tabRow } from '../../ui/tabs.js';
 import { toast } from '../../ui/toast.js';
+import { feel } from '../../ui/touch-feel.js';
 import { inviteFriend } from '../../parts/invite-friend.js';
 import { join } from '../../parts/join.js';
 import { settled } from '../../ui/settled.js';
 import './ask-by-name.js';
 
 export { arrive } from './friend-link.js';
+export { watch } from './friend-watch.js';
 export { inviteFriend } from '../../parts/invite-friend.js';
 
 const INKS = ['marigold', 'cobalt', 'pink', 'leaf', 'tomato', 'sky', 'violet'], // one after another
-  FRESH_MS = 15000; // a list that is younger isn't asked for again
+  FRESH_MS = 15000, // a list that is younger isn't asked for again
+  FRIENDS_POSTER = 5;
 
-const isHere = () => currentScreen.id === 'asks';
-let isBusy = false, // an answer is on its way, which draws the page itself
+const isHere = () => currentScreen.id === 'asks',
+  toPoster = () => goHome(FRIENDS_POSTER),
+  again = () => openScreen('asks');
+let pickedTab = null, // 'asks', 'sent' or 'friends'. Until it is known who asks there is none
+  goBack = toPoster, // where the corner leads
+  isBusy = false, // an answer is on its way, which draws the page itself
   drawn = '', // what the page says now
   first = 0, // the row the page begins with
   rowsDrawn = 0,
   askedAt = 0;
+const namesSeen = new Set(); // the friends that were on the page since it was opened
 
 /* ---------- when it changes by itself ---------- */
 const wordsOf = view => view && [view.title, view.note, view.body, ...view.acts.map(act => act[0])].join('|');
@@ -42,73 +52,151 @@ const wordsOf = view => view && [view.title, view.note, view.body, ...view.acts.
 async function refresh() {
   await settled();
   if (!isHere() || isBusy) return;
-  if (!isSignedIn() || wordsOf(VIEW.asks()) !== drawn) openScreen('asks');
+  if (!isSignedIn() || wordsOf(VIEW.asks()) !== drawn) again();
 }
 E.on('people', () => {
   if (isHere() && !isBusy) refresh();
 });
 onShow(id => {
-  if (id === 'table' || id === 'home') first = 0;
+  if (id === 'asks') return;
+  people.leavePage();
+  if (namesSeen.size) news.seen([...namesSeen]);
+  namesSeen.clear();
+  if (id !== 'home' && id !== 'table') return;
+  pickedTab = null;
+  goBack = toPoster;
+  first = 0;
 });
 onResize(() => {
-  if (isHere() && $('#sheet').hidden && rowsThatFit() !== rowsDrawn) openScreen('asks');
+  if (isHere() && $('#sheet').hidden && rowsThatFit() !== rowsDrawn) again();
 });
 
 /* ---------- the rows ---------- */
-/** How high the switch below the rows is, and a row. The same sizes as .line and .rq in the styles. */
-const switchHeight = () => Math.max(64, scaled(19) * 2.3 + 16),
+/** How high the tabs are, the line below the rows, and a row. The same sizes as .halves, .line and .rq in the styles. */
+const tabsHeight = () => 40 + scaled(16),
+  lineHeight = () => Math.max(64, scaled(19) * 2.3 + 16),
   rowHeight = () => Math.max(74, scaled(62));
 function rowsThatFit() {
-  const [, height] = roomOnScreen(switchHeight());
-  return Math.max(2, Math.floor(height / rowHeight()));
+  const [, height] = roomOnScreen(tabsHeight() + lineHeight());
+  return Math.max(1, Math.floor(height / rowHeight()));
 }
-function askRow(name, i, outfit) {
+/** One player. The name opens their page. note: small, under the name. buttons: what else can be done */
+function row(name, { ink = 'paper', wear, note = '', buttons = '', cls = '' }) {
   const html = escapeHtml(name),
-    hasLongWord = /\S{11}/.test(name);
-  return `<div class="rq${hasLongWord ? ' wide' : ''}" style="--c:${inkColor(INKS[i % INKS.length])}"><img src="${headAddress(wornBy({ wear: outfit }))}" alt=""><b>${html}</b><button data-y="${html}" aria-label="Yes to ${html}">Yes</button><button data-x="${html}" aria-label="No thanks, ${html}">No</button></div>`;
+    wide = /\S{11}/.test(name) && buttons ? ' wide' : '', // one long word
+    face = `<img src="${headAddress(wornBy({ wear }))}" alt="">`;
+  return `<div class="rq${wide}${cls}" style="--c:${inkColor(ink)}"><button class="name" data-n="${html}">${face}<b>${html}${note && ` <small>${note}</small>`}</b></button>${buttons}</div>`;
 }
-const sentRow = name =>
-  `<div class="rq off" style="--c:var(--paper)"><b>${escapeHtml(name)}</b><small>You asked. Waiting for an answer</small></div>`;
-const hiddenRow = count =>
-  `<button class="rq off" style="--c:var(--paper)" data-off><b>Hidden players</b><small>${formatNumber(count)}</small></button>`;
-/** known: from people.known(), or null while the list isn't here. */
-function allRows(known) {
-  const hidden = people.hiddenNames().length;
+const rowButton = (key, name, words, spoken) =>
+  `<button data-${key}="${escapeHtml(name)}" aria-label="${spoken} ${escapeHtml(name)}">${words}</button>`;
+function askRow(name, i, known) {
+  const wear = known.wears.get(name);
+  if (known.refused.includes(name))
+    return row(name, {
+      wear,
+      note: 'You said no',
+      cls: ' off',
+      buttons: rowButton('u', name, 'Undo', 'Undo the no to'),
+    });
+  const buttons = rowButton('y', name, 'Yes', 'Yes to') + rowButton('x', name, 'No', 'No thanks,');
+  return row(name, { wear, ink: INKS[i % INKS.length], buttons });
+}
+const sentRow = (name, known) =>
+  row(name, {
+    cls: ' off',
+    note: 'Waiting for an answer',
+    buttons: known.canTakeBack ? rowButton('t', name, 'Take back', 'Take back what you asked') : '',
+  });
+const friendRow = ({ name, wear, levels }, i) =>
+  row(name, {
+    wear,
+    ink: INKS[i % INKS.length],
+    note: counted(levels || 0, 'level'),
+    buttons: news.isFresh(name) ? '<i class="new">New</i>' : '',
+  });
+const lineRow = (key, words, note = '') =>
+  `<button class="line" data-${key}><span>${words}</span><small>${note}</small></button>`;
+
+/** The three tabs. known: from people.known(), or null while the list isn't here. */
+function makeTabs(known) {
+  const { asks = [], requests = [], sent = [], friends = [] } = known || {},
+    hidden = people.hiddenNames().length,
+    sorted = [...friends].sort((a, b) => a.name.localeCompare(b.name));
   return [
-    ...(known?.asks || []).map((name, i) => askRow(name, i, known.wears.get(name))),
-    ...(known?.sent || []).map(sentRow),
-    ...(hidden ? [hiddenRow(hidden)] : []),
+    {
+      id: 'asks',
+      name: 'Requests',
+      ink: 'leaf',
+      count: asks.length,
+      rows: requests.map((name, i) => askRow(name, i, known)),
+      title: asks.length ? counted(asks.length, 'request') : 'No requests',
+      note: asks.length ? 'Say yes, and you’re friends.' : 'Nobody is waiting for you.',
+      big: 'All done',
+      line: lineRow('sees', 'Who can ask you', known?.shy ? 'People with your link' : 'Everyone'),
+    },
+    {
+      id: 'sent',
+      name: 'You asked',
+      ink: 'sky',
+      count: sent.length,
+      rows: sent.map(name => sentRow(name, known)),
+      title: 'You asked',
+      note: sent.length ? 'They haven’t said yes yet.' : 'You aren’t waiting for anybody.',
+      big: 'All quiet',
+      line: '',
+    },
+    {
+      id: 'friends',
+      name: 'Friends',
+      ink: 'marigold',
+      count: friends.length,
+      names: sorted.map(friend => friend.name),
+      rows: sorted.map(friendRow),
+      title: friends.length ? counted(friends.length, 'friend') : 'No friends yet',
+      note: friends.length ? 'Tap a name to open their page.' : 'Ask somebody. When they say yes, they stand here.',
+      big: 'Hi!',
+      line: hidden ? lineRow('off', 'Hidden players', formatNumber(hidden)) : '',
+    },
   ];
 }
 
 /* ---------- what a tap does ---------- */
-const answer = (button, name, isYes) =>
+/** Sends something that changes the list, and draws the page once. done(answer) says what came of it. */
+const change = (button, send, done) =>
   pressButton(button, async () => {
     isBusy = true;
     try {
-      await people.answer(name, isYes);
+      await send();
     } finally {
       isBusy = false;
     }
-    if (isHere()) openScreen('asks');
-    toast(isYes ? `${name} is your friend now.` : 'Done. They won’t be told.');
+    if (isHere()) again();
+    done();
   });
-/** Who may ask: everybody, or only people with the link. Goes back when it couldn't be saved. */
-const switchShy = button =>
-  pressButton(button, async () => {
-    const isOn = button.getAttribute('aria-checked') !== 'true';
-    button.setAttribute('aria-checked', isOn);
-    isBusy = true;
-    try {
-      await people.setShy(isOn);
-    } catch (error) {
-      button.setAttribute('aria-checked', !isOn);
-      throw error;
-    } finally {
-      isBusy = false;
-      if (isHere()) drawn = wordsOf(VIEW.asks());
-    }
-  });
+const sayYes = (button, name) =>
+  change(
+    button,
+    () => people.answer(name, true),
+    () => toast(`${name} is your friend now.`),
+  );
+/** A no goes out when the page is left: until then it can be undone. */
+function sayNo(name, isNo) {
+  feel('selection', 1);
+  if (isNo) people.refuse(name);
+  else people.takeNoBack(name);
+  again();
+}
+const takeBack = (button, name) =>
+  change(
+    button,
+    () => people.takeBack(name),
+    () =>
+      toast(
+        people.is(name) === 'friend'
+          ? `${name} had said yes already. You’re friends.`
+          : 'Taken back. They aren’t told.',
+      ),
+  );
 async function askServer(screen, isKnown) {
   if (isKnown && Date.now() - askedAt <= FRESH_MS) return;
   askedAt = Date.now();
@@ -124,45 +212,61 @@ async function askServer(screen, isKnown) {
 }
 
 /* ---------- the page ---------- */
-VIEW.asks = () => {
+// tab: 'asks', 'sent' or 'friends'. Without one it is the requests when somebody waits, and the friends otherwise. back: where the corner leads
+VIEW.asks = (tab, back) => {
+  if (back) goBack = back;
+  if (tab) {
+    pickedTab = tab;
+    first = 0;
+  }
   if (!isSignedIn()) {
-    setTimeout(() =>
-      join(
-        () => openScreen('asks'),
-        () => openScreen('table'),
-      ),
-    );
+    setTimeout(() => join(again, goBack));
     return null;
   }
-  const known = people.known(),
-    asking = known?.asks.length || 0,
-    rows = allRows(known),
+  const known = people.known();
+  if (known) pickedTab ??= known.asks.length ? 'asks' : 'friends';
+  const tabs = makeTabs(known),
+    open = Math.max(
+      0,
+      tabs.findIndex(tab => tab.id === pickedTab),
+    ),
+    { ink, rows, names, title, note, big, line } = tabs[open],
     perPage = rowsThatFit(),
     pages = Math.max(1, Math.ceil(rows.length / perPage)),
     page = Math.min(pages - 1, Math.floor(first / perPage)),
+    from = page * perPage,
     turnTo = to => {
       first = to * perPage;
-      openScreen('asks');
+      again();
     };
   rowsDrawn = perPage;
-  const pepper = asking
-    ? ''
-    : `<div class="hero"><span class="fit"><span>${known ? 'All done' : 'Hm…'}</span></span>${pepperInOutfit()}</div>`;
+  const hero = rows.length
+      ? ''
+      : `<div class="hero"><span class="fit"><span>${known ? big : 'Hm…'}</span></span>${pepperInOutfit()}</div>`,
+    tabsHtml = tabRow(
+      tabs.map(tab => [tab.name, tab.ink, known ? tab.count : null]),
+      open,
+      'Friends',
+    );
   const view = {
-    ink: 'leaf',
+    ink,
     cls: 'sign snug',
-    title: !known ? 'One moment…' : asking ? `${formatNumber(asking)} asking` : 'All answered',
-    note: `${asking ? 'Say yes, and you’re friends.' : 'Nobody is waiting for you.'}${pageInWords(page, pages)}`,
-    back: () => openScreen('table'),
-    body: `<div class="page"><div class="pg rqs" style="--c:var(--leaf);--r:${perPage}">${pepper}${rows.slice(page * perPage, (page + 1) * perPage).join('')}</div>
-      <button class="line" role="switch" aria-checked="${!!known?.shy}" data-shy ${known ? '' : 'aria-disabled="true"'}><span>Only people with my link can ask</span><span class="sw"></span></button></div>`,
+    title: known ? title : 'One moment…',
+    note: known ? note + pageInWords(page, pages) : 'Looking who your friends are.',
+    back: goBack,
+    body: `${tabsHtml}<div class="pg-box"><div class="pg rqs" style="--c:${inkColor(ink)};--r:${perPage}">${hero}${rows.slice(from, from + perPage).join('')}</div>${line}</div>`,
     acts: pageButtons(page, pages, turnTo, ['Add a friend', inviteFriend, 'go']),
     wire: screen => {
       drawn = wordsOf(view);
-      onEach(screen, '[data-y]', button => answer(button, button.dataset.y, true));
-      onEach(screen, '[data-x]', button => answer(button, button.dataset.x, false));
-      onEach(screen, '[data-off]', () => openScreen('hidden'));
-      onEach(screen, '[data-shy]', switchShy);
+      for (const name of names?.slice(from, from + perPage) || []) namesSeen.add(name);
+      onTabs(screen, i => turnPage(() => openScreen('asks', tabs[i].id), i > open ? 1 : -1));
+      onEach(screen, '[data-n]', button => openPlayer(button.dataset.n, again));
+      onEach(screen, '[data-y]', button => sayYes(button, button.dataset.y));
+      onEach(screen, '[data-x]', button => sayNo(button.dataset.x, true));
+      onEach(screen, '[data-u]', button => sayNo(button.dataset.u, false));
+      onEach(screen, '[data-t]', button => takeBack(button, button.dataset.t));
+      onEach(screen, '[data-off]', () => openScreen('hidden', again));
+      onEach(screen, '[data-sees]', () => openScreen('sees', again));
       swipePages(screen, page, pages, turnTo);
       askServer(screen, !!known);
     },

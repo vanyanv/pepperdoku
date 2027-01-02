@@ -16,7 +16,7 @@ import { view } from '../../board/board-state.js';
 import { leave } from './play-window.js';
 import { canJoin } from '../../parts/join.js';
 
-const TODAYS_RANKING = 'Today’s ranking';
+const LEADERBOARD = 'Leaderboard';
 /** Which poster of the home screen a new page is on. */
 const POSTER_OF_PAGE = { daily: 1, outfits: 4, friends: 5 };
 
@@ -82,7 +82,7 @@ export function wonNews(d, facts, { waiting, place }) {
           newPage && [newPage[0], leaveTo(() => goHome(POSTER_OF_PAGE[newPage[1]]))],
           place && [place, leaveTo(() => openScreen('table'))],
           mend && [`Mend your streak: ${mend.days} days`, leaveTo(() => openScreen('month'))], // only today
-          hasFriendsToday && [TODAYS_RANKING, leaveTo(() => openScreen('table', 'day'))],
+          hasFriendsToday && [LEADERBOARD, leaveTo(() => openScreen('table', 'day'))],
           picture && [
             `New picture: ${picture[1]}`,
             leaveTo(() => openScreen('pictures', E.PICS.indexOf(picture))),
@@ -100,7 +100,7 @@ export function wonNews(d, facts, { waiting, place }) {
             ],
           isDaily &&
             people.api && [
-              people.on() ? TODAYS_RANKING : 'See today’s ranking',
+              people.on() ? LEADERBOARD : 'See the leaderboard',
               leaveTo(() => openScreen('table', 'day')),
             ],
           offersMusic(facts) && ['Play with music', switchMusicOn, 'stay'],
@@ -120,7 +120,7 @@ export function showPlaceToday(screen, told) {
     ({ rows }) => {
       const ranked = rows.filter(r => r.rank),
         me = ranked.find(r => r.me),
-        words = told?.[0] === TODAYS_RANKING && screen.querySelector('[data-news] span');
+        words = told?.[0] === LEADERBOARD && screen.querySelector('[data-news] span');
       if (me && ranked.length > 1 && words && currentScreen === screen)
         words.textContent = `${nth(me.rank)} of ${ranked.length} friends today`;
     },
