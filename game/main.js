@@ -5,6 +5,7 @@ import { people } from './state/account/account.js';
 import { cards } from './state/collection/collection.js';
 import { center } from './state/game-center.js';
 import { native } from './platform/iphone.js';
+import './ui/printed-marks.js';
 import { app } from './ui/app-element.js';
 import { openScreen } from './ui/open-screen.js';
 import { loadModule, useRoutes } from './ui/screen-loader.js';

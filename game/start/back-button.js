@@ -25,6 +25,7 @@ export function claimHistory(address) {
   } catch {}
 }
 
+/** Listens for back, and keeps our entry in the history. */
 export function followBackButton() {
   onShow(markHistory);
   onSheet(markHistory);

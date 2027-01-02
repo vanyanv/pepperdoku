@@ -37,6 +37,7 @@ export function wakeSoundAtFirstTouch() {
   addEventListener('touchend', () => audio.unlock(), { passive: true }); // some iPhones only wake sound here
 }
 
+/** Listens for the game going to the background and coming back. */
 export function followLeaving() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) leave();

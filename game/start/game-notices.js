@@ -10,6 +10,7 @@ const NOT_SAVED_MS = 7000;
 let saysItWaits = false; // is the notice on the screen the one from here?
 let hasWarned = false; // about saving, since it last worked
 
+/** Shows them from now on. */
 export function showGameNotices() {
   E.on('toast', notice => toast(notice.text ?? notice, notice.ms));
   E.on('busy', isBusy => {

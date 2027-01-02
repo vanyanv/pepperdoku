@@ -5,6 +5,7 @@ import { isOpen } from '../ui/current-screen.js';
 const isPicture = element => element.tagName === 'IMG';
 const isHidden = picture => picture.style.visibility === 'hidden';
 
+/** Hides a picture that fails, and shows it once it did come. */
 export function hideBrokenPictures() {
   // `true`: these two events don't bubble up to the document
   document.addEventListener(
