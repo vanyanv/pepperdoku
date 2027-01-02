@@ -106,7 +106,7 @@ const OWN_WAY = {
 /** The days of the month, from today outwards. They start one after the other and end together. */
 function daysArrive(screen) {
   const WEEK = 7,
-    days = [...screen.querySelector('.cal').children].slice(WEEK + 1), // after the names of the days
+    days = [...screen.querySelector('.cal').children].slice(WEEK + 1), // after the row to turn the page and the names of the days
     today = days.findIndex(day => day.classList.contains('t')),
     rowOf = i => Math.floor(i / WEEK);
   days.forEach((day, i) => {

@@ -85,7 +85,7 @@
   0% {
     transform: scale(0.4) rotate(-30deg);
   }
-} /* transform: see go() in springs.js */
+} /* transform: see animate() in springs.js */
 
 /* posters have depth while they are swiped */
 @supports (animation-timeline: view()) {
