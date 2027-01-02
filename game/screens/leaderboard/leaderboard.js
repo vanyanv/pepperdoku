@@ -92,7 +92,7 @@ VIEW.table = (when, side) => {
     cls: `list-on ${isFriends ? 'pals' : ''}`,
     title,
     note,
-    back: () => goHome(FRIENDS_POSTER),
+    start: () => goHome(FRIENDS_POSTER),
     // the width of the last column is there from the start: the names are fitted before wire()
     body: `<div class="table">${people.young() ? '' : sideTabs(isFriends)}${spanTabs()}<ol tabindex="-1" ${letters ? `style="--nc:${letters}"` : ''}>${html}</ol></div>`,
     acts,

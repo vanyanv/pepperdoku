@@ -382,6 +382,24 @@ header + .pf-p {
   border: 3px solid var(--k);
   background: var(--paper);
 }
+/* a day that can be played fills its square, and the gap around it */
+.pf-paws button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+}
+.pf-paws button::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+.pf-paws button:is(:active, .down) {
+  background: var(--k);
+  color: var(--paper);
+}
 .pf-key i {
   width: 28px;
   height: 28px;

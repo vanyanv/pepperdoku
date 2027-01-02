@@ -177,11 +177,11 @@ function askToErase() {
 }
 
 /* ---------- the page ---------- */
-function wireRows(screen, back) {
+function wireRows(screen) {
   const open = {
     style: () => pickStyle(screen),
     how: () => withBoard(board => board.how(closeSheet)),
-    news: () => openScreen('news', () => openScreen('settings', back)),
+    news: () => openScreen('news'),
     account: () => openScreen('account'),
     join: () => goSignUp(),
     hidden: () => openScreen('hidden'),
@@ -218,7 +218,15 @@ function wireChoices(screen) {
   const keep = (name, value) => {
     E.S.set[name] = value;
   };
-  wireChoice(screen, 'night', value => keep('night', value), setNight);
+  wireChoice(
+    screen,
+    'night',
+    value => keep('night', value),
+    value => {
+      setNight(value);
+      people.changed();
+    },
+  );
   wireChoice(screen, 'v', value => keep('napAt', +value), planReminder);
   wireChoice(
     screen,
@@ -236,7 +244,7 @@ function wireChoices(screen) {
 }
 
 /** tab: 0 how it looks, 1 the board, 2 sound, 3 help. Without it, the one that was open. */
-VIEW.settings = (back = () => goHome(), tab) => {
+VIEW.settings = (back, tab) => {
   if (tab != null) rememberTab('set', tab);
   return {
     ink: 'leaf',
@@ -252,7 +260,7 @@ VIEW.settings = (back = () => goHome(), tab) => {
     ]),
     wire: screen => {
       wireTabPanels(screen);
-      wireRows(screen, back);
+      wireRows(screen);
       wireChoices(screen);
       openOutside(screen);
     },

@@ -103,6 +103,7 @@ VIEW.fallen = run => {
   return {
     ink: 'k',
     cls: 'fell',
+    once: true,
     title: 'The run is over',
     note: escapeHtml(run.reason),
     back: () => goHome(MODES_POSTER),

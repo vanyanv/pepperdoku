@@ -8,7 +8,7 @@ import { people } from '../../state/account/account.js';
 import { cards } from '../../state/collection/collection.js';
 import { E } from '../../state/game.js';
 import { $ } from '../../lib/dom.js';
-import { VIEW, openScreen, goHome } from '../../ui/open-screen.js';
+import { VIEW, openScreen, goHome, nowShows } from '../../ui/open-screen.js';
 import { onEach } from '../../ui/buttons.js';
 import { feel } from '../../ui/touch-feel.js';
 import { sevenNaps } from '../../ui/icons.js';
@@ -39,6 +39,7 @@ function pictureOf(streak) {
 }
 
 /* ---------- the squares ---------- */
+const isHalfDone = day => E.isHalfDone(day === E.dayKey() ? 'd' : 'l', day);
 /** What a screen reader says about a day after its name. */
 function aboutDay(day, mend) {
   const found = E.S.daily[day];
@@ -48,6 +49,7 @@ function aboutDay(day, mend) {
     return `, found in ${formatClock(time)}${added > 0 ? `, ${formatClock(added)} of it for help, mistakes or time away` : ''}`;
   }
   if (E.S.late[day]) return ', found later';
+  if (isHalfDone(day)) return ', half done';
   return day === mend?.day ? ', missed. Find her to mend your streak' : ', not played';
 }
 /** Her head is a background: two things a day and not four, so a slow phone styles the month in half the time. */
@@ -55,7 +57,7 @@ function square(day, today, mend) {
   const number = +day.slice(8);
   if (day > today || day < FIRST_DAY) return `<span class="f">${number}</span>`;
   const isToday = day === today,
-    state = E.S.daily[day] ? 'y' : E.S.late[day] ? 'l' : '';
+    state = E.S.daily[day] ? 'y' : E.S.late[day] ? 'l' : isHalfDone(day) ? 'h' : '';
   return `<button data-day="${day}" class="${state} ${isToday ? 't' : ''} ${day === mend?.day ? 'm' : ''}" aria-label="${dayInWords(day)}${isToday ? ', today' : ''}${aboutDay(day, mend)}"><span>${number}</span></button>`;
 }
 const arrow = (step, label, line, isEnd) =>
@@ -70,9 +72,9 @@ function body(month, today, mend) {
     blanks = count => '<span class="f"></span>'.repeat(count),
     squares = Array.from({ length }, (_, i) => square(dayOf(year, number, i + 1), today, mend)).join('');
   const hint = mend
-    ? `Find ${dayInWords(mend.day, { month: 'short', day: 'numeric' })}: ${mend.days} in a row`
-    : 'Tap any day to play it';
-  return `<span class="fit ${weeks}"><span>${streak ? counted(streak, 'day') : 'Hello'}</span></span><div class="cal ${weeks}"><div class="turn">${arrow(-1, 'The month before', 'M21 4L9 16l12 12', month <= monthOf(FIRST_DAY))}<p>${hint}</p>${arrow(1, 'The next month', 'M11 4l12 12-12 12', month >= monthOf(today))}</div>${[...'MTWTFSS'].map(letter => `<i aria-hidden="true">${letter}</i>`).join('')}${blanks(before)}${squares}${blanks(after)}</div>`;
+    ? `<button class="mendit" data-day="${mend.day}">Play ${dayInWords(mend.day, { month: 'short', day: 'numeric' })} to get ${mend.days} days in a row</button>`
+    : '<p>Tap any day to play it</p>';
+  return `<span class="fit ${weeks}"><span>${streak ? counted(streak, 'day') : 'Hello'}</span></span><div class="cal ${weeks}"><div class="turn">${arrow(-1, 'The month before', 'M21 4L9 16l12 12', month <= monthOf(FIRST_DAY))}${hint}${arrow(1, 'The next month', 'M11 4l12 12-12 12', month >= monthOf(today))}</div>${[...'MTWTFSS'].map(letter => `<i aria-hidden="true">${letter}</i>`).join('')}${blanks(before)}${squares}${blanks(after)}</div>`;
 }
 
 /* ---------- the page ---------- */
@@ -92,6 +94,7 @@ function buttons(today) {
   ].filter(Boolean);
 }
 function wire(screen, month, today) {
+  nowShows('month', month);
   const calendar = screen.querySelector('.cal'),
     todaysSquare = calendar.querySelector('.t');
   if (canShare())
@@ -114,17 +117,23 @@ function wire(screen, month, today) {
   });
 }
 
-/** month: like 2026-12, or nothing for this one. */
+let monthPlayed = ''; // of the old puzzle that was opened last, until the calendar has shown it
+E.on('start', ({ mode, id }) => {
+  monthPlayed = mode === 'l' ? monthOf(id) : '';
+});
+
+/** month: like 2026-12, or nothing for this one. After an old puzzle that is the month of that puzzle. */
 VIEW.month = month => {
   const today = E.dayKey(),
-    shown = month || monthOf(today),
+    shown = month || monthPlayed || monthOf(today),
     year = shown.slice(0, 4),
     inRow = dailiesOfSeven();
+  monthPlayed = '';
   return {
     ink: 'cobalt',
     title: `${dayInWords(shown + '-01', { month: 'long' })}${year === today.slice(0, 4) ? '' : ` ${year}`}`,
     cls: 'month',
-    back: () => goHome(1),
+    start: () => goHome(1),
     note: `${sevenNaps(inRow)}<span>${inRow === 7 ? 'All 7 done: 60 treats' : `${7 - inRow} more days for 60 treats`}</span>`,
     body: body(shown, today, E.mend()),
     acts: buttons(today),

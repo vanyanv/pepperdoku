@@ -124,8 +124,11 @@ class Phone {
     await this.tap('[data-press]', twice);
     await nap(this.calm || 340);
   }
-  /** News shows one update at a time: back to the one that has these words. False if there is none. */
+  /** News shows one update at a time, first the newest that wasn't read: from the newest of all to the one that has these words. False if there is none. */
   async older(words) {
+    await this.js(
+      `for (let b; (b = document.querySelector('#news .acts button:first-child:not(.off)')); ) { b.click(); await new Promise(r => setTimeout(r, 300)); }`,
+    );
     for (let i = 0; i < 40; i++) {
       if ((await this.text('#news')).toLowerCase().includes(words.toLowerCase())) return true;
       const at = await this.text('#news .slab');

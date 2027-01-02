@@ -24,13 +24,14 @@ function send() {
   sendForm(screen, 'One moment…', request, field);
 }
 
-// back: where the corner leads
-VIEW.seek = (back = () => openScreen('asks')) => ({
+// back: where its corner leads, when that isn't the page before
+VIEW.seek = back => ({
   ink: 'pink',
   cls: 'sign',
   title: 'Add a friend',
   note: 'Type their nickname. When they say yes, you see each other’s points.',
   back,
+  start: () => openScreen('asks'),
   body: formStep(
     'Ask away',
     pepperInPose('wave', 108, -52),

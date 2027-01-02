@@ -129,6 +129,12 @@ export function createBoards(game) {
     return kept;
   }
 
+  /** Did the player begin this level, or this day, and leave it? Only looked at doesn't count. */
+  function isHalfDone(mode, id) {
+    const kept = game.progress.cur[slotOf(mode, id)];
+    return kept?.id === id && (/[1-4]/.test(kept.st) || kept.treats < 3 || kept.losses > 0);
+  }
+
   /** No finger and no search goes on with the next board. */
   function letGo() {
     game.moves.endStroke();
@@ -288,6 +294,7 @@ export function createBoards(game) {
     slotOf,
     keptIn,
     keptFor,
+    isHalfDone,
     settle,
     start,
     playLevel,

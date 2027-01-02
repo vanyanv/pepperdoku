@@ -13,7 +13,7 @@ import { calm } from '../ui/display-mode.js';
 import { foundEl, livesEl, nameEl, playScreen, timeEl, toolButtons } from './board-markup.js';
 import { duel, lesson, risk } from './board-slots.js';
 import { isDuel, isHardcore, isOver, isRush, view } from './board-state.js';
-import { boardsCleared, isNextLevel } from './board-words.js';
+import { boardsCleared, isFirstDaily, isNextLevel } from './board-words.js';
 
 /** What the board is called. */
 export const title = () =>
@@ -43,12 +43,12 @@ export const showTitle = () => {
 /** Is the clock hidden, because the player wants none or doesn't know it yet? */
 export const noClock = () => (E.S.set.clock === false && !isRush()) || (isNextLevel() && early(TOOLS.clock[0]));
 
-/** A new player's first levels show only what somebody needs by then: no clock, no Maybe, no Find Pepper, and a way to read the rules. */
+/** A new player's first levels show only what somebody needs by then: no clock, no Maybe, no Find Pepper, and a way to read the rules. That is there on the first daily, too. */
 export function hideWhatComesLater() {
   const j = isNextLevel(),
     t = !!E.teaching && E.G === view.game;
   playScreen.classList.toggle('taught', t);
-  $('#ask').hidden = !j || t || !early(TOOLS.clock[0]);
+  $('#ask').hidden = !isFirstDaily() && (!j || t || !early(TOOLS.clock[0]));
   lesson.hideButton();
   toolButtons[1].hidden = j && early(TOOLS.maybe[0]);
   playScreen.classList.toggle('nofind', j && early(TOOLS.find[0]));

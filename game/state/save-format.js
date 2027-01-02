@@ -17,6 +17,7 @@ const LONGEST_LIST = 500;
  * left: what somebody did here after their account had signed them out.
  * cur: boards that were left, by slot, see open-board.js. late: missed days that were found. dealt: dailies the server has dealt.
  * acct.owed, noes: what the server still has to hear, see account/friends.js. met to knows: what is new among friends, see account/friend-news.js
+ * lessons: the first steps go on with an account, see first-steps.js. news: the letters newer than `seen` that were read, see news-read.js.
  * acct.mine: what was picked here and when, see account/synced-settings.js
  */
 export const freshSave = () => ({
@@ -109,6 +110,8 @@ export const freshSave = () => ({
     plain: false,
     mine: { prefs: '', prefsAt: 0, hide: '', hideAt: 0 },
   },
+  lessons: false,
+  news: [],
 });
 
 /** Anything damaged or from an older version falls back to its default, field by field. */

@@ -96,7 +96,8 @@ export function gridView(from) {
     cls: 'grid',
     title: GRID_TITLE,
     note: GRID_NOTE,
-    back: () => (shop.leaveTo ? shop.leaveTo() : goToCards()),
+    back: shop.leaveTo ? () => shop.leaveTo() : undefined,
+    start: goToCards,
     keep: isHere,
     body: html,
     wire(screen) {

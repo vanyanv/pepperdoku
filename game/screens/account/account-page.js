@@ -9,7 +9,7 @@ import { join, whatYouHave } from '../../parts/join.js';
 import { askFirst } from '../../ui/ask.js';
 import { $ } from '../../lib/dom.js';
 import { inkColor } from '../../ui/app-element.js';
-import { VIEW, openScreen, goHome, setBack } from '../../ui/open-screen.js';
+import { VIEW, openScreen, setBack } from '../../ui/open-screen.js';
 import { pepperInPose, pepperChangedClothes, pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { closeSheet } from '../../ui/sheet.js';
 import { currentScreen } from '../../ui/current-screen.js';
@@ -101,7 +101,6 @@ VIEW.account = () => {
     cls: 'sign',
     title: 'Account',
     note: E.S.acct.dirty ? 'The last bit gets saved as soon as you’re online.' : 'Everything is saved.',
-    back: () => goHome(),
     body: `<div class="list plain"><div class="acchead" style="--c:${inkColor('leaf')}"><span class="fit"><span>${escapeHtml(me.name || 'Hello')}</span></span>${pepperInOutfit()}</div>${accountRows(me)}<p class="fine">Your email is only for signing in. No newsletters, and nobody else ever sees it.</p></div>`,
     wire: screen => onEach(screen, '[data-k]', button => actions[button.dataset.k]()),
   };

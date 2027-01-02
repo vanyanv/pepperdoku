@@ -14,72 +14,97 @@ import {
 import { missingOfRung } from '../../parts/card/wish-sheet.js';
 import { rarityMarks } from '../../parts/card/card-face.js';
 import { fitTitle } from '../../parts/card/card-title.js';
+import { PAGES, page } from '../../state/first-steps.js';
+import { pageArrow } from '../../ui/icons.js';
 import { inkColor } from '../../ui/app-element.js';
-import { VIEW, openScreen } from '../../ui/open-screen.js';
+import { VIEW, goHome, openScreen } from '../../ui/open-screen.js';
 import { onEach } from '../../ui/buttons.js';
 import { feel } from '../../ui/touch-feel.js';
-import { onShow } from '../../ui/show-screen.js';
 import { pepperInOutfit, pepperOnTop } from '../../parts/pepper-pictures.js';
 import { goToCards } from './pack-shop-state.js';
 import { nextLevel, packsForTreats } from './pack-words.js';
 import { STAR_ICON } from './treats-counter.js';
 
-const isOneOfThese = id => id === 'treats' || id === 'stars';
-let cameFrom = '';
-onShow((id, was) => {
-  if (isOneOfThese(id) && !isOneOfThese(was)) cameFrom = was;
-});
-/** Back leads to the packs or the cards, if that is where the player was. */
-const leave = () => (/^(packs|album)$/.test(cameFrom) ? openScreen(cameFrom) : goToCards());
-
 /* ---------- treats ---------- */
+const MODES_POSTER = 2,
+  HARD_WITHIN = 500; // levels: there is always a hard one among so many
 
-const payRow = (treats, what, small, more = '') =>
-  `<div class="pay"><b>${treats}</b><span>${what}<small>${small}</small>${more}</span></div>`;
 /** How full today's bowl is. */
 const bowl = (today, most) =>
   `<span class="bowl" role="img" aria-label="${today} of ${most} today"><i style="transform:scaleX(${Math.min(1, today / most)})"></i></span>`;
 
-function payRows() {
+/** Everything that pays: [treats, what, more about it, where a tap leads, HTML]. */
+function waysToEarn() {
   const { treats: today, most, toGo } = cards.day,
+    { free } = cards,
     isDailyDone = !!E.S.daily[E.dayKey()],
-    { free } = cards;
+    /** A page that hasn't come yet says when it does, and leads to the level that brings it nearer. */
+    once = (id, small, open) => (page(id) ? [small, open] : [`Comes after level ${PAGES[id][0]}`, () => E.play()]);
   return [
-    payRow(DAILY_TREATS, 'Daily puzzle', isDailyDone ? 'Done for today' : 'Today’s is waiting'),
-    payRow(SEVENTH_DAILY_TREATS, 'Every 7th daily', `${7 - toGo} of 7. It’s fine to miss a day`),
-    payRow(1, 'Any level', `2 for ${PERFECT_LEVELS_A_DAY} perfect ones a day`),
-    payRow(HARD_TREATS, 'Hard level', `Big levels pay ${BIG_TREATS}`),
-    payRow(
+    [
+      DAILY_TREATS,
+      'Daily puzzle',
+      ...once('daily', isDailyDone ? 'Done for today' : 'Today’s is waiting', () =>
+        isDailyDone ? openScreen('month') : E.playDaily(),
+      ),
+    ],
+    [
+      SEVENTH_DAILY_TREATS,
+      'Every 7th daily',
+      ...once('daily', `${7 - toGo} of 7. It’s fine to miss a day`, () => openScreen('month')),
+    ],
+    [1, 'Any level', `2 for ${PERFECT_LEVELS_A_DAY} perfect ones a day`, () => E.play()],
+    [HARD_TREATS, 'Hard level', `Big levels pay ${BIG_TREATS}`, showHardLevel],
+    [
       '1 to 5',
       'Endless, Rush and more',
-      today >= most ? 'That’s all for today' : `Up to ${most} a day`,
+      ...once('modes', today >= most ? 'That’s all for today' : `Up to ${most} a day`, () => goHome(MODES_POSTER)),
       bowl(today, most),
-    ),
-    payRow('1 to 15', 'A card you already have', 'It turns into treats'),
-    free ? payRow(free, free > 1 ? 'Free packs' : 'Free pack', 'For any pack you like') : '',
-  ].join('\n      ');
+    ],
+    ['1 to 15', 'A card you already have', 'It turns into treats', () => openScreen('packs')],
+    ...(free
+      ? [[free, free > 1 ? 'Free packs' : 'Free pack', 'For any pack you like', () => openScreen('packs')]]
+      : []),
+  ];
 }
+/** The levels, with the next hard one marked. */
+function showHardLevel() {
+  let level = E.S.lvl;
+  while (!E.isHard(level) && level < E.S.lvl + HARD_WITHIN) level++;
+  openScreen('levels', level, level);
+}
+const payRow = ([treats, what, small, , more = '']) =>
+  `<button class="pay"><b>${treats}</b><span>${what}<small>${small}</small>${more}</span>${pageArrow(1)}</button>`;
 
 function enoughFor(packs) {
+  const { free } = cards;
+  if (free) return `${counted(free, 'free pack is', 'free packs are')} waiting.`;
   if (!packs) return `${counted(PACK_PRICE - cards.treats, 'more treat', 'more treats')} buy a card pack.`;
   return `Enough for ${packs > 1 ? `${formatNumber(packs)} card packs` : 'one card pack'}.`;
 }
 
 VIEW.treats = () => {
-  const packs = packsForTreats();
+  const packs = packsForTreats(),
+    ways = waysToEarn();
   return {
     ink: 'marigold',
     cls: 'sign',
     title: 'Treats',
     note: `${enoughFor(packs)} Levels pay however many you play.`,
-    back: leave,
+    start: goToCards,
     body: `<div class="list plain"><div class="acchead" style="--c:${inkColor('marigold')}"><span class="fit"><span>${formatNumber(cards.treats)}</span></span>${pepperOnTop('party', 92, -44)}</div>
-      ${payRows()}</div>`,
+      ${ways.map(payRow).join('')}</div>`,
     acts: [
       packs || cards.free ? ['Open a pack', () => openScreen('packs'), 'go'] : [...nextLevel(), 'go'],
       ['What stars do', () => openScreen('stars')],
     ],
-    wire: fitTitle,
+    wire: screen => {
+      fitTitle(screen);
+      onEach(screen, '.pay', (_, i) => {
+        feel('light', 1);
+        ways[i][3]();
+      });
+    },
   };
 };
 
@@ -123,7 +148,7 @@ VIEW.stars = () => {
     cls: 'sign',
     title: counted(cards.stars, 'star'),
     note: starsNote(wishes),
-    back: leave,
+    start: goToCards,
     body: `<div class="list plain"><div class="acchead" style="--c:${inkColor('violet')}"><span class="fit"><span>Make a wish</span></span>${pepperInOutfit('icedragon')}</div>${wishes.map(wishRow).join('')}</div>`,
     acts: [
       ['Open a pack', () => openScreen('packs'), 'go'],

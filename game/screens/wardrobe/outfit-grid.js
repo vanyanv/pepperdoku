@@ -26,7 +26,13 @@ function tile(outfit, { isOn, inRow: [upright, onSide], wide = [1, 1] }) {
     isNew = cards.isNew(outfit.id),
     [width, widthOnSide] = wide,
     state = isOn ? ', wearing it' : isNew ? ', new' : isHers ? ', yours' : ', not found yet',
-    classes = [isHers ? 'own' : 'no', width > 1 && 'wide', widthOnSide > 1 && 'wide2', isOn && 'on', outfit.name.length > LONG_NAME && 'long'].filter(Boolean),
+    classes = [
+      isHers ? 'own' : 'no',
+      width > 1 && 'wide',
+      widthOnSide > 1 && 'wide2',
+      isOn && 'on',
+      outfit.name.length > LONG_NAME && 'long',
+    ].filter(Boolean),
     worn = isOn ? `<em>Wearing<b>${outfit.id === 'none' ? 'nothing' : outfit.name}</b></em>` : '';
   return `<button class="${classes.join(' ')}" data-o="${outfit.id}" style="--c:${inkColor(outfit.ink)};--a:${(COLUMNS / upright) * width};--b:${(COLUMNS / onSide) * widthOnSide}" aria-label="${outfit.name}${state}">${worn}${isNew ? '<strong>New</strong>' : ''}<small>${outfit.name}</small></button>`;
 }
@@ -64,7 +70,7 @@ export function outfitGrid() {
     note: toFind.length
       ? 'Tap one to try it on and see how to get it.'
       : 'She has every single one. Tap one to try it on.',
-    back: () => goHome(4),
+    start: () => goHome(4),
     body: gridHtml(hers, toFind),
     wire: page => {
       hangPictures(page.querySelector('.suits'));

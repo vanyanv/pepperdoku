@@ -27,8 +27,10 @@ const row = item => {
   const { name, text } = wordsOf(item);
   return `<button class="line two2"><span>${name}<small>${isTour(item) ? `${whatYouHave()} came along.` : text}</small></span></button>`;
 };
+/** The letter tells of the version it came with and of the one that shows itself. What is older counts as read, too. */
+const readLetter = () => read(...NEWS.slice(NEWS.indexOf(LETTER)), ...(TEASER ? [TEASER] : []));
 function showMe() {
-  read();
+  readLetter();
   if (LETTER.letter.open) openNews(LETTER.letter);
   else tour();
 }
@@ -62,7 +64,7 @@ VIEW.update = () => {
     wire: screen => {
       setBack('update', () => (cameFrom === 'news' ? openScreen('news') : later()));
       onEach(screen, '.line', (_, i) => {
-        read();
+        readLetter();
         if (isTour(lines[i])) tour();
         else openNews(lines[i]);
       });

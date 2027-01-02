@@ -2,6 +2,7 @@
 import { $ } from '../../lib/dom.js';
 import { counted } from '../../lib/numbers.js';
 import { RULES } from '../../rules/modes.js';
+import { people } from '../../state/account/account.js';
 import { E } from '../../state/game.js';
 import { flipped, night, setNight } from '../../ui/night-mode.js';
 import { currentScreen } from '../../ui/current-screen.js';
@@ -103,6 +104,7 @@ function menu() {
         set.night = flipped();
         E.save();
         setNight(set.night);
+        people.changed();
         b.setAttribute('aria-checked', night());
       },
       how: () => how(menu),

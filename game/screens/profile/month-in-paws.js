@@ -9,7 +9,7 @@ import { feel } from '../../ui/touch-feel.js';
 import { openScreen } from '../../ui/open-screen.js';
 import { wireTabPanels, tabPanels } from '../../ui/tabs.js';
 import { DAYS_INK, NEXT, line, section } from './page-pieces.js';
-import { pawCalendar } from './paw-calendar.js';
+import { pawCalendar, wirePaws } from './paw-calendar.js';
 import { quickestDaily } from './play-records.js';
 
 const nameOf = month => dayInWords(month + '-01', { month: 'long' });
@@ -87,6 +87,7 @@ export function monthInPaws(wanted = null, back = () => openScreen('who')) {
     ],
     wire: page => {
       wireTabPanels(page);
+      wirePaws(page);
       onEach(page, '[data-m]', button => {
         if (button.getAttribute('aria-disabled')) return;
         feel('selection', 1);

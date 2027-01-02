@@ -22,6 +22,7 @@ VIEW.gift = () => {
   return {
     ink: 'leaf',
     cls: 'gift',
+    once: true,
     title: many ? `${numberWord(packs)} on me` : E.S.lvl < 2 || isFirst ? 'Your first pack' : 'One on me',
     note: isFirst
       ? 'Five cards of me, to keep. Play more and you find more.'

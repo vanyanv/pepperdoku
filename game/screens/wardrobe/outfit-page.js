@@ -2,7 +2,7 @@
 import { wait } from '../../lib/waiting.js';
 import { cards } from '../../state/collection/collection.js';
 import { feel } from '../../ui/touch-feel.js';
-import { openScreen } from '../../ui/open-screen.js';
+import { goHome, isOnTrail, nowShows, openScreen } from '../../ui/open-screen.js';
 import { pepperInOutfit } from '../../parts/pepper-pictures.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { calm } from '../../ui/display-mode.js';
@@ -20,6 +20,7 @@ import { createStageHost } from './stage-host.js';
 
 const COMES_UP = 720, // milliseconds until a page that comes from below, and what is on it, lie still
   OTHERS_LATER = 900, // milliseconds until the light of the other outfits is made ready
+  OUTFITS_POSTER = 4, // its place on the home screen
   AROUND = 20; // in a long wardrobe: outfits to each side whose light is made ready
 
 /**
@@ -38,7 +39,10 @@ function createOpenPage({ page, outfits, id, heads }) {
     heads: createHeadsRow({ row: page.querySelector('.rail'), outfits, heads, id }),
     stage: createStageHost(page),
     isInFront: () => currentScreen === page && open.heads.isThere(),
-    show: newId => changeOutfit(open, newId),
+    show: newId => {
+      nowShows('wardrobe', newId);
+      return changeOutfit(open, newId);
+    },
     wireCardButton,
     bringToLife,
     prepareLight,
@@ -116,6 +120,7 @@ function showFirstPicture(open) {
     });
 }
 
+let isFirstPage = false; // no grid came before it: another page opened this very outfit, and back leads there
 /** The view for go('wardrobe', id). now: a class for her picture: 'now' when the outfit has just come. */
 export function outfitPage(wantedId, now = '') {
   const outfits = outfitsInOrder(),
@@ -127,6 +132,8 @@ export function outfitPage(wantedId, now = '') {
     body = `<span class="fit"><span>${offer.outfit.name}</span></span>${pepperInOutfit(id, now)}${cardButton(offer.outfit)}${ALL_BUTTON}<div class="rail" role="group" aria-label="Outfits">${isFromGrid ? '' : heads}</div>`;
   let open = null;
   cards.look(id);
+  if (isFromGrid || currentScreen.matches('#wardrobe.grid')) isFirstPage = false;
+  else if (!isOnTrail('wardrobe')) isFirstPage = true;
   if (isFromGrid) {
     // the grid stays in the page until she covers it: moved, it would be laid out and drawn anew
     const grid = currentScreen.querySelector('.in');
@@ -139,7 +146,8 @@ export function outfitPage(wantedId, now = '') {
     cls: offer.isHers ? '' : 'try',
     title: offer.title,
     note: offer.note,
-    back: () => backToGrid(open ? open.id : id),
+    back: isFirstPage ? undefined : () => backToGrid(open ? open.id : id),
+    start: () => goHome(OUTFITS_POSTER),
     body,
     acts: offer.acts.map(([label, run, cls]) => [label, () => run(open), cls]),
     wire: page => {

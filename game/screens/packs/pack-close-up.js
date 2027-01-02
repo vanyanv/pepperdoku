@@ -9,7 +9,7 @@ import { colorAround } from '../../ui/show-screen.js';
 import { calm } from '../../ui/display-mode.js';
 import { currentScreen } from '../../ui/current-screen.js';
 import { feel } from '../../ui/touch-feel.js';
-import { openScreen } from '../../ui/open-screen.js';
+import { nowShows, openScreen } from '../../ui/open-screen.js';
 import { showOdds } from './odds-sheet.js';
 import { pressPack, prepareOpening } from './open-pack.js';
 import { prepareSoon } from './opening-ahead.js';
@@ -154,6 +154,7 @@ function showPack(view) {
     [words, look] = offerFor(pack);
   shop.pack = pack;
   shop.isCloseUp = true;
+  nowShows('packs', pack, view.from);
   bringLarge(view, place);
   fillNeighbors(view);
   clearTimeout(view.restTimer);

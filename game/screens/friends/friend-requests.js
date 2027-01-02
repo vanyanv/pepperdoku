@@ -38,7 +38,7 @@ const isHere = () => currentScreen.id === 'asks',
   toPoster = () => goHome(FRIENDS_POSTER),
   again = () => openScreen('asks');
 let pickedTab = null, // 'asks', 'sent' or 'friends'. Until it is known who asks there is none
-  goBack = toPoster, // where the corner leads
+  goBack, // where the corner leads, when that isn't the page before
   isBusy = false, // an answer is on its way, which draws the page itself
   drawn = '', // what the page says now
   first = 0, // the row the page begins with
@@ -64,7 +64,7 @@ onShow(id => {
   namesSeen.clear();
   if (id !== 'home' && id !== 'table') return;
   pickedTab = null;
-  goBack = toPoster;
+  goBack = undefined;
   first = 0;
 });
 onResize(() => {
@@ -212,7 +212,7 @@ async function askServer(screen, isKnown) {
 }
 
 /* ---------- the page ---------- */
-// tab: 'asks', 'sent' or 'friends'. Without one it is the requests when somebody waits, and the friends otherwise. back: where the corner leads
+// tab: 'asks', 'sent' or 'friends'. Without one it is the requests when somebody waits, and the friends otherwise. back: where the corner leads, when that isn't the page before
 VIEW.asks = (tab, back) => {
   if (back) goBack = back;
   if (tab) {
@@ -220,7 +220,7 @@ VIEW.asks = (tab, back) => {
     first = 0;
   }
   if (!isSignedIn()) {
-    setTimeout(() => join(again, goBack));
+    setTimeout(() => join(again, goBack || toPoster));
     return null;
   }
   const known = people.known();
@@ -254,6 +254,7 @@ VIEW.asks = (tab, back) => {
     title: known ? title : 'One moment…',
     note: known ? note + pageInWords(page, pages) : 'Looking who your friends are.',
     back: goBack,
+    start: toPoster,
     body: `${tabsHtml}<div class="pg-box"><div class="pg rqs" style="--c:${inkColor(ink)};--r:${perPage}">${hero}${rows.slice(from, from + perPage).join('')}</div>${line}</div>`,
     acts: pageButtons(page, pages, turnTo, ['Add a friend', inviteFriend, 'go']),
     wire: screen => {
